@@ -9,6 +9,7 @@ import be.clinitrak.auth.dto.TenantModuleRequest;
 import be.clinitrak.auth.dto.TenantModuleResponse;
 import be.clinitrak.auth.exception.InvalidRequestException;
 import be.clinitrak.auth.exception.ResourceNotFoundException;
+import be.clinitrak.auth.license.DeploymentProperties;
 import be.clinitrak.auth.mapper.ModuleMapperImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -55,6 +56,7 @@ class ModuleEntitlementServiceTest {
         ZoneId zone = ZoneId.of("Europe/Brussels");
         Clock clock = Clock.fixed(TODAY.atTime(12, 0).atZone(zone).toInstant(), zone);
         service = new ModuleEntitlementService(moduleRepository, tenantModuleRepository,
+            tenantModuleRepository::findByTenantId, new DeploymentProperties(null, null, null, 30, 60),
             tenantRepository, new ModuleMapperImpl(), clock);
         when(tenantRepository.existsById(TENANT)).thenReturn(true);
         when(moduleRepository.findAll()).thenReturn(catalog());
@@ -222,5 +224,18 @@ class ModuleEntitlementServiceTest {
             .thenReturn(Optional.empty());
         assertThat(service.setEntitlement(TENANT, "CTC_QUALITY",
             new TenantModuleRequest(false, null, null, null)).active()).isFalse();
+    }
+
+    @Test
+    @DisplayName("installation locale : modification de module refusée (409), droits issus de la source")
+    void onPremiseRefusesWrites() {
+        ModuleEntitlementService onPrem = new ModuleEntitlementService(moduleRepository, tenantModuleRepository,
+            id -> List.of(tm("ETHICS", true, TODAY, null)),
+            new DeploymentProperties(be.clinitrak.auth.license.DeploymentMode.ON_PREMISE, null, null, 30, 60),
+            tenantRepository, new ModuleMapperImpl(), Clock.fixed(Instant.parse("2026-06-15T10:00:00Z"), ZoneId.of("Europe/Brussels")));
+        assertThatThrownBy(() -> onPrem.setEntitlement(TENANT, "CTC", new TenantModuleRequest(true, null, null, null)))
+            .isInstanceOf(be.clinitrak.auth.exception.ConflictException.class);
+        verify(tenantModuleRepository, never()).save(any());
+        assertThat(onPrem.getActiveModuleCodes(TENANT)).containsExactly("ETHICS");
     }
 }

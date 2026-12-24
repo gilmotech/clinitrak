@@ -7,7 +7,9 @@ import be.clinitrak.auth.domain.repository.TenantRepository;
 import be.clinitrak.auth.dto.TenantCreateRequest;
 import be.clinitrak.auth.dto.TenantModuleRequest;
 import be.clinitrak.auth.dto.TenantResponse;
+import be.clinitrak.auth.exception.ConflictException;
 import be.clinitrak.auth.exception.InvalidRequestException;
+import be.clinitrak.auth.license.DeploymentProperties;
 import be.clinitrak.auth.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +35,7 @@ public class TenantManagementService {
     private final TenantRepository tenantRepository;
     private final AppModuleRepository moduleRepository;
     private final ModuleEntitlementService entitlementService;
+    private final DeploymentProperties deploymentProperties;
 
     /**
      * Crée un tenant et active ses modules initiaux (parents avant enfants), en une seule transaction.
@@ -44,6 +47,9 @@ public class TenantManagementService {
      */
     @Transactional
     public TenantResponse create(TenantCreateRequest request) {
+        if (deploymentProperties.onPremise()) {
+            throw new ConflictException("Installation locale : le tenant est créé à partir de la licence");
+        }
         if (tenantRepository.existsBySlug(request.slug())) {
             throw new InvalidRequestException("Le slug '" + request.slug() + "' est déjà utilisé");
         }

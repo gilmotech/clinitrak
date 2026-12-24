@@ -97,6 +97,9 @@ public class JwtService {
     /** Nom de la claim JWT listant les modules vendables actifs du tenant. */
     public static final String MODULES_CLAIM = "modules";
 
+    /** Claim booléenne présente (vraie) quand la licence est en période de lecture seule. */
+    public static final String READ_ONLY_CLAIM = "readOnly";
+
     /**
      * Extrait les modules vendables actifs d'un token.
      *

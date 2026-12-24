@@ -13,6 +13,7 @@ import be.clinitrak.auth.dto.LoginResponse;
 import be.clinitrak.auth.dto.RefreshTokenRequest;
 import be.clinitrak.auth.dto.RegisterRequest;
 import be.clinitrak.auth.exception.AuthException;
+import be.clinitrak.auth.license.LicenseService;
 import be.clinitrak.auth.security.JwtService;
 import be.clinitrak.auth.tenant.TenantContext;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -54,6 +56,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final ModuleEntitlementService moduleEntitlementService;
+    private final LicenseService licenseService;
 
     /**
      * Authentifie un utilisateur et génère les tokens JWT.
@@ -254,11 +257,15 @@ public class AuthService {
 
     /** Claims additionnelles de l'access token : rôles, slug et modules actifs du tenant (recalculés à chaque émission). */
     private Map<String, Object> accessTokenClaims(Set<String> roleNames, Tenant tenant) {
-        return Map.of(
-            "roles", roleNames,
-            "tenantSlug", tenant.getSlug(),
-            JwtService.MODULES_CLAIM, moduleEntitlementService.getActiveModuleCodes(tenant.getId())
-        );
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("roles", roleNames);
+        claims.put("tenantSlug", tenant.getSlug());
+        claims.put(JwtService.MODULES_CLAIM, moduleEntitlementService.getActiveModuleCodes(tenant.getId()));
+        if (licenseService.isReadOnly()) {
+            // Licence en période de lecture seule : le gateway refuse toute écriture
+            claims.put(JwtService.READ_ONLY_CLAIM, true);
+        }
+        return claims;
     }
 
     /** Incrémente le compteur d'échecs et verrouille si nécessaire. */

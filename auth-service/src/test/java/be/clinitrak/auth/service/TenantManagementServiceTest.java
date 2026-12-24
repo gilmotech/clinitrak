@@ -33,7 +33,8 @@ class TenantManagementServiceTest {
     private final TenantRepository tenants = mock(TenantRepository.class);
     private final AppModuleRepository modules = mock(AppModuleRepository.class);
     private final ModuleEntitlementService entitlements = mock(ModuleEntitlementService.class);
-    private final TenantManagementService service = new TenantManagementService(tenants, modules, entitlements);
+    private final TenantManagementService service = new TenantManagementService(tenants, modules, entitlements,
+        new be.clinitrak.auth.license.DeploymentProperties(null, null, null, 30, 60));
     private final UUID id = UUID.randomUUID();
 
     private void stubCatalog() {
@@ -75,5 +76,16 @@ class TenantManagementServiceTest {
         stubCatalog();
         assertThatThrownBy(() -> service.create(new TenantCreateRequest("nouveau", "X", null, null, Set.of("NOPE"))))
             .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("installation locale : création de tenant refusée (409)")
+    void createRefusedOnPremise() {
+        TenantManagementService onPrem = new TenantManagementService(tenants, modules, entitlements,
+            new be.clinitrak.auth.license.DeploymentProperties(
+                be.clinitrak.auth.license.DeploymentMode.ON_PREMISE, null, null, 30, 60));
+        assertThatThrownBy(() -> onPrem.create(new TenantCreateRequest("nouveau", "X", null, null, null)))
+            .isInstanceOf(be.clinitrak.auth.exception.ConflictException.class);
+        verify(tenants, never()).save(any());
     }
 }

@@ -8,7 +8,9 @@ import be.clinitrak.auth.domain.repository.TenantRepository;
 import be.clinitrak.auth.dto.ModuleResponse;
 import be.clinitrak.auth.dto.TenantModuleRequest;
 import be.clinitrak.auth.dto.TenantModuleResponse;
+import be.clinitrak.auth.exception.ConflictException;
 import be.clinitrak.auth.exception.InvalidRequestException;
+import be.clinitrak.auth.license.DeploymentProperties;
 import be.clinitrak.auth.exception.ResourceNotFoundException;
 import be.clinitrak.auth.mapper.ModuleMapper;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +45,8 @@ public class ModuleEntitlementService {
 
     private final AppModuleRepository moduleRepository;
     private final TenantModuleRepository tenantModuleRepository;
+    private final EntitlementSource entitlementSource;
+    private final DeploymentProperties deploymentProperties;
     private final TenantRepository tenantRepository;
     private final ModuleMapper mapper;
     private final Clock clock;
@@ -70,7 +74,7 @@ public class ModuleEntitlementService {
     public List<TenantModuleResponse> getTenantModules(UUID tenantId) {
         requireTenant(tenantId);
         List<AppModule> catalog = moduleRepository.findAllByOrderByDisplayOrderAscCodeAsc();
-        Map<String, TenantModule> byCode = tenantModuleRepository.findByTenantId(tenantId).stream()
+        Map<String, TenantModule> byCode = entitlementSource.findByTenantId(tenantId).stream()
             .collect(Collectors.toMap(TenantModule::getModuleCode, Function.identity()));
         Set<String> effective = effectiveCodes(catalog, byCode.values());
 
@@ -105,7 +109,7 @@ public class ModuleEntitlementService {
      */
     @Transactional(readOnly = true)
     public List<String> getActiveModuleCodes(UUID tenantId) {
-        return effectiveCodes(moduleRepository.findAll(), tenantModuleRepository.findByTenantId(tenantId))
+        return effectiveCodes(moduleRepository.findAll(), entitlementSource.findByTenantId(tenantId))
             .stream().sorted().toList();
     }
 
@@ -121,10 +125,15 @@ public class ModuleEntitlementService {
      * @param request    nouvel état du droit
      * @return le droit enregistré
      * @throws ResourceNotFoundException si tenant ou module inconnu
+     * @throws ConflictException         en installation locale (droits issus de la licence)
      * @throws InvalidRequestException   si dates incohérentes ou module retiré de la vente
      */
     @Transactional
     public TenantModuleResponse setEntitlement(UUID tenantId, String moduleCode, TenantModuleRequest request) {
+        if (deploymentProperties.onPremise()) {
+            throw new ConflictException("Installation locale : les modules dépendent de la licence signée "
+                + "(importer une nouvelle licence : POST /api/v1/license)");
+        }
         requireTenant(tenantId);
         AppModule module = moduleRepository.findByCode(moduleCode)
             .orElseThrow(() -> new ResourceNotFoundException("Module inconnu : " + moduleCode));

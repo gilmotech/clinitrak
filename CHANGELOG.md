@@ -17,6 +17,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - refactor(pharmacy): suppression du `StudyServiceClient` Feign jamais utilisé et de sa configuration
 - feat(auth): gestion des tenants (`POST/GET /api/v1/tenants`, SUPER_ADMIN) avec modules initiaux — auth-service devient propriétaire unique des tenants et modules
 - refactor(admin): admin-service délègue la création de tenant et la lecture des modules à auth-service (`AuthServiceClient`), `admin_tenants.auth_tenant_id` (V2), enum `ModuleType` et table `admin_tenant_active_modules` supprimés, `activeModules` = codes du catalogue, `authTenantId` exposé
+- feat(auth,gateway): chantier 6 — mode `SAAS`/`ON_PREMISE`, licence signée Ed25519 (`LicenseService`, `GET/POST /api/v1/license`), source de droits `EntitlementSource`, grâce 30 j + lecture seule 60 j (claim `readOnly`, 403 `license-read-only` aux écritures au gateway), outil d'émission `scripts/license/LicenseTool.java`
 
 ### Fixed
 - fix(auth): `application.yml` — la clé `spring.jackson.serialization.write-dates-as-timestamps` n'existe plus avec Jackson 3 et empêchait le démarrage d'auth-service (Spring Boot 4)

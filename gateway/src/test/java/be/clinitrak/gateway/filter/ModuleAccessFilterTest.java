@@ -162,4 +162,23 @@ class ModuleAccessFilterTest {
         assertThat(headerOk).isTrue();
         assertThat(ex.<Set<String>>getAttribute(ModuleAccessFilter.MODULES_ATTRIBUTE)).containsExactlyInAnyOrder("CTC", "ETHICS");
     }
+
+    @Test
+    @DisplayName("licence en lecture seule : GET passe, écriture refusée (403 license-read-only)")
+    void readOnlyLicense() throws Exception {
+        MockServerWebExchange get = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/ethics/reviews"));
+        get.getAttributes().put(ModuleAccessFilter.MODULES_ATTRIBUTE, Set.of("ETHICS"));
+        get.getAttributes().put(ModuleAccessFilter.READ_ONLY_ATTRIBUTE, true);
+        filter.filter(get, chain).block();
+        assertThat(passed).isTrue();
+
+        passed.set(false);
+        MockServerWebExchange post = MockServerWebExchange.from(MockServerHttpRequest.post("/api/v1/ethics/reviews"));
+        post.getAttributes().put(ModuleAccessFilter.MODULES_ATTRIBUTE, Set.of("ETHICS"));
+        post.getAttributes().put(ModuleAccessFilter.READ_ONLY_ATTRIBUTE, true);
+        filter.filter(post, chain).block();
+        assertThat(passed).isFalse();
+        assertThat(post.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(post.getResponse().getBodyAsString().block()).contains("license-read-only");
+    }
 }

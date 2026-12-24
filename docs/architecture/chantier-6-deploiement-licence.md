@@ -7,6 +7,9 @@ Objectif : vendre chaque module (et sous-module) **en SaaS** sur votre plateform
 `modules`, contrôle au gateway, Éthique et Pharmacie utilisables sans CTC. Rien n'est prévu pour le packaging
 chez le client, et les droits sont modifiables par un SUPER_ADMIN de l'établissement.
 
+> **Décisions retenues (2026-12-24)** : licence annuelle renouvelable (30 j de grâce puis 60 j de lecture seule),
+> modules seulement (pas de limites appliquées en v1), fonctionnement hors ligne. **Étapes 6.1 à 6.3 réalisées** (voir `docs/api/modules.md`).
+
 ## 1. Principe : un seul modèle de droits, deux sources
 
 Le reste de la plateforme ne connaît que la claim `modules`. Seule **l'origine** des droits change :
@@ -114,9 +117,9 @@ masque routes et menus des modules absents (chantier 4). Deux niveaux :
 
 | Étape | Contenu | Dépend de | Taille |
 |---|---|---|---|
-| 6.1 | `EntitlementSource`, mode `SAAS` / `ON_PREMISE`, 409 sur la modification en local | chantier 1 | S |
-| 6.2 | Licence : format JWS, vérification, import `POST /api/v1/license`, grâce, limites, audit, tests | 6.1 | M |
-| 6.3 | `license-tool` (émission) + registre + procédure de gestion des clés | 6.2 | S |
+| 6.1 ✅ | `EntitlementSource`, mode `SAAS` / `ON_PREMISE`, 409 sur la modification en local | chantier 1 | S |
+| 6.2 ✅ | Licence : format JWS, vérification, import `POST /api/v1/license`, grâce, limites, audit, tests | 6.1 | M |
+| 6.3 ✅ | `license-tool` (émission) + registre + procédure de gestion des clés | 6.2 | S |
 | 6.4 | Pré-requis §7 (exchange, batch, MinIO, clé asymétrique, notification) | — | M |
 | 6.5 | Profils compose par module, `bundles/*.env`, scénario de test « socle + Éthique seul » en CI | 6.4, chantier 3 | M |
 | 6.6 | Installateur, `upgrade.sh`, `backup.sh` / `restore.sh`, `support-bundle.sh` | 6.5 | M |

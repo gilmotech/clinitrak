@@ -65,6 +65,13 @@ management:
 
 # CliniTrak custom properties
 clinitrak:
+  deployment:
+    # SAAS (défaut) : droits dans la base. ON_PREMISE : droits issus du fichier de licence signé.
+    mode: ${CLINITRAK_DEPLOYMENT_MODE:SAAS}
+    license-file: ${CLINITRAK_LICENSE_FILE:./license/clinitrak.license}
+    public-key: ${CLINITRAK_LICENSE_PUBLIC_KEY:}
+    grace-days: ${CLINITRAK_LICENSE_GRACE_DAYS:30}
+    read-only-days: ${CLINITRAK_LICENSE_READ_ONLY_DAYS:60}
   security:
     jwt:
       secret: ${JWT_SECRET:TW91dmlzLXRlc3QtY2xpbml0cmFrLXNlY3JldC1rZXktbXVzdC1iZS1hdC1sZWFzdC0zMi1ieXRlcw==}

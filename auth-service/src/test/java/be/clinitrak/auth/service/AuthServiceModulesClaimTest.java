@@ -49,7 +49,8 @@ class AuthServiceModulesClaimTest {
         when(modules.getActiveModuleCodes(tenantId)).thenReturn(List.of("CTC", "ETHICS"));
 
         AuthService service = new AuthService(mock(AuthenticationManager.class), mock(UserRepository.class),
-            tenantRepo, mock(RoleRepository.class), rtRepo, jwt, mock(PasswordEncoder.class), modules);
+            tenantRepo, mock(RoleRepository.class), rtRepo, jwt, mock(PasswordEncoder.class), modules,
+            mock(be.clinitrak.auth.license.LicenseService.class));
         HttpServletRequest http = mock(HttpServletRequest.class);
 
         LoginResponse res = service.refresh(new RefreshTokenRequest("t"), http);

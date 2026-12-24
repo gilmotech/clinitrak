@@ -72,3 +72,32 @@ auth-service est propriétaire des tenants et de leurs modules (admin-service lu
 |---|---|---|
 | POST | `/api/v1/tenants` | Crée un tenant `{slug, name, domain?, contactEmail?, moduleCodes?}` et active ses modules (parents avant enfants) en une transaction. 400 si le slug existe, 404 si un code est inconnu |
 | GET | `/api/v1/tenants` | Liste des tenants avec `activeModules` (codes effectifs) |
+
+## Licence et installation locale (chantier 6, étapes 6.1 à 6.3)
+
+`clinitrak.deployment.mode` (`CLINITRAK_DEPLOYMENT_MODE`) : `SAAS` (défaut, droits dans `tenant_modules`) ou `ON_PREMISE`
+(droits issus d'un fichier de licence signé). La claim `modules` et le gateway ne changent pas.
+
+| Propriété | Variable | Défaut |
+|---|---|---|
+| `license-file` | `CLINITRAK_LICENSE_FILE` | `./license/clinitrak.license` |
+| `public-key` | `CLINITRAK_LICENSE_PUBLIC_KEY` | (Ed25519, X.509 DER en Base64) |
+| `grace-days` | `CLINITRAK_LICENSE_GRACE_DAYS` | 30 |
+| `read-only-days` | `CLINITRAK_LICENSE_READ_ONLY_DAYS` | 60 |
+
+**Cycle** : fin de licence incluse (ACTIVE) → 30 jours de grâce (fonctionnement normal) → 60 jours de lecture seule
+(claim JWT `readOnly: true`, le gateway refuse toute écriture : 403 `license-read-only`, GET/HEAD/OPTIONS passent, les
+données restent consultables et exportables) → EXPIRED (modules refusés). Un module avec `validUntil` propre s'arrête à
+cette date, sans grâce.
+
+**Endpoints (SUPER_ADMIN)** : `GET /api/v1/license` (état, jours restants, modules) ; `POST /api/v1/license`
+`{"license":"<JWS>"}` (installation locale uniquement ; vérifie la signature, refuse un autre tenant, écrit le fichier,
+crée le tenant au besoin ; 409 en SaaS). En ON_PREMISE, `PUT /api/v1/tenants/{id}/modules/{code}` et
+`POST /api/v1/tenants` répondent **409** : seule une nouvelle licence modifie les droits.
+
+**Licence** : JWS compact EdDSA ; charge utile `sub` (id), `customer`, `tenantSlug`, `validFrom`, `validUntil`, `modules`
+`[{code, validUntil?, options?}]`, `limits` (informatif en v1). Émission : `scripts/license/LicenseTool.java`
+(`java scripts/license/LicenseTool.java genkey <dossier>` puis `issue …`). La clé privée reste chez le vendeur, hors git.
+
+Limites connues : un recul de l'horloge système n'est pas détecté ; pas de révocation avant l'échéance ; le contrôle
+d'expiration est effectif à l'émission du jeton d'accès (≤ 15 min de latence).

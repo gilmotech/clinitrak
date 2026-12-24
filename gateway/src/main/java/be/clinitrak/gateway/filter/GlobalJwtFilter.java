@@ -109,6 +109,9 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
                     ? modulesClaim.stream().map(Object::toString).collect(java.util.stream.Collectors.toUnmodifiableSet())
                     : Set.of();
             exchange.getAttributes().put(ModuleAccessFilter.MODULES_ATTRIBUTE, modules);
+            // Licence en lecture seule (installation locale) : les écritures seront refusées par ModuleAccessFilter
+            exchange.getAttributes().put(ModuleAccessFilter.READ_ONLY_ATTRIBUTE,
+                    Boolean.TRUE.equals(claims.get("readOnly", Boolean.class)));
             String modulesStr = String.join(",", modules.stream().sorted().toList());
 
             // Propager les claims dans les headers vers les services aval
