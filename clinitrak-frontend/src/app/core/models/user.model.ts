@@ -44,6 +44,19 @@ export enum SystemRole {
   EXTERNAL       = 'ROLE_EXTERNAL',
 }
 
+/**
+ * Codes des modules vendables (catalogue d'auth-service, claim JWT `modules`).
+ * Un sous-module n'est effectif que si son parent l'est (déjà calculé côté serveur).
+ */
+export enum ModuleCode {
+  CTC      = 'CTC',
+  ETHICS   = 'ETHICS',
+  PHARMACY = 'PHARMACY',
+  EXCHANGE = 'EXCHANGE',
+  DOCUMENT = 'DOCUMENT',
+  BILLING  = 'BILLING',
+}
+
 /** État d'authentification géré par le store de signals. */
 export interface AuthState {
   user: CurrentUser | null;
