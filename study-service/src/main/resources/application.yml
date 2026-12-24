@@ -35,6 +35,9 @@ clinitrak:
       public-key: ${JWT_PUBLIC_KEY:}
   tenant:
     root-domain: ${CLINITRAK_ROOT_DOMAIN:clinitrak.be}
+  fields:
+    base-path: /api/v1/studies/field-definitions
+    object-types: STUDY
   cors:
     allowed-origins:
       - ${CORS_ORIGIN_1:http://localhost:4200}

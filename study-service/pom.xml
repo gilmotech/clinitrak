@@ -15,6 +15,12 @@
     <description>Service de gestion des études cliniques pour la plateforme CliniTrak</description>
 
     <dependencies>
+        <!-- Champs configurables (chantier 5) -->
+        <dependency>
+            <groupId>be.clinitrak</groupId>
+            <artifactId>custom-fields</artifactId>
+        </dependency>
+
         <!-- Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

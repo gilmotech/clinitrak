@@ -14,4 +14,7 @@
     <!-- V1 : Schéma initial complet du study-service -->
     <include file="V1__init_study.sql" relativeToChangelogFile="true"/>
 
+    <!-- V2 : champs configurables -->
+    <include file="V2__custom_fields.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

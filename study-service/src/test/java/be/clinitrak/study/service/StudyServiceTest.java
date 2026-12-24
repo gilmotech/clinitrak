@@ -62,6 +62,9 @@ class StudyServiceTest {
     @Mock
     private StudyMapper studyMapper;
 
+    @Mock
+    private be.clinitrak.fields.CustomFields customFields;
+
     @InjectMocks
     private StudyService studyService;
 
@@ -74,6 +77,10 @@ class StudyServiceTest {
     void setUp() {
         mockedTenantContext = mockStatic(TenantContext.class);
         mockedTenantContext.when(TenantContext::getTenantId).thenReturn(TENANT_ID.toString());
+        // Par défaut : les champs configurables sont transmis tels quels (validation testée dans custom-fields)
+        lenient().when(customFields.write(anyString(), any(), any()))
+            .thenAnswer(inv -> inv.getArgument(2) == null ? java.util.Map.of() : inv.getArgument(2));
+        lenient().when(customFields.read(anyString(), any())).thenAnswer(inv -> inv.getArgument(1));
     }
 
     @AfterEach
@@ -103,6 +110,7 @@ class StudyServiceTest {
             100,
             true,
             "Description test",
+            null,
             null,
             null,
             null
@@ -148,6 +156,7 @@ class StudyServiceTest {
             null,
             false,
             null,
+            null,
             "CE-2026-001",
             null,
             null
@@ -159,6 +168,37 @@ class StudyServiceTest {
         assertThatThrownBy(() -> studyService.createStudy(request))
             .isInstanceOf(StudyException.class)
             .hasMessageContaining("CE-2026-001");
+    }
+
+    @Test
+    @DisplayName("getStudy — n'expose que les champs configurables lisibles par l'utilisateur")
+    void getStudy_shouldExposeOnlyReadableCustomFields() {
+        ClinicalStudy study = buildMockStudy();
+        study.setCustomFields(new java.util.HashMap<>(java.util.Map.of("budget", 10, "secret", "x")));
+        when(studyRepository.findByIdAndTenantIdAndDeletedFalse(STUDY_ID, TENANT_ID)).thenReturn(Optional.of(study));
+        when(studyMapper.toResponse(study)).thenReturn(buildMockStudyResponse(study));
+        when(customFields.read("STUDY", study.getCustomFields())).thenReturn(java.util.Map.of("budget", 10));
+
+        StudyResponse result = studyService.getStudy(STUDY_ID);
+
+        assertThat(result.customFields()).containsOnlyKeys("budget");
+    }
+
+    @Test
+    @DisplayName("updateStudy — sans customFields dans la requête, les valeurs stockées sont conservées")
+    void updateStudy_shouldKeepStoredCustomFields_whenNotSubmitted() {
+        ClinicalStudy study = buildMockStudy();
+        study.setCustomFields(new java.util.HashMap<>(java.util.Map.of("budget", 10)));
+        when(studyRepository.findByIdAndTenantIdAndDeletedFalse(STUDY_ID, TENANT_ID)).thenReturn(Optional.of(study));
+        when(studyRepository.save(any(ClinicalStudy.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(studyMapper.toResponse(any(ClinicalStudy.class))).thenReturn(buildMockStudyResponse(study));
+        StudyUpdateRequest request = new StudyUpdateRequest("T", null, StudyType.INTERVENTIONAL, SponsorType.ACADEMIC,
+            "S", null, null, null, null, null, null, false, null, null, null, null, null);
+
+        studyService.updateStudy(STUDY_ID, request);
+
+        assertThat(study.getCustomFields()).containsEntry("budget", 10);
+        verify(customFields, never()).write(anyString(), any(), any());
     }
 
     // ----------------------------------------------------------------
@@ -306,6 +346,7 @@ class StudyServiceTest {
             study.getTargetEnrollment(),
             study.getCurrentEnrollment(),
             study.isSponsorCusl(),
+            null,
             null,
             Instant.now(),
             Instant.now(),

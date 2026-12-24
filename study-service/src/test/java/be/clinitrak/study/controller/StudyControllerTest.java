@@ -114,7 +114,8 @@ class StudyControllerTest {
             StudyType.INTERVENTIONAL,
             SponsorType.ACADEMIC,
             "CUSL",
-            null, null, null, null, null, 50, false, null, null, null, null
+            null, null, null, null, null, 50, false, null,
+            null, null, null, null
         );
         StudyResponse response = buildMockResponse();
         when(studyService.createStudy(any(StudyCreateRequest.class))).thenReturn(response);
@@ -227,6 +228,7 @@ class StudyControllerTest {
             50,
             0,
             false,
+            null,
             null,
             Instant.now(),
             Instant.now(),

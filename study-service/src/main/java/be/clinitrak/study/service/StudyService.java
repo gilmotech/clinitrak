@@ -6,6 +6,7 @@ import be.clinitrak.study.domain.repository.*;
 import be.clinitrak.study.dto.*;
 import be.clinitrak.study.exception.StudyException;
 import be.clinitrak.study.exception.StudyNotFoundException;
+import be.clinitrak.fields.CustomFields;
 import be.clinitrak.study.mapper.StudyMapper;
 import be.clinitrak.study.specification.ClinicalStudySpecification;
 import be.clinitrak.study.tenant.TenantContext;
@@ -44,6 +45,7 @@ public class StudyService {
     private final SubmissionRepository submissionRepository;
     private final PatientRepository patientRepository;
     private final StudyMapper studyMapper;
+    private final CustomFields customFields;
 
     // ----------------------------------------------------------------
     // Études cliniques
@@ -77,7 +79,7 @@ public class StudyService {
     public StudyResponse getStudy(UUID studyId) {
         UUID tenantId = resolveTenantId();
         ClinicalStudy study = findStudyOrThrow(studyId, tenantId);
-        return studyMapper.toResponse(study);
+        return toResponse(study);
     }
 
     /**
@@ -105,6 +107,7 @@ public class StudyService {
         study.setTenantId(tenantId);
         study.setCurrentStatus(StudyStatus.DRAFT);
         study.setCurrentEnrollment(0);
+        study.setCustomFields(new java.util.HashMap<>(customFields.write(OBJECT_TYPE, null, request.customFields())));
 
         // Génération du numéro d'étude
         String studyNumber = generateStudyNumber(tenantId);
@@ -116,7 +119,7 @@ public class StudyService {
         createStatusHistoryEntry(saved, StudyStatus.DRAFT, LocalDate.now(), "Création de l'étude", tenantId);
 
         log.info("Étude créée : {} (tenant: {})", saved.getStudyNumber(), tenantId);
-        return studyMapper.toResponse(saved);
+        return toResponse(saved);
     }
 
     /**
@@ -134,10 +137,14 @@ public class StudyService {
         ClinicalStudy study = findStudyOrThrow(studyId, tenantId);
 
         studyMapper.updateFromRequest(request, study);
+        if (request.customFields() != null) {
+            study.setCustomFields(new java.util.HashMap<>(
+                customFields.write(OBJECT_TYPE, study.getCustomFields(), request.customFields())));
+        }
 
         ClinicalStudy saved = studyRepository.save(study);
         log.info("Étude mise à jour : {} (tenant: {})", saved.getStudyNumber(), tenantId);
-        return studyMapper.toResponse(saved);
+        return toResponse(saved);
     }
 
     /**
@@ -170,7 +177,7 @@ public class StudyService {
 
         log.info("Statut de l'étude {} : {} → {} (tenant: {})",
             saved.getStudyNumber(), previousStatus, request.status(), tenantId);
-        return studyMapper.toResponse(saved);
+        return toResponse(saved);
     }
 
     /**
@@ -451,6 +458,15 @@ public class StudyService {
      * @return entité ClinicalStudy trouvée
      * @throws StudyNotFoundException si l'étude n'existe pas ou est supprimée
      */
+    /** Type d'objet des champs configurables de ce service. */
+    public static final String OBJECT_TYPE = "STUDY";
+
+    /** Convertit l'étude en réponse en ne gardant que les champs configurables lisibles par l'appelant. */
+    private StudyResponse toResponse(ClinicalStudy study) {
+        return studyMapper.toResponse(study)
+            .withCustomFields(customFields.read(OBJECT_TYPE, study.getCustomFields()));
+    }
+
     private ClinicalStudy findStudyOrThrow(UUID studyId, UUID tenantId) {
         return studyRepository.findByIdAndTenantIdAndDeletedFalse(studyId, tenantId)
             .orElseThrow(() -> new StudyNotFoundException(studyId));

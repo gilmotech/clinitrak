@@ -58,6 +58,7 @@ public interface StudyMapper {
     @Mapping(target = "currentStatus", ignore = true)
     @Mapping(target = "currentEnrollment", ignore = true)
     @Mapping(target = "approvalDate", ignore = true)
+    @Mapping(target = "customFields", ignore = true)
     ClinicalStudy fromCreateRequest(StudyCreateRequest request);
 
     /**
@@ -78,6 +79,7 @@ public interface StudyMapper {
     @Mapping(target = "currentStatus", ignore = true)
     @Mapping(target = "currentEnrollment", ignore = true)
     @Mapping(target = "approvalDate", ignore = true)
+    @Mapping(target = "customFields", ignore = true)
     void updateFromRequest(StudyUpdateRequest request, @MappingTarget ClinicalStudy study);
 
     /**
