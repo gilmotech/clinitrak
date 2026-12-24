@@ -172,4 +172,4 @@ Pour créer un médicament d'étude (ou composer une préparation) à partir d'u
 3. **La planification** : un appel périodique de `/catalog/sync` par `batch-service` une fois le connecteur écrit (le SAM-viewer étant mis à jour chaque jour, un rythme quotidien ou hebdomadaire suffit).
 4. **Le périmètre** : tout SAM, ou seulement matières premières et diluants plus les médicaments utilisés en recherche.
 
-En attendant, l'import CSV/XLSX permet de charger une extraction à la main.
+**Classé V2 / à faire** (voir `docs/architecture/modules-roadmap.md`, section « V2 — à faire »). En attendant, l'import CSV/XLSX permet de charger une extraction à la main.

@@ -20,6 +20,19 @@ pharmacie ou l'éthique) se saisissent à la main ou via des champs configurable
 - **Authentification Microsoft Entra (SSO)** : mode de connexion supplémentaire d'auth-service, configurable par hôpital (tenant).
 - **datacollecte** : application de collecte de données à ajouter comme module vendable du catalogue (existante à intégrer ou à créer : à préciser).
 
+## V2 — à faire
+
+- **Pharmacie — catalogue de médicaments synchronisé avec la source officielle belge (SAM v2)**, lié aux médicaments
+  d'étude (`pharmacy_drugs.catalog_id`) et aux composants des préparations (NaCl, etc.). Le moteur de synchronisation et
+  la structure de provenance existent (`CatalogSyncService`, `POST /api/v1/pharmacy/catalog/sync`, colonnes `source`,
+  `source_id`) ; **le connecteur SAM n'est pas écrit**. Prérequis, dans l'ordre :
+  1. signer le contrat de licence réutilisateur de la base SAM (INAMI) — acte de l'organisation qui exploite CliniTrak ;
+  2. obtenir l'accès aux exports SAM v2 via la plateforme eHealth et lire leur spécification (« SAM v2 export ») ;
+  3. écrire le connecteur (médicaments, matières premières et formules magistrales APB, DCI/ATC) et décider du périmètre ;
+  4. planifier la synchronisation dans `batch-service`.
+  Détail : `docs/api/pharmacy-service.md`, section « Garder le catalogue à jour — source officielle belge (SAM v2) ».
+  En attendant : catalogue géré par la pharmacie et import CSV/XLSX.
+
 ## Points ouverts découverts
 
 - ~~admin-service avait sa propre table de tenants et son enum de modules~~ : résolu, auth-service est propriétaire
