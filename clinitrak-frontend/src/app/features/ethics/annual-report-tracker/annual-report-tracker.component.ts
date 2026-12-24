@@ -1,16 +1,12 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe, SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
-import { DialogModule } from 'primeng/dialog';
-import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
-import { TableModule, TableLazyLoadEvent } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
-import { MessageService } from 'primeng/api';
+import {
+  GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon, GdsModal, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtAlert, GtPageHeader, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { GdsTable, GdsTableCell, GdsTableColumn, GdsTableLazyEvent } from '@gilmotech/design-system/table';
 import { EthicsService } from '../../../core/services/ethics.service';
 import {
   ANNUAL_REPORT_STATUS_SEVERITY,
@@ -23,7 +19,7 @@ import {
  *
  * <p>Affiche la liste paginée et triable des rapports annuels avec :
  * - indicateurs colorés selon l'échéance ({@link getDueDateClass})
- * - statut via PrimeNG Tag ({@link ANNUAL_REPORT_STATUS_SEVERITY})
+ * - statut via gds-badge ({@link ANNUAL_REPORT_STATUS_SEVERITY})
  * - indicateurs de rappels envoyés (J-60, J-30, J-0)
  * - bouton "Marquer reçu" pour les rapports en attente ou en retard
  *
@@ -34,259 +30,178 @@ import {
   selector: 'app-annual-report-tracker',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
+    SlicePipe,
     FormsModule,
-    ButtonModule,
-    CalendarModule,
-    DialogModule,
-    InputTextModule,
-    MessageModule,
-    TableModule,
-    TagModule,
-    ToastModule,
-    TooltipModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsDatePicker,
+    GdsIcon,
+    GdsModal,
+    GdsTable,
+    GdsTableCell,
+    GtAlert,
+    GtPageHeader,
+    GtTooltip,
   ],
-  providers: [MessageService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <p-toast />
+    <div class="flex flex-col gap-6">
 
-    <div class="space-y-5">
+      <gt-page-header heading="Rapports annuels" [subtitle]="totalRecords() + ' rapport(s) au total'">
+        <gds-button variant="secondary" iconOnly ariaLabel="Recharger" gtTooltip="Recharger" (click)="loadReports()">
+          <gds-icon name="refresh-cw" [size]="18" />
+        </gds-button>
+      </gt-page-header>
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Rapports annuels</h2>
-          <p class="text-sm text-gray-500 mt-1">
-            {{ totalRecords() }} rapport(s) au total
-          </p>
+      <!-- Alertes -->
+      @if (overdueCount() > 0 || dueSoonCount() > 0) {
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          @if (overdueCount() > 0) {
+            <gt-alert variant="danger" [heading]="overdueCount() + ' rapport(s) en retard'">
+              Des rappels doivent être envoyés immédiatement.
+            </gt-alert>
+          }
+          @if (dueSoonCount() > 0) {
+            <gt-alert variant="warning" [heading]="dueSoonCount() + ' rapport(s) dus dans 30 jours'">
+              Vérifiez les rappels planifiés.
+            </gt-alert>
+          }
         </div>
-        <p-button
-          icon="pi pi-refresh"
-          severity="secondary"
-          pTooltip="Recharger"
-          (onClick)="loadReports()"
-        />
-      </div>
-
-      <!-- KPIs / Alertes -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-        @if (overdueCount() > 0) {
-          <div class="bg-red-50 border border-red-300 rounded-lg p-4 flex items-center gap-3">
-            <i class="pi pi-exclamation-triangle text-red-500 text-2xl"></i>
-            <div>
-              <p class="font-semibold text-red-700">{{ overdueCount() }} rapport(s) en retard</p>
-              <p class="text-sm text-red-600">Des rappels doivent être envoyés immédiatement.</p>
-            </div>
-          </div>
-        }
-
-        @if (dueSoonCount() > 0) {
-          <div class="bg-orange-50 border border-orange-200 rounded-lg p-4 flex items-center gap-3">
-            <i class="pi pi-clock text-orange-500 text-2xl"></i>
-            <div>
-              <p class="font-semibold text-orange-700">{{ dueSoonCount() }} rapport(s) dus dans 30 jours</p>
-              <p class="text-sm text-orange-600">Vérifiez les rappels planifiés.</p>
-            </div>
-          </div>
-        }
-
-      </div>
+      }
 
       <!-- Table -->
-      <p-table
-        [value]="reports()"
-        [lazy]="true"
-        [paginator]="true"
-        [rows]="pageSize()"
-        [totalRecords]="totalRecords()"
-        [loading]="isLoading()"
-        [rowsPerPageOptions]="[10, 20, 50]"
-        (onLazyLoad)="onLazyLoad($event)"
-        [sortField]="'dueDate'"
-        [defaultSortOrder]="1"
-        styleClass="border border-gray-200 rounded-lg"
-        [rowHover]="true"
-        dataKey="id"
-      >
-        <ng-template pTemplate="header">
-          <tr class="bg-gray-50">
-            <th pSortableColumn="studyId" class="font-semibold text-sm">
-              Étude <p-sortIcon field="studyId" />
-            </th>
-            <th pSortableColumn="reportYear" class="font-semibold text-sm">
-              Année <p-sortIcon field="reportYear" />
-            </th>
-            <th pSortableColumn="dueDate" class="font-semibold text-sm">
-              Date limite <p-sortIcon field="dueDate" />
-            </th>
-            <th class="font-semibold text-sm">Date réception</th>
-            <th class="font-semibold text-sm">Statut</th>
-            <th class="font-semibold text-sm text-center">Rappels</th>
-            <th class="font-semibold text-sm text-center">Actions</th>
-          </tr>
-        </ng-template>
+      <gds-card variant="outlined" padding="p-0">
+        <gds-table
+          [value]="reports()"
+          [columns]="columns"
+          lazy
+          paginator
+          [rows]="pageSize()"
+          [totalRecords]="totalRecords()"
+          [loading]="isLoading()"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          dataKey="id"
+          ariaLabel="Rapports annuels des études"
+          emptyMessage="Aucun rapport annuel trouvé."
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+          (lazyLoad)="onLazyLoad($event)"
+        >
+          <ng-template gdsCell="studyId" let-row="row">
+            <span class="font-mono text-brand-700 text-xs">{{ row.studyId | slice:0:8 }}...</span>
+          </ng-template>
 
-        <ng-template pTemplate="body" let-report>
-          <tr>
-            <!-- Étude -->
-            <td>
-              <span class="font-mono text-blue-600 text-xs">
-                {{ report.studyId | slice:0:8 }}...
-              </span>
-            </td>
+          <ng-template gdsCell="reportYear" let-row="row">
+            <span class="font-semibold text-ink">{{ row.reportYear }}</span>
+          </ng-template>
 
-            <!-- Année -->
-            <td class="font-semibold text-gray-800">{{ report.reportYear }}</td>
-
-            <!-- Date limite (colorée selon urgence) -->
-            <td>
-              <span [class]="getDueDateClass(report)">
-                {{ report.dueDate | date:'dd/MM/yyyy' }}
-                @if (report.status !== AnnualReportStatus.RECEIVED && report.status !== AnnualReportStatus.REVIEWED && report.status !== AnnualReportStatus.WAIVED) {
-                  <span class="text-xs ml-1">({{ report.daysUntilDue > 0 ? 'J-' + report.daysUntilDue : 'J+' + (-report.daysUntilDue) }})</span>
-                }
-              </span>
-            </td>
-
-            <!-- Date réception -->
-            <td class="text-sm text-gray-600">
-              {{ report.receivedDate ? (report.receivedDate | date:'dd/MM/yyyy') : '—' }}
-            </td>
-
-            <!-- Statut -->
-            <td>
-              <p-tag
-                [value]="report.statusLabel"
-                [severity]="getStatusSeverity(report.status)"
-              />
-            </td>
-
-            <!-- Rappels J-60 / J-30 / J-0 -->
-            <td class="text-center">
-              <div class="flex justify-center gap-2">
-                <span pTooltip="Rappel J-60" tooltipPosition="top">
-                  @if (report.reminderSent60) {
-                    <i class="pi pi-check-circle text-green-500"></i>
-                  } @else {
-                    <i class="pi pi-circle text-gray-300"></i>
-                  }
-                </span>
-                <span pTooltip="Rappel J-30" tooltipPosition="top">
-                  @if (report.reminderSent30) {
-                    <i class="pi pi-check-circle text-green-500"></i>
-                  } @else {
-                    <i class="pi pi-circle text-gray-300"></i>
-                  }
-                </span>
-                <span pTooltip="Rappel J-0" tooltipPosition="top">
-                  @if (report.reminderSent0) {
-                    <i class="pi pi-check-circle text-green-500"></i>
-                  } @else {
-                    <i class="pi pi-circle text-gray-300"></i>
-                  }
-                </span>
-              </div>
-            </td>
-
-            <!-- Actions -->
-            <td class="text-center">
-              @if (report.status === AnnualReportStatus.PENDING || report.status === AnnualReportStatus.OVERDUE) {
-                <p-button
-                  label="Marquer reçu"
-                  icon="pi pi-inbox"
-                  severity="success"
-                  size="small"
-                  [text]="true"
-                  pTooltip="Marquer le rapport comme reçu"
-                  (onClick)="openReceiveDialog(report)"
-                />
-              } @else {
-                <span class="text-gray-300 text-xs">—</span>
+          <ng-template gdsCell="dueDate" let-row="row">
+            <span [class]="getDueDateClass(row)">
+              {{ row.dueDate | date:'dd/MM/yyyy' }}
+              @if (row.status !== AnnualReportStatus.RECEIVED && row.status !== AnnualReportStatus.REVIEWED && row.status !== AnnualReportStatus.WAIVED) {
+                <span class="text-xs ml-1">({{ row.daysUntilDue > 0 ? 'J-' + row.daysUntilDue : 'J+' + (-row.daysUntilDue) }})</span>
               }
-            </td>
-          </tr>
-        </ng-template>
+            </span>
+          </ng-template>
 
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="7" class="text-center py-12 text-gray-500">
-              <i class="pi pi-file text-4xl mb-4 block text-gray-300"></i>
-              Aucun rapport annuel trouvé.
-            </td>
-          </tr>
-        </ng-template>
+          <ng-template gdsCell="receivedDate" let-row="row">
+            <span class="text-sm text-ink-soft">{{ row.receivedDate ? (row.receivedDate | date:'dd/MM/yyyy') : '—' }}</span>
+          </ng-template>
 
-        <ng-template pTemplate="loadingbody">
-          <tr>
-            <td colspan="7" class="text-center py-12">
-              <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+          <ng-template gdsCell="status" let-row="row">
+            <gds-badge [variant]="getStatusVariant(row.status)" dot>{{ row.statusLabel }}</gds-badge>
+          </ng-template>
+
+          <ng-template gdsCell="reminders" let-row="row">
+            <div class="flex justify-center gap-2">
+                <span gtTooltip="Rappel J-60" class="inline-flex" [attr.aria-label]="'Rappel J-60 ' + (row.reminderSent60 ? 'envoyé' : 'non envoyé')">
+                  @if (row.reminderSent60) {
+                    <gds-icon name="check-circle" [size]="18" class="text-success" />
+                  } @else {
+                    <span class="w-[18px] h-[18px] rounded-full border-2 border-border inline-block"></span>
+                  }
+                </span>
+                <span gtTooltip="Rappel J-30" class="inline-flex" [attr.aria-label]="'Rappel J-30 ' + (row.reminderSent30 ? 'envoyé' : 'non envoyé')">
+                  @if (row.reminderSent30) {
+                    <gds-icon name="check-circle" [size]="18" class="text-success" />
+                  } @else {
+                    <span class="w-[18px] h-[18px] rounded-full border-2 border-border inline-block"></span>
+                  }
+                </span>
+                <span gtTooltip="Rappel J-0" class="inline-flex" [attr.aria-label]="'Rappel J-0 ' + (row.reminderSent0 ? 'envoyé' : 'non envoyé')">
+                  @if (row.reminderSent0) {
+                    <gds-icon name="check-circle" [size]="18" class="text-success" />
+                  } @else {
+                    <span class="w-[18px] h-[18px] rounded-full border-2 border-border inline-block"></span>
+                  }
+                </span>
+            </div>
+          </ng-template>
+
+          <ng-template gdsCell="actions" let-row="row">
+            @if (row.status === AnnualReportStatus.PENDING || row.status === AnnualReportStatus.OVERDUE) {
+              <gds-button variant="ghost" size="sm" gtTooltip="Marquer le rapport comme reçu" (click)="openReceiveDialog(row)">
+                <gds-icon gdsIconLeading name="inbox" [size]="16" />
+                Marquer reçu
+              </gds-button>
+            } @else {
+              <span class="text-ink-faint text-xs">—</span>
+            }
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
     </div>
 
     <!-- Dialog "Marquer reçu" -->
-    <p-dialog
-      header="Marquer le rapport comme reçu"
-      [(visible)]="showReceiveDialog"
-      [modal]="true"
-      [style]="{ width: '400px' }"
-      [closable]="true"
-      [draggable]="false"
+    <gds-modal
+      [open]="showReceiveDialog()"
+      heading="Marquer le rapport comme reçu"
+      size="sm"
+      closeLabel="Fermer"
+      (dismiss)="closeReceiveDialog()"
     >
-      @if (selectedReport()) {
-        <div class="space-y-4 pt-2">
-
-          <div class="bg-gray-50 rounded-lg p-3 text-sm space-y-1">
-            <p><span class="font-medium">Étude :</span> <span class="font-mono">{{ selectedReport()!.studyId | slice:0:8 }}...</span></p>
-            <p><span class="font-medium">Année :</span> {{ selectedReport()!.reportYear }}</p>
-            <p><span class="font-medium">Échéance :</span> {{ selectedReport()!.dueDate | date:'dd/MM/yyyy' }}</p>
+      @if (selectedReport(); as report) {
+        <div class="flex flex-col gap-4">
+          <div class="bg-muted rounded-control p-3 text-sm flex flex-col gap-1 text-ink">
+            <p><span class="font-medium">Étude :</span> <span class="font-mono">{{ report.studyId | slice:0:8 }}...</span></p>
+            <p><span class="font-medium">Année :</span> {{ report.reportYear }}</p>
+            <p><span class="font-medium">Échéance :</span> {{ report.dueDate | date:'dd/MM/yyyy' }}</p>
           </div>
 
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Date de réception <span class="text-red-500">*</span>
-            </label>
-            <p-calendar
-              [(ngModel)]="receiveDate"
-              dateFormat="dd/mm/yy"
-              [showIcon]="true"
-              [maxDate]="today"
-              styleClass="w-full"
-            />
-          </div>
-
+          <gds-date-picker
+            label="Date de réception"
+            [required]="true"
+            [(ngModel)]="receiveDate"
+            [max]="today"
+            locale="fr-BE"
+            placeholder="JJ/MM/AAAA"
+          />
         </div>
       }
 
-      <ng-template pTemplate="footer">
-        <div class="flex gap-2 justify-end">
-          <p-button
-            label="Annuler"
-            severity="secondary"
-            (onClick)="closeReceiveDialog()"
-          />
-          <p-button
-            label="Confirmer"
-            icon="pi pi-check"
-            [loading]="isSaving()"
-            [disabled]="!receiveDate"
-            (onClick)="confirmReceived()"
-          />
-        </div>
-      </ng-template>
-    </p-dialog>
+      <div gdsFooter class="flex justify-end gap-2">
+        <gds-button variant="ghost" (click)="closeReceiveDialog()">Annuler</gds-button>
+        <gds-button [loading]="isSaving()" [disabled]="!receiveDate || isSaving()" (click)="confirmReceived()">
+          <gds-icon gdsIconLeading name="check" [size]="18" />
+          Confirmer
+        </gds-button>
+      </div>
+    </gds-modal>
   `,
 })
 export class AnnualReportTrackerComponent implements OnInit {
 
   private readonly ethicsService = inject(EthicsService);
-  private readonly messageService = inject(MessageService);
+  private readonly toasts = inject(GdsToastService);
 
   /** Expose l'enum AnnualReportStatus au template. */
   protected readonly AnnualReportStatus = AnnualReportStatus;
@@ -313,11 +228,22 @@ export class AnnualReportTrackerComponent implements OnInit {
   protected readonly pageSize = signal(20);
 
   /** Visibilité du dialog de réception. */
-  protected showReceiveDialog = false;
+  protected readonly showReceiveDialog = signal(false);
   /** Rapport sélectionné pour marquage. */
   protected readonly selectedReport = signal<AnnualReportResponse | null>(null);
   /** Date de réception saisie dans le dialog. */
   protected receiveDate: Date | null = null;
+
+  /** Colonnes du tableau des rapports annuels. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'studyId', header: 'Étude' },
+    { field: 'reportYear', header: 'Année' },
+    { field: 'dueDate', header: 'Date limite' },
+    { field: 'receivedDate', header: 'Date réception' },
+    { field: 'status', header: 'Statut' },
+    { field: 'reminders', header: 'Rappels', align: 'center' },
+    { field: 'actions', header: '', align: 'end' },
+  ];
 
   // ─────────────────────────────────────────────────────────────
 
@@ -347,7 +273,7 @@ export class AnnualReportTrackerComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erreur chargement rapports annuels', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les rapports.' });
+        this.toasts.error('Impossible de charger les rapports.');
         this.isLoading.set(false);
       },
     });
@@ -361,12 +287,12 @@ export class AnnualReportTrackerComponent implements OnInit {
   protected openReceiveDialog(report: AnnualReportResponse): void {
     this.selectedReport.set(report);
     this.receiveDate = new Date();
-    this.showReceiveDialog = true;
+    this.showReceiveDialog.set(true);
   }
 
   /** Ferme le dialog et réinitialise l'état. */
   protected closeReceiveDialog(): void {
-    this.showReceiveDialog = false;
+    this.showReceiveDialog.set(false);
     this.selectedReport.set(null);
     this.receiveDate = null;
   }
@@ -383,7 +309,7 @@ export class AnnualReportTrackerComponent implements OnInit {
     this.ethicsService.markReportReceived(report.id, receivedDate).subscribe({
       next: (updated) => {
         this.reports.update(list => list.map(r => r.id === updated.id ? updated : r));
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Rapport marqué comme reçu.' });
+        this.toasts.success('Rapport marqué comme reçu.');
         this.isSaving.set(false);
         this.closeReceiveDialog();
         // Recalcul des compteurs
@@ -394,20 +320,20 @@ export class AnnualReportTrackerComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erreur marquage reçu', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de mettre à jour le rapport.' });
+        this.toasts.error('Impossible de mettre à jour le rapport.');
         this.isSaving.set(false);
       },
     });
   }
 
   /**
-   * Gère les événements de chargement lazy de la table PrimeNG.
+   * Gère les événements de chargement lazy de la table.
    *
-   * @param event événement PrimeNG LazyLoadEvent
+   * @param event événement de chargement lazy de gds-table
    */
-  protected onLazyLoad(event: TableLazyLoadEvent): void {
-    const rows = event.rows ?? this.pageSize();
-    const page = Math.floor((event.first ?? 0) / rows);
+  protected onLazyLoad(event: GdsTableLazyEvent): void {
+    const rows = event.rows || this.pageSize();
+    const page = Math.floor(event.first / rows);
     this.currentPage.set(page);
     this.pageSize.set(rows);
     this.loadReports();
@@ -421,25 +347,25 @@ export class AnnualReportTrackerComponent implements OnInit {
    */
   protected getDueDateClass(report: AnnualReportResponse): string {
     if (report.status === AnnualReportStatus.OVERDUE) {
-      return 'text-red-600 font-bold text-sm';
+      return 'text-danger font-bold text-sm';
     }
     if (
       report.status === AnnualReportStatus.PENDING &&
       report.daysUntilDue <= 30 &&
       report.daysUntilDue >= 0
     ) {
-      return 'text-orange-500 font-semibold text-sm';
+      return 'text-warning font-semibold text-sm';
     }
-    return 'text-gray-700 text-sm';
+    return 'text-ink text-sm';
   }
 
   /**
-   * Retourne la severité PrimeNG Tag pour un statut de rapport annuel.
+   * Retourne la variante de badge pour un statut de rapport annuel.
    *
    * @param status clé du statut AnnualReportStatus
-   * @returns severité PrimeNG
+   * @returns variante de badge
    */
-  protected getStatusSeverity(status: string): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getStatusVariant(status: string): GdsBadgeVariant {
     return ANNUAL_REPORT_STATUS_SEVERITY[status] ?? 'info';
   }
 

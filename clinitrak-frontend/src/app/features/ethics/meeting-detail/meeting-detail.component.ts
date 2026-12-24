@@ -1,19 +1,12 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe, SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { DialogModule } from 'primeng/dialog';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputTextModule } from 'primeng/inputtext';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { InputTextareaModule } from 'primeng/inputtextarea';
-import { TimelineModule } from 'primeng/timeline';
-import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
-import { MessageService } from 'primeng/api';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon, GdsInput, GdsInputNumber, GdsModal, GdsTextarea, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtPageHeader, GtSpinner, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { EthicsService } from '../../../core/services/ethics.service';
 import {
   DECISION_SEVERITY,
@@ -37,292 +30,212 @@ import {
   selector: 'app-meeting-detail',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
+    SlicePipe,
     FormsModule,
-    RouterLink,
-    ButtonModule,
-    CardModule,
-    DialogModule,
-    DropdownModule,
-    InputTextModule,
-    TableModule,
-    TagModule,
-    InputTextareaModule,
-    TimelineModule,
-    ToastModule,
-    TooltipModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsIcon,
+    GdsInput,
+    GdsInputNumber,
+    GdsModal,
+    GdsTable,
+    GdsTableCell,
+    GdsTextarea,
+    GtPageHeader,
+    GtSpinner,
+    GtTooltip,
   ],
-  providers: [MessageService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <p-toast />
-
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
       <!-- En-tête navigation -->
       <div class="flex items-center gap-3">
-        <p-button
-          icon="pi pi-arrow-left"
-          severity="secondary"
-          [text]="true"
-          [rounded]="true"
-          (onClick)="router.navigate(['/ethics/meetings'])"
-          pTooltip="Retour au calendrier"
-        />
-        <h2 class="text-2xl font-bold text-gray-900">Détail de la réunion</h2>
+        <gds-button
+          variant="ghost"
+          iconOnly
+          ariaLabel="Retour au calendrier"
+          gtTooltip="Retour au calendrier"
+          (click)="router.navigate(['/ethics/meetings'])"
+        >
+          <gds-icon name="chevron-left" [size]="20" />
+        </gds-button>
+        <div class="flex-1">
+          <gt-page-header heading="Détail de la réunion" />
+        </div>
       </div>
 
-      <!-- Chargement -->
       @if (isLoading()) {
         <div class="flex justify-center py-16">
-          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
+          <gt-spinner />
         </div>
       }
 
-      @if (!isLoading() && meeting()) {
+      @if (!isLoading() && meeting(); as m) {
 
         <!-- Section 1 : Informations de la réunion -->
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <h3 class="font-semibold text-gray-800 text-lg">Informations</h3>
+        <gds-card variant="outlined" padding="p-0">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-border">
+            <h2 class="text-lg font-semibold text-ink">Informations</h2>
             <div class="flex gap-2">
-              <p-tag
-                [value]="meeting()!.meetingTypeLabel"
-                severity="info"
-              />
-              <p-tag
-                [value]="meeting()!.statusLabel"
-                [severity]="getMeetingStatusSeverity(meeting()!.status)"
-              />
+              <gds-badge variant="info">{{ m.meetingTypeLabel }}</gds-badge>
+              <gds-badge [variant]="getMeetingStatusVariant(m.status)" dot>{{ m.statusLabel }}</gds-badge>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-6">
             <div>
-              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Date</p>
-              <p class="mt-1 font-semibold text-gray-800">
-                {{ meeting()!.meetingDate | date:'EEEE d MMMM yyyy':'':'fr' }}
-              </p>
+              <p class="text-xs font-medium text-ink-faint uppercase tracking-wide">Date</p>
+              <p class="mt-1 font-semibold text-ink">{{ m.meetingDate | date:'EEEE d MMMM yyyy':'':'fr' }}</p>
             </div>
             <div>
-              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Heure</p>
-              <p class="mt-1 font-semibold text-gray-800">
-                {{ meeting()!.meetingTime ?? '—' }}
-              </p>
+              <p class="text-xs font-medium text-ink-faint uppercase tracking-wide">Heure</p>
+              <p class="mt-1 font-semibold text-ink">{{ m.meetingTime ?? '—' }}</p>
             </div>
             <div>
-              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Lieu</p>
-              <p class="mt-1 font-semibold text-gray-800">{{ meeting()!.location }}</p>
+              <p class="text-xs font-medium text-ink-faint uppercase tracking-wide">Lieu</p>
+              <p class="mt-1 font-semibold text-ink">{{ m.location }}</p>
             </div>
             <div>
-              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Points à l'ordre du jour</p>
-              <p class="mt-1 font-semibold text-gray-800">{{ meeting()!.agendaItemCount }}</p>
+              <p class="text-xs font-medium text-ink-faint uppercase tracking-wide">Points à l'ordre du jour</p>
+              <p class="mt-1 font-semibold text-ink">{{ m.agendaItemCount }}</p>
             </div>
           </div>
 
-          @if (meeting()!.notes) {
+          @if (m.notes) {
             <div class="px-6 pb-4">
-              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Notes</p>
-              <p class="text-sm text-gray-700 bg-gray-50 rounded-lg p-3">{{ meeting()!.notes }}</p>
+              <p class="text-xs font-medium text-ink-faint uppercase tracking-wide mb-1">Notes</p>
+              <p class="text-sm text-ink-soft bg-muted rounded-control p-3">{{ m.notes }}</p>
             </div>
           }
 
           <!-- Boutons d'action sur le statut -->
           <div class="flex gap-2 px-6 pb-5 flex-wrap">
-            @if (meeting()!.status === MeetingStatus.PLANNED) {
-              <p-button
-                label="Marquer En cours"
-                icon="pi pi-play"
-                severity="warning"
-                size="small"
-                [loading]="isUpdatingStatus()"
-                (onClick)="updateStatus('IN_PROGRESS')"
-              />
-              <p-button
-                label="Annuler la réunion"
-                icon="pi pi-times"
-                severity="danger"
-                size="small"
-                [loading]="isUpdatingStatus()"
-                (onClick)="updateStatus('CANCELLED')"
-              />
+            @if (m.status === MeetingStatus.PLANNED) {
+              <gds-button variant="secondary" size="sm" [loading]="isUpdatingStatus()" (click)="updateStatus('IN_PROGRESS')">
+                <gds-icon gdsIconLeading name="chevron-right" [size]="16" />
+                Marquer En cours
+              </gds-button>
+              <gds-button variant="danger" size="sm" [loading]="isUpdatingStatus()" (click)="updateStatus('CANCELLED')">
+                <gds-icon gdsIconLeading name="x" [size]="16" />
+                Annuler la réunion
+              </gds-button>
             }
-            @if (meeting()!.status === MeetingStatus.IN_PROGRESS) {
-              <p-button
-                label="Clôturer la réunion"
-                icon="pi pi-check-circle"
-                severity="success"
-                size="small"
-                [loading]="isUpdatingStatus()"
-                (onClick)="updateStatus('COMPLETED')"
-              />
+            @if (m.status === MeetingStatus.IN_PROGRESS) {
+              <gds-button size="sm" [loading]="isUpdatingStatus()" (click)="updateStatus('COMPLETED')">
+                <gds-icon gdsIconLeading name="check-circle" [size]="16" />
+                Clôturer la réunion
+              </gds-button>
             }
           </div>
-        </div>
+        </gds-card>
 
         <!-- Section 2 : Ordre du jour -->
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <h3 class="font-semibold text-gray-800 text-lg">Ordre du jour</h3>
-            <p-button
-              label="Ajouter un item"
-              icon="pi pi-plus"
-              size="small"
-              severity="secondary"
-              (onClick)="openAddAgendaDialog()"
-            />
+        <gds-card variant="outlined" padding="p-0">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-border">
+            <h2 class="text-lg font-semibold text-ink">Ordre du jour</h2>
+            <gds-button variant="secondary" size="sm" (click)="openAddAgendaDialog()">
+              <gds-icon gdsIconLeading name="plus" [size]="16" />
+              Ajouter un item
+            </gds-button>
           </div>
 
           @if (agendaItems().length === 0) {
-            <div class="py-10 text-center text-gray-400">
-              <i class="pi pi-list text-3xl block mb-2"></i>
+            <div class="py-10 flex flex-col items-center gap-2 text-ink-faint">
+              <gds-icon name="list" [size]="32" />
               <p class="text-sm">Aucun item dans l'ordre du jour.</p>
             </div>
           } @else {
-            <p-table
+            <gds-table
               [value]="agendaItems()"
-              styleClass="text-sm"
-              [scrollable]="true"
+              [columns]="agendaColumns"
+              dataKey="id"
+              size="sm"
+              [sortable]="false"
+              ariaLabel="Ordre du jour"
+              emptyMessage="Aucun item dans l'ordre du jour."
             >
-              <ng-template pTemplate="header">
-                <tr class="bg-gray-50">
-                  <th class="font-semibold text-xs text-gray-600 px-4 py-2 w-12">#</th>
-                  <th class="font-semibold text-xs text-gray-600 px-4 py-2">Étude</th>
-                  <th class="font-semibold text-xs text-gray-600 px-4 py-2">Type</th>
-                  <th class="font-semibold text-xs text-gray-600 px-4 py-2 w-24">Durée (min)</th>
-                  <th class="font-semibold text-xs text-gray-600 px-4 py-2">Décision</th>
-                  <th class="font-semibold text-xs text-gray-600 px-4 py-2">Commentaires</th>
-                </tr>
+              <ng-template gdsCell="itemOrder" let-row="row">
+                <span class="text-ink-faint font-mono">{{ row.itemOrder }}</span>
               </ng-template>
-              <ng-template pTemplate="body" let-item>
-                <tr class="hover:bg-gray-50">
-                  <td class="px-4 py-2 text-gray-500 font-mono">{{ item.itemOrder }}</td>
-                  <td class="px-4 py-2 font-mono text-blue-600 text-xs">
-                    @if (item.studyId) {
-                      {{ item.studyId | slice:0:8 }}...
-                    } @else {
-                      <span class="text-gray-400">—</span>
-                    }
-                  </td>
-                  <td class="px-4 py-2 text-gray-700">{{ item.itemType ?? '—' }}</td>
-                  <td class="px-4 py-2 text-center font-semibold">{{ item.durationMinutes }}</td>
-                  <td class="px-4 py-2">
-                    @if (item.decision) {
-                      <p-tag
-                        [value]="item.decisionLabel ?? item.decision"
-                        [severity]="getDecisionSeverity(item.decision)"
-                      />
-                    } @else {
-                      <span class="text-gray-400 text-xs">—</span>
-                    }
-                  </td>
-                  <td class="px-4 py-2 text-gray-600 text-xs max-w-xs truncate">
-                    {{ item.comments ?? '—' }}
-                  </td>
-                </tr>
+              <ng-template gdsCell="studyId" let-row="row">
+                @if (row.studyId) {
+                  <span class="font-mono text-brand-700 text-xs">{{ row.studyId | slice:0:8 }}...</span>
+                } @else {
+                  <span class="text-ink-faint">—</span>
+                }
               </ng-template>
-            </p-table>
+              <ng-template gdsCell="itemType" let-row="row">
+                <span class="text-ink-soft">{{ row.itemType ?? '—' }}</span>
+              </ng-template>
+              <ng-template gdsCell="durationMinutes" let-row="row">
+                <span class="font-semibold">{{ row.durationMinutes }}</span>
+              </ng-template>
+              <ng-template gdsCell="decision" let-row="row">
+                @if (row.decision) {
+                  <gds-badge [variant]="getDecisionVariant(row.decision)" dot>{{ row.decisionLabel ?? row.decision }}</gds-badge>
+                } @else {
+                  <span class="text-ink-faint text-xs">—</span>
+                }
+              </ng-template>
+              <ng-template gdsCell="comments" let-row="row">
+                <span class="text-ink-soft text-xs">{{ row.comments ?? '—' }}</span>
+              </ng-template>
+            </gds-table>
           }
-        </div>
+        </gds-card>
 
       }
 
       @if (!isLoading() && !meeting()) {
-        <div class="text-center py-20 text-gray-400">
-          <i class="pi pi-exclamation-circle text-4xl block mb-3"></i>
-          <p class="text-lg font-medium">Réunion introuvable</p>
-          <p class="text-sm mt-1">L'identifiant de réunion n'existe pas ou vous n'y avez pas accès.</p>
-          <p-button
-            label="Retour au calendrier"
-            severity="secondary"
-            styleClass="mt-4"
-            (onClick)="router.navigate(['/ethics/meetings'])"
-          />
+        <div class="flex flex-col items-center text-center py-20 text-ink-faint gap-2">
+          <gds-icon name="alert-circle" [size]="40" />
+          <p class="text-lg font-medium text-ink-soft">Réunion introuvable</p>
+          <p class="text-sm">L'identifiant de réunion n'existe pas ou vous n'y avez pas accès.</p>
+          <gds-button variant="secondary" class="mt-4" (click)="router.navigate(['/ethics/meetings'])">
+            Retour au calendrier
+          </gds-button>
         </div>
       }
 
     </div>
 
     <!-- Dialog ajout item ordre du jour -->
-    <p-dialog
-      header="Ajouter un item à l'ordre du jour"
-      [(visible)]="showAgendaDialog"
-      [modal]="true"
-      [style]="{ width: '480px' }"
-      [closable]="true"
-      [draggable]="false"
+    <gds-modal
+      [open]="showAgendaDialog()"
+      heading="Ajouter un item à l'ordre du jour"
+      size="md"
+      closeLabel="Fermer"
+      (dismiss)="showAgendaDialog.set(false)"
     >
-      <div class="space-y-4 pt-2">
-
-        <!-- Étude (optionnel) -->
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium text-gray-700">ID Étude (optionnel)</label>
-          <input
-            pInputText
-            [(ngModel)]="newAgendaItem.studyId"
-            placeholder="UUID de l'étude"
-            class="w-full font-mono"
-          />
-        </div>
-
-        <!-- Type d'item -->
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium text-gray-700">Type</label>
-          <input
-            pInputText
-            [(ngModel)]="newAgendaItem.itemType"
-            placeholder="Ex: Présentation initiale, Amendement..."
-            class="w-full"
-          />
-        </div>
-
-        <!-- Durée -->
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium text-gray-700">
-            Durée (minutes) <span class="text-red-500">*</span>
-          </label>
-          <input
-            pInputText
-            type="number"
-            [(ngModel)]="newAgendaItem.durationMinutes"
-            placeholder="15"
-            min="1"
-            class="w-full"
-          />
-        </div>
-
-        <!-- Commentaires -->
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium text-gray-700">Commentaires</label>
-          <textarea
-            pTextarea
-            [(ngModel)]="newAgendaItem.comments"
-            rows="3"
-            placeholder="Informations sur cet item..."
-            class="w-full"
-          ></textarea>
-        </div>
-
+      <div class="flex flex-col gap-4">
+        <gds-input label="ID Étude (optionnel)" [(ngModel)]="newAgendaItem.studyId" placeholder="UUID de l'étude" />
+        <gds-input label="Type" [(ngModel)]="newAgendaItem.itemType" placeholder="Ex: Présentation initiale, Amendement..." />
+        <gds-input-number
+          label="Durée (minutes)"
+          required
+          [(ngModel)]="newAgendaItem.durationMinutes"
+          [min]="1"
+          placeholder="15"
+        />
+        <gds-textarea
+          label="Commentaires"
+          [(ngModel)]="newAgendaItem.comments"
+          [rows]="3"
+          placeholder="Informations sur cet item..."
+        />
       </div>
 
-      <ng-template pTemplate="footer">
-        <div class="flex gap-2 justify-end">
-          <p-button
-            label="Annuler"
-            severity="secondary"
-            (onClick)="showAgendaDialog = false"
-          />
-          <p-button
-            label="Ajouter"
-            icon="pi pi-plus"
-            [loading]="isSavingAgenda()"
-            [disabled]="!newAgendaItem.durationMinutes"
-            (onClick)="addAgendaItem()"
-          />
-        </div>
-      </ng-template>
-    </p-dialog>
+      <div gdsFooter class="flex justify-end gap-2">
+        <gds-button variant="ghost" (click)="showAgendaDialog.set(false)">Annuler</gds-button>
+        <gds-button [loading]="isSavingAgenda()" [disabled]="!newAgendaItem.durationMinutes || isSavingAgenda()" (click)="addAgendaItem()">
+          <gds-icon gdsIconLeading name="plus" [size]="18" />
+          Ajouter
+        </gds-button>
+      </div>
+    </gds-modal>
   `,
 })
 export class MeetingDetailComponent implements OnInit {
@@ -330,7 +243,7 @@ export class MeetingDetailComponent implements OnInit {
   protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly ethicsService = inject(EthicsService);
-  private readonly messageService = inject(MessageService);
+  private readonly toasts = inject(GdsToastService);
 
   /** Expose l'enum MeetingStatus au template. */
   protected readonly MeetingStatus = MeetingStatus;
@@ -348,7 +261,7 @@ export class MeetingDetailComponent implements OnInit {
   protected readonly isSavingAgenda = signal(false);
 
   /** Visibilité du dialog d'ajout d'item. */
-  protected showAgendaDialog = false;
+  protected readonly showAgendaDialog = signal(false);
   /** Données du nouvel item de l'ordre du jour. */
   protected newAgendaItem: {
     studyId?: string;
@@ -388,7 +301,7 @@ export class MeetingDetailComponent implements OnInit {
       error: (err) => {
         console.error('Erreur chargement réunions', err);
         this.isLoading.set(false);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger la réunion.' });
+        this.toasts.error('Impossible de charger la réunion.');
       },
     });
   }
@@ -419,12 +332,12 @@ export class MeetingDetailComponent implements OnInit {
       next: () => {
         const statusLabel = this.getStatusLabel(status);
         this.meeting.update(curr => curr ? { ...curr, status: status as MeetingStatus, statusLabel } : null);
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: `Statut mis à jour : ${statusLabel}` });
+        this.toasts.success(`Statut mis à jour : ${statusLabel}`);
         this.isUpdatingStatus.set(false);
       },
       error: (err) => {
         console.error('Erreur mise à jour statut', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de mettre à jour le statut.' });
+        this.toasts.error('Impossible de mettre à jour le statut.');
         this.isUpdatingStatus.set(false);
       },
     });
@@ -433,7 +346,7 @@ export class MeetingDetailComponent implements OnInit {
   /** Ouvre le dialog d'ajout d'item. */
   protected openAddAgendaDialog(): void {
     this.newAgendaItem = { durationMinutes: null };
-    this.showAgendaDialog = true;
+    this.showAgendaDialog.set(true);
   }
 
   /**
@@ -453,35 +366,45 @@ export class MeetingDetailComponent implements OnInit {
       next: (item) => {
         this.agendaItems.update(list => [...list, item]);
         this.meeting.update(curr => curr ? { ...curr, agendaItemCount: curr.agendaItemCount + 1 } : null);
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Item ajouté à l\'ordre du jour.' });
+        this.toasts.success('Item ajouté à l\'ordre du jour.');
         this.isSavingAgenda.set(false);
-        this.showAgendaDialog = false;
+        this.showAgendaDialog.set(false);
       },
       error: (err) => {
         console.error('Erreur ajout item', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter l\'item.' });
+        this.toasts.error('Impossible d\'ajouter l\'item.');
         this.isSavingAgenda.set(false);
       },
     });
   }
 
+  /** Colonnes du tableau de l'ordre du jour. */
+  protected readonly agendaColumns: GdsTableColumn[] = [
+    { field: 'itemOrder', header: '#', width: '4rem' },
+    { field: 'studyId', header: 'Étude' },
+    { field: 'itemType', header: 'Type' },
+    { field: 'durationMinutes', header: 'Durée (min)', align: 'center' },
+    { field: 'decision', header: 'Décision' },
+    { field: 'comments', header: 'Commentaires' },
+  ];
+
   /**
-   * Retourne la severité PrimeNG Tag pour un statut de réunion donné.
+   * Retourne la variante de badge pour un statut de réunion donné.
    *
    * @param status clé du statut
-   * @returns severité PrimeNG
+   * @returns variante de badge
    */
-  protected getMeetingStatusSeverity(status: string): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getMeetingStatusVariant(status: string): GdsBadgeVariant {
     return MEETING_STATUS_SEVERITY[status] ?? 'info';
   }
 
   /**
-   * Retourne la severité PrimeNG Tag pour une décision CE donnée.
+   * Retourne la variante de badge pour une décision CE donnée.
    *
    * @param decision clé de la décision
-   * @returns severité PrimeNG
+   * @returns variante de badge
    */
-  protected getDecisionSeverity(decision: string): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getDecisionVariant(decision: string): GdsBadgeVariant {
     return DECISION_SEVERITY[decision] ?? 'info';
   }
 

@@ -1,17 +1,16 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
-import { CardModule } from 'primeng/card';
-import { ChartModule } from 'primeng/chart';
-import { DialogModule } from 'primeng/dialog';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
+import {
+  GdsBadge, GdsButton, GdsCard, GdsIcon, GdsInput, GdsInputNumber, GdsModal, GdsSelect,
+} from '@gilmotech/design-system';
+import { GdsBarChart, GdsChartSeries, GdsDonutChart, GdsKpi } from '@gilmotech/design-system/charts';
+import { GtPageHeader, GtSpinner } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
+  BadgeSeverity,
   CONTRACT_STATUS_SEVERITY,
   CONTRACT_TYPE_OPTIONS,
   ContractStatus,
@@ -31,7 +30,7 @@ const CURRENCY_OPTIONS = [
  * Composant tableau de bord financier CTC.
  *
  * <p>Présente trois KPI cards (nombre total de contrats, montant total en EUR,
- * contrats actifs), deux charts PrimeNG (doughnut répartition par statut, bar
+ * contrats actifs), deux graphiques gds charts (anneau répartition par statut, barres
  * montants par type) et un tableau complet des contrats.
  *
  * <p>Les données des charts sont calculées via des {@link computed} réactifs
@@ -41,260 +40,200 @@ const CURRENCY_OPTIONS = [
   selector: 'app-financial-dashboard',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
+    DecimalPipe,
+    SlicePipe,
     ReactiveFormsModule,
-    ButtonModule,
-    CalendarModule,
-    CardModule,
-    ChartModule,
-    DialogModule,
-    DropdownModule,
-    InputNumberModule,
-    TableModule,
-    TagModule,
+    GdsBadge,
+    GdsBarChart,
+    GdsButton,
+    GdsCard,
+    GdsDatePicker,
+    GdsDonutChart,
+    GdsIcon,
+    GdsInput,
+    GdsInputNumber,
+    GdsKpi,
+    GdsModal,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GtPageHeader,
+    GtSpinner,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Contrats financiers</h2>
-          <p class="text-sm text-gray-500 mt-1">Gestion des conventions et contrats d'études</p>
-        </div>
-        <p-button
-          label="Nouveau contrat"
-          icon="pi pi-plus"
-          severity="primary"
-          (onClick)="openCreateDialog()"
-        />
-      </div>
+      <gt-page-header heading="Contrats financiers" subtitle="Gestion des conventions et contrats d'études">
+        <gds-button (click)="openCreateDialog()">
+          <gds-icon gdsIconLeading name="plus" [size]="18" />
+          Nouveau contrat
+        </gds-button>
+      </gt-page-header>
 
-      <!-- Chargement -->
       @if (isLoading()) {
         <div class="flex justify-center py-12">
-          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
+          <gt-spinner [size]="40" label="Chargement des contrats" />
         </div>
       }
 
       @if (!isLoading()) {
 
-        <!-- KPI Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-
-          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
-            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-file text-blue-500 text-xl"></i>
-            </div>
-            <div>
-              <p class="text-3xl font-bold text-blue-600">{{ contracts().length }}</p>
-              <p class="text-sm text-gray-600 mt-0.5">Total contrats</p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
-            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-euro text-green-500 text-xl"></i>
-            </div>
-            <div>
-              <p class="text-2xl font-bold text-green-600">
-                {{ totalAmount() | number:'1.0-0' }} €
-              </p>
-              <p class="text-sm text-gray-600 mt-0.5">Montant total (EUR)</p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
-            <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-check-circle text-emerald-500 text-xl"></i>
-            </div>
-            <div>
-              <p class="text-3xl font-bold text-emerald-600">{{ activeContractsCount() }}</p>
-              <p class="text-sm text-gray-600 mt-0.5">Contrats actifs</p>
-            </div>
-          </div>
-
+        <!-- Indicateurs -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <gds-kpi label="Total contrats" icon="file-text" [value]="contracts().length" />
+          <gds-kpi
+            label="Montant total (EUR)"
+            icon="credit-card"
+            locale="fr-FR"
+            [value]="totalAmount()"
+            [valueFormat]="eurFormat"
+          />
+          <gds-kpi label="Contrats actifs" icon="check-circle" [value]="activeContractsCount()" />
         </div>
 
-        <!-- Charts -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Graphiques -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <gds-card variant="outlined">
+            <h2 class="mb-4 text-lg font-semibold text-ink">Répartition par statut</h2>
+            <gds-donut-chart
+              [data]="statusData()"
+              category="label"
+              value="count"
+              locale="fr-FR"
+              centerLabel="Contrats"
+              emptyText="Aucune donnée disponible"
+              ariaLabel="Répartition des contrats par statut"
+            />
+          </gds-card>
 
-          <!-- Doughnut : répartition par statut -->
-          <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-            <h3 class="font-semibold text-gray-800 mb-4">Répartition par statut</h3>
-            @if (contracts().length > 0) {
-              <p-chart
-                type="doughnut"
-                [data]="doughnutData()"
-                [options]="doughnutOptions"
-                height="250px"
-              />
-            } @else {
-              <div class="py-8 text-center text-gray-400">
-                <p class="text-sm">Aucune donnée disponible</p>
-              </div>
-            }
-          </div>
-
-          <!-- Bar : montants par type -->
-          <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-            <h3 class="font-semibold text-gray-800 mb-4">Montants par type (EUR)</h3>
-            @if (contracts().length > 0) {
-              <p-chart
-                type="bar"
-                [data]="barData()"
-                [options]="barOptions"
-                height="250px"
-              />
-            } @else {
-              <div class="py-8 text-center text-gray-400">
-                <p class="text-sm">Aucune donnée disponible</p>
-              </div>
-            }
-          </div>
-
+          <gds-card variant="outlined">
+            <h2 class="mb-4 text-lg font-semibold text-ink">Montants par type (EUR)</h2>
+            <gds-bar-chart
+              [data]="typeData()"
+              x="label"
+              [series]="barSeries"
+              locale="fr-FR"
+              [valueFormat]="eurFormat"
+              [axisFormat]="eurFormat"
+              legend="none"
+              emptyText="Aucune donnée disponible"
+              ariaLabel="Montants des contrats par type en euros"
+            />
+          </gds-card>
         </div>
 
         <!-- Tableau des contrats -->
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <p-table
+        <gds-card variant="outlined" padding="p-0 overflow-x-auto">
+          <gds-table
             [value]="contracts()"
-            [scrollable]="true"
-            [paginator]="true"
+            [columns]="columns"
+            dataKey="id"
+            paginator
             [rows]="10"
+            [rowsPerPageOptions]="[10, 25, 50]"
+            [sortable]="false"
+            size="sm"
+            ariaLabel="Contrats financiers"
             emptyMessage="Aucun contrat financier trouvé"
-            styleClass="text-sm"
+            rowsPerPageLabel="Lignes par page"
+            paginationLabel="Pagination"
+            firstPageLabel="Première page"
+            previousPageLabel="Page précédente"
+            nextPageLabel="Page suivante"
+            lastPageLabel="Dernière page"
+            pageLinkLabel="Page {page}"
+            currentPageReportTemplate="{first} – {last} sur {totalRecords}"
           >
-            <ng-template pTemplate="header">
-              <tr class="bg-gray-50">
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Étude</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Type</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Date</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Montant</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Devise</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Statut</th>
-              </tr>
+            <ng-template gdsCell="studyId" let-contract="row">
+              <span class="font-mono text-xs text-ink-soft">{{ contract.studyId | slice:0:8 }}...</span>
             </ng-template>
-            <ng-template pTemplate="body" let-contract>
-              <tr class="hover:bg-gray-50">
-                <td class="px-3 py-3 font-mono text-xs text-gray-600">
-                  {{ contract.studyId | slice:0:8 }}...
-                </td>
-                <td class="px-3 py-3 text-xs">{{ contract.contractTypeLabel }}</td>
-                <td class="px-3 py-3 text-xs">{{ contract.contractDate | date:'dd/MM/yyyy' }}</td>
-                <td class="px-3 py-3 text-xs font-semibold text-gray-800">
-                  {{ contract.amount | number:'1.2-2' }}
-                </td>
-                <td class="px-3 py-3 text-xs text-gray-500">{{ contract.currencyLabel }}</td>
-                <td class="px-3 py-3">
-                  <p-tag
-                    [value]="contract.statusLabel"
-                    [severity]="getContractStatusSeverity(contract)"
-                  />
-                </td>
-              </tr>
+            <ng-template gdsCell="contractDate" let-contract="row">
+              {{ contract.contractDate | date:'dd/MM/yyyy' }}
             </ng-template>
-          </p-table>
-        </div>
+            <ng-template gdsCell="amount" let-contract="row">
+              <span class="font-semibold text-ink">{{ contract.amount | number:'1.2-2' }}</span>
+            </ng-template>
+            <ng-template gdsCell="currencyLabel" let-contract="row">
+              <span class="text-ink-soft">{{ contract.currencyLabel }}</span>
+            </ng-template>
+            <ng-template gdsCell="statusLabel" let-contract="row">
+              <gds-badge [variant]="getContractStatusSeverity(contract)">{{ contract.statusLabel }}</gds-badge>
+            </ng-template>
+          </gds-table>
+        </gds-card>
 
       }
 
-      <!-- Dialog : Nouveau contrat -->
-      <p-dialog
-        header="Nouveau contrat financier"
-        [(visible)]="showCreateDialog"
-        [modal]="true"
-        [style]="{ width: '520px' }"
-        [draggable]="false"
+      <!-- Modale : nouveau contrat -->
+      <gds-modal
+        [open]="showCreateDialog"
+        heading="Nouveau contrat financier"
+        closeLabel="Fermer"
+        (dismiss)="closeCreateDialog()"
       >
-        <form [formGroup]="createForm" class="space-y-4 pt-2">
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              ID Étude <span class="text-red-500">*</span>
-            </label>
-            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="w-full font-mono" />
-            @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-            }
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Type de contrat <span class="text-red-500">*</span>
-            </label>
-            <p-dropdown
-              formControlName="contractType"
-              [options]="contractTypeOptions"
+        <form [formGroup]="createForm" class="flex flex-col gap-4">
+          <gds-input
+            label="ID Étude"
+            formControlName="studyId"
+            placeholder="UUID de l'étude"
+            required
+            [error]="createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched ? 'Ce champ est obligatoire.' : ''"
+          />
+          <gds-select
+            label="Type de contrat"
+            formControlName="contractType"
+            [options]="contractTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner le type"
+          />
+          <gds-date-picker
+            label="Date du contrat"
+            formControlName="contractDate"
+            locale="fr-BE"
+            placeholder="jj/mm/aaaa"
+            clearLabel="Effacer la date"
+            openCalendarLabel="Ouvrir le calendrier"
+            closeCalendarLabel="Fermer le calendrier"
+            panelLabel="Choisir une date"
+            calendarLabel="Calendrier"
+            previousLabel="Précédent"
+            nextLabel="Suivant"
+            todayActionLabel="Aujourd'hui"
+            clearActionLabel="Effacer"
+          />
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <gds-input-number
+              label="Montant"
+              formControlName="amount"
+              locale="fr-FR"
+              [minFractionDigits]="2"
+              [maxFractionDigits]="2"
+              placeholder="0,00"
+              required
+            />
+            <gds-select
+              label="Devise"
+              formControlName="currency"
+              [options]="currencyOptions"
               optionLabel="label"
               optionValue="value"
-              placeholder="Sélectionner le type"
-              styleClass="w-full"
+              placeholder="Devise"
             />
           </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Date du contrat <span class="text-red-500">*</span>
-            </label>
-            <p-calendar
-              formControlName="contractDate"
-              dateFormat="dd/mm/yy"
-              [showIcon]="true"
-              styleClass="w-full"
-            />
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div class="flex flex-col gap-1">
-              <label class="text-sm font-medium text-gray-700">
-                Montant <span class="text-red-500">*</span>
-              </label>
-              <p-inputNumber
-                formControlName="amount"
-                [minFractionDigits]="2"
-                [maxFractionDigits]="2"
-                placeholder="0.00"
-                styleClass="w-full"
-              />
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="text-sm font-medium text-gray-700">
-                Devise <span class="text-red-500">*</span>
-              </label>
-              <p-dropdown
-                formControlName="currency"
-                [options]="currencyOptions"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Devise"
-                styleClass="w-full"
-              />
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Conditions de paiement</label>
-            <input pInputText formControlName="paymentTerms" placeholder="Ex : 30 jours fin de mois" class="w-full" />
-          </div>
-
+          <gds-input label="Conditions de paiement" formControlName="paymentTerms" placeholder="Ex : 30 jours fin de mois" />
         </form>
 
-        <ng-template pTemplate="footer">
-          <div class="flex justify-end gap-2">
-            <p-button label="Annuler" severity="secondary" (onClick)="closeCreateDialog()" />
-            <p-button
-              label="Créer le contrat"
-              icon="pi pi-check"
-              [loading]="isSubmitting()"
-              [disabled]="createForm.invalid"
-              (onClick)="submitCreate()"
-            />
-          </div>
-        </ng-template>
-      </p-dialog>
+        <div gdsFooter class="flex justify-end gap-2">
+          <gds-button variant="secondary" (click)="closeCreateDialog()">Annuler</gds-button>
+          <gds-button [loading]="isSubmitting()" [disabled]="createForm.invalid" (click)="submitCreate()">
+            <gds-icon gdsIconLeading name="check" [size]="18" />
+            Créer le contrat
+          </gds-button>
+        </div>
+      </gds-modal>
 
     </div>
   `,
@@ -332,51 +271,45 @@ export class FinancialDashboardComponent implements OnInit {
     this.contracts().filter(c => c.status === ContractStatus.ACTIVE).length,
   );
 
-  /** Données pour le doughnut chart (répartition par statut). */
-  protected readonly doughnutData = computed(() => {
+  /** Données de l'anneau (répartition par statut). */
+  protected readonly statusData = computed(() => {
     const statusCounts: Record<string, number> = {};
     for (const c of this.contracts()) {
       statusCounts[c.statusLabel] = (statusCounts[c.statusLabel] ?? 0) + 1;
     }
-    return {
-      labels: Object.keys(statusCounts),
-      datasets: [{
-        data: Object.values(statusCounts),
-        backgroundColor: ['#10b981', '#3b82f6', '#6366f1', '#ef4444'],
-      }],
-    };
+    return Object.entries(statusCounts).map(([label, count]) => ({ label, count }));
   });
 
-  /** Données pour le bar chart (montants par type de contrat). */
-  protected readonly barData = computed(() => {
+  /** Données du graphique en barres (montants par type de contrat, EUR). */
+  protected readonly typeData = computed(() => {
     const typeTotals: Record<string, number> = {};
     for (const c of this.contracts()) {
       if (c.currency === Currency.EUR) {
         typeTotals[c.contractTypeLabel] = (typeTotals[c.contractTypeLabel] ?? 0) + c.amount;
       }
     }
-    return {
-      labels: Object.keys(typeTotals),
-      datasets: [{
-        label: 'Montant (EUR)',
-        data: Object.values(typeTotals),
-        backgroundColor: '#3b82f6',
-      }],
-    };
+    return Object.entries(typeTotals).map(([label, amount]) => ({ label, amount }));
   });
 
-  /** Options du doughnut chart. */
-  protected readonly doughnutOptions = {
-    responsive: true,
-    plugins: { legend: { position: 'bottom' } },
+  /** Série du graphique en barres. */
+  protected readonly barSeries: GdsChartSeries<{ label: string; amount: number }>[] = [
+    { key: 'amount', label: 'Montant (EUR)' },
+  ];
+
+  /** Format monétaire (EUR) des graphiques. */
+  protected readonly eurFormat: Intl.NumberFormatOptions = {
+    style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
   };
 
-  /** Options du bar chart. */
-  protected readonly barOptions = {
-    responsive: true,
-    plugins: { legend: { display: false } },
-    scales: { y: { beginAtZero: true } },
-  };
+  /** Colonnes du tableau des contrats. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'studyId', header: 'Étude' },
+    { field: 'contractTypeLabel', header: 'Type' },
+    { field: 'contractDate', header: 'Date' },
+    { field: 'amount', header: 'Montant', align: 'end' },
+    { field: 'currencyLabel', header: 'Devise' },
+    { field: 'statusLabel', header: 'Statut' },
+  ];
 
   /** Formulaire de création de contrat. */
   protected createForm = this.fb.group({
@@ -458,19 +391,19 @@ export class FinancialDashboardComponent implements OnInit {
   }
 
   /**
-   * Retourne la sévérité PrimeNG Tag pour le statut d'un contrat.
+   * Retourne la variante de badge pour le statut d'un contrat.
    *
    * @param contract contrat financier
-   * @returns sévérité PrimeNG
+   * @returns variante de badge
    */
-  protected getContractStatusSeverity(contract: FinancialContract): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getContractStatusSeverity(contract: FinancialContract): BadgeSeverity {
     return CONTRACT_STATUS_SEVERITY[contract.status] ?? 'info';
   }
 
   /**
    * Formate un objet Date en chaîne ISO 8601.
    *
-   * @param date valeur issue du calendrier PrimeNG
+   * @param date valeur issue du sélecteur de date
    * @returns chaîne yyyy-MM-dd
    */
   private formatDate(date: Date): string {

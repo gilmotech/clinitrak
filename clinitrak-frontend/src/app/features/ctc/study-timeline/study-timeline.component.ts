@@ -1,12 +1,13 @@
 import { Component, inject, input, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { CardModule } from 'primeng/card';
-import { TagModule } from 'primeng/tag';
-import { TimelineModule } from 'primeng/timeline';
+import { GdsIcon, GdsIconName, GdsSeverity, GdsSeverityLevel } from '@gilmotech/design-system';
+import { GtSpinner } from '@gilmotech/design-system/app';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
-  SEVERITY_COLOR,
+  SEVERITY_LABEL,
+  SEVERITY_LEVEL,
+  Severity,
   StudyTimeline,
   TimelineEvent,
 } from '../../../core/models/ctc.model';
@@ -16,7 +17,7 @@ import {
  *
  * <p>Récupère tous les événements de l'étude (visites, demandes, contrats,
  * événements qualité) via {@link CtcService#getStudyTimeline} et les affiche
- * dans un composant PrimeNG {@code p-timeline} avec icônes et couleurs par type.
+ * dans une liste verticale (pastille, trait, carte) avec icônes et couleurs par type.
  *
  * <p>Si le composant est utilisé en standalone (route directe), il lit le
  * {@code studyId} depuis les paramètres de la route active. Sinon, la valeur
@@ -25,79 +26,74 @@ import {
 @Component({
   selector: 'app-study-timeline',
   standalone: true,
-  imports: [
-    CommonModule,
-    DatePipe,
-    CardModule,
-    TagModule,
-    TimelineModule,
-  ],
+  imports: [DatePipe, GdsIcon, GdsSeverity, GtSpinner],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-4">
+    <div class="flex flex-col gap-4">
 
-      <!-- En-tête -->
       <div>
-        <h3 class="text-xl font-bold text-gray-900">Timeline de l'étude</h3>
-        <p class="text-sm text-gray-500 mt-0.5 font-mono">{{ effectiveStudyId() }}</p>
+        <h2 class="text-xl font-semibold text-ink">Timeline de l'étude</h2>
+        <p class="mt-0.5 font-mono text-sm text-ink-soft">{{ effectiveStudyId() }}</p>
       </div>
 
-      <!-- Chargement -->
       @if (isLoading()) {
         <div class="flex justify-center py-12">
-          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
+          <gt-spinner [size]="40" label="Chargement de la timeline" />
         </div>
       }
 
-      <!-- Timeline vide -->
       @if (!isLoading() && (!timeline() || timeline()!.events.length === 0)) {
-        <div class="py-12 text-center text-gray-400">
-          <i class="pi pi-calendar text-3xl block mb-2"></i>
+        <div class="flex flex-col items-center gap-2 py-12 text-center text-ink-faint">
+          <gds-icon name="calendar" [size]="32" />
           <p class="text-sm">Aucun événement dans la timeline</p>
         </div>
       }
 
-      <!-- Timeline PrimeNG -->
       @if (!isLoading() && timeline() && timeline()!.events.length > 0) {
-        <p-timeline [value]="timeline()!.events" layout="vertical" align="left">
-
-          <!-- Marker : icône colorée selon type et sévérité -->
-          <ng-template pTemplate="marker" let-event>
-            <div class="w-10 h-10 rounded-full flex items-center justify-center border-2 border-white shadow-md"
-                 [style.background-color]="getMarkerColor(event)">
-              <i [class]="'pi ' + getEventIcon(event) + ' text-white text-sm'"></i>
-            </div>
-          </ng-template>
-
-          <!-- Contenu : titre, description, date -->
-          <ng-template pTemplate="content" let-event>
-            <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm
-                        ml-4 mb-4 min-w-0">
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex-1 min-w-0">
-                  <p class="font-semibold text-gray-800 text-sm">{{ event.title }}</p>
-                  @if (event.description) {
-                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">{{ event.description }}</p>
-                  }
-                </div>
-                @if (event.severity) {
-                  <span class="text-xs font-semibold px-2 py-0.5 rounded-full shrink-0"
-                        [style.background-color]="getSeverityBg(event.severity)"
-                        [style.color]="getSeverityColor(event.severity)">
-                    {{ event.severity }}
-                  </span>
+        <ol class="m-0 list-none p-0" aria-label="Événements de l'étude">
+          @for (event of timeline()!.events; track $index; let last = $last) {
+            <li class="relative flex gap-4 pb-4">
+              <!-- Pastille + trait vertical -->
+              <div class="flex flex-col items-center">
+                <span
+                  class="flex size-10 shrink-0 items-center justify-center rounded-full border-2"
+                  [class]="getMarkerClass(event)"
+                >
+                  <gds-icon [name]="getEventIcon(event)" [size]="18" aria-hidden="true" />
+                </span>
+                @if (!last) {
+                  <span class="mt-1 w-px flex-1 bg-border" aria-hidden="true"></span>
                 }
               </div>
-              <div class="flex items-center gap-1 mt-2 text-xs text-gray-400">
-                <i class="pi pi-clock"></i>
-                <span>{{ event.eventDate | date:'dd/MM/yyyy' }}</span>
-                <span class="mx-1">•</span>
-                <span class="uppercase font-medium text-gray-500">{{ event.eventType }}</span>
-              </div>
-            </div>
-          </ng-template>
 
-        </p-timeline>
+              <!-- Carte de l'événement -->
+              <div class="min-w-0 flex-1 rounded-card border border-border bg-surface p-4">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-ink">{{ event.title }}</p>
+                    @if (event.description) {
+                      <p class="mt-1 line-clamp-2 text-xs text-ink-soft">{{ event.description }}</p>
+                    }
+                  </div>
+                  @if (event.severity) {
+                    <gds-severity
+                      class="shrink-0"
+                      size="sm"
+                      [level]="getSeverityLevel(event.severity)"
+                      [label]="getSeverityLabel(event.severity)"
+                    />
+                  }
+                </div>
+                <div class="mt-2 flex items-center gap-1 text-xs text-ink-faint">
+                  <gds-icon name="clock" [size]="14" aria-hidden="true" />
+                  <span>{{ event.eventDate | date:'dd/MM/yyyy' }}</span>
+                  <span class="mx-1" aria-hidden="true">•</span>
+                  <span class="font-medium uppercase text-ink-soft">{{ event.eventType }}</span>
+                </div>
+              </div>
+            </li>
+          }
+        </ol>
       }
 
     </div>
@@ -153,65 +149,65 @@ export class StudyTimelineComponent implements OnInit {
   }
 
   /**
-   * Retourne l'icône PrimeNG correspondant au type d'événement.
+   * Retourne l'icône du registre du design system correspondant au type d'événement.
    *
    * @param event événement de timeline
-   * @returns classe icône PrimeNG (sans le préfixe "pi ")
+   * @returns nom d'icône
    */
-  protected getEventIcon(event: TimelineEvent): string {
-    const icons: Record<string, string> = {
-      DEVIATION: 'pi-flag',
-      SAE:       'pi-exclamation-triangle',
-      CAPA:      'pi-check-circle',
-      AUDIT:     'pi-search',
-      VISIT:     'pi-calendar',
-      CONTRACT:  'pi-file',
-      DESK:      'pi-inbox',
+  protected getEventIcon(event: TimelineEvent): GdsIconName {
+    const icons: Record<string, GdsIconName> = {
+      DEVIATION: 'triangle-alert',
+      SAE:       'alert-circle',
+      CAPA:      'check-circle',
+      AUDIT:     'search',
+      VISIT:     'calendar',
+      CONTRACT:  'file-text',
+      DESK:      'inbox',
     };
-    return icons[event.eventType] ?? 'pi-circle';
+    return icons[event.eventType] ?? 'circle-dot';
   }
 
   /**
-   * Retourne la couleur de fond du marker selon la sévérité ou un défaut par type.
+   * Retourne la classe de fond (jeton du thème) du marqueur selon la sévérité ou le type.
    *
    * @param event événement de timeline
-   * @returns couleur hexadécimale
+   * @returns classes Tailwind
    */
-  protected getMarkerColor(event: TimelineEvent): string {
-    if (event.severity && SEVERITY_COLOR[event.severity as keyof typeof SEVERITY_COLOR]) {
-      return SEVERITY_COLOR[event.severity as keyof typeof SEVERITY_COLOR];
+  protected getMarkerClass(event: TimelineEvent): string {
+    const bySeverity: Record<string, string> = {
+      LOW:      'bg-severity-mild-soft text-severity-mild border-severity-mild',
+      MEDIUM:   'bg-severity-moderate-soft text-severity-moderate border-severity-moderate',
+      HIGH:     'bg-severity-severe-soft text-severity-severe border-severity-severe',
+      CRITICAL: 'bg-severity-critical-soft text-severity-critical border-severity-critical',
+    };
+    if (event.severity && bySeverity[event.severity]) {
+      return bySeverity[event.severity];
     }
-    const defaults: Record<string, string> = {
-      VISIT:    '#3b82f6',
-      CONTRACT: '#10b981',
-      DESK:     '#6366f1',
+    const byType: Record<string, string> = {
+      VISIT:    'bg-accent-blue-soft text-accent-blue border-accent-blue',
+      CONTRACT: 'bg-accent-green-soft text-accent-green border-accent-green',
+      DESK:     'bg-accent-indigo-soft text-accent-indigo border-accent-indigo',
     };
-    return defaults[event.eventType] ?? '#94a3b8';
+    return byType[event.eventType] ?? 'bg-muted text-ink-soft border-border';
   }
 
   /**
-   * Retourne la couleur de texte pour un badge de sévérité.
+   * Retourne le niveau de gravité clinique (`gds-severity`) d'une sévérité d'événement.
    *
    * @param severity valeur de sévérité
-   * @returns couleur hexadécimale
+   * @returns niveau de gravité
    */
-  protected getSeverityColor(severity: string): string {
-    return SEVERITY_COLOR[severity as keyof typeof SEVERITY_COLOR] ?? '#6b7280';
+  protected getSeverityLevel(severity: string): GdsSeverityLevel {
+    return SEVERITY_LEVEL[severity as Severity] ?? 'unknown';
   }
 
   /**
-   * Retourne la couleur de fond (opacité réduite) pour un badge de sévérité.
+   * Retourne le libellé français d'une sévérité d'événement.
    *
    * @param severity valeur de sévérité
-   * @returns couleur hexadécimale avec opacité
+   * @returns libellé
    */
-  protected getSeverityBg(severity: string): string {
-    const colors: Record<string, string> = {
-      LOW:      '#d1fae5',
-      MEDIUM:   '#fef3c7',
-      HIGH:     '#fee2e2',
-      CRITICAL: '#ede9fe',
-    };
-    return colors[severity] ?? '#f3f4f6';
+  protected getSeverityLabel(severity: string): string {
+    return SEVERITY_LABEL[severity as Severity] ?? severity;
   }
 }

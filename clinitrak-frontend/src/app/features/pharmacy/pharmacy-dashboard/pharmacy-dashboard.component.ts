@@ -1,11 +1,17 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { TagModule } from 'primeng/tag';
+import { GdsBadge, GdsCard, GdsIcon, GdsIconName } from '@gilmotech/design-system';
+import { GtPageHeader, GtSkeleton } from '@gilmotech/design-system/app';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
-import { PharmacyDashboard } from '../../../core/models/pharmacy.model';
+import { ALERT_TYPE_SEVERITY, PharmacyDashboard } from '../../../core/models/pharmacy.model';
+
+/** Raccourci vers un sous-module de la pharmacie. */
+interface QuickLink {
+  route: string;
+  label: string;
+  icon: GdsIconName;
+  danger?: boolean;
+}
 
 /**
  * Composant tableau de bord du module Pharmacie.
@@ -19,141 +25,118 @@ import { PharmacyDashboard } from '../../../core/models/pharmacy.model';
 @Component({
   selector: 'app-pharmacy-dashboard',
   standalone: true,
-  imports: [RouterLink, ButtonModule, CardModule, TagModule],
+  imports: [RouterLink, GdsBadge, GdsCard, GdsIcon, GtPageHeader, GtSkeleton],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div>
-        <h2 class="text-2xl font-bold text-gray-900">Pharmacie</h2>
-        <p class="text-gray-500 mt-1">Gestion des médicaments expérimentaux</p>
-      </div>
+      <gt-page-header heading="Pharmacie" subtitle="Gestion des médicaments expérimentaux" />
 
       <!-- KPIs -->
-      <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-3" [attr.aria-busy]="isLoading()">
         @if (isLoading()) {
           @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-            <p-card styleClass="border border-gray-100">
-              <div class="h-16 bg-gray-100 animate-pulse rounded"></div>
-            </p-card>
+            <gds-card variant="outlined" padding="p-4">
+              <gt-skeleton width="50%" height="0.875rem" />
+              <div class="mt-3"><gt-skeleton width="30%" height="2rem" /></div>
+            </gds-card>
           }
-        } @else if (dashboard()) {
-          <p-card styleClass="border border-gray-100">
-            <p class="text-sm text-gray-500">Médicaments</p>
-            <p class="text-3xl font-bold text-blue-600">{{ dashboard()!.totalDrugs }}</p>
-          </p-card>
+        } @else if (dashboard(); as d) {
+          <gds-card variant="outlined" padding="p-4">
+            <p class="m-0 text-sm text-ink-soft">Médicaments</p>
+            <p class="m-0 mt-1 text-3xl font-bold text-accent-blue">{{ d.totalDrugs }}</p>
+          </gds-card>
 
-          <p-card styleClass="border border-gray-100">
-            <p class="text-sm text-gray-500">Stocks disponibles</p>
-            <p class="text-3xl font-bold text-green-600">{{ dashboard()!.availableStocks }}</p>
-          </p-card>
+          <gds-card variant="outlined" padding="p-4">
+            <p class="m-0 text-sm text-ink-soft">Stocks disponibles</p>
+            <p class="m-0 mt-1 text-3xl font-bold text-accent-green">{{ d.availableStocks }}</p>
+          </gds-card>
 
-          <p-card
-            [styleClass]="dashboard()!.lowStockCount > 0
-              ? 'border border-red-300 bg-red-50'
-              : 'border border-gray-100'"
-          >
-            <p class="text-sm text-gray-500">Stocks faibles</p>
-            <p
-              [class]="dashboard()!.lowStockCount > 0
-                ? 'text-3xl font-bold text-red-600'
-                : 'text-3xl font-bold text-gray-900'"
-            >{{ dashboard()!.lowStockCount }}</p>
-          </p-card>
+          <div class="rounded-card" [class]="d.lowStockCount > 0 ? 'ring-2 ring-accent-red' : ''">
+          <gds-card variant="outlined" padding="p-4" class="h-full">
+            <p class="m-0 text-sm text-ink-soft">Stocks faibles</p>
+            <p class="m-0 mt-1 text-3xl font-bold" [class]="d.lowStockCount > 0 ? 'text-accent-red' : 'text-ink'">
+              {{ d.lowStockCount }}
+            </p>
+            @if (d.lowStockCount > 0) {
+              <p class="m-0 mt-1 text-xs font-medium text-accent-red">À réapprovisionner</p>
+            }
+          </gds-card>
+          </div>
 
-          <p-card styleClass="border border-gray-100">
-            <p class="text-sm text-gray-500">Péremptions J-30</p>
-            <p class="text-3xl font-bold text-amber-600">{{ dashboard()!.expiringIn30Days }}</p>
-          </p-card>
+          <gds-card variant="outlined" padding="p-4">
+            <p class="m-0 text-sm text-ink-soft">Péremptions J-30</p>
+            <p class="m-0 mt-1 text-3xl font-bold text-accent-amber">{{ d.expiringIn30Days }}</p>
+          </gds-card>
 
-          <p-card styleClass="border border-gray-100">
-            <p class="text-sm text-gray-500">Dispenses</p>
-            <p class="text-3xl font-bold text-gray-900">{{ dashboard()!.pendingDispensations }}</p>
-          </p-card>
+          <gds-card variant="outlined" padding="p-4">
+            <p class="m-0 text-sm text-ink-soft">Dispensations</p>
+            <p class="m-0 mt-1 text-3xl font-bold text-ink">{{ d.pendingDispensations }}</p>
+          </gds-card>
 
-          <p-card
-            [styleClass]="dashboard()!.openUnblindings > 0
-              ? 'border border-orange-300'
-              : 'border border-gray-100'"
-          >
-            <p class="text-sm text-gray-500">Levées aveugle</p>
-            <p class="text-3xl font-bold text-orange-600">{{ dashboard()!.openUnblindings }}</p>
-          </p-card>
+          <div class="rounded-card" [class]="d.openUnblindings > 0 ? 'ring-2 ring-accent-amber' : ''">
+            <gds-card variant="outlined" padding="p-4" class="h-full">
+              <p class="m-0 text-sm text-ink-soft">Levées d'aveugle</p>
+              <p class="m-0 mt-1 text-3xl font-bold text-accent-amber">{{ d.openUnblindings }}</p>
+            </gds-card>
+          </div>
         }
       </div>
 
       <!-- Alertes urgentes -->
       @if (dashboard()?.urgentAlerts?.length) {
-        <p-card header="Alertes urgentes" styleClass="border border-red-200 bg-red-50">
-          <div class="space-y-2">
-            @for (alert of dashboard()!.urgentAlerts; track alert.drugName) {
-              <div class="flex items-center gap-3 p-2 bg-white rounded border border-red-100">
-                <i class="pi pi-exclamation-triangle text-red-500"></i>
-                <div>
-                  <p class="text-sm font-medium">{{ alert.drugName }} — {{ alert.typeLabel }}</p>
-                  <p class="text-xs text-gray-500">{{ alert.detail }}</p>
-                </div>
-              </div>
-            }
+        <section aria-labelledby="urgent-alerts-title">
+          <div class="rounded-card ring-2 ring-accent-red">
+          <gds-card variant="outlined" padding="p-5">
+            <h2 id="urgent-alerts-title" class="m-0 mb-3 text-lg font-semibold text-ink">Alertes urgentes</h2>
+            <ul class="m-0 flex list-none flex-col gap-2 p-0">
+              @for (alert of dashboard()!.urgentAlerts; track alert.drugName) {
+                <li class="flex items-center gap-3 rounded-control border border-border bg-accent-red-soft p-3">
+                  <gds-icon name="triangle-alert" [size]="20" class="shrink-0 text-accent-red" aria-hidden="true" />
+                  <div class="min-w-0 flex-1">
+                    <p class="m-0 text-sm font-medium text-ink">{{ alert.drugName }}</p>
+                    <p class="m-0 text-xs text-ink-soft">{{ alert.detail }}</p>
+                  </div>
+                  <gds-badge [variant]="alertVariant[alert.type]">{{ alert.typeLabel }}</gds-badge>
+                </li>
+              }
+            </ul>
+          </gds-card>
           </div>
-        </p-card>
+        </section>
       }
 
       <!-- Liens rapides -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <a
-          routerLink="/pharmacy/stocks"
-          class="block p-4 bg-white border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-center"
-        >
-          <i class="pi pi-box text-2xl text-blue-500"></i>
-          <p class="mt-2 text-sm font-medium">Stocks</p>
-        </a>
-        <a
-          routerLink="/pharmacy/dispensations"
-          class="block p-4 bg-white border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-center"
-        >
-          <i class="pi pi-send text-2xl text-green-500"></i>
-          <p class="mt-2 text-sm font-medium">Dispensations</p>
-        </a>
-        <a
-          routerLink="/pharmacy/alerts"
-          class="block p-4 bg-white border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-center"
-        >
-          <i class="pi pi-bell text-2xl text-amber-500"></i>
-          <p class="mt-2 text-sm font-medium">Alertes</p>
-        </a>
-        <a
-          routerLink="/pharmacy/emergency"
-          class="block p-4 bg-white border border-red-200 rounded-lg hover:shadow-md transition-shadow text-center"
-        >
-          <i class="pi pi-lock-open text-2xl text-red-500"></i>
-          <p class="mt-2 text-sm font-medium">Levée aveugle</p>
-        </a>
-      </div>
-
-      <!-- Liens secondaires -->
-      <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        <a
-          routerLink="/pharmacy/receive"
-          class="block p-4 bg-white border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-center"
-        >
-          <i class="pi pi-download text-2xl text-indigo-500"></i>
-          <p class="mt-2 text-sm font-medium">Réception stock</p>
-        </a>
-        <a
-          routerLink="/pharmacy/reports"
-          class="block p-4 bg-white border border-gray-200 rounded-lg hover:shadow-md transition-shadow text-center"
-        >
-          <i class="pi pi-file-pdf text-2xl text-red-500"></i>
-          <p class="mt-2 text-sm font-medium">Rapports</p>
-        </a>
-      </div>
+      <nav aria-label="Raccourcis pharmacie" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        @for (link of quickLinks; track link.route) {
+          <a [routerLink]="link.route" class="no-underline">
+            <gds-card variant="outlined" padding="p-4" [interactive]="true" class="h-full">
+              <div class="flex flex-col items-center gap-2 text-center">
+                <gds-icon [name]="link.icon" [size]="28" [class]="link.danger ? 'text-accent-red' : 'text-brand-700'" aria-hidden="true" />
+                <span class="text-sm font-medium text-ink">{{ link.label }}</span>
+              </div>
+            </gds-card>
+          </a>
+        }
+      </nav>
 
     </div>
   `,
 })
 export class PharmacyDashboardComponent implements OnInit {
+
+  /** Variante de badge par type d'alerte. */
+  protected readonly alertVariant = ALERT_TYPE_SEVERITY;
+
+  /** Raccourcis vers les sous-modules. */
+  protected readonly quickLinks: QuickLink[] = [
+    { route: '/pharmacy/stocks',        label: 'Stocks',            icon: 'package' },
+    { route: '/pharmacy/dispensations', label: 'Dispensations',     icon: 'arrow-right' },
+    { route: '/pharmacy/alerts',        label: 'Alertes',           icon: 'bell' },
+    { route: '/pharmacy/emergency',     label: "Levée d'aveugle",   icon: 'lock', danger: true },
+    { route: '/pharmacy/receive',       label: 'Réception de stock', icon: 'package-plus' },
+    { route: '/pharmacy/reports',       label: 'Rapports',          icon: 'file-text' },
+  ];
 
   private readonly pharmacyService = inject(PharmacyService);
 

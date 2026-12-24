@@ -196,27 +196,27 @@ export interface StockImportResult {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Mappings de sévérité PrimeNG
+// Variantes de badge (gds-badge)
 // ─────────────────────────────────────────────────────────────
 
-/** Type sévérité PrimeNG Tag. */
-export type PrimeNGSeverity = 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined;
+/** Type variante de badge. */
+export type BadgeSeverity = 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'danger';
 
 /**
- * Mapping statut stock → sévérité PrimeNG Tag.
+ * Mapping statut stock → variante de badge.
  */
-export const STOCK_STATUS_SEVERITY: Record<StockStatus, PrimeNGSeverity> = {
+export const STOCK_STATUS_SEVERITY: Record<StockStatus, BadgeSeverity> = {
   [StockStatus.QUARANTINE]: 'warning',
   [StockStatus.AVAILABLE]:  'success',
   [StockStatus.DISPENSED]:  'info',
-  [StockStatus.RETURNED]:   'secondary',
+  [StockStatus.RETURNED]:   'neutral',
   [StockStatus.DESTROYED]:  'danger',
 };
 
 /**
- * Mapping statut réglementaire → sévérité PrimeNG Tag.
+ * Mapping statut réglementaire → variante de badge.
  */
-export const DRUG_REGULATORY_SEVERITY: Record<DrugRegulatoryStatus, PrimeNGSeverity> = {
+export const DRUG_REGULATORY_SEVERITY: Record<DrugRegulatoryStatus, BadgeSeverity> = {
   [DrugRegulatoryStatus.PENDING]:  'warning',
   [DrugRegulatoryStatus.APPROVED]: 'success',
   [DrugRegulatoryStatus.EXPIRED]:  'danger',
@@ -224,9 +224,9 @@ export const DRUG_REGULATORY_SEVERITY: Record<DrugRegulatoryStatus, PrimeNGSever
 };
 
 /**
- * Mapping type d'alerte → sévérité PrimeNG Tag.
+ * Mapping type d'alerte → variante de badge.
  */
-export const ALERT_TYPE_SEVERITY: Record<AlertType, PrimeNGSeverity> = {
+export const ALERT_TYPE_SEVERITY: Record<AlertType, BadgeSeverity> = {
   [AlertType.LOW_STOCK]:  'warning',
   [AlertType.EXPIRY_30]:  'warning',
   [AlertType.EXPIRY_7]:   'danger',

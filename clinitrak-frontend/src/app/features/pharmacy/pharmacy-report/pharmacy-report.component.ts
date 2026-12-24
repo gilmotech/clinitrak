@@ -1,7 +1,6 @@
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
+import { GdsButton, GdsCard, GdsIcon, GdsToastService } from '@gilmotech/design-system';
+import { GtPageHeader } from '@gilmotech/design-system/app';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 
 /**
@@ -17,68 +16,61 @@ import { PharmacyService } from '../../../core/services/pharmacy.service';
 @Component({
   selector: 'app-pharmacy-report',
   standalone: true,
-  imports: [RouterLink, ButtonModule, CardModule],
+  imports: [GdsButton, GdsCard, GdsIcon, GtPageHeader],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="max-w-2xl">
+    <div class="flex max-w-2xl flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="mb-6">
-        <h2 class="text-2xl font-bold text-gray-900">Rapports pharmacie</h2>
-        <p class="text-sm text-gray-500 mt-1">Génération et téléchargement des rapports réglementaires</p>
-      </div>
+      <gt-page-header
+        heading="Rapports pharmacie"
+        subtitle="Génération et téléchargement des rapports réglementaires"
+      />
 
       <!-- Rapport d'inventaire -->
-      <p-card styleClass="border border-gray-100">
-        <div class="space-y-4">
+      <gds-card variant="outlined" padding="p-5">
+        <div class="flex flex-col gap-4">
           <div class="flex items-start gap-4">
-            <i class="pi pi-file-pdf text-4xl text-red-500 mt-1 flex-shrink-0"></i>
+            <gds-icon name="file-text" [size]="36" class="mt-1 shrink-0 text-accent-red" aria-hidden="true" />
             <div>
-              <h3 class="font-semibold text-gray-800 text-lg">Rapport d'inventaire pharmacie</h3>
-              <p class="text-sm text-gray-500 mt-1">
+              <h2 class="m-0 text-lg font-semibold text-ink">Rapport d'inventaire pharmacie</h2>
+              <p class="m-0 mt-1 text-sm text-ink-soft">
                 Contient tous les stocks actifs avec médicament, étude, lot, quantité,
                 emplacement, péremption et statut. Conforme aux exigences GCP.
               </p>
-              <p class="text-xs text-gray-400 mt-2">
+              <p class="m-0 mt-2 text-xs text-ink-faint">
                 Format : PDF — Généré à la demande avec horodatage
               </p>
             </div>
           </div>
 
-          <button
-            pButton
-            [label]="isGenerating() ? 'Génération en cours…' : 'Télécharger le rapport PDF'"
-            [icon]="isGenerating() ? 'pi pi-spin pi-spinner' : 'pi pi-download'"
-            [disabled]="isGenerating()"
-            (click)="downloadReport()"
-            class="w-full"
-          ></button>
+          <gds-button class="w-full" [loading]="isGenerating()" (click)="downloadReport()">
+            <gds-icon gdsIconLeading name="file-text" [size]="18" />
+            {{ isGenerating() ? 'Génération en cours…' : 'Télécharger le rapport PDF' }}
+          </gds-button>
         </div>
-      </p-card>
+      </gds-card>
 
-      <!-- Autres rapports (placeholders) -->
-      <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-
-        <p-card styleClass="border border-gray-100 opacity-50">
+      <!-- Autres rapports (à venir) -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <gds-card variant="subtle" padding="p-4">
           <div class="flex items-center gap-3">
-            <i class="pi pi-file-excel text-2xl text-green-500"></i>
+            <gds-icon name="table" [size]="24" class="text-ink-faint" aria-hidden="true" />
             <div>
-              <p class="font-medium text-gray-700">Export dispensations</p>
-              <p class="text-xs text-gray-400">Disponible prochainement</p>
+              <p class="m-0 font-medium text-ink-soft">Export dispensations</p>
+              <p class="m-0 text-xs text-ink-faint">Disponible prochainement</p>
             </div>
           </div>
-        </p-card>
+        </gds-card>
 
-        <p-card styleClass="border border-gray-100 opacity-50">
+        <gds-card variant="subtle" padding="p-4">
           <div class="flex items-center gap-3">
-            <i class="pi pi-file text-2xl text-blue-500"></i>
+            <gds-icon name="lock" [size]="24" class="text-ink-faint" aria-hidden="true" />
             <div>
-              <p class="font-medium text-gray-700">Rapport levées d'aveugle</p>
-              <p class="text-xs text-gray-400">Disponible prochainement</p>
+              <p class="m-0 font-medium text-ink-soft">Rapport levées d'aveugle</p>
+              <p class="m-0 text-xs text-ink-faint">Disponible prochainement</p>
             </div>
           </div>
-        </p-card>
-
+        </gds-card>
       </div>
 
     </div>
@@ -87,6 +79,7 @@ import { PharmacyService } from '../../../core/services/pharmacy.service';
 export class PharmacyReportComponent {
 
   private readonly pharmacyService = inject(PharmacyService);
+  private readonly toast = inject(GdsToastService);
 
   /** Indicateur de génération du rapport en cours. */
   protected readonly isGenerating = signal(false);
@@ -110,9 +103,11 @@ export class PharmacyReportComponent {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
         this.isGenerating.set(false);
+        this.toast.success('Rapport d\'inventaire téléchargé.');
       },
       error: err => {
         console.error('Erreur génération rapport', err);
+        this.toast.error('Impossible de générer le rapport.');
         this.isGenerating.set(false);
       },
     });

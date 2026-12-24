@@ -100,12 +100,12 @@ export interface ExchangeLoginResponse {
   user: ExternalUser;
 }
 
-/** Type sévérité PrimeNG Tag. */
-export type PrimeNGSeverity = 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined;
+/** Type variante de badge. */
+export type BadgeSeverity = 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'danger';
 
-/** Severité PrimeNG par statut Exchange (pour p-tag). */
-export const EXCHANGE_STATUS_SEVERITY: Record<ExchangeStatus, PrimeNGSeverity> = {
-  [ExchangeStatus.DRAFT]:        'secondary',
+/** Variante de badge par statut Exchange (gds-badge). */
+export const EXCHANGE_STATUS_SEVERITY: Record<ExchangeStatus, BadgeSeverity> = {
+  [ExchangeStatus.DRAFT]:        'neutral',
   [ExchangeStatus.SUBMITTED]:    'info',
   [ExchangeStatus.UNDER_REVIEW]: 'warning',
   [ExchangeStatus.ACCEPTED]:     'success',

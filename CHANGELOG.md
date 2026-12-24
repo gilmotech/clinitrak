@@ -27,6 +27,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 - Tableau de bord (`gds-kpi`, `gds-card`, `gt-alert`, timeline Tailwind), notifications, facturation, administration (système, tenants, configuration, utilisateurs, journal d'audit) et documents (`gds-table` lazy, `gds-file-drop`, `gt-confirm-dialog`) migrés ; toasts via `GdsToastService`.
 
+#### Lot 4 — Listes et tableaux
+
+- Études, éthique (tableau de bord, avis, calendrier en `gds-event-calendar`, réunions, rapports annuels, correspondances), CTC (tableaux de bord, guichet, financier, chronologie, plan de monitoring, qualité, promoteur, détail d'étude), pharmacie (tableau de bord, stocks, péremptions, rapport) et échanges (suivi, messagerie) en `gds-table`, `gds-badge`, `gds-kpi`, `gds-severity`, graphiques `gds-*-chart` (Chart.js retiré du financier).
+- Les maps `*_SEVERITY` des modèles renvoient des variantes de `gds-badge` (`BadgeSeverity`).
+
+#### Lot 5 — Formulaires lourds
+
+- Formulaire et détail d'étude, avis éthique, réception de stock, dispensation, levée d'aveugle (modale persistante + case de confirmation), demande de statistiques, assistant de demande Exchange : `gds-input`, `gds-select`, `gds-date-picker`, `gds-modal`, indicateurs d'étapes Tailwind (pas de stepper dans le design system). Logique de formulaires inchangée.
+
 ---
 
 ## [0.10.0] — 2026-05-17

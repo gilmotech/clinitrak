@@ -1,324 +1,243 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe, SlicePipe } from '@angular/common';
 import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
-import { DialogModule } from 'primeng/dialog';
-import { DropdownModule } from 'primeng/dropdown';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import {
+  GdsBadge, GdsButton, GdsCard, GdsIcon, GdsInput, GdsModal, GdsSelect, GdsSeverity, GdsSeverityLevel, GdsTextarea,
+} from '@gilmotech/design-system';
+import { GtAlert, GtPageHeader } from '@gilmotech/design-system/app';
+import { GdsKpi } from '@gilmotech/design-system/charts';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
+  BadgeSeverity,
   EVENT_STATUS_SEVERITY,
   EVENT_TYPE_OPTIONS,
   EventStatus,
   EventType,
   QualityEvent,
   Severity,
-  SEVERITY_COLOR,
   SEVERITY_OPTIONS,
 } from '../../../core/models/ctc.model';
+
+/** Correspondance sévérité qualité CTC → niveau de gravité clinique du design system. */
+const SEVERITY_LEVEL: Record<Severity, GdsSeverityLevel> = {
+  [Severity.LOW]:      'mild',
+  [Severity.MEDIUM]:   'moderate',
+  [Severity.HIGH]:     'severe',
+  [Severity.CRITICAL]: 'critical',
+};
 
 /**
  * Composant suivi qualité CTC.
  *
- * <p>Affiche un en-tête avec 4 KPI (événements ouverts, CAPA en cours, EIG, déviations),
- * un tableau filtrable des événements qualité et un dialog de création.
+ * <p>Affiche 4 indicateurs (événements ouverts, CAPA en cours, EIG, déviations),
+ * un tableau filtrable des événements qualité et une modale de création.
  *
- * <p>Une bannière d'alerte rouge s'affiche si des événements critiques sont ouverts.
- * La sévérité est représentée par une pastille colorée via {@link SEVERITY_COLOR}.
+ * <p>Une alerte s'affiche si des événements critiques sont ouverts.
+ * La sévérité est représentée par le composant {@code gds-severity} (libellé + couleur).
  */
 @Component({
   selector: 'app-quality-tracker',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
+    SlicePipe,
     ReactiveFormsModule,
     FormsModule,
-    ButtonModule,
-    CalendarModule,
-    DialogModule,
-    DropdownModule,
-    TableModule,
-    TagModule,
-    InputTextareaModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsDatePicker,
+    GdsIcon,
+    GdsInput,
+    GdsKpi,
+    GdsModal,
+    GdsSelect,
+    GdsSeverity,
+    GdsTable,
+    GdsTableCell,
+    GdsTextarea,
+    GtAlert,
+    GtPageHeader,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Suivi qualité</h2>
-          <p class="text-sm text-gray-500 mt-1">Déviations, EIG, CAPA et audits</p>
-        </div>
-        <p-button
-          label="Nouvel événement"
-          icon="pi pi-plus"
-          severity="primary"
-          (onClick)="openCreateDialog()"
-        />
-      </div>
+      <gt-page-header heading="Suivi qualité" subtitle="Déviations, EIG, CAPA et audits">
+        <gds-button (click)="openCreateDialog()">
+          <gds-icon gdsIconLeading name="plus" [size]="18" />
+          Nouvel événement
+        </gds-button>
+      </gt-page-header>
 
       <!-- Alerte événements critiques -->
       @if (criticalEvents() > 0) {
-        <div class="bg-red-50 border border-red-300 rounded-lg p-4 flex items-center gap-3">
-          <i class="pi pi-exclamation-triangle text-red-600 text-xl shrink-0"></i>
-          <div>
-            <p class="font-semibold text-red-700">
-              {{ criticalEvents() }} événement(s) critique(s) ouvert(s)
-            </p>
-            <p class="text-xs text-red-600 mt-0.5">
-              Une action immédiate est requise.
-            </p>
-          </div>
-        </div>
+        <gt-alert variant="danger" [heading]="criticalEvents() + ' événement(s) critique(s) ouvert(s)'">
+          Une action immédiate est requise.
+        </gt-alert>
       }
 
-      <!-- Chargement -->
-      @if (isLoading()) {
-        <div class="flex justify-center py-12">
-          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
+      <!-- Indicateurs -->
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <gds-kpi label="Événements ouverts" icon="alert-circle" [value]="openEventsCount()" [loading]="isLoading()" />
+        <gds-kpi label="CAPA en cours" icon="check-circle" [value]="capaInProgress()" [loading]="isLoading()" />
+        <gds-kpi label="EIG" icon="triangle-alert" [value]="saeCount()" [loading]="isLoading()" />
+        <gds-kpi label="Déviations" icon="clipboard-list" [value]="deviationCount()" [loading]="isLoading()" />
+      </div>
+
+      <!-- Filtres -->
+      <gds-card variant="outlined">
+        <div class="flex flex-wrap items-end gap-4">
+          <gds-select
+            class="min-w-[220px]"
+            label="Type d'événement"
+            [options]="eventTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Tous les types"
+            clearable
+            clearLabel="Effacer la sélection"
+            [(ngModel)]="selectedEventType"
+            (ngModelChange)="filterEventType.set($event ?? null)"
+          />
+          <gds-select
+            class="min-w-[220px]"
+            label="Sévérité"
+            [options]="severityOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Toutes les sévérités"
+            clearable
+            clearLabel="Effacer la sélection"
+            [(ngModel)]="selectedSeverity"
+            (ngModelChange)="filterSeverity.set($event ?? null)"
+          />
+          <gds-button variant="secondary" size="sm" (click)="resetFilters()">
+            <gds-icon gdsIconLeading name="x" [size]="16" />
+            Réinitialiser
+          </gds-button>
         </div>
-      }
+      </gds-card>
 
-      @if (!isLoading()) {
+      <!-- Tableau des événements qualité -->
+      <gds-card variant="outlined" padding="p-0">
+        <gds-table
+          [value]="filteredEvents()"
+          [columns]="columns"
+          [loading]="isLoading()"
+          dataKey="id"
+          paginator
+          [rows]="15"
+          [rowsPerPageOptions]="[15, 30, 50]"
+          sortable
+          size="sm"
+          ariaLabel="Événements qualité"
+          emptyMessage="Aucun événement qualité trouvé"
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+        >
+          <ng-template gdsCell="studyId" let-row="row">
+            <span class="font-mono text-xs text-ink-soft">{{ row.studyId | slice:0:8 }}…</span>
+          </ng-template>
+          <ng-template gdsCell="eventDate" let-row="row">
+            <span class="whitespace-nowrap text-xs">{{ row.eventDate | date:'dd/MM/yyyy' }}</span>
+          </ng-template>
+          <ng-template gdsCell="severity" let-row="row">
+            <gds-severity [level]="getSeverityLevel(row.severity)" [label]="row.severityLabel" size="sm" />
+          </ng-template>
+          <ng-template gdsCell="status" let-row="row">
+            <gds-badge [variant]="getEventStatusSeverity(row)" size="sm">{{ row.statusLabel }}</gds-badge>
+          </ng-template>
+          <ng-template gdsCell="description" let-row="row">
+            <span class="block max-w-[240px] truncate text-xs text-ink-soft" [title]="row.description">{{ row.description }}</span>
+          </ng-template>
+          <ng-template gdsCell="closureDate" let-row="row">
+            <span class="whitespace-nowrap text-xs text-ink-soft">
+              {{ row.closureDate ? (row.closureDate | date:'dd/MM/yyyy') : '—' }}
+            </span>
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
-        <!-- KPI Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-
-          <div class="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 shadow-sm">
-            <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-exclamation-circle text-red-500"></i>
-            </div>
-            <div>
-              <p class="text-2xl font-bold text-red-600">{{ openEventsCount() }}</p>
-              <p class="text-xs text-gray-600">Événements ouverts</p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 shadow-sm">
-            <div class="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-check-circle text-yellow-500"></i>
-            </div>
-            <div>
-              <p class="text-2xl font-bold text-yellow-600">{{ capaInProgress() }}</p>
-              <p class="text-xs text-gray-600">CAPA en cours</p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 shadow-sm">
-            <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-exclamation-triangle text-purple-500"></i>
-            </div>
-            <div>
-              <p class="text-2xl font-bold text-purple-600">{{ saeCount() }}</p>
-              <p class="text-xs text-gray-600">EIG</p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 shadow-sm">
-            <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-flag text-orange-500"></i>
-            </div>
-            <div>
-              <p class="text-2xl font-bold text-orange-600">{{ deviationCount() }}</p>
-              <p class="text-xs text-gray-600">Déviations</p>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Filtres -->
-        <div class="flex flex-wrap gap-3 bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
-          <div class="flex flex-col gap-1 min-w-[180px]">
-            <label class="text-xs font-medium text-gray-600">Type d'événement</label>
-            <p-dropdown
-              [options]="eventTypeOptionsWithAll"
-              [(ngModel)]="selectedEventType"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Tous les types"
-              [showClear]="true"
-              styleClass="w-full"
-              (onChange)="filterEventType.set($event.value)"
-            />
-          </div>
-          <div class="flex flex-col gap-1 min-w-[180px]">
-            <label class="text-xs font-medium text-gray-600">Sévérité</label>
-            <p-dropdown
-              [options]="severityOptionsWithAll"
-              [(ngModel)]="selectedSeverity"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Toutes les sévérités"
-              [showClear]="true"
-              styleClass="w-full"
-              (onChange)="filterSeverity.set($event.value)"
-            />
-          </div>
-          <div class="flex items-end">
-            <p-button
-              label="Réinitialiser"
-              icon="pi pi-filter-slash"
-              severity="secondary"
-              [outlined]="true"
-              size="small"
-              (onClick)="resetFilters()"
-            />
-          </div>
-        </div>
-
-        <!-- Tableau des événements qualité -->
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <p-table
-            [value]="filteredEvents()"
-            [scrollable]="true"
-            [paginator]="true"
-            [rows]="15"
-            emptyMessage="Aucun événement qualité trouvé"
-            styleClass="text-sm"
-          >
-            <ng-template pTemplate="header">
-              <tr class="bg-gray-50">
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Étude</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Type</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Date</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Sévérité</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Statut</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Description</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Date clôture</th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-event>
-              <tr class="hover:bg-gray-50">
-                <td class="px-3 py-3 font-mono text-xs text-gray-600">
-                  {{ event.studyId | slice:0:8 }}...
-                </td>
-                <td class="px-3 py-3 text-xs">{{ event.eventTypeLabel }}</td>
-                <td class="px-3 py-3 text-xs">{{ event.eventDate | date:'dd/MM/yyyy' }}</td>
-                <td class="px-3 py-3">
-                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-1 rounded-full"
-                        [style.background-color]="getSeverityBg(event.severity)"
-                        [style.color]="getSeverityColor(event.severity)">
-                    <span class="w-2 h-2 rounded-full"
-                          [style.background-color]="getSeverityColor(event.severity)"></span>
-                    {{ event.severityLabel }}
-                  </span>
-                </td>
-                <td class="px-3 py-3">
-                  <p-tag
-                    [value]="event.statusLabel"
-                    [severity]="getEventStatusSeverity(event)"
-                  />
-                </td>
-                <td class="px-3 py-3 text-xs text-gray-600 max-w-[200px] truncate">
-                  {{ event.description }}
-                </td>
-                <td class="px-3 py-3 text-xs text-gray-500">
-                  {{ event.closureDate ? (event.closureDate | date:'dd/MM/yyyy') : '—' }}
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
-
-      }
-
-      <!-- Dialog : Nouvel événement qualité -->
-      <p-dialog
-        header="Nouvel événement qualité"
-        [(visible)]="showCreateDialog"
-        [modal]="true"
-        [style]="{ width: '520px' }"
-        [draggable]="false"
+      <!-- Modale : Nouvel événement qualité -->
+      <gds-modal
+        [open]="showCreateDialog()"
+        heading="Nouvel événement qualité"
+        size="md"
+        closeLabel="Fermer"
+        (dismiss)="closeCreateDialog()"
       >
-        <form [formGroup]="createForm" class="space-y-4 pt-2">
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              ID Étude <span class="text-red-500">*</span>
-            </label>
-            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="w-full font-mono" />
-            @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-            }
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Type d'événement <span class="text-red-500">*</span>
-            </label>
-            <p-dropdown
-              formControlName="eventType"
-              [options]="eventTypeOptions"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Sélectionner le type"
-              styleClass="w-full"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Date de l'événement <span class="text-red-500">*</span>
-            </label>
-            <p-calendar
-              formControlName="eventDate"
-              dateFormat="dd/mm/yy"
-              [showIcon]="true"
-              styleClass="w-full"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Sévérité <span class="text-red-500">*</span>
-            </label>
-            <p-dropdown
-              formControlName="severity"
-              [options]="severityOptions"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Sélectionner la sévérité"
-              styleClass="w-full"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Description <span class="text-red-500">*</span>
-            </label>
-            <textarea
-              pTextarea
-              formControlName="description"
-              rows="3"
-              placeholder="Description de l'événement..."
-              class="w-full"
-            ></textarea>
-            @if (createForm.get('description')?.invalid && createForm.get('description')?.touched) {
-              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-            }
-          </div>
-
+        <form [formGroup]="createForm" (ngSubmit)="submitCreate()" class="flex flex-col gap-4">
+          <gds-input
+            label="ID Étude"
+            required
+            formControlName="studyId"
+            placeholder="UUID de l'étude"
+            [error]="fieldError('studyId')"
+          />
+          <gds-select
+            label="Type d'événement"
+            required
+            formControlName="eventType"
+            [options]="eventTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner le type"
+            [error]="fieldError('eventType')"
+          />
+          <gds-date-picker
+            label="Date de l'événement"
+            required
+            formControlName="eventDate"
+            locale="fr-BE"
+            placeholder="jj/mm/aaaa"
+            [error]="fieldError('eventDate')"
+            clearLabel="Effacer la date"
+            openCalendarLabel="Ouvrir le calendrier"
+            closeCalendarLabel="Fermer le calendrier"
+            panelLabel="Choisir une date"
+            calendarLabel="Calendrier"
+            previousLabel="Précédent"
+            nextLabel="Suivant"
+            todayActionLabel="Aujourd'hui"
+            clearActionLabel="Effacer"
+          />
+          <gds-select
+            label="Sévérité"
+            required
+            formControlName="severity"
+            [options]="severityOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner la sévérité"
+            [error]="fieldError('severity')"
+          />
+          <gds-textarea
+            label="Description"
+            required
+            formControlName="description"
+            [rows]="3"
+            placeholder="Description de l'événement..."
+            [error]="fieldError('description')"
+          />
         </form>
 
-        <ng-template pTemplate="footer">
-          <div class="flex justify-end gap-2">
-            <p-button label="Annuler" severity="secondary" (onClick)="closeCreateDialog()" />
-            <p-button
-              label="Créer l'événement"
-              icon="pi pi-check"
-              [loading]="isSubmitting()"
-              [disabled]="createForm.invalid"
-              (onClick)="submitCreate()"
-            />
-          </div>
-        </ng-template>
-      </p-dialog>
+        <div gdsFooter class="flex justify-end gap-2">
+          <gds-button variant="ghost" (click)="closeCreateDialog()">Annuler</gds-button>
+          <gds-button [loading]="isSubmitting()" [disabled]="createForm.invalid || isSubmitting()" (click)="submitCreate()">
+            <gds-icon gdsIconLeading name="check" [size]="18" />
+            Créer l'événement
+          </gds-button>
+        </div>
+      </gds-modal>
 
     </div>
   `,
@@ -349,14 +268,23 @@ export class QualityTrackerComponent implements OnInit {
   /** Valeur liée au dropdown sévérité (ngModel). */
   protected selectedSeverity: Severity | null = null;
 
-  /** Visibilité du dialog de création. */
-  protected showCreateDialog = false;
+  /** Visibilité de la modale de création. */
+  protected readonly showCreateDialog = signal(false);
 
   // Options
   protected readonly eventTypeOptions = EVENT_TYPE_OPTIONS;
   protected readonly severityOptions = SEVERITY_OPTIONS;
-  protected readonly eventTypeOptionsWithAll = [{ label: 'Tous les types', value: null }, ...EVENT_TYPE_OPTIONS];
-  protected readonly severityOptionsWithAll = [{ label: 'Toutes les sévérités', value: null }, ...SEVERITY_OPTIONS];
+
+  /** Colonnes du tableau des événements qualité. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'studyId', header: 'Étude', sortable: true },
+    { field: 'eventTypeLabel', header: 'Type', sortable: true },
+    { field: 'eventDate', header: 'Date', sortable: true },
+    { field: 'severity', header: 'Sévérité', sortable: true },
+    { field: 'status', header: 'Statut', sortable: true },
+    { field: 'description', header: 'Description' },
+    { field: 'closureDate', header: 'Date clôture', sortable: true },
+  ];
 
   /** Événements filtrés selon les signaux actifs. */
   protected readonly filteredEvents = computed(() => {
@@ -426,18 +354,18 @@ export class QualityTrackerComponent implements OnInit {
   }
 
   /**
-   * Ouvre le dialog de création d'événement qualité.
+   * Ouvre la modale de création d'événement qualité.
    */
   protected openCreateDialog(): void {
     this.createForm.reset();
-    this.showCreateDialog = true;
+    this.showCreateDialog.set(true);
   }
 
   /**
-   * Ferme le dialog de création.
+   * Ferme la modale de création.
    */
   protected closeCreateDialog(): void {
-    this.showCreateDialog = false;
+    this.showCreateDialog.set(false);
   }
 
   /**
@@ -470,7 +398,7 @@ export class QualityTrackerComponent implements OnInit {
     this.ctcService.createQualityEvent(payload).subscribe({
       next: (created) => {
         this.events.update(list => [created, ...list]);
-        this.showCreateDialog = false;
+        this.showCreateDialog.set(false);
         this.isSubmitting.set(false);
       },
       error: (err) => {
@@ -481,45 +409,40 @@ export class QualityTrackerComponent implements OnInit {
   }
 
   /**
-   * Retourne la couleur CSS pour un niveau de sévérité.
+   * Retourne le niveau de gravité clinique du design system pour une sévérité.
    *
    * @param severity valeur de sévérité
-   * @returns couleur hexadécimale
+   * @returns niveau {@code gds-severity}
    */
-  protected getSeverityColor(severity: Severity): string {
-    return SEVERITY_COLOR[severity] ?? '#6b7280';
+  protected getSeverityLevel(severity: Severity): GdsSeverityLevel {
+    return SEVERITY_LEVEL[severity] ?? 'unknown';
   }
 
   /**
-   * Retourne la couleur de fond (opacity) pour un badge de sévérité.
-   *
-   * @param severity valeur de sévérité
-   * @returns couleur hexadécimale claire
-   */
-  protected getSeverityBg(severity: Severity): string {
-    const bgs: Record<string, string> = {
-      LOW:      '#d1fae5',
-      MEDIUM:   '#fef3c7',
-      HIGH:     '#fee2e2',
-      CRITICAL: '#ede9fe',
-    };
-    return bgs[severity] ?? '#f3f4f6';
-  }
-
-  /**
-   * Retourne la sévérité PrimeNG Tag pour le statut d'un événement qualité.
+   * Retourne la variante de badge pour le statut d'un événement qualité.
    *
    * @param event événement qualité
-   * @returns sévérité PrimeNG
+   * @returns variante de badge
    */
-  protected getEventStatusSeverity(event: QualityEvent): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getEventStatusSeverity(event: QualityEvent): BadgeSeverity {
     return EVENT_STATUS_SEVERITY[event.status] ?? 'info';
+  }
+
+  /**
+   * Message d'erreur d'un champ du formulaire (vide tant que le champ n'a pas été touché).
+   *
+   * @param name nom du contrôle
+   * @returns message d'erreur ou chaîne vide
+   */
+  protected fieldError(name: string): string {
+    const c = this.createForm.get(name);
+    return c?.invalid && c.touched ? 'Ce champ est obligatoire.' : '';
   }
 
   /**
    * Formate un objet Date en chaîne ISO 8601.
    *
-   * @param date valeur issue du calendrier PrimeNG
+   * @param date valeur issue du sélecteur de date
    * @returns chaîne yyyy-MM-dd
    */
   private formatDate(date: Date): string {

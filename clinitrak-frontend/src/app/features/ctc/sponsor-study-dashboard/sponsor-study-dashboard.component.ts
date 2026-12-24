@@ -1,11 +1,12 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DecimalPipe, SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
+import { GdsBadge, GdsButton, GdsCard, GdsIcon } from '@gilmotech/design-system';
+import { GtPageHeader, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
+  BadgeSeverity,
   REGULATORY_STATUS_SEVERITY,
   SponsorStudy,
 } from '../../../core/models/ctc.model';
@@ -24,133 +25,99 @@ import {
   selector: 'app-sponsor-study-dashboard',
   standalone: true,
   imports: [
-    CommonModule,
-    DatePipe,
+    DecimalPipe,
+    SlicePipe,
     RouterLink,
-    ButtonModule,
-    TableModule,
-    TagModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsIcon,
+    GdsTable,
+    GdsTableCell,
+    GtPageHeader,
+    GtTooltip,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Études promoteur</h2>
-          <p class="text-sm text-gray-500 mt-1">Études dont le CUSL est promoteur</p>
-        </div>
-        <p-button
-          label="Voir le tableau de bord CTC"
-          icon="pi pi-arrow-left"
-          severity="secondary"
-          [outlined]="true"
-          routerLink="/ctc"
-        />
-      </div>
+      <gt-page-header heading="Études promoteur" subtitle="Études dont le CUSL est promoteur">
+        <a routerLink="/ctc" class="no-underline">
+          <gds-button variant="secondary">
+            <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
+            Voir le tableau de bord CTC
+          </gds-button>
+        </a>
+      </gt-page-header>
 
-      <!-- Chargement -->
-      @if (isLoading()) {
-        <div class="flex justify-center py-12">
-          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
-        </div>
-      }
+      <gds-card variant="outlined" padding="p-0">
+        <gds-table
+          [value]="studies()"
+          [columns]="columns"
+          [loading]="isLoading()"
+          dataKey="id"
+          paginator
+          [rows]="15"
+          [rowsPerPageOptions]="[15, 30, 50]"
+          sortable
+          ariaLabel="Études promoteur"
+          emptyMessage="Aucune étude promoteur trouvée"
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+        >
+          <ng-template gdsCell="studyId" let-row="row">
+            <a [routerLink]="['/ctc/study', row.studyId]" class="font-mono text-xs text-brand-700 hover:underline">
+              {{ row.studyId | slice:0:8 }}…
+            </a>
+          </ng-template>
 
-      <!-- Tableau -->
-      @if (!isLoading()) {
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <p-table
-            [value]="studies()"
-            [scrollable]="true"
-            [paginator]="true"
-            [rows]="15"
-            emptyMessage="Aucune étude promoteur trouvée"
-            styleClass="text-sm"
-          >
-            <ng-template pTemplate="header">
-              <tr class="bg-gray-50">
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">ID Étude</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Statut réglementaire</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3 w-48">Budget</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">PM</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Nb CRA</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Actions</th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-study>
-              <tr class="hover:bg-gray-50">
+          <ng-template gdsCell="regulatoryStatus" let-row="row">
+            <gds-badge [variant]="getRegulatoryStatusSeverity(row)" size="sm">{{ row.regulatoryStatusLabel }}</gds-badge>
+          </ng-template>
 
-                <!-- ID Étude -->
-                <td class="px-3 py-4 font-mono text-xs text-blue-600">
-                  <a [routerLink]="['/ctc/study', study.studyId]"
-                     class="hover:underline">
-                    {{ study.studyId | slice:0:8 }}...
-                  </a>
-                </td>
+          <ng-template gdsCell="budgetTotal" let-row="row">
+            @if (row.budgetTotal && row.budgetSpent !== undefined) {
+              <div class="flex min-w-[160px] flex-col gap-1">
+                <div class="flex justify-between text-xs text-ink-soft">
+                  <span>{{ row.budgetSpent | number:'1.0-0' }} €</span>
+                  <span>{{ row.budgetTotal | number:'1.0-0' }} €</span>
+                </div>
+                <div class="h-2 w-full overflow-hidden rounded-full bg-border" role="progressbar"
+                     aria-label="Budget consommé" aria-valuemin="0" aria-valuemax="100"
+                     [attr.aria-valuenow]="getBudgetPercent(row)">
+                  <div class="h-full rounded-full transition-all" [class]="getBudgetBarClass(row)"
+                       [style.width]="getBudgetPercent(row) + '%'"></div>
+                </div>
+                <p class="text-right text-xs text-ink-faint">{{ getBudgetPercent(row) | number:'1.0-1' }}&nbsp;%</p>
+              </div>
+            } @else {
+              <span class="text-xs text-ink-faint">Non défini</span>
+            }
+          </ng-template>
 
-                <!-- Statut réglementaire -->
-                <td class="px-3 py-4">
-                  <p-tag
-                    [value]="study.regulatoryStatusLabel"
-                    [severity]="getRegulatoryStatusSeverity(study)"
-                  />
-                </td>
+          <ng-template gdsCell="projectManagerId" let-row="row">
+            <span class="text-xs text-ink-soft">{{ row.projectManagerId ?? '—' }}</span>
+          </ng-template>
 
-                <!-- Barre de progression budget -->
-                <td class="px-3 py-4">
-                  @if (study.budgetTotal && study.budgetSpent !== undefined) {
-                    <div class="space-y-1">
-                      <div class="flex justify-between text-xs text-gray-500">
-                        <span>{{ study.budgetSpent | number:'1.0-0' }} €</span>
-                        <span>{{ study.budgetTotal | number:'1.0-0' }} €</span>
-                      </div>
-                      <div class="w-full bg-gray-200 rounded-full h-2">
-                        <div
-                          class="h-2 rounded-full transition-all"
-                          [class]="getBudgetBarClass(study)"
-                          [style.width]="getBudgetPercent(study) + '%'"
-                        ></div>
-                      </div>
-                      <p class="text-xs text-gray-400 text-right">
-                        {{ getBudgetPercent(study) | number:'1.0-1' }}%
-                      </p>
-                    </div>
-                  } @else {
-                    <span class="text-xs text-gray-300">Non défini</span>
-                  }
-                </td>
+          <ng-template gdsCell="craIds" let-row="row">
+            <gds-badge variant="brand" size="sm">{{ row.craIds.length }}</gds-badge>
+          </ng-template>
 
-                <!-- Project Manager -->
-                <td class="px-3 py-4 text-xs text-gray-700">
-                  {{ study.projectManagerId ?? '—' }}
-                </td>
-
-                <!-- Nombre de CRA -->
-                <td class="px-3 py-4">
-                  <span class="bg-blue-100 text-blue-700 text-xs font-semibold
-                               px-2 py-0.5 rounded-full">
-                    {{ study.craIds.length }}
-                  </span>
-                </td>
-
-                <!-- Actions -->
-                <td class="px-3 py-4">
-                  <p-button
-                    icon="pi pi-eye"
-                    severity="secondary"
-                    [outlined]="true"
-                    size="small"
-                    [routerLink]="['/ctc/study', study.studyId]"
-                    pTooltip="Voir le détail"
-                  />
-                </td>
-
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
-      }
+          <ng-template gdsCell="actions" let-row="row">
+            <a [routerLink]="['/ctc/study', row.studyId]" class="no-underline">
+              <gds-button variant="secondary" size="sm" iconOnly ariaLabel="Voir le détail" gtTooltip="Voir le détail">
+                <gds-icon name="eye" [size]="16" />
+              </gds-button>
+            </a>
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
     </div>
   `,
@@ -164,6 +131,16 @@ export class SponsorStudyDashboardComponent implements OnInit {
 
   /** Indicateur de chargement. */
   protected readonly isLoading = signal(false);
+
+  /** Colonnes du tableau des études promoteur. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'studyId', header: 'ID Étude', sortable: true },
+    { field: 'regulatoryStatus', header: 'Statut réglementaire', sortable: true },
+    { field: 'budgetTotal', header: 'Budget', width: '220px' },
+    { field: 'projectManagerId', header: 'PM', sortable: true },
+    { field: 'craIds', header: 'Nb CRA', align: 'center' },
+    { field: 'actions', header: '', align: 'end' },
+  ];
 
   // ─────────────────────────────────────────────────────────────
 
@@ -207,18 +184,18 @@ export class SponsorStudyDashboardComponent implements OnInit {
    */
   protected getBudgetBarClass(study: SponsorStudy): string {
     const pct = this.getBudgetPercent(study);
-    if (pct >= 90) return 'bg-red-500';
-    if (pct >= 70) return 'bg-yellow-500';
-    return 'bg-green-500';
+    if (pct >= 90) return 'bg-danger';
+    if (pct >= 70) return 'bg-warning';
+    return 'bg-success';
   }
 
   /**
-   * Retourne la sévérité PrimeNG Tag pour le statut réglementaire d'une étude.
+   * Retourne la variante de badge pour le statut réglementaire d'une étude.
    *
    * @param study étude promoteur
-   * @returns sévérité PrimeNG
+   * @returns variante de badge
    */
-  protected getRegulatoryStatusSeverity(study: SponsorStudy): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getRegulatoryStatusSeverity(study: SponsorStudy): BadgeSeverity {
     return REGULATORY_STATUS_SEVERITY[study.regulatoryStatus] ?? 'info';
   }
 }

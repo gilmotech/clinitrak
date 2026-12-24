@@ -1,11 +1,9 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { MessageModule } from 'primeng/message';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
+import { DatePipe, SlicePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon } from '@gilmotech/design-system';
+import { GtAlert, GtPageHeader, GtSpinner } from '@gilmotech/design-system/app';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { EthicsService } from '../../../core/services/ethics.service';
 import {
   DECISION_SEVERITY,
@@ -27,232 +25,187 @@ import {
   selector: 'app-ethics-dashboard',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
+    SlicePipe,
     RouterLink,
-    ButtonModule,
-    CardModule,
-    MessageModule,
-    TableModule,
-    TagModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsIcon,
+    GdsTable,
+    GdsTableCell,
+    GtAlert,
+    GtPageHeader,
+    GtSpinner,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Comité d'Éthique</h2>
-          <p class="text-sm text-gray-500 mt-1">Vue d'ensemble et indicateurs clés</p>
-        </div>
-        <p-button
-          label="Nouvel avis CE"
-          icon="pi pi-plus"
-          routerLink="/ethics/reviews/new"
-          severity="primary"
-        />
-      </div>
+      <gt-page-header heading="Comité d'Éthique" subtitle="Vue d'ensemble et indicateurs clés">
+        <a routerLink="/ethics/reviews/new" class="no-underline">
+          <gds-button>
+            <gds-icon gdsIconLeading name="plus" [size]="18" />
+            Nouvel avis CE
+          </gds-button>
+        </a>
+      </gt-page-header>
 
-      <!-- Chargement -->
       @if (isLoading()) {
         <div class="flex justify-center py-12">
-          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
+          <gt-spinner />
         </div>
       }
 
-      @if (!isLoading() && dashboard()) {
-        <!-- KPI Cards -->
+      @if (!isLoading() && dashboard(); as d) {
+        <!-- Indicateurs -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
 
-          <!-- Avis en attente -->
-          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
-            <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-clock text-orange-500 text-xl"></i>
+          <gds-card variant="outlined" padding="p-5">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-accent-amber-soft text-accent-amber rounded-full flex items-center justify-center shrink-0">
+                <gds-icon name="clock" [size]="22" />
+              </div>
+              <div>
+                <p class="text-3xl font-bold text-ink">{{ d.pendingReviews }}</p>
+                <p class="text-sm text-ink-soft mt-0.5">Avis en attente</p>
+              </div>
             </div>
-            <div>
-              <p class="text-3xl font-bold text-orange-600">{{ dashboard()!.pendingReviews }}</p>
-              <p class="text-sm text-gray-600 mt-0.5">Avis en attente</p>
-            </div>
-          </div>
+          </gds-card>
 
-          <!-- Soumissions ce mois -->
-          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
-            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-calendar text-blue-500 text-xl"></i>
+          <gds-card variant="outlined" padding="p-5">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-accent-blue-soft text-accent-blue rounded-full flex items-center justify-center shrink-0">
+                <gds-icon name="calendar" [size]="22" />
+              </div>
+              <div>
+                <p class="text-3xl font-bold text-ink">{{ d.reviewsLastMonth }}</p>
+                <p class="text-sm text-ink-soft mt-0.5">Soumissions ce mois</p>
+              </div>
             </div>
-            <div>
-              <p class="text-3xl font-bold text-blue-600">{{ dashboard()!.reviewsLastMonth }}</p>
-              <p class="text-sm text-gray-600 mt-0.5">Soumissions ce mois</p>
-            </div>
-          </div>
+          </gds-card>
 
-          <!-- Rapports annuels dus -->
-          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
-            <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
-                 [class]="dashboard()!.annualReportsDue > 0 ? 'bg-red-100' : 'bg-gray-100'">
-              <i class="pi pi-file text-xl"
-                 [class]="dashboard()!.annualReportsDue > 0 ? 'text-red-500' : 'text-gray-400'"></i>
+          <gds-card variant="outlined" padding="p-5">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
+                   [class]="d.annualReportsDue > 0 ? 'bg-accent-red-soft text-accent-red' : 'bg-muted text-ink-faint'">
+                <gds-icon name="file-text" [size]="22" />
+              </div>
+              <div>
+                <p class="text-3xl font-bold text-ink">{{ d.annualReportsDue }}</p>
+                <p class="text-sm text-ink-soft mt-0.5">Rapports annuels dus</p>
+              </div>
             </div>
-            <div>
-              <p class="text-3xl font-bold"
-                 [class]="dashboard()!.annualReportsDue > 0 ? 'text-red-600' : 'text-gray-700'">
-                {{ dashboard()!.annualReportsDue }}
-              </p>
-              <p class="text-sm text-gray-600 mt-0.5">Rapports annuels dus</p>
-            </div>
-          </div>
+          </gds-card>
 
-          <!-- Prochaines réunions -->
-          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
-            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center shrink-0">
-              <i class="pi pi-users text-green-500 text-xl"></i>
+          <gds-card variant="outlined" padding="p-5">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 bg-accent-green-soft text-accent-green rounded-full flex items-center justify-center shrink-0">
+                <gds-icon name="users" [size]="22" />
+              </div>
+              <div>
+                <p class="text-3xl font-bold text-ink">{{ d.upcomingMeetings }}</p>
+                <p class="text-sm text-ink-soft mt-0.5">Prochaines réunions</p>
+              </div>
             </div>
-            <div>
-              <p class="text-3xl font-bold text-green-600">{{ dashboard()!.upcomingMeetings }}</p>
-              <p class="text-sm text-gray-600 mt-0.5">Prochaines réunions</p>
-            </div>
-          </div>
+          </gds-card>
         </div>
 
         <!-- Alerte rapports annuels en retard -->
-        @if (dashboard()!.annualReportsOverdue > 0) {
-          <div class="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <i class="pi pi-exclamation-triangle text-red-500 text-xl"></i>
-              <span class="text-red-700 font-medium">
-                {{ dashboard()!.annualReportsOverdue }} rapport(s) annuel(s) en retard
-              </span>
+        @if (d.annualReportsOverdue > 0) {
+          <gt-alert variant="danger" heading="Rapports annuels en retard">
+            <div class="flex items-center justify-between gap-4">
+              <span>{{ d.annualReportsOverdue }} rapport(s) annuel(s) en retard</span>
+              <a routerLink="/ethics/annual-reports" class="text-sm font-semibold underline">Voir les rapports</a>
             </div>
-            <a routerLink="/ethics/annual-reports"
-               class="text-red-600 underline text-sm font-semibold hover:text-red-800">
-              Voir les rapports
-            </a>
-          </div>
+          </gt-alert>
         }
 
-        <!-- Grille 2 colonnes : derniers avis + prochaine réunion -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           <!-- Derniers avis en attente -->
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
-            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h3 class="font-semibold text-gray-800">Derniers avis en attente</h3>
-              <a routerLink="/ethics/reviews"
-                 class="text-blue-600 text-sm hover:underline">Voir tout</a>
+          <gds-card variant="outlined" padding="p-0">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+              <h2 class="text-lg font-semibold text-ink">Derniers avis en attente</h2>
+              <a routerLink="/ethics/reviews" class="text-sm text-brand-700 hover:underline">Voir tout</a>
             </div>
 
-            @if (dashboard()!.recentPendingReviews.length === 0) {
-              <div class="py-10 text-center text-gray-400">
-                <i class="pi pi-check-circle text-3xl block mb-2"></i>
-                <p class="text-sm">Aucun avis en attente</p>
-              </div>
-            } @else {
-              <p-table
-                [value]="dashboard()!.recentPendingReviews"
-                [scrollable]="true"
-                styleClass="text-sm"
-              >
-                <ng-template pTemplate="header">
-                  <tr class="bg-gray-50">
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">N° CE</th>
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Étude</th>
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Type</th>
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Soumission</th>
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Rapporteur</th>
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="body" let-review>
-                  <tr class="hover:bg-gray-50">
-                    <td class="px-3 py-2">
-                      <a [routerLink]="['/ethics/reviews', review.id, 'decision']"
-                         class="font-mono text-blue-600 hover:underline text-xs">
-                        {{ review.ethicsNumber }}
-                      </a>
-                    </td>
-                    <td class="px-3 py-2 text-xs text-gray-600 font-mono">
-                      {{ review.studyId | slice:0:8 }}...
-                    </td>
-                    <td class="px-3 py-2 text-xs">{{ review.reviewTypeLabel }}</td>
-                    <td class="px-3 py-2 text-xs">
-                      {{ review.submissionDate | date:'dd/MM/yyyy' }}
-                    </td>
-                    <td class="px-3 py-2 text-xs text-gray-600">
-                      {{ review.rapporteurName ?? '—' }}
-                    </td>
-                  </tr>
-                </ng-template>
-              </p-table>
-            }
-          </div>
+            <gds-table
+              [value]="d.recentPendingReviews"
+              [columns]="reviewColumns"
+              dataKey="id"
+              size="sm"
+              [sortable]="false"
+              ariaLabel="Derniers avis en attente"
+              emptyMessage="Aucun avis en attente"
+            >
+              <ng-template gdsCell="ethicsNumber" let-row="row">
+                <a [routerLink]="['/ethics/reviews', row.id, 'decision']"
+                   class="font-mono text-brand-700 hover:underline text-xs whitespace-nowrap">{{ row.ethicsNumber }}</a>
+              </ng-template>
+              <ng-template gdsCell="studyId" let-row="row">
+                <span class="font-mono text-xs text-ink-soft">{{ row.studyId | slice:0:8 }}...</span>
+              </ng-template>
+              <ng-template gdsCell="submissionDate" let-row="row">
+                <span class="text-xs">{{ row.submissionDate | date:'dd/MM/yyyy' }}</span>
+              </ng-template>
+              <ng-template gdsCell="rapporteurName" let-row="row">
+                <span class="text-xs text-ink-soft">{{ row.rapporteurName ?? '—' }}</span>
+              </ng-template>
+            </gds-table>
+          </gds-card>
 
           <!-- Prochaine réunion -->
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
-            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h3 class="font-semibold text-gray-800">Prochaine réunion</h3>
-              <a routerLink="/ethics/meetings"
-                 class="text-blue-600 text-sm hover:underline">Calendrier</a>
+          <gds-card variant="outlined" padding="p-0">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+              <h2 class="text-lg font-semibold text-ink">Prochaine réunion</h2>
+              <a routerLink="/ethics/meetings" class="text-sm text-brand-700 hover:underline">Calendrier</a>
             </div>
 
-            @if (dashboard()!.nextMeeting) {
-              <div class="p-5 space-y-4">
+            @if (d.nextMeeting; as m) {
+              <div class="p-5 flex flex-col gap-4">
                 <div class="flex items-start gap-3">
-                  <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center shrink-0">
-                    <i class="pi pi-calendar text-blue-500"></i>
+                  <div class="w-10 h-10 bg-accent-blue-soft text-accent-blue rounded-control flex items-center justify-center shrink-0">
+                    <gds-icon name="calendar" [size]="20" />
                   </div>
                   <div>
-                    <p class="font-semibold text-gray-800">
-                      {{ dashboard()!.nextMeeting!.meetingDate | date:'EEEE d MMMM yyyy':'':'fr' }}
-                    </p>
-                    @if (dashboard()!.nextMeeting!.meetingTime) {
-                      <p class="text-sm text-gray-500">
-                        à {{ dashboard()!.nextMeeting!.meetingTime }}
-                      </p>
+                    <p class="font-semibold text-ink">{{ m.meetingDate | date:'EEEE d MMMM yyyy':'':'fr' }}</p>
+                    @if (m.meetingTime) {
+                      <p class="text-sm text-ink-soft">à {{ m.meetingTime }}</p>
                     }
                   </div>
                 </div>
 
-                <div class="flex items-center gap-2 text-sm text-gray-600">
-                  <i class="pi pi-map-marker text-gray-400"></i>
-                  <span>{{ dashboard()!.nextMeeting!.location }}</span>
+                <div class="flex items-center gap-2 text-sm text-ink-soft">
+                  <gds-icon name="map-pin" [size]="16" />
+                  <span>{{ m.location }}</span>
                 </div>
 
                 <div class="flex items-center gap-2">
-                  <p-tag
-                    [value]="dashboard()!.nextMeeting!.meetingTypeLabel"
-                    [severity]="getMeetingStatusSeverity(dashboard()!.nextMeeting!.status)"
-                  />
-                  <p-tag
-                    [value]="dashboard()!.nextMeeting!.statusLabel"
-                    severity="info"
-                  />
+                  <gds-badge variant="neutral">{{ m.meetingTypeLabel }}</gds-badge>
+                  <gds-badge [variant]="getMeetingStatusVariant(m.status)" dot>{{ m.statusLabel }}</gds-badge>
                 </div>
 
-                <p-button
-                  label="Voir la réunion"
-                  icon="pi pi-arrow-right"
-                  iconPos="right"
-                  severity="secondary"
-                  size="small"
-                  [routerLink]="['/ethics/meetings', dashboard()!.nextMeeting!.id]"
-                  styleClass="w-full mt-2"
-                />
+                <a [routerLink]="['/ethics/meetings', m.id]" class="no-underline">
+                  <gds-button variant="secondary" size="sm" block>
+                    Voir la réunion
+                    <gds-icon gdsIconTrailing name="arrow-right" [size]="16" />
+                  </gds-button>
+                </a>
               </div>
             } @else {
-              <div class="py-10 text-center text-gray-400">
-                <i class="pi pi-calendar text-3xl block mb-2"></i>
+              <div class="py-10 flex flex-col items-center gap-2 text-ink-faint">
+                <gds-icon name="calendar" [size]="32" />
                 <p class="text-sm">Aucune réunion planifiée</p>
-                <p-button
-                  label="Planifier une réunion"
-                  icon="pi pi-plus"
-                  severity="secondary"
-                  size="small"
-                  routerLink="/ethics/meetings"
-                  styleClass="mt-3"
-                />
+                <a routerLink="/ethics/meetings" class="no-underline mt-2">
+                  <gds-button variant="secondary" size="sm">
+                    <gds-icon gdsIconLeading name="plus" [size]="16" />
+                    Planifier une réunion
+                  </gds-button>
+                </a>
               </div>
             }
-          </div>
+          </gds-card>
         </div>
       }
 
@@ -262,7 +215,6 @@ import {
 export class EthicsDashboardComponent implements OnInit {
 
   private readonly ethicsService = inject(EthicsService);
-  private readonly router = inject(Router);
 
   /** Données du tableau de bord CE, null pendant le chargement. */
   protected readonly dashboard = signal<EthicsDashboardResponse | null>(null);
@@ -292,23 +244,32 @@ export class EthicsDashboardComponent implements OnInit {
     });
   }
 
+  /** Colonnes du tableau des derniers avis en attente. */
+  protected readonly reviewColumns: GdsTableColumn[] = [
+    { field: 'ethicsNumber', header: 'N° CE' },
+    { field: 'studyId', header: 'Étude' },
+    { field: 'reviewTypeLabel', header: 'Type' },
+    { field: 'submissionDate', header: 'Soumission' },
+    { field: 'rapporteurName', header: 'Rapporteur' },
+  ];
+
   /**
-   * Retourne la severité PrimeNG Tag pour un statut de réunion donné.
+   * Retourne la variante de badge pour un statut de réunion donné.
    *
    * @param status clé du statut de réunion
-   * @returns severité PrimeNG (info, warning, success, danger)
+   * @returns variante de badge
    */
-  protected getMeetingStatusSeverity(status: string): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getMeetingStatusVariant(status: string): GdsBadgeVariant {
     return MEETING_STATUS_SEVERITY[status] ?? 'info';
   }
 
   /**
-   * Retourne la severité PrimeNG Tag pour une décision CE donnée.
+   * Retourne la variante de badge pour une décision CE donnée.
    *
    * @param decision clé de la décision
-   * @returns severité PrimeNG
+   * @returns variante de badge
    */
-  protected getDecisionSeverity(decision: string): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getDecisionVariant(decision: string): GdsBadgeVariant {
     return DECISION_SEVERITY[decision] ?? 'info';
   }
 }

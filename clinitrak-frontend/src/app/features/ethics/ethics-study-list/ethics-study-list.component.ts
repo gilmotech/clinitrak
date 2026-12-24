@@ -1,18 +1,13 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
-import { DialogModule } from 'primeng/dialog';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputTextModule } from 'primeng/inputtext';
-import { TableModule, TableLazyLoadEvent } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { InputTextareaModule } from 'primeng/inputtextarea';
-import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
-import { MessageService } from 'primeng/api';
+import { DatePipe, SlicePipe } from '@angular/common';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import {
+  GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon, GdsModal, GdsSelect, GdsTextarea, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtPageHeader, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { GdsTable, GdsTableCell, GdsTableColumn, GdsTableLazyEvent } from '@gilmotech/design-system/table';
 import { EthicsService } from '../../../core/services/ethics.service';
 import {
   DECISION_SEVERITY,
@@ -29,260 +24,160 @@ import {
  * Permet de déclencher la mise à jour d'une décision via un dialog intégré.
  *
  * <p>Les données sont chargées via {@link EthicsService#getReviews}.
- * Les erreurs et confirmations sont notifiées via {@link MessageService} (PrimeNG Toast).
+ * Les erreurs et confirmations sont notifiées via {@link GdsToastService}.
  */
 @Component({
   selector: 'app-ethics-study-list',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
-    FormsModule,
+    SlicePipe,
     ReactiveFormsModule,
     RouterLink,
-    ButtonModule,
-    CalendarModule,
-    DialogModule,
-    DropdownModule,
-    InputTextModule,
-    TableModule,
-    TagModule,
-    InputTextareaModule,
-    ToastModule,
-    TooltipModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsDatePicker,
+    GdsIcon,
+    GdsModal,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GdsTextarea,
+    GtPageHeader,
+    GtTooltip,
   ],
-  providers: [MessageService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <p-toast />
+    <div class="flex flex-col gap-6">
 
-    <div class="space-y-4">
-
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Avis Comité d'Éthique</h2>
-          <p class="text-sm text-gray-500 mt-1">
-            {{ totalRecords() }} avis trouvé(s)
-          </p>
-        </div>
-        <p-button
-          label="Nouvel avis"
-          icon="pi pi-plus"
-          routerLink="/ethics/reviews/new"
-          severity="primary"
-        />
-      </div>
+      <gt-page-header heading="Avis Comité d'Éthique" [subtitle]="totalRecords() + ' avis trouvé(s)'">
+        <a routerLink="/ethics/reviews/new" class="no-underline">
+          <gds-button>
+            <gds-icon gdsIconLeading name="plus" [size]="18" />
+            Nouvel avis
+          </gds-button>
+        </a>
+      </gt-page-header>
 
       <!-- Table des avis CE -->
-      <p-table
-        [value]="reviews()"
-        [lazy]="true"
-        [paginator]="true"
-        [rows]="pageSize()"
-        [totalRecords]="totalRecords()"
-        [loading]="isLoading()"
-        [rowsPerPageOptions]="[10, 20, 50]"
-        (onLazyLoad)="onLazyLoad($event)"
-        styleClass="border border-gray-200 rounded-lg"
-        [rowHover]="true"
-        dataKey="id"
-      >
-        <ng-template pTemplate="header">
-          <tr class="bg-gray-50">
-            <th class="font-semibold text-sm">N° CE</th>
-            <th class="font-semibold text-sm">ID Étude</th>
-            <th class="font-semibold text-sm">Type</th>
-            <th class="font-semibold text-sm">Date soumission</th>
-            <th class="font-semibold text-sm">Rapporteur</th>
-            <th class="font-semibold text-sm">Décision</th>
-            <th class="font-semibold text-sm text-center">Actions</th>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="body" let-review>
-          <tr>
-            <td>
-              <span class="font-mono text-blue-600 text-sm font-semibold">
-                {{ review.ethicsNumber }}
-              </span>
-            </td>
-            <td>
-              <span class="font-mono text-gray-600 text-xs">
-                {{ review.studyId | slice:0:8 }}...
-              </span>
-            </td>
-            <td class="text-sm">{{ review.reviewTypeLabel }}</td>
-            <td class="text-sm">
-              {{ review.submissionDate | date:'dd/MM/yyyy' }}
-            </td>
-            <td class="text-sm text-gray-600">
-              {{ review.rapporteurName ?? '—' }}
-            </td>
-            <td>
-              <p-tag
-                [value]="review.decisionLabel"
-                [severity]="getDecisionSeverity(review.decision)"
-              />
-            </td>
-            <td>
-              <div class="flex gap-1 justify-center">
-                @if (review.decision === ReviewDecision.PENDING) {
-                  <p-button
-                    icon="pi pi-check-square"
-                    label="Décision"
-                    severity="warning"
-                    size="small"
-                    [text]="true"
-                    pTooltip="Enregistrer la décision"
-                    (onClick)="openDecisionDialog(review)"
-                  />
-                }
-                <p-button
-                  icon="pi pi-eye"
-                  severity="secondary"
-                  size="small"
-                  [rounded]="true"
-                  [text]="true"
-                  pTooltip="Voir le détail"
-                  [routerLink]="['/ethics/reviews', review.id, 'decision']"
-                />
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="7" class="text-center py-12 text-gray-500">
-              <i class="pi pi-inbox text-4xl mb-4 block text-gray-300"></i>
-              Aucun avis CE trouvé.
-            </td>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="loadingbody">
-          <tr>
-            <td colspan="7" class="text-center py-12">
-              <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+      <gds-card variant="outlined" padding="p-0">
+        <gds-table
+          [value]="reviews()"
+          [columns]="columns"
+          lazy
+          paginator
+          [rows]="pageSize()"
+          [totalRecords]="totalRecords()"
+          [loading]="isLoading()"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          [sortable]="false"
+          dataKey="id"
+          ariaLabel="Liste des avis du Comité d'Éthique"
+          emptyMessage="Aucun avis CE trouvé."
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+          (lazyLoad)="onLazyLoad($event)"
+        >
+          <ng-template gdsCell="ethicsNumber" let-row="row">
+            <span class="font-mono text-brand-700 text-sm font-semibold whitespace-nowrap">{{ row.ethicsNumber }}</span>
+          </ng-template>
+          <ng-template gdsCell="studyId" let-row="row">
+            <span class="font-mono text-ink-soft text-xs">{{ row.studyId | slice:0:8 }}...</span>
+          </ng-template>
+          <ng-template gdsCell="submissionDate" let-row="row">
+            <span class="text-sm">{{ row.submissionDate | date:'dd/MM/yyyy' }}</span>
+          </ng-template>
+          <ng-template gdsCell="rapporteurName" let-row="row">
+            <span class="text-sm text-ink-soft">{{ row.rapporteurName ?? '—' }}</span>
+          </ng-template>
+          <ng-template gdsCell="decision" let-row="row">
+            <gds-badge [variant]="getDecisionVariant(row.decision)" dot>{{ row.decisionLabel }}</gds-badge>
+          </ng-template>
+          <ng-template gdsCell="actions" let-row="row">
+            <div class="flex gap-1 justify-end">
+              @if (row.decision === ReviewDecision.PENDING) {
+                <gds-button
+                  variant="ghost"
+                  size="sm"
+                  gtTooltip="Enregistrer la décision"
+                  (click)="openDecisionDialog(row)"
+                >
+                  <gds-icon gdsIconLeading name="square-check" [size]="16" />
+                  Décision
+                </gds-button>
+              }
+              <a [routerLink]="['/ethics/reviews', row.id, 'decision']" class="no-underline">
+                <gds-button variant="ghost" size="sm" iconOnly ariaLabel="Voir le détail" gtTooltip="Voir le détail">
+                  <gds-icon name="eye" [size]="16" />
+                </gds-button>
+              </a>
+            </div>
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
     </div>
 
     <!-- Dialog mise à jour de la décision -->
-    <p-dialog
-      header="Enregistrer la décision CE"
-      [(visible)]="showDecisionDialog"
-      [modal]="true"
-      [style]="{ width: '520px' }"
-      [closable]="true"
-      [draggable]="false"
+    <gds-modal
+      [open]="showDecisionDialog()"
+      heading="Enregistrer la décision CE"
+      size="md"
+      closeLabel="Fermer"
+      (dismiss)="closeDecisionDialog()"
     >
       @if (decisionForm) {
-        <form [formGroup]="decisionForm" class="space-y-4 pt-2">
-
-          <!-- Décision -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Décision <span class="text-red-500">*</span>
-            </label>
-            <p-dropdown
-              formControlName="decision"
-              [options]="decisionOptions"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Sélectionner une décision"
-              styleClass="w-full"
-            />
-            @if (decisionForm.get('decision')?.invalid && decisionForm.get('decision')?.touched) {
-              <span class="text-xs text-red-500">La décision est obligatoire.</span>
-            }
-          </div>
-
-          <!-- Date de décision -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Date de décision <span class="text-red-500">*</span>
-            </label>
-            <p-calendar
-              formControlName="decisionDate"
-              dateFormat="dd/mm/yy"
-              placeholder="JJ/MM/AAAA"
-              [showIcon]="true"
-              styleClass="w-full"
-            />
-            @if (decisionForm.get('decisionDate')?.invalid && decisionForm.get('decisionDate')?.touched) {
-              <span class="text-xs text-red-500">La date de décision est obligatoire.</span>
-            }
-          </div>
-
-          <!-- Date de revue -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Date de revue</label>
-            <p-calendar
-              formControlName="reviewDate"
-              dateFormat="dd/mm/yy"
-              placeholder="JJ/MM/AAAA"
-              [showIcon]="true"
-              styleClass="w-full"
-            />
-          </div>
-
-          <!-- Prochaine revue -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Prochaine revue</label>
-            <p-calendar
-              formControlName="nextReviewDate"
-              dateFormat="dd/mm/yy"
-              placeholder="JJ/MM/AAAA"
-              [showIcon]="true"
-              styleClass="w-full"
-            />
-          </div>
-
-          <!-- Commentaires -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Commentaires</label>
-            <textarea
-              pTextarea
-              formControlName="comments"
-              rows="3"
-              placeholder="Observations, conditions d'approbation..."
-              class="w-full"
-            ></textarea>
-          </div>
-
+        <form [formGroup]="decisionForm" (ngSubmit)="onDecisionSubmit()" class="flex flex-col gap-4">
+          <gds-select
+            label="Décision"
+            required
+            formControlName="decision"
+            [options]="decisionOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner une décision"
+            [error]="decisionForm.get('decision')?.invalid && decisionForm.get('decision')?.touched ? 'La décision est obligatoire.' : ''"
+          />
+          <gds-date-picker
+            label="Date de décision"
+            formControlName="decisionDate"
+            locale="fr-BE"
+            placeholder="JJ/MM/AAAA"
+            [error]="decisionForm.get('decisionDate')?.invalid && decisionForm.get('decisionDate')?.touched ? 'La date de décision est obligatoire.' : ''"
+          />
+          <gds-date-picker label="Date de revue" formControlName="reviewDate" locale="fr-BE" placeholder="JJ/MM/AAAA" />
+          <gds-date-picker label="Prochaine revue" formControlName="nextReviewDate" locale="fr-BE" placeholder="JJ/MM/AAAA" />
+          <gds-textarea
+            label="Commentaires"
+            formControlName="comments"
+            [rows]="3"
+            placeholder="Observations, conditions d'approbation..."
+          />
         </form>
       }
 
-      <ng-template pTemplate="footer">
-        <div class="flex gap-2 justify-end">
-          <p-button
-            label="Annuler"
-            severity="secondary"
-            (onClick)="closeDecisionDialog()"
-          />
-          <p-button
-            label="Enregistrer"
-            icon="pi pi-check"
-            [loading]="isSaving()"
-            [disabled]="decisionForm?.invalid"
-            (onClick)="onDecisionSubmit()"
-          />
-        </div>
-      </ng-template>
-    </p-dialog>
+      <div gdsFooter class="flex justify-end gap-2">
+        <gds-button variant="ghost" (click)="closeDecisionDialog()">Annuler</gds-button>
+        <gds-button [loading]="isSaving()" [disabled]="!!decisionForm?.invalid || isSaving()" (click)="onDecisionSubmit()">
+          <gds-icon gdsIconLeading name="check" [size]="18" />
+          Enregistrer
+        </gds-button>
+      </div>
+    </gds-modal>
   `,
 })
 export class EthicsStudyListComponent implements OnInit {
 
   private readonly ethicsService = inject(EthicsService);
   private readonly fb = inject(FormBuilder);
-  private readonly messageService = inject(MessageService);
-  private readonly router = inject(Router);
+  private readonly toasts = inject(GdsToastService);
 
   /** Expose l'enum ReviewDecision au template. */
   protected readonly ReviewDecision = ReviewDecision;
@@ -304,7 +199,7 @@ export class EthicsStudyListComponent implements OnInit {
   protected readonly pageSize = signal(20);
 
   /** Visibilité du dialog de décision. */
-  protected showDecisionDialog = false;
+  protected readonly showDecisionDialog = signal(false);
   /** Avis CE sélectionné pour la mise à jour de décision. */
   protected selectedReview: EthicsReviewResponse | null = null;
   /** Formulaire réactif de la décision. */
@@ -329,7 +224,7 @@ export class EthicsStudyListComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erreur chargement avis CE', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les avis CE.' });
+        this.toasts.error('Impossible de charger les avis CE.');
         this.isLoading.set(false);
       },
     });
@@ -349,12 +244,12 @@ export class EthicsStudyListComponent implements OnInit {
       nextReviewDate:[null],
       comments:      [''],
     });
-    this.showDecisionDialog = true;
+    this.showDecisionDialog.set(true);
   }
 
   /** Ferme le dialog de décision et réinitialise l'état. */
   protected closeDecisionDialog(): void {
-    this.showDecisionDialog = false;
+    this.showDecisionDialog.set(false);
     this.selectedReview = null;
     this.decisionForm = null;
   }
@@ -381,46 +276,57 @@ export class EthicsStudyListComponent implements OnInit {
     this.isSaving.set(true);
     this.ethicsService.updateDecision(this.selectedReview.id, request).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Décision enregistrée.' });
+        this.toasts.success('Décision enregistrée.');
         this.isSaving.set(false);
         this.closeDecisionDialog();
         this.loadReviews();
       },
       error: (err) => {
         console.error('Erreur mise à jour décision', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'enregistrer la décision.' });
+        this.toasts.error('Impossible d\'enregistrer la décision.');
         this.isSaving.set(false);
       },
     });
   }
 
   /**
-   * Gère les événements de chargement lazy de la table PrimeNG.
+   * Gère les événements de chargement lazy de la table.
    *
-   * @param event événement PrimeNG LazyLoadEvent
+   * @param event événement de chargement lazy de gds-table
    */
-  protected onLazyLoad(event: TableLazyLoadEvent): void {
-    const rows = event.rows ?? this.pageSize();
-    const page = Math.floor((event.first ?? 0) / rows);
+  protected onLazyLoad(event: GdsTableLazyEvent): void {
+    const rows = event.rows || this.pageSize();
+    const page = Math.floor(event.first / rows);
     this.currentPage.set(page);
     this.pageSize.set(rows);
     this.loadReviews();
   }
 
+  /** Colonnes du tableau des avis CE. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'ethicsNumber', header: 'N° CE' },
+    { field: 'studyId', header: 'ID Étude' },
+    { field: 'reviewTypeLabel', header: 'Type' },
+    { field: 'submissionDate', header: 'Date soumission' },
+    { field: 'rapporteurName', header: 'Rapporteur' },
+    { field: 'decision', header: 'Décision' },
+    { field: 'actions', header: '', align: 'end' },
+  ];
+
   /**
-   * Retourne la severité PrimeNG Tag pour une décision CE donnée.
+   * Retourne la variante de badge pour une décision CE donnée.
    *
    * @param decision clé de la décision
-   * @returns severité PrimeNG
+   * @returns variante de badge
    */
-  protected getDecisionSeverity(decision: string): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getDecisionVariant(decision: string): GdsBadgeVariant {
     return DECISION_SEVERITY[decision] ?? 'info';
   }
 
   /**
-   * Formate un objet Date (issu d'un p-calendar) en chaîne ISO 8601 (yyyy-MM-dd).
+   * Formate un objet Date (issu d'un gds-date-picker) en chaîne ISO 8601 (yyyy-MM-dd).
    *
-   * @param date date issue du calendrier PrimeNG
+   * @param date date issue du sélecteur de date
    * @returns chaîne ISO 8601
    */
   private formatDate(date: Date | string): string {

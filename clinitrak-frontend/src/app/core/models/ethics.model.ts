@@ -234,7 +234,7 @@ export interface CorrespondenceGenerateRequest {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Constantes — options pour les dropdowns PrimeNG
+// Constantes — options pour les listes déroulantes
 // ─────────────────────────────────────────────────────────────
 
 /** Options du dropdown "type d'avis CE". */
@@ -275,23 +275,23 @@ export const ANNUAL_REPORT_STATUS_OPTIONS = [
 // ─────────────────────────────────────────────────────────────
 
 /**
- * Mapping décision CE → severité PrimeNG Tag.
+ * Mapping décision CE → variante de badge.
  */
-/** Type sévérité PrimeNG Tag. */
-export type PrimeNGSeverity = 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined;
+/** Type variante de badge. */
+export type BadgeSeverity = 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'danger';
 
-export const DECISION_SEVERITY: Record<string, PrimeNGSeverity> = {
+export const DECISION_SEVERITY: Record<string, BadgeSeverity> = {
   PENDING:             'warning',
   APPROVED:            'success',
   REJECTED:            'danger',
   MORE_INFO_REQUESTED: 'info',
-  WITHDRAWN:           'secondary',
+  WITHDRAWN:           'neutral',
 };
 
 /**
- * Mapping statut réunion → severité PrimeNG Tag.
+ * Mapping statut réunion → variante de badge.
  */
-export const MEETING_STATUS_SEVERITY: Record<string, PrimeNGSeverity> = {
+export const MEETING_STATUS_SEVERITY: Record<string, BadgeSeverity> = {
   PLANNED:     'info',
   IN_PROGRESS: 'warning',
   COMPLETED:   'success',
@@ -299,12 +299,12 @@ export const MEETING_STATUS_SEVERITY: Record<string, PrimeNGSeverity> = {
 };
 
 /**
- * Mapping statut rapport annuel → severité PrimeNG Tag.
+ * Mapping statut rapport annuel → variante de badge.
  */
-export const ANNUAL_REPORT_STATUS_SEVERITY: Record<string, PrimeNGSeverity> = {
+export const ANNUAL_REPORT_STATUS_SEVERITY: Record<string, BadgeSeverity> = {
   PENDING:  'info',
   OVERDUE:  'danger',
   RECEIVED: 'warning',
   REVIEWED: 'success',
-  WAIVED:   'secondary',
+  WAIVED:   'neutral',
 };

@@ -1,17 +1,12 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { CheckboxModule } from 'primeng/checkbox';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputTextModule } from 'primeng/inputtext';
-import { PanelModule } from 'primeng/panel';
-import { TableModule, TableLazyLoadEvent } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { RouterLink } from '@angular/router';
+import {
+  GdsButton, GdsCard, GdsCheckbox, GdsIcon, GdsInput, GdsSelect,
+} from '@gilmotech/design-system';
+import { GtPageHeader, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsTable, GdsTableCell, GdsTableColumn, GdsTableLazyEvent } from '@gilmotech/design-system/table';
 import { StudyService } from '../../../core/services/study.service';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
@@ -25,331 +20,204 @@ import {
 } from '../../../core/models/study.model';
 import { StudyStatusBadgeComponent } from '../../../shared/components/study-status-badge/study-status-badge.component';
 
-/** Événement de pagination PrimeNG Table. */
-interface TablePageEvent {
-  first: number;
-  rows: number;
-  page: number;
-  pageCount: number;
-}
-
-/** Événement de tri PrimeNG Table. */
-interface TableSortEvent {
-  field: string;
-  order: 1 | -1;
-}
-
 /**
  * Composant de liste des études cliniques.
  *
- * <p>Affiche un panneau de recherche avancée et une table paginée et triable
- * des études cliniques. Utilise le chargement lazy (server-side) pour gérer
- * de grands volumes de données.
+ * <p>Affiche un panneau de recherche avancée et un tableau paginé et triable
+ * (gds-table en mode lazy, côté serveur) des études cliniques.
  *
  * <p>Les données sont récupérées via {@link StudyService#searchStudies}.
- * Les erreurs sont affichées via {@link MessageService} (PrimeNG Toast).
  */
 @Component({
   selector: 'app-study-list',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
     FormsModule,
     RouterLink,
-    ButtonModule,
-    CardModule,
-    CheckboxModule,
-    DropdownModule,
-    InputTextModule,
-    PanelModule,
-    TableModule,
-    TagModule,
-    ToastModule,
+    GdsButton,
+    GdsCard,
+    GdsCheckbox,
+    GdsIcon,
+    GdsInput,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GtPageHeader,
+    GtTooltip,
     StudyStatusBadgeComponent,
   ],
-  providers: [MessageService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <p-toast />
+    <div class="flex flex-col gap-6">
 
-    <div class="space-y-4">
-
-      <!-- En-tête de page -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Études cliniques</h2>
-          <p class="text-sm text-gray-500 mt-1">
-            {{ totalRecords() }} étude(s) trouvée(s)
-          </p>
-        </div>
+      <gt-page-header heading="Études cliniques" [subtitle]="totalRecords() + ' étude(s) trouvée(s)'">
         @if (canCreate()) {
-          <p-button
-            label="Nouvelle étude"
-            icon="pi pi-plus"
-            routerLink="/studies/new"
-            severity="primary"
-          />
+          <a routerLink="/studies/new" class="no-underline">
+            <gds-button>
+              <gds-icon gdsIconLeading name="plus" [size]="18" />
+              Nouvelle étude
+            </gds-button>
+          </a>
         }
-      </div>
+      </gt-page-header>
 
-      <!-- Panneau de recherche -->
-      <p-panel header="Recherche avancée" [toggleable]="true" [collapsed]="false"
-               styleClass="border border-gray-200">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-
-          <!-- Mot-clé titre -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Titre / Mot-clé</label>
-            <input
-              pInputText
-              [(ngModel)]="searchForm.titleKeyword"
-              placeholder="Rechercher dans le titre..."
-              class="w-full"
-            />
+      <!-- Recherche avancée -->
+      <gds-card variant="outlined" padding="p-5">
+        <h2 class="mb-4 text-lg font-semibold text-ink">Recherche avancée</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <gds-input label="Titre / mot-clé" placeholder="Rechercher dans le titre…" [(ngModel)]="searchForm.titleKeyword" />
+          <gds-input label="Acronyme" placeholder="Acronyme…" [(ngModel)]="searchForm.acronym" />
+          <gds-input label="N° éthique" placeholder="N° comité d'éthique…" [(ngModel)]="searchForm.ethicsNumber" />
+          <gds-input label="N° EudraCT" placeholder="EudraCT…" [(ngModel)]="searchForm.eudractNumber" />
+          <gds-select
+            label="Type d'étude"
+            [options]="studyTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Tous les types"
+            clearable
+            clearLabel="Effacer le filtre"
+            [(ngModel)]="searchForm.studyType"
+          />
+          <gds-select
+            label="Statut"
+            [options]="studyStatusOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Tous les statuts"
+            clearable
+            clearLabel="Effacer le filtre"
+            [(ngModel)]="searchForm.status"
+          />
+          <gds-select
+            label="Phase"
+            [options]="studyPhaseOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Toutes les phases"
+            clearable
+            clearLabel="Effacer le filtre"
+            [(ngModel)]="searchForm.phase"
+          />
+          <gds-select
+            label="Type de sponsor"
+            [options]="sponsorTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Tous les sponsors"
+            clearable
+            clearLabel="Effacer le filtre"
+            [(ngModel)]="searchForm.sponsorType"
+          />
+          <div class="flex items-end pb-2">
+            <gds-checkbox label="Sponsor CUSL uniquement" [(ngModel)]="searchForm.isSponsorCusl" />
           </div>
-
-          <!-- Acronyme -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Acronyme</label>
-            <input
-              pInputText
-              [(ngModel)]="searchForm.acronym"
-              placeholder="Acronyme..."
-              class="w-full"
-            />
-          </div>
-
-          <!-- Numéro éthique -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">N° Éthique</label>
-            <input
-              pInputText
-              [(ngModel)]="searchForm.ethicsNumber"
-              placeholder="N° comité d'éthique..."
-              class="w-full"
-            />
-          </div>
-
-          <!-- EudraCT -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">N° EudraCT</label>
-            <input
-              pInputText
-              [(ngModel)]="searchForm.eudractNumber"
-              placeholder="EudraCT..."
-              class="w-full"
-            />
-          </div>
-
-          <!-- Type d'étude -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Type d'étude</label>
-            <p-dropdown
-              [options]="studyTypeOptions"
-              [(ngModel)]="searchForm.studyType"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Tous les types"
-              [showClear]="true"
-              styleClass="w-full"
-            />
-          </div>
-
-          <!-- Statut -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Statut</label>
-            <p-dropdown
-              [options]="studyStatusOptions"
-              [(ngModel)]="searchForm.status"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Tous les statuts"
-              [showClear]="true"
-              styleClass="w-full"
-            />
-          </div>
-
-          <!-- Phase -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Phase</label>
-            <p-dropdown
-              [options]="studyPhaseOptions"
-              [(ngModel)]="searchForm.phase"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Toutes les phases"
-              [showClear]="true"
-              styleClass="w-full"
-            />
-          </div>
-
-          <!-- Type sponsor -->
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Type sponsor</label>
-            <p-dropdown
-              [options]="sponsorTypeOptions"
-              [(ngModel)]="searchForm.sponsorType"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Tous les sponsors"
-              [showClear]="true"
-              styleClass="w-full"
-            />
-          </div>
-
-          <!-- Sponsor CUSL -->
-          <div class="flex items-center gap-2 pt-5">
-            <p-checkbox
-              [(ngModel)]="searchForm.isSponsorCusl"
-              [binary]="true"
-              inputId="isSponsorCusl"
-            />
-            <label for="isSponsorCusl" class="text-sm font-medium text-gray-700 cursor-pointer">
-              Sponsor CUSL uniquement
-            </label>
-          </div>
-
         </div>
 
-        <!-- Boutons d'action -->
-        <div class="flex gap-2 mt-4 pt-4 border-t border-gray-200">
-          <p-button
-            label="Rechercher"
-            icon="pi pi-search"
-            (onClick)="onSearch()"
-            [loading]="isLoading()"
-          />
-          <p-button
-            label="Réinitialiser"
-            icon="pi pi-refresh"
-            severity="secondary"
-            (onClick)="onReset()"
-          />
+        <div class="mt-4 flex gap-2 border-t border-border pt-4">
+          <gds-button [loading]="isLoading()" (click)="onSearch()">
+            <gds-icon gdsIconLeading name="search" [size]="18" />
+            Rechercher
+          </gds-button>
+          <gds-button variant="secondary" (click)="onReset()">
+            <gds-icon gdsIconLeading name="refresh-cw" [size]="18" />
+            Réinitialiser
+          </gds-button>
         </div>
-      </p-panel>
+      </gds-card>
 
-      <!-- Table des études -->
-      <p-table
-        [value]="studies()"
-        [lazy]="true"
-        [paginator]="true"
-        [rows]="pageSize()"
-        [totalRecords]="totalRecords()"
-        [loading]="isLoading()"
-        [rowsPerPageOptions]="[10, 20, 50]"
-        (onLazyLoad)="onLazyLoad($event)"
-        styleClass="border border-gray-200 rounded-lg"
-        [rowHover]="true"
-        dataKey="id"
-      >
-        <ng-template pTemplate="header">
-          <tr class="bg-gray-50">
-            <th pSortableColumn="studyNumber" class="font-semibold">
-              N° Étude <p-sortIcon field="studyNumber" />
-            </th>
-            <th pSortableColumn="title" class="font-semibold">
-              Titre <p-sortIcon field="title" />
-            </th>
-            <th class="font-semibold">Acronyme</th>
-            <th class="font-semibold">Type</th>
-            <th class="font-semibold">Statut</th>
-            <th class="font-semibold">Investigateur principal</th>
-            <th pSortableColumn="startDate" class="font-semibold">
-              Début <p-sortIcon field="startDate" />
-            </th>
-            <th class="font-semibold text-center">Inclusion</th>
-            <th class="font-semibold text-center">CUSL</th>
-            <th class="font-semibold text-center">Actions</th>
-          </tr>
-        </ng-template>
+      <!-- Tableau des études -->
+      <gds-card variant="outlined" padding="p-0 overflow-x-auto">
+        <gds-table
+          [value]="studies()"
+          [columns]="columns"
+          [loading]="isLoading()"
+          dataKey="id"
+          lazy
+          paginator
+          sortable
+          [rows]="pageSize()"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          [totalRecords]="totalRecords()"
+          size="sm"
+          striped
+          ariaLabel="Liste des études cliniques"
+          emptyMessage="Aucune étude trouvée pour ces critères de recherche."
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+          (lazyLoad)="onLazyLoad($event)"
+        >
+          <ng-template gdsCell="studyNumber" let-row="row">
+            <a [routerLink]="['/studies', row.id]" class="whitespace-nowrap font-mono text-sm text-brand-700 hover:underline">
+              {{ row.studyNumber }}
+            </a>
+          </ng-template>
 
-        <ng-template pTemplate="body" let-row>
-          <tr>
-            <td>
-              <a
-                [routerLink]="['/studies', row.id]"
-                class="font-mono text-blue-600 hover:underline text-sm"
-              >
-                {{ row.studyNumber }}
-              </a>
-            </td>
-            <td class="max-w-xs">
-              <span class="line-clamp-2 text-sm" [title]="row.title">
-                {{ row.title }}
-              </span>
-            </td>
-            <td>
-              <span class="text-sm text-gray-600">{{ row.acronym ?? '—' }}</span>
-            </td>
-            <td>
-              <span class="text-sm">{{ row.studyTypeLabel ?? row.studyType }}</span>
-            </td>
-            <td>
-              <ct-study-status-badge [status]="row.currentStatus" />
-            </td>
-            <td class="text-sm">{{ row.principalInvestigator }}</td>
-            <td class="text-sm">
-              {{ row.startDate ? (row.startDate | date:'dd/MM/yyyy') : '—' }}
-            </td>
-            <td class="text-center text-sm">
+          <ng-template gdsCell="title" let-row="row">
+            <span class="line-clamp-2 max-w-xs text-sm text-ink" [title]="row.title">{{ row.title }}</span>
+          </ng-template>
+
+          <ng-template gdsCell="acronym" let-row="row">
+            <span class="text-sm text-ink-soft">{{ row.acronym ?? '—' }}</span>
+          </ng-template>
+
+          <ng-template gdsCell="studyType" let-row="row">
+            <span class="text-sm">{{ studyTypeLabel(row.studyType) }}</span>
+          </ng-template>
+
+          <ng-template gdsCell="currentStatus" let-row="row">
+            <ct-study-status-badge [status]="row.currentStatus" />
+          </ng-template>
+
+          <ng-template gdsCell="startDate" let-row="row">
+            <span class="whitespace-nowrap text-sm">{{ row.startDate ? (row.startDate | date:'dd/MM/yyyy') : '—' }}</span>
+          </ng-template>
+
+          <ng-template gdsCell="currentEnrollment" let-row="row">
+            <span class="text-sm">
               @if (row.targetEnrollment) {
-                <span>{{ row.currentEnrollment }}/{{ row.targetEnrollment }}</span>
+                {{ row.currentEnrollment }}/{{ row.targetEnrollment }}
               } @else {
-                <span>{{ row.currentEnrollment }}</span>
+                {{ row.currentEnrollment }}
               }
-            </td>
-            <td class="text-center">
-              @if (row.isSponsorCusl) {
-                <i class="pi pi-check-circle text-green-600"></i>
-              } @else {
-                <i class="pi pi-minus text-gray-300"></i>
+            </span>
+          </ng-template>
+
+          <ng-template gdsCell="isSponsorCusl" let-row="row">
+            @if (row.isSponsorCusl) {
+              <gds-icon name="check-circle" [size]="18" class="text-success" />
+              <span class="sr-only">Oui</span>
+            } @else {
+              <gds-icon name="minus" [size]="18" class="text-ink-faint" />
+              <span class="sr-only">Non</span>
+            }
+          </ng-template>
+
+          <ng-template gdsCell="actions" let-row="row">
+            <div class="flex justify-end gap-0.5">
+              <a [routerLink]="['/studies', row.id]" class="no-underline">
+                <gds-button variant="ghost" size="sm" iconOnly ariaLabel="Voir le détail" gtTooltip="Voir le détail">
+                  <gds-icon name="eye" [size]="18" />
+                </gds-button>
+              </a>
+              @if (canEdit()) {
+                <a [routerLink]="['/studies', row.id, 'edit']" class="no-underline">
+                  <gds-button variant="ghost" size="sm" iconOnly ariaLabel="Modifier" gtTooltip="Modifier">
+                    <gds-icon name="pencil" [size]="18" />
+                  </gds-button>
+                </a>
               }
-            </td>
-            <td>
-              <div class="flex gap-1 justify-center">
-                <p-button
-                  icon="pi pi-eye"
-                  [routerLink]="['/studies', row.id]"
-                  severity="secondary"
-                  size="small"
-                  [rounded]="true"
-                  [text]="true"
-                  pTooltip="Voir le détail"
-                />
-                @if (canEdit()) {
-                  <p-button
-                    icon="pi pi-pencil"
-                    [routerLink]="['/studies', row.id, 'edit']"
-                    severity="info"
-                    size="small"
-                    [rounded]="true"
-                    [text]="true"
-                    pTooltip="Modifier"
-                  />
-                }
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="10" class="text-center py-12 text-gray-500">
-              <i class="pi pi-search text-4xl mb-4 block text-gray-300"></i>
-              Aucune étude trouvée pour ces critères de recherche.
-            </td>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="loadingbody">
-          <tr>
-            <td colspan="10" class="text-center py-12">
-              <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+            </div>
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
     </div>
   `,
@@ -357,7 +225,20 @@ interface TableSortEvent {
 export class StudyListComponent implements OnInit {
 
   private readonly studyService = inject(StudyService);
-  private readonly router = inject(Router);
+  
+  /** Colonnes du tableau (cellules rendues par les gdsCell du gabarit). */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'studyNumber', header: 'N° étude', sortable: true },
+    { field: 'title', header: 'Titre', sortable: true },
+    { field: 'acronym', header: 'Acronyme' },
+    { field: 'studyType', header: 'Type' },
+    { field: 'currentStatus', header: 'Statut' },
+    { field: 'principalInvestigator', header: 'Investigateur principal' },
+    { field: 'startDate', header: 'Début', sortable: true },
+    { field: 'currentEnrollment', header: 'Inclusion', align: 'center' },
+    { field: 'isSponsorCusl', header: 'CUSL', align: 'center' },
+    { field: 'actions', header: '', align: 'end' },
+  ];
 
   // ─── Options de dropdowns ───────────────────────────────────
   protected readonly studyTypeOptions    = STUDY_TYPE_OPTIONS;
@@ -399,6 +280,15 @@ export class StudyListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadStudies();
+  }
+
+  /**
+   * Retourne le libellé français d'un type d'étude.
+   *
+   * @param type valeur brute de l'enum StudyType
+   */
+  protected studyTypeLabel(type: string): string {
+    return STUDY_TYPE_OPTIONS.find(o => o.value === type)?.label ?? type;
   }
 
   /**
@@ -460,11 +350,11 @@ export class StudyListComponent implements OnInit {
   }
 
   /**
-   * Gère les événements lazy load de la table PrimeNG (pagination + tri).
+   * Gère les événements lazy load de le tableau (pagination + tri).
    *
-   * @param event événement PrimeNG LazyLoadEvent
+   * @param event événement lazyLoad de gds-table
    */
-  protected onLazyLoad(event: TableLazyLoadEvent): void {
+  protected onLazyLoad(event: GdsTableLazyEvent): void {
     const first = event.first ?? 0;
     const rows = event.rows ?? this.pageSize();
     const page = Math.floor(first / rows);
@@ -472,9 +362,11 @@ export class StudyListComponent implements OnInit {
     this.pageSize.set(rows);
 
     if (event.sortField) {
-      const direction = (event.sortOrder ?? 1) > 0 ? 'asc' : 'desc';
-      const field = Array.isArray(event.sortField) ? event.sortField[0] : event.sortField;
+      const direction = event.sortOrder === -1 ? 'desc' : 'asc';
+      const field = event.sortField;
       this.currentSort.set(`${field},${direction}`);
+    } else {
+      this.currentSort.set(undefined);
     }
 
     this.loadStudies();

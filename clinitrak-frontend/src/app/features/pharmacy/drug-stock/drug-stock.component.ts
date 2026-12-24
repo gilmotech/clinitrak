@@ -1,14 +1,12 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe, SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { DialogModule } from 'primeng/dialog';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputTextModule } from 'primeng/inputtext';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
+import {
+  GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon, GdsInput, GdsModal, GdsSelect, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtPageHeader, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import {
   DrugStock,
@@ -31,183 +29,168 @@ import {
   selector: 'app-drug-stock',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
+    SlicePipe,
     RouterLink,
     FormsModule,
-    ButtonModule,
-    CardModule,
-    DialogModule,
-    DropdownModule,
-    InputTextModule,
-    TableModule,
-    TagModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsIcon,
+    GdsInput,
+    GdsModal,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GtPageHeader,
+    GtTooltip,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-4">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Stocks de médicaments</h2>
-          <p class="text-sm text-gray-500 mt-1">
-            {{ filteredStocks().length }} unité(s) affichée(s)
-          </p>
-        </div>
-        <a
-          routerLink="/pharmacy/receive"
-          class="p-button p-button-primary inline-flex items-center gap-2"
-        >
-          <i class="pi pi-plus"></i>
-          <span>Réceptionner un stock</span>
+      <gt-page-header heading="Stocks de médicaments" [subtitle]="filteredStocks().length + ' unité(s) affichée(s)'">
+        <a routerLink="/pharmacy/receive" class="no-underline">
+          <gds-button>
+            <gds-icon gdsIconLeading name="plus" [size]="18" />
+            Réceptionner un stock
+          </gds-button>
         </a>
-      </div>
+      </gt-page-header>
 
       <!-- Filtres -->
-      <div class="flex flex-wrap gap-3">
-        <span class="p-input-icon-left">
-          <i class="pi pi-search"></i>
-          <input
-            pInputText
-            type="text"
+      <div class="flex flex-wrap items-end gap-3">
+        <div class="w-full sm:w-72">
+          <gds-input
+            label="Recherche"
+            type="search"
             placeholder="Médicament, lot, emplacement…"
-            [value]="filterText()"
-            (input)="filterText.set($any($event.target).value)"
-            class="w-64"
+            leadingIcon="search"
+            [clearable]="true"
+            [ngModel]="filterText()"
+            (ngModelChange)="filterText.set($event ?? '')"
           />
-        </span>
-        <p-dropdown
-          [options]="statusFilterOptions"
-          [ngModel]="filterStatus()"
-          (ngModelChange)="filterStatus.set($event)"
-          placeholder="Tous les statuts"
-          [showClear]="true"
-          optionLabel="label"
-          optionValue="value"
-          class="min-w-40"
-        />
+        </div>
+        <div class="w-full sm:w-56">
+          <gds-select
+            label="Statut"
+            [options]="statusOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Tous les statuts"
+            [clearable]="true"
+            clearLabel="Effacer le filtre"
+            [ngModel]="filterStatus()"
+            (ngModelChange)="filterStatus.set($event ?? null)"
+          />
+        </div>
       </div>
 
-      <!-- Chargement -->
-      @if (isLoading()) {
-        <div class="flex justify-center py-12">
-          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
-        </div>
-      } @else {
-        <p-card styleClass="border border-gray-100 p-0">
-          <p-table
-            [value]="filteredStocks()"
-            [rows]="15"
-            [paginator]="true"
-            styleClass="text-sm"
-            [rowHover]="true"
-          >
-            <ng-template pTemplate="header">
-              <tr class="bg-gray-50">
-                <th class="text-xs font-semibold text-gray-600">Médicament</th>
-                <th class="text-xs font-semibold text-gray-600">Étude</th>
-                <th class="text-xs font-semibold text-gray-600">Lot</th>
-                <th class="text-xs font-semibold text-gray-600 text-right">Quantité</th>
-                <th class="text-xs font-semibold text-gray-600">Unité</th>
-                <th class="text-xs font-semibold text-gray-600">Emplacement</th>
-                <th class="text-xs font-semibold text-gray-600">Péremption</th>
-                <th class="text-xs font-semibold text-gray-600">Statut</th>
-                <th class="text-xs font-semibold text-gray-600">Actions</th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-stock>
-              <tr [class]="getRowClass(stock)">
-                <td class="px-3 py-2 font-medium text-gray-800">{{ stock.drugName }}</td>
-                <td class="px-3 py-2 font-mono text-xs text-gray-500">
-                  {{ stock.studyId | slice:0:8 }}…
-                </td>
-                <td class="px-3 py-2 font-mono text-xs">{{ stock.batchNumber }}</td>
-                <td class="px-3 py-2 text-right font-semibold">{{ stock.quantity }}</td>
-                <td class="px-3 py-2 text-gray-600">{{ stock.unit }}</td>
-                <td class="px-3 py-2 text-gray-500 text-xs">{{ stock.location ?? '—' }}</td>
-                <td class="px-3 py-2 text-xs">{{ stock.expiryDate | date:'dd/MM/yyyy' }}</td>
-                <td class="px-3 py-2">
-                  <p-tag
-                    [value]="stock.statusLabel"
-                    [severity]="getStatusSeverity(stock)"
-                  />
-                </td>
-                <td class="px-3 py-2">
-                  <button
-                    pButton
-                    icon="pi pi-pencil"
-                    severity="secondary"
-                    [text]="true"
-                    [rounded]="true"
-                    pTooltip="Changer le statut"
-                    (click)="openStatusDialog(stock)"
-                  ></button>
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="9" class="py-10 text-center text-gray-400">
-                  <i class="pi pi-inbox text-3xl block mb-2"></i>
-                  <p>Aucun stock trouvé</p>
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </p-card>
-      }
+      <!-- Tableau -->
+      <gds-card variant="outlined" padding="p-0">
+        <gds-table
+          [value]="filteredStocks()"
+          [columns]="columns"
+          [loading]="isLoading()"
+          [rowClass]="rowClass"
+          dataKey="id"
+          paginator
+          [rows]="15"
+          [rowsPerPageOptions]="[15, 30, 50]"
+          sortable
+          size="sm"
+          ariaLabel="Stocks de médicaments"
+          emptyMessage="Aucun stock trouvé."
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+        >
+          <ng-template gdsCell="drugName" let-row="row">
+            <span class="font-medium text-ink">{{ row.drugName }}</span>
+          </ng-template>
+          <ng-template gdsCell="studyId" let-row="row">
+            <span class="font-mono text-xs text-ink-soft">{{ row.studyId | slice:0:8 }}…</span>
+          </ng-template>
+          <ng-template gdsCell="batchNumber" let-row="row">
+            <span class="font-mono text-xs">{{ row.batchNumber }}</span>
+          </ng-template>
+          <ng-template gdsCell="quantity" let-row="row">
+            <span class="font-semibold">{{ row.quantity }}</span>
+          </ng-template>
+          <ng-template gdsCell="location" let-row="row">
+            <span class="text-xs text-ink-soft">{{ row.location ?? '—' }}</span>
+          </ng-template>
+          <ng-template gdsCell="expiryDate" let-row="row">
+            <span class="inline-flex items-center gap-1 text-xs">
+              {{ row.expiryDate | date:'dd/MM/yyyy' }}
+              @if (expiryLevel(row) === 'urgent') {
+                <gds-badge variant="danger" size="sm">J-7</gds-badge>
+              } @else if (expiryLevel(row) === 'soon') {
+                <gds-badge variant="warning" size="sm">J-30</gds-badge>
+              }
+            </span>
+          </ng-template>
+          <ng-template gdsCell="statusLabel" let-row="row">
+            <gds-badge [variant]="getStatusVariant(row)" dot>{{ row.statusLabel }}</gds-badge>
+          </ng-template>
+          <ng-template gdsCell="actions" let-row="row">
+            <gds-button
+              size="sm"
+              variant="ghost"
+              iconOnly
+              ariaLabel="Changer le statut"
+              gtTooltip="Changer le statut"
+              (click)="openStatusDialog(row)"
+            >
+              <gds-icon name="pencil" [size]="16" />
+            </gds-button>
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
     </div>
 
-    <!-- Dialog changement de statut -->
-    <p-dialog
-      [(visible)]="showStatusDialog"
-      [modal]="true"
-      [style]="{ width: '400px' }"
-      header="Changer le statut du stock"
+    <!-- Modale changement de statut -->
+    <gds-modal
+      [open]="showStatusDialog()"
+      heading="Changer le statut du stock"
+      size="sm"
+      closeLabel="Fermer"
+      (dismiss)="closeStatusDialog()"
     >
-      @if (selectedStock()) {
-        <div class="space-y-4">
+      @if (selectedStock(); as stock) {
+        <div class="flex flex-col gap-4">
           <div>
-            <p class="text-sm text-gray-500">Médicament</p>
-            <p class="font-semibold">{{ selectedStock()!.drugName }}</p>
-          </div>
-          <div>
-            <p class="text-sm text-gray-500">Lot</p>
-            <p class="font-mono text-sm">{{ selectedStock()!.batchNumber }}</p>
+            <p class="m-0 text-sm text-ink-soft">Médicament</p>
+            <p class="m-0 font-semibold text-ink">{{ stock.drugName }}</p>
           </div>
           <div>
-            <label class="block text-sm font-medium mb-1">Nouveau statut</label>
-            <p-dropdown
-              [options]="statusOptions"
-              [(ngModel)]="newStatus"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Sélectionner un statut"
-              class="w-full"
-            />
+            <p class="m-0 text-sm text-ink-soft">Lot</p>
+            <p class="m-0 font-mono text-sm text-ink">{{ stock.batchNumber }}</p>
           </div>
-          <div class="flex gap-2 pt-2">
-            <button
-              pButton
-              label="Annuler"
-              severity="secondary"
-              (click)="closeStatusDialog()"
-              class="flex-1"
-            ></button>
-            <button
-              pButton
-              label="Confirmer"
-              [disabled]="!newStatus || isUpdating()"
-              [loading]="isUpdating()"
-              (click)="confirmStatusChange()"
-              class="flex-1"
-            ></button>
-          </div>
+          <gds-select
+            label="Nouveau statut"
+            [options]="statusOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner un statut"
+            [ngModel]="newStatus()"
+            (ngModelChange)="newStatus.set($event ?? null)"
+          />
         </div>
       }
-    </p-dialog>
+      <div gdsFooter class="flex justify-end gap-2">
+        <gds-button variant="ghost" (click)="closeStatusDialog()">Annuler</gds-button>
+        <gds-button [disabled]="!newStatus()" [loading]="isUpdating()" (click)="confirmStatusChange()">
+          Confirmer
+        </gds-button>
+      </div>
+    </gds-modal>
   `,
 })
 export class DrugStockComponent implements OnInit {
@@ -232,20 +215,37 @@ export class DrugStockComponent implements OnInit {
   /** Stock sélectionné pour le changement de statut. */
   protected readonly selectedStock = signal<DrugStock | null>(null);
 
-  /** Nouveau statut choisi dans le dialog. */
-  protected newStatus: StockStatus | null = null;
+  /** Nouveau statut choisi dans la modale. */
+  protected readonly newStatus = signal<StockStatus | null>(null);
 
-  /** Visibilité du dialog de changement de statut. */
-  protected showStatusDialog = false;
+  /** Visibilité de la modale de changement de statut. */
+  protected readonly showStatusDialog = signal(false);
 
-  /** Options dropdown de filtrage (avec option "Tous"). */
-  protected readonly statusFilterOptions = [
-    { label: 'Tous les statuts', value: null },
-    ...STOCK_STATUS_OPTIONS,
+  private readonly toast = inject(GdsToastService);
+
+  /** Options des listes de statuts (filtre et modale). */
+  protected readonly statusOptions = STOCK_STATUS_OPTIONS;
+
+  /** Colonnes du tableau. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'drugName',    header: 'Médicament',  sortable: true },
+    { field: 'studyId',     header: 'Étude' },
+    { field: 'batchNumber', header: 'Lot',         sortable: true },
+    { field: 'quantity',    header: 'Quantité',    sortable: true, align: 'end' },
+    { field: 'unit',        header: 'Unité' },
+    { field: 'location',    header: 'Emplacement' },
+    { field: 'expiryDate',  header: 'Péremption',  sortable: true },
+    { field: 'statusLabel', header: 'Statut' },
+    { field: 'actions',     header: '', align: 'end' },
   ];
 
-  /** Options dropdown pour la liste des statuts disponibles. */
-  protected readonly statusOptions = STOCK_STATUS_OPTIONS;
+  /** Coloration des lignes selon la péremption (jetons du thème, clair et sombre). */
+  protected readonly rowClass = (stock: DrugStock): string => {
+    const level = this.expiryLevel(stock);
+    if (level === 'urgent') return 'bg-accent-red-soft';
+    if (level === 'soon') return 'bg-accent-amber-soft';
+    return '';
+  };
 
   /**
    * Liste filtrée calculée à partir des signaux filterText et filterStatus.
@@ -282,37 +282,36 @@ export class DrugStockComponent implements OnInit {
       },
       error: err => {
         console.error('Erreur chargement stocks', err);
+        this.toast.error('Impossible de charger les stocks.');
         this.isLoading.set(false);
       },
     });
   }
 
   /**
-   * Retourne la sévérité PrimeNG Tag pour le statut d'un stock.
+   * Retourne la variante de badge pour le statut d'un stock.
    *
    * @param stock unité de stock
-   * @returns sévérité PrimeNG
+   * @returns variante du badge
    */
-  protected getStatusSeverity(stock: DrugStock): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getStatusVariant(stock: DrugStock): GdsBadgeVariant {
     return STOCK_STATUS_SEVERITY[stock.status] ?? 'info';
   }
 
   /**
-   * Retourne la classe CSS de coloration d'une ligne selon la date de péremption.
+   * Niveau d'urgence de péremption d'une unité de stock.
    *
    * @param stock unité de stock
-   * @returns classe Tailwind (rouge J-7, jaune J-30, vide sinon)
+   * @returns `urgent` (J-7 ou dépassée), `soon` (J-30) ou `none`
    */
-  protected getRowClass(stock: DrugStock): string {
-    if (!stock.expiryDate) return '';
-    const today = new Date();
-    const expiry = new Date(stock.expiryDate);
+  protected expiryLevel(stock: DrugStock): 'urgent' | 'soon' | 'none' {
+    if (!stock.expiryDate) return 'none';
     const diffDays = Math.ceil(
-      (expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+      (new Date(stock.expiryDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
     );
-    if (diffDays <= 7) return 'bg-red-50';
-    if (diffDays <= 30) return 'bg-yellow-50';
-    return '';
+    if (diffDays <= 7) return 'urgent';
+    if (diffDays <= 30) return 'soon';
+    return 'none';
   }
 
   /**
@@ -322,17 +321,17 @@ export class DrugStockComponent implements OnInit {
    */
   protected openStatusDialog(stock: DrugStock): void {
     this.selectedStock.set(stock);
-    this.newStatus = stock.status;
-    this.showStatusDialog = true;
+    this.newStatus.set(stock.status);
+    this.showStatusDialog.set(true);
   }
 
   /**
    * Ferme le dialog de changement de statut sans effectuer de modification.
    */
   protected closeStatusDialog(): void {
-    this.showStatusDialog = false;
+    this.showStatusDialog.set(false);
     this.selectedStock.set(null);
-    this.newStatus = null;
+    this.newStatus.set(null);
   }
 
   /**
@@ -340,18 +339,21 @@ export class DrugStockComponent implements OnInit {
    */
   protected confirmStatusChange(): void {
     const stock = this.selectedStock();
-    if (!stock || !this.newStatus) return;
+    const status = this.newStatus();
+    if (!stock || !status) return;
     this.isUpdating.set(true);
-    this.pharmacyService.updateStockStatus(stock.id, this.newStatus).subscribe({
+    this.pharmacyService.updateStockStatus(stock.id, status).subscribe({
       next: updated => {
         this.stocks.update(list =>
           list.map(s => (s.id === updated.id ? updated : s)),
         );
         this.isUpdating.set(false);
         this.closeStatusDialog();
+        this.toast.success('Statut du stock mis à jour.');
       },
       error: err => {
         console.error('Erreur changement statut', err);
+        this.toast.error('Impossible de modifier le statut du stock.');
         this.isUpdating.set(false);
       },
     });

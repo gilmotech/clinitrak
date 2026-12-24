@@ -304,7 +304,7 @@ export interface PatientRequest {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Constantes d'affichage (options pour les dropdowns PrimeNG)
+// Constantes d'affichage (options pour les listes déroulantes)
 // ─────────────────────────────────────────────────────────────
 
 /** Options pour le dropdown StudyType. */

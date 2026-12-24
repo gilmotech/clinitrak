@@ -1,7 +1,7 @@
 /**
  * Modèles de données du domaine CTC (Clinical Trial Center).
  *
- * <p>Contient les enums, interfaces, mappings de sévérité PrimeNG et options
+ * <p>Contient les enums, interfaces, mappings de variantes de badge et options
  * de dropdowns utilisés dans l'ensemble du module CTC.
  */
 
@@ -256,14 +256,14 @@ export interface StudyTimeline {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Severity mappings pour PrimeNG p-tag
+// Variantes de badge (gds-badge)
 // ─────────────────────────────────────────────────────────────
 
-/** Type sévérité PrimeNG Tag. */
-export type PrimeNGSeverity = 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined;
+/** Type variante de badge. */
+export type BadgeSeverity = 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'danger';
 
-/** Mapping statut demande → sévérité PrimeNG Tag. */
-export const REQUEST_STATUS_SEVERITY: Record<RequestStatus, PrimeNGSeverity> = {
+/** Mapping statut demande → variante de badge. */
+export const REQUEST_STATUS_SEVERITY: Record<RequestStatus, BadgeSeverity> = {
   [RequestStatus.PENDING]:     'warning',
   [RequestStatus.ASSIGNED]:    'info',
   [RequestStatus.IN_PROGRESS]: 'info',
@@ -271,60 +271,79 @@ export const REQUEST_STATUS_SEVERITY: Record<RequestStatus, PrimeNGSeverity> = {
   [RequestStatus.REJECTED]:    'danger',
 };
 
-/** Mapping priorité → sévérité PrimeNG Tag. */
-export const PRIORITY_SEVERITY: Record<Priority, PrimeNGSeverity> = {
-  [Priority.LOW]:    'secondary',
+/** Mapping priorité → variante de badge. */
+export const PRIORITY_SEVERITY: Record<Priority, BadgeSeverity> = {
+  [Priority.LOW]:    'neutral',
   [Priority.MEDIUM]: 'info',
   [Priority.HIGH]:   'warning',
   [Priority.URGENT]: 'danger',
 };
 
-/** Mapping sévérité événement qualité → couleur CSS hexadécimale. */
+/**
+ * Mapping sévérité événement qualité → couleur CSS (jeton du thème, s'adapte au mode sombre).
+ * Utilisable directement dans `[style.color]` / `[style.background-color]`.
+ */
 export const SEVERITY_COLOR: Record<Severity, string> = {
-  [Severity.LOW]:      '#10b981',
-  [Severity.MEDIUM]:   '#f59e0b',
-  [Severity.HIGH]:     '#ef4444',
-  [Severity.CRITICAL]: '#7c3aed',
+  [Severity.LOW]:      'var(--color-severity-mild)',
+  [Severity.MEDIUM]:   'var(--color-severity-moderate)',
+  [Severity.HIGH]:     'var(--color-severity-severe)',
+  [Severity.CRITICAL]: 'var(--color-severity-critical)',
 };
 
-/** Mapping statut événement qualité → sévérité PrimeNG Tag. */
-export const EVENT_STATUS_SEVERITY: Record<EventStatus, PrimeNGSeverity> = {
+/** Niveau de gravité clinique du design system (`gds-severity`) pour chaque sévérité. */
+export const SEVERITY_LEVEL: Record<Severity, 'mild' | 'moderate' | 'severe' | 'critical'> = {
+  [Severity.LOW]:      'mild',
+  [Severity.MEDIUM]:   'moderate',
+  [Severity.HIGH]:    'severe',
+  [Severity.CRITICAL]: 'critical',
+};
+
+/** Libellé français de chaque sévérité. */
+export const SEVERITY_LABEL: Record<Severity, string> = {
+  [Severity.LOW]:      'Basse',
+  [Severity.MEDIUM]:   'Moyenne',
+  [Severity.HIGH]:     'Haute',
+  [Severity.CRITICAL]: 'Critique',
+};
+
+/** Mapping statut événement qualité → variante de badge. */
+export const EVENT_STATUS_SEVERITY: Record<EventStatus, BadgeSeverity> = {
   [EventStatus.OPEN]:        'danger',
   [EventStatus.IN_PROGRESS]: 'warning',
   [EventStatus.CLOSED]:      'success',
-  [EventStatus.CANCELLED]:   'secondary',
+  [EventStatus.CANCELLED]:   'neutral',
 };
 
-/** Mapping statut contrat → sévérité PrimeNG Tag. */
-export const CONTRACT_STATUS_SEVERITY: Record<ContractStatus, PrimeNGSeverity> = {
-  [ContractStatus.DRAFT]:     'secondary',
+/** Mapping statut contrat → variante de badge. */
+export const CONTRACT_STATUS_SEVERITY: Record<ContractStatus, BadgeSeverity> = {
+  [ContractStatus.DRAFT]:     'neutral',
   [ContractStatus.ACTIVE]:    'success',
   [ContractStatus.COMPLETED]: 'info',
   [ContractStatus.CANCELLED]: 'danger',
 };
 
-/** Mapping statut réglementaire → sévérité PrimeNG Tag. */
-export const REGULATORY_STATUS_SEVERITY: Record<RegulatoryStatus, PrimeNGSeverity> = {
-  [RegulatoryStatus.IN_PREPARATION]: 'secondary',
+/** Mapping statut réglementaire → variante de badge. */
+export const REGULATORY_STATUS_SEVERITY: Record<RegulatoryStatus, BadgeSeverity> = {
+  [RegulatoryStatus.IN_PREPARATION]: 'neutral',
   [RegulatoryStatus.SUBMITTED]:      'info',
   [RegulatoryStatus.APPROVED]:       'success',
   [RegulatoryStatus.ONGOING]:        'success',
-  [RegulatoryStatus.COMPLETED]:      'secondary',
+  [RegulatoryStatus.COMPLETED]:      'neutral',
 };
 
-/** Mapping statut visite → sévérité PrimeNG Tag. */
-export const VISIT_STATUS_SEVERITY: Record<VisitStatus, PrimeNGSeverity> = {
+/** Mapping statut visite → variante de badge. */
+export const VISIT_STATUS_SEVERITY: Record<VisitStatus, BadgeSeverity> = {
   [VisitStatus.PLANNED]:   'info',
   [VisitStatus.COMPLETED]: 'success',
-  [VisitStatus.CANCELLED]: 'secondary',
+  [VisitStatus.CANCELLED]: 'neutral',
 };
 
-/** Mapping statut statistique → sévérité PrimeNG Tag. */
-export const STATISTICS_STATUS_SEVERITY: Record<StatisticsStatus, PrimeNGSeverity> = {
+/** Mapping statut statistique → variante de badge. */
+export const STATISTICS_STATUS_SEVERITY: Record<StatisticsStatus, BadgeSeverity> = {
   [StatisticsStatus.PENDING]:     'warning',
   [StatisticsStatus.IN_PROGRESS]: 'info',
   [StatisticsStatus.DELIVERED]:   'success',
-  [StatisticsStatus.CANCELLED]:   'secondary',
+  [StatisticsStatus.CANCELLED]:   'neutral',
 };
 
 // ─────────────────────────────────────────────────────────────

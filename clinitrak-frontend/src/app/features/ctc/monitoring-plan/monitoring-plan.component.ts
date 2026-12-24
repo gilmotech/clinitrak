@@ -1,15 +1,15 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe, SlicePipe } from '@angular/common';
 import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
-import { DialogModule } from 'primeng/dialog';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputTextModule } from 'primeng/inputtext';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
+import {
+  GdsBadge, GdsButton, GdsCard, GdsIcon, GdsInput, GdsModal, GdsSelect,
+} from '@gilmotech/design-system';
+import { GtPageHeader } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
+  BadgeSeverity,
   MonitoringVisit,
   VISIT_STATUS_SEVERITY,
   VISIT_TYPE_OPTIONS,
@@ -29,219 +29,184 @@ const VISIT_STATUS_OPTIONS = [
  *
  * <p>Affiche un tableau de toutes les visites de monitoring avec possibilité
  * de filtrer par type et statut via des signals Angular et un computed.
- * Un dialog permet de planifier une nouvelle visite.
+ * Une modale permet de planifier une nouvelle visite.
  */
 @Component({
   selector: 'app-monitoring-plan',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
+    SlicePipe,
     ReactiveFormsModule,
     FormsModule,
-    ButtonModule,
-    CalendarModule,
-    DialogModule,
-    DropdownModule,
-    InputTextModule,
-    TableModule,
-    TagModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsDatePicker,
+    GdsIcon,
+    GdsInput,
+    GdsModal,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GtPageHeader,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Plan de monitoring</h2>
-          <p class="text-sm text-gray-500 mt-1">
-            {{ filteredVisits().length }} visite(s) affichée(s)
-          </p>
-        </div>
-        <p-button
-          label="Planifier une visite"
-          icon="pi pi-plus"
-          severity="primary"
-          (onClick)="openCreateDialog()"
-        />
-      </div>
+      <gt-page-header
+        heading="Plan de monitoring"
+        [subtitle]="filteredVisits().length + ' visite(s) affichée(s)'"
+      >
+        <gds-button (click)="openCreateDialog()">
+          <gds-icon gdsIconLeading name="plus" [size]="18" />
+          Planifier une visite
+        </gds-button>
+      </gt-page-header>
 
       <!-- Filtres -->
-      <div class="flex flex-wrap gap-3 bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
-        <div class="flex flex-col gap-1 min-w-[180px]">
-          <label class="text-xs font-medium text-gray-600">Type de visite</label>
-          <p-dropdown
-            [options]="visitTypeOptionsWithAll"
-            [(ngModel)]="selectedType"
+      <gds-card variant="outlined">
+        <div class="flex flex-wrap items-end gap-4">
+          <gds-select
+            class="min-w-[220px]"
+            label="Type de visite"
+            [options]="visitTypeOptions"
             optionLabel="label"
             optionValue="value"
             placeholder="Tous les types"
-            [showClear]="true"
-            styleClass="w-full"
-            (onChange)="filterType.set($event.value)"
+            clearable
+            clearLabel="Effacer la sélection"
+            [(ngModel)]="selectedType"
+            (ngModelChange)="filterType.set($event ?? null)"
           />
-        </div>
-        <div class="flex flex-col gap-1 min-w-[180px]">
-          <label class="text-xs font-medium text-gray-600">Statut</label>
-          <p-dropdown
-            [options]="visitStatusOptionsWithAll"
-            [(ngModel)]="selectedStatus"
+          <gds-select
+            class="min-w-[220px]"
+            label="Statut"
+            [options]="visitStatusOptions"
             optionLabel="label"
             optionValue="value"
             placeholder="Tous les statuts"
-            [showClear]="true"
-            styleClass="w-full"
-            (onChange)="filterStatus.set($event.value)"
+            clearable
+            clearLabel="Effacer la sélection"
+            [(ngModel)]="selectedStatus"
+            (ngModelChange)="filterStatus.set($event ?? null)"
           />
+          <gds-button variant="secondary" size="sm" (click)="resetFilters()">
+            <gds-icon gdsIconLeading name="x" [size]="16" />
+            Réinitialiser
+          </gds-button>
         </div>
-        <div class="flex items-end">
-          <p-button
-            label="Réinitialiser"
-            icon="pi pi-filter-slash"
-            severity="secondary"
-            [outlined]="true"
-            size="small"
-            (onClick)="resetFilters()"
-          />
-        </div>
-      </div>
-
-      <!-- Chargement -->
-      @if (isLoading()) {
-        <div class="flex justify-center py-12">
-          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
-        </div>
-      }
+      </gds-card>
 
       <!-- Tableau -->
-      @if (!isLoading()) {
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <p-table
-            [value]="filteredVisits()"
-            [scrollable]="true"
-            [paginator]="true"
-            [rows]="15"
-            emptyMessage="Aucune visite de monitoring trouvée"
-            styleClass="text-sm"
-          >
-            <ng-template pTemplate="header">
-              <tr class="bg-gray-50">
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Étude</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Date</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Type</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">CRA</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Statut</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Deadline correction</th>
-                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Findings</th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-visit>
-              <tr class="hover:bg-gray-50">
-                <td class="px-3 py-3 font-mono text-xs text-gray-600">
-                  {{ visit.studyId | slice:0:8 }}...
-                </td>
-                <td class="px-3 py-3 text-xs">{{ visit.visitDate | date:'dd/MM/yyyy' }}</td>
-                <td class="px-3 py-3 text-xs">{{ visit.visitTypeLabel }}</td>
-                <td class="px-3 py-3 text-xs text-gray-700">{{ visit.monitorName }}</td>
-                <td class="px-3 py-3">
-                  <p-tag
-                    [value]="visit.statusLabel"
-                    [severity]="getVisitStatusSeverity(visit)"
-                  />
-                </td>
-                <td class="px-3 py-3 text-xs text-gray-500">
-                  @if (visit.correctionDeadline) {
-                    <span [class]="isDeadlineExpired(visit.correctionDeadline) ? 'text-red-600 font-semibold' : ''">
-                      {{ visit.correctionDeadline | date:'dd/MM/yyyy' }}
-                    </span>
-                  } @else {
-                    <span class="text-gray-300">—</span>
-                  }
-                </td>
-                <td class="px-3 py-3 text-xs text-gray-500 max-w-[200px] truncate">
-                  {{ visit.findings ?? '—' }}
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
-      }
+      <gds-card variant="outlined" padding="p-0">
+        <gds-table
+          [value]="filteredVisits()"
+          [columns]="columns"
+          [loading]="isLoading()"
+          dataKey="id"
+          paginator
+          [rows]="15"
+          [rowsPerPageOptions]="[15, 30, 50]"
+          sortable
+          size="sm"
+          ariaLabel="Visites de monitoring"
+          emptyMessage="Aucune visite de monitoring trouvée"
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+        >
+          <ng-template gdsCell="studyId" let-row="row">
+            <span class="font-mono text-xs text-ink-soft">{{ row.studyId | slice:0:8 }}…</span>
+          </ng-template>
+          <ng-template gdsCell="visitDate" let-row="row">
+            <span class="whitespace-nowrap text-xs">{{ row.visitDate | date:'dd/MM/yyyy' }}</span>
+          </ng-template>
+          <ng-template gdsCell="status" let-row="row">
+            <gds-badge [variant]="getVisitStatusSeverity(row)" size="sm">{{ row.statusLabel }}</gds-badge>
+          </ng-template>
+          <ng-template gdsCell="correctionDeadline" let-row="row">
+            @if (row.correctionDeadline) {
+              <span class="text-xs" [class]="isDeadlineExpired(row.correctionDeadline) ? 'font-semibold text-danger' : 'text-ink-soft'">
+                {{ row.correctionDeadline | date:'dd/MM/yyyy' }}
+                @if (isDeadlineExpired(row.correctionDeadline)) { (dépassée) }
+              </span>
+            } @else {
+              <span class="text-ink-faint">—</span>
+            }
+          </ng-template>
+          <ng-template gdsCell="findings" let-row="row">
+            <span class="block max-w-[220px] truncate text-xs text-ink-soft" [title]="row.findings ?? ''">{{ row.findings ?? '—' }}</span>
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
-      <!-- Dialog : Planifier une visite -->
-      <p-dialog
-        header="Planifier une visite de monitoring"
-        [(visible)]="showCreateDialog"
-        [modal]="true"
-        [style]="{ width: '480px' }"
-        [draggable]="false"
+      <!-- Modale : Planifier une visite -->
+      <gds-modal
+        [open]="showCreateDialog()"
+        heading="Planifier une visite de monitoring"
+        size="md"
+        closeLabel="Fermer"
+        (dismiss)="closeCreateDialog()"
       >
-        <form [formGroup]="createForm" class="space-y-4 pt-2">
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              ID Étude <span class="text-red-500">*</span>
-            </label>
-            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="w-full font-mono" />
-            @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-            }
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Date de visite <span class="text-red-500">*</span>
-            </label>
-            <p-calendar
-              formControlName="visitDate"
-              dateFormat="dd/mm/yy"
-              [showIcon]="true"
-              styleClass="w-full"
-            />
-            @if (createForm.get('visitDate')?.invalid && createForm.get('visitDate')?.touched) {
-              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-            }
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Type de visite <span class="text-red-500">*</span>
-            </label>
-            <p-dropdown
-              formControlName="visitType"
-              [options]="visitTypeOptions"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Sélectionner le type"
-              styleClass="w-full"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">
-              Nom du CRA <span class="text-red-500">*</span>
-            </label>
-            <input pInputText formControlName="monitorName" placeholder="Nom du moniteur" class="w-full" />
-            @if (createForm.get('monitorName')?.invalid && createForm.get('monitorName')?.touched) {
-              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-            }
-          </div>
-
+        <form [formGroup]="createForm" (ngSubmit)="submitCreate()" class="flex flex-col gap-4">
+          <gds-input
+            label="ID Étude"
+            required
+            formControlName="studyId"
+            placeholder="UUID de l'étude"
+            [error]="fieldError('studyId')"
+          />
+          <gds-date-picker
+            label="Date de visite"
+            required
+            formControlName="visitDate"
+            locale="fr-BE"
+            placeholder="jj/mm/aaaa"
+            [error]="fieldError('visitDate')"
+            clearLabel="Effacer la date"
+            openCalendarLabel="Ouvrir le calendrier"
+            closeCalendarLabel="Fermer le calendrier"
+            panelLabel="Choisir une date"
+            calendarLabel="Calendrier"
+            previousLabel="Précédent"
+            nextLabel="Suivant"
+            todayActionLabel="Aujourd'hui"
+            clearActionLabel="Effacer"
+          />
+          <gds-select
+            label="Type de visite"
+            required
+            formControlName="visitType"
+            [options]="visitTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner le type"
+            [error]="fieldError('visitType')"
+          />
+          <gds-input
+            label="Nom du CRA"
+            required
+            formControlName="monitorName"
+            placeholder="Nom du moniteur"
+            [error]="fieldError('monitorName')"
+          />
         </form>
 
-        <ng-template pTemplate="footer">
-          <div class="flex justify-end gap-2">
-            <p-button label="Annuler" severity="secondary" (onClick)="closeCreateDialog()" />
-            <p-button
-              label="Planifier"
-              icon="pi pi-check"
-              [loading]="isSubmitting()"
-              [disabled]="createForm.invalid"
-              (onClick)="submitCreate()"
-            />
-          </div>
-        </ng-template>
-      </p-dialog>
+        <div gdsFooter class="flex justify-end gap-2">
+          <gds-button variant="ghost" (click)="closeCreateDialog()">Annuler</gds-button>
+          <gds-button [loading]="isSubmitting()" [disabled]="createForm.invalid || isSubmitting()" (click)="submitCreate()">
+            <gds-icon gdsIconLeading name="check" [size]="18" />
+            Planifier
+          </gds-button>
+        </div>
+      </gds-modal>
 
     </div>
   `,
@@ -272,13 +237,23 @@ export class MonitoringPlanComponent implements OnInit {
   /** Valeur liée au dropdown statut (ngModel). */
   protected selectedStatus: VisitStatus | null = null;
 
-  /** Visibilité du dialog de création. */
-  protected showCreateDialog = false;
+  /** Visibilité de la modale de création. */
+  protected readonly showCreateDialog = signal(false);
 
   // Options
   protected readonly visitTypeOptions = VISIT_TYPE_OPTIONS;
-  protected readonly visitTypeOptionsWithAll = [{ label: 'Tous les types', value: null }, ...VISIT_TYPE_OPTIONS];
-  protected readonly visitStatusOptionsWithAll = [{ label: 'Tous les statuts', value: null }, ...VISIT_STATUS_OPTIONS];
+  protected readonly visitStatusOptions = VISIT_STATUS_OPTIONS;
+
+  /** Colonnes du tableau des visites. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'studyId', header: 'Étude', sortable: true },
+    { field: 'visitDate', header: 'Date', sortable: true },
+    { field: 'visitTypeLabel', header: 'Type', sortable: true },
+    { field: 'monitorName', header: 'CRA', sortable: true },
+    { field: 'status', header: 'Statut', sortable: true },
+    { field: 'correctionDeadline', header: 'Deadline correction', sortable: true },
+    { field: 'findings', header: 'Findings' },
+  ];
 
   /** Visites filtrées selon les signaux actifs. */
   protected readonly filteredVisits = computed(() => {
@@ -322,18 +297,18 @@ export class MonitoringPlanComponent implements OnInit {
   }
 
   /**
-   * Ouvre le dialog de planification de visite.
+   * Ouvre la modale de planification de visite.
    */
   protected openCreateDialog(): void {
     this.createForm.reset();
-    this.showCreateDialog = true;
+    this.showCreateDialog.set(true);
   }
 
   /**
-   * Ferme le dialog de création.
+   * Ferme la modale de création.
    */
   protected closeCreateDialog(): void {
-    this.showCreateDialog = false;
+    this.showCreateDialog.set(false);
   }
 
   /**
@@ -365,7 +340,7 @@ export class MonitoringPlanComponent implements OnInit {
     this.ctcService.createMonitoringVisit(payload).subscribe({
       next: (created) => {
         this.visits.update(list => [created, ...list]);
-        this.showCreateDialog = false;
+        this.showCreateDialog.set(false);
         this.isSubmitting.set(false);
       },
       error: (err) => {
@@ -376,13 +351,24 @@ export class MonitoringPlanComponent implements OnInit {
   }
 
   /**
-   * Retourne la sévérité PrimeNG Tag pour le statut d'une visite.
+   * Retourne la variante de badge pour le statut d'une visite.
    *
    * @param visit visite de monitoring
-   * @returns sévérité PrimeNG
+   * @returns variante de badge
    */
-  protected getVisitStatusSeverity(visit: MonitoringVisit): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getVisitStatusSeverity(visit: MonitoringVisit): BadgeSeverity {
     return VISIT_STATUS_SEVERITY[visit.status] ?? 'info';
+  }
+
+  /**
+   * Message d'erreur d'un champ du formulaire (vide tant que le champ n'a pas été touché).
+   *
+   * @param name nom du contrôle
+   * @returns message d'erreur ou chaîne vide
+   */
+  protected fieldError(name: string): string {
+    const c = this.createForm.get(name);
+    return c?.invalid && c.touched ? 'Ce champ est obligatoire.' : '';
   }
 
   /**
@@ -398,7 +384,7 @@ export class MonitoringPlanComponent implements OnInit {
   /**
    * Formate un objet Date en chaîne ISO 8601.
    *
-   * @param date valeur issue du calendrier PrimeNG
+   * @param date valeur issue du sélecteur de date
    * @returns chaîne yyyy-MM-dd
    */
   private formatDate(date: Date): string {

@@ -1,16 +1,11 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputTextModule } from 'primeng/inputtext';
-import { SplitterModule } from 'primeng/splitter';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
-import { MessageService } from 'primeng/api';
+import {
+  GdsBadge, GdsButton, GdsCard, GdsIcon, GdsInput, GdsSelect, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtAlert, GtPageHeader, GtSpinner, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { EthicsService } from '../../../core/services/ethics.service';
 import {
   CorrespondenceGenerateRequest,
@@ -34,159 +29,104 @@ import {
   selector: 'app-correspondence-generator',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
     FormsModule,
-    ButtonModule,
-    CardModule,
-    DropdownModule,
-    InputTextModule,
-    SplitterModule,
-    TableModule,
-    TagModule,
-    ToastModule,
-    TooltipModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsIcon,
+    GdsInput,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GtAlert,
+    GtPageHeader,
+    GtSpinner,
+    GtTooltip,
   ],
-  providers: [MessageService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <p-toast />
+    <div class="flex flex-col gap-6">
 
-    <div class="space-y-4">
+      <gt-page-header
+        heading="Correspondances"
+        subtitle="Générez et envoyez des lettres CE depuis les modèles disponibles"
+      />
 
-      <!-- En-tête -->
-      <div>
-        <h2 class="text-2xl font-bold text-gray-900">Correspondances</h2>
-        <p class="text-sm text-gray-500 mt-1">Générez et envoyez des lettres CE depuis les modèles disponibles</p>
-      </div>
-
-      <!-- Layout 2 colonnes via splitter -->
-      <p-splitter [panelSizes]="[40, 60]" [minSizes]="[30, 30]" styleClass="rounded-xl border border-gray-200 shadow-sm">
+      <!-- Layout 2 colonnes -->
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
 
         <!-- Colonne gauche : Génération -->
-        <ng-template pTemplate>
-          <div class="p-5 space-y-4 overflow-y-auto h-full">
-            <h3 class="font-semibold text-gray-800">Générer une correspondance</h3>
+        <gds-card variant="outlined" padding="p-5" class="lg:col-span-2">
+          <div class="flex flex-col gap-4">
+            <h2 class="text-lg font-semibold text-ink">Générer une correspondance</h2>
 
-            <!-- Modèle -->
-            <div class="flex flex-col gap-1">
-              <label class="text-sm font-medium text-gray-700">
-                Modèle de lettre <span class="text-red-500">*</span>
-              </label>
-              <p-dropdown
-                [(ngModel)]="selectedTemplateCode"
-                [options]="templateOptions()"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Sélectionner un modèle"
-                styleClass="w-full"
-                [loading]="isLoadingTemplates()"
-              />
-            </div>
-
-            <!-- ID Étude -->
-            <div class="flex flex-col gap-1">
-              <label class="text-sm font-medium text-gray-700">
-                ID Étude <span class="text-red-500">*</span>
-              </label>
-              <input
-                pInputText
-                [(ngModel)]="studyIdInput"
-                placeholder="UUID de l'étude"
-                class="w-full font-mono"
-              />
-            </div>
-
-            <!-- Email destinataire -->
-            <div class="flex flex-col gap-1">
-              <label class="text-sm font-medium text-gray-700">
-                Email destinataire <span class="text-red-500">*</span>
-              </label>
-              <input
-                pInputText
-                [(ngModel)]="recipientEmail"
-                type="email"
-                placeholder="contact@exemple.com"
-                class="w-full"
-              />
-            </div>
-
-            <!-- Nom destinataire -->
-            <div class="flex flex-col gap-1">
-              <label class="text-sm font-medium text-gray-700">
-                Nom destinataire <span class="text-red-500">*</span>
-              </label>
-              <input
-                pInputText
-                [(ngModel)]="recipientName"
-                placeholder="Pr. Jean Dupont"
-                class="w-full"
-              />
-            </div>
-
-            <!-- ID Avis CE (optionnel) -->
-            <div class="flex flex-col gap-1">
-              <label class="text-sm font-medium text-gray-700">ID Avis CE (optionnel)</label>
-              <input
-                pInputText
-                [(ngModel)]="reviewIdInput"
-                placeholder="UUID de l'avis CE"
-                class="w-full font-mono"
-              />
-            </div>
-
-            <!-- Bouton générer -->
-            <p-button
-              label="Générer le document"
-              icon="pi pi-file-edit"
-              [loading]="isGenerating()"
-              [disabled]="!isFormValid()"
-              (onClick)="generateCorrespondence()"
-              styleClass="w-full"
+            <gds-select
+              label="Modèle de lettre"
+              required
+              [(ngModel)]="selectedTemplateCode"
+              (ngModelChange)="onTemplateChange()"
+              [options]="templateOptions()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Sélectionner un modèle"
             />
 
-            <!-- Info sujet du modèle sélectionné -->
-            @if (selectedTemplate()) {
-              <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                <p class="text-xs font-medium text-blue-700">Sujet : {{ selectedTemplate()!.subject }}</p>
-                <p class="text-xs text-blue-600 mt-0.5">Langue : {{ selectedTemplate()!.language }}</p>
-              </div>
-            }
+            <gds-input label="ID Étude" required [(ngModel)]="studyIdInput" placeholder="UUID de l'étude" />
 
+            <gds-input
+              label="Email destinataire"
+              required
+              type="email"
+              [(ngModel)]="recipientEmail"
+              placeholder="contact@exemple.com"
+            />
+
+            <gds-input label="Nom destinataire" required [(ngModel)]="recipientName" placeholder="Pr. Jean Dupont" />
+
+            <gds-input label="ID Avis CE (optionnel)" [(ngModel)]="reviewIdInput" placeholder="UUID de l'avis CE" />
+
+            <gds-button block [loading]="isGenerating()" [disabled]="!isFormValid() || isGenerating()" (click)="generateCorrespondence()">
+              <gds-icon gdsIconLeading name="file-text" [size]="18" />
+              Générer le document
+            </gds-button>
+
+            @if (selectedTemplate(); as tpl) {
+              <gt-alert variant="info">
+                <p class="text-xs font-medium">Sujet : {{ tpl.subject }}</p>
+                <p class="text-xs mt-0.5">Langue : {{ tpl.language }}</p>
+              </gt-alert>
+            }
           </div>
-        </ng-template>
+        </gds-card>
 
         <!-- Colonne droite : Correspondances récentes -->
-        <ng-template pTemplate>
-          <div class="p-5 space-y-4 overflow-y-auto h-full">
-            <div class="flex items-center justify-between">
-              <h3 class="font-semibold text-gray-800">Correspondances récentes</h3>
-              <div class="flex items-center gap-2">
-                <input
-                  pInputText
+        <gds-card variant="outlined" padding="p-5" class="lg:col-span-3">
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-lg font-semibold text-ink">Correspondances récentes</h2>
+              <div class="flex items-end gap-2">
+                <gds-input
+                  ariaLabel="ID Étude pour filtrer"
                   [(ngModel)]="studyIdFilter"
                   placeholder="ID Étude pour filtrer..."
-                  class="text-sm font-mono"
+                  size="sm"
                 />
-                <p-button
-                  icon="pi pi-search"
-                  size="small"
-                  severity="secondary"
-                  pTooltip="Rechercher"
-                  (onClick)="loadCorrespondences()"
-                />
+                <gds-button variant="secondary" size="sm" iconOnly ariaLabel="Rechercher" gtTooltip="Rechercher" (click)="loadCorrespondences()">
+                  <gds-icon name="search" [size]="16" />
+                </gds-button>
               </div>
             </div>
 
             @if (isLoadingCorrespondences()) {
               <div class="flex justify-center py-10">
-                <i class="pi pi-spin pi-spinner text-2xl text-blue-500"></i>
+                <gt-spinner />
               </div>
             }
 
             @if (!isLoadingCorrespondences() && correspondences().length === 0) {
-              <div class="text-center py-10 text-gray-400">
-                <i class="pi pi-envelope text-3xl block mb-2"></i>
+              <div class="flex flex-col items-center gap-2 py-10 text-ink-faint">
+                <gds-icon name="message-square" [size]="32" />
                 <p class="text-sm">
                   @if (studyIdFilter) {
                     Aucune correspondance pour cette étude.
@@ -198,79 +138,66 @@ import {
             }
 
             @if (!isLoadingCorrespondences() && correspondences().length > 0) {
-              <p-table
+              <gds-table
                 [value]="correspondences()"
-                [paginator]="true"
+                [columns]="columns"
+                dataKey="id"
+                size="sm"
+                paginator
                 [rows]="10"
-                styleClass="text-sm"
-                [rowHover]="true"
+                [rowsPerPageOptions]="[10, 20, 50]"
+                ariaLabel="Correspondances récentes"
+                emptyMessage="Aucune correspondance."
+                rowsPerPageLabel="Lignes par page"
+                paginationLabel="Pagination"
+                firstPageLabel="Première page"
+                previousPageLabel="Page précédente"
+                nextPageLabel="Page suivante"
+                lastPageLabel="Dernière page"
+                pageLinkLabel="Page {page}"
+                currentPageReportTemplate="{first} – {last} sur {totalRecords}"
               >
-                <ng-template pTemplate="header">
-                  <tr class="bg-gray-50">
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Sujet</th>
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Destinataire</th>
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Date</th>
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2 text-center">Envoyé</th>
-                    <th class="font-semibold text-xs text-gray-600 px-3 py-2 text-center">Actions</th>
-                  </tr>
+                <ng-template gdsCell="subject" let-row="row">
+                  <span class="block max-w-[150px] truncate text-sm" [title]="row.subject">{{ row.subject }}</span>
                 </ng-template>
-                <ng-template pTemplate="body" let-c>
-                  <tr>
-                    <td class="px-3 py-2 max-w-[150px] truncate text-sm" [title]="c.subject">
-                      {{ c.subject }}
-                    </td>
-                    <td class="px-3 py-2 text-xs text-gray-600">{{ c.recipientName }}</td>
-                    <td class="px-3 py-2 text-xs">
-                      {{ c.generatedDate | date:'dd/MM/yyyy' }}
-                    </td>
-                    <td class="px-3 py-2 text-center">
-                      @if (c.sent) {
-                        <p-tag value="Envoyé" severity="success" />
-                      } @else {
-                        <p-tag value="Non envoyé" severity="secondary" />
-                      }
-                    </td>
-                    <td class="px-3 py-2">
-                      <div class="flex gap-1 justify-center">
-                        @if (!c.sent) {
-                          <p-button
-                            icon="pi pi-send"
-                            severity="info"
-                            size="small"
-                            [rounded]="true"
-                            [text]="true"
-                            pTooltip="Envoyer par email"
-                            (onClick)="sendCorrespondence(c)"
-                          />
-                        }
-                        <p-button
-                          icon="pi pi-download"
-                          severity="secondary"
-                          size="small"
-                          [rounded]="true"
-                          [text]="true"
-                          pTooltip="Télécharger le PDF"
-                          (onClick)="downloadPdf(c.id)"
-                        />
-                      </div>
-                    </td>
-                  </tr>
+                <ng-template gdsCell="recipientName" let-row="row">
+                  <span class="text-xs text-ink-soft">{{ row.recipientName }}</span>
                 </ng-template>
-              </p-table>
+                <ng-template gdsCell="generatedDate" let-row="row">
+                  <span class="text-xs">{{ row.generatedDate | date:'dd/MM/yyyy' }}</span>
+                </ng-template>
+                <ng-template gdsCell="sent" let-row="row">
+                  @if (row.sent) {
+                    <gds-badge variant="success" dot>Envoyé</gds-badge>
+                  } @else {
+                    <gds-badge variant="neutral" dot>Non envoyé</gds-badge>
+                  }
+                </ng-template>
+                <ng-template gdsCell="actions" let-row="row">
+                  <div class="flex gap-1 justify-end">
+                    @if (!row.sent) {
+                      <gds-button variant="ghost" size="sm" iconOnly ariaLabel="Envoyer par email" gtTooltip="Envoyer par email" (click)="sendCorrespondence(row)">
+                        <gds-icon name="arrow-right" [size]="16" />
+                      </gds-button>
+                    }
+                    <gds-button variant="ghost" size="sm" iconOnly ariaLabel="Télécharger le PDF" gtTooltip="Télécharger le PDF" (click)="downloadPdf(row.id)">
+                      <gds-icon name="file-text" [size]="16" />
+                    </gds-button>
+                  </div>
+                </ng-template>
+              </gds-table>
             }
-
           </div>
-        </ng-template>
+        </gds-card>
 
-      </p-splitter>
-
+      </div>
     </div>
   `,
 })
 export class CorrespondenceGeneratorComponent implements OnInit {
 
   private readonly ethicsService = inject(EthicsService);
-  private readonly messageService = inject(MessageService);
+  private readonly toasts = inject(GdsToastService);
 
   // ─── État réactif ──────────────────────────────────────────
   /** Liste des modèles disponibles. */
@@ -287,6 +214,15 @@ export class CorrespondenceGeneratorComponent implements OnInit {
   protected readonly isGenerating = signal(false);
   /** Indicateur de chargement des correspondances. */
   protected readonly isLoadingCorrespondences = signal(false);
+
+  /** Colonnes du tableau des correspondances récentes. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'subject', header: 'Sujet' },
+    { field: 'recipientName', header: 'Destinataire' },
+    { field: 'generatedDate', header: 'Date' },
+    { field: 'sent', header: 'Envoyé' },
+    { field: 'actions', header: '', align: 'end' },
+  ];
 
   // ─── Champs du formulaire de génération ──────────────────
   /** Code du modèle sélectionné. */
@@ -330,8 +266,8 @@ export class CorrespondenceGeneratorComponent implements OnInit {
   }
 
   /**
-   * Met à jour le modèle sélectionné lorsque le dropdown change.
-   * Appelé par ngModelChange sur le dropdown.
+   * Met à jour le modèle sélectionné lorsque la sélection change.
+   * Appelé par ngModelChange sur le gds-select.
    */
   protected onTemplateChange(): void {
     const found = this.templates().find(t => t.templateCode === this.selectedTemplateCode) ?? null;
@@ -377,7 +313,7 @@ export class CorrespondenceGeneratorComponent implements OnInit {
     this.isGenerating.set(true);
     this.ethicsService.generateCorrespondence(request).subscribe({
       next: (correspondence) => {
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Correspondance générée.' });
+        this.toasts.success('Correspondance générée.');
         this.isGenerating.set(false);
         // Mettre à jour la liste droite si même étude
         if (this.studyIdFilter.trim() === this.studyIdInput.trim()) {
@@ -389,7 +325,7 @@ export class CorrespondenceGeneratorComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erreur génération correspondance', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de générer la correspondance.' });
+        this.toasts.error('Impossible de générer la correspondance.');
         this.isGenerating.set(false);
       },
     });
@@ -406,11 +342,11 @@ export class CorrespondenceGeneratorComponent implements OnInit {
         this.correspondences.update(list =>
           list.map(c => c.id === updated.id ? updated : c),
         );
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Email envoyé à ' + updated.recipientEmail });
+        this.toasts.success('Email envoyé à ' + updated.recipientEmail);
       },
       error: (err) => {
         console.error('Erreur envoi correspondance', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'envoyer l\'email.' });
+        this.toasts.error('Impossible d\'envoyer l\'email.');
       },
     });
   }
@@ -432,7 +368,7 @@ export class CorrespondenceGeneratorComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erreur téléchargement PDF', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de télécharger le PDF.' });
+        this.toasts.error('Impossible de télécharger le PDF.');
       },
     });
   }
