@@ -61,13 +61,13 @@ interface SelectOption {
   providers: [MessageService, ConfirmationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tete de page -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h1 class="tw-text-2xl tw-font-bold tw-text-gray-800">Documents</h1>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h1 class="text-2xl font-bold text-gray-800">Documents</h1>
+          <p class="text-sm text-gray-500 mt-1">
             Gestion electronique des documents de la recherche clinique
           </p>
         </div>
@@ -83,52 +83,52 @@ interface SelectOption {
       </div>
 
       <!-- Zone d'upload -->
-      <p-card styleClass="!tw-shadow-sm">
+      <p-card styleClass="!shadow-sm">
         <ng-template pTemplate="header">
-          <div class="tw-px-5 tw-pt-4 tw-pb-0">
-            <h2 class="tw-text-base tw-font-semibold tw-text-gray-700">
-              <i class="pi pi-upload tw-mr-2 tw-text-blue-500"></i>
+          <div class="px-5 pt-4 pb-0">
+            <h2 class="text-base font-semibold text-gray-700">
+              <i class="pi pi-upload mr-2 text-blue-500"></i>
               Deposer un document
             </h2>
           </div>
         </ng-template>
 
-        <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-3 tw-gap-4 tw-mb-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <!-- Type de document -->
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-600">Type de document</label>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-600">Type de document</label>
             <p-dropdown
               [options]="documentTypeOptions"
               [(ngModel)]="uploadMetadata.documentType"
               optionLabel="label"
               optionValue="value"
               placeholder="Selectionner un type"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
           <!-- Module -->
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-600">Module</label>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-600">Module</label>
             <p-dropdown
               [options]="moduleOptions"
               [(ngModel)]="uploadMetadata.module"
               optionLabel="label"
               optionValue="value"
               placeholder="Selectionner un module"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
           <!-- Description -->
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-600">Description (optionnel)</label>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-600">Description (optionnel)</label>
             <input
               pInputText
               type="text"
               [(ngModel)]="uploadMetadata.description"
               placeholder="Description du document"
-              class="tw-w-full"
+              class="w-full"
             />
           </div>
         </div>
@@ -146,22 +146,22 @@ interface SelectOption {
           (onSelect)="onFileSelect($event)"
           (onUpload)="onUploadSuccess($event)"
           (onError)="onUploadError()"
-          styleClass="tw-w-full"
+          styleClass="w-full"
           [customUpload]="true"
           (uploadHandler)="onCustomUpload($event)"
         >
           <ng-template pTemplate="empty">
-            <div class="tw-flex tw-flex-col tw-items-center tw-py-6 tw-text-gray-400">
-              <i class="pi pi-cloud-upload tw-text-4xl tw-mb-2"></i>
-              <p class="tw-text-sm">Glisser-deposer un fichier ici ou cliquer pour selectionner</p>
-              <p class="tw-text-xs tw-mt-1">PDF, Word, Excel, images — max 50 Mo</p>
+            <div class="flex flex-col items-center py-6 text-gray-400">
+              <i class="pi pi-cloud-upload text-4xl mb-2"></i>
+              <p class="text-sm">Glisser-deposer un fichier ici ou cliquer pour selectionner</p>
+              <p class="text-xs mt-1">PDF, Word, Excel, images — max 50 Mo</p>
             </div>
           </ng-template>
         </p-fileUpload>
       </p-card>
 
       <!-- Filtres -->
-      <div class="tw-flex tw-flex-wrap tw-gap-3 tw-items-center">
+      <div class="flex flex-wrap gap-3 items-center">
         <!-- Recherche -->
         <span class="p-input-icon-left">
           <i class="pi pi-search"></i>
@@ -170,7 +170,7 @@ interface SelectOption {
             type="text"
             [(ngModel)]="searchQuery"
             placeholder="Rechercher un document..."
-            class="tw-w-64"
+            class="w-64"
             (input)="onSearch()"
           />
         </span>
@@ -182,7 +182,7 @@ interface SelectOption {
           optionLabel="label"
           optionValue="value"
           (onChange)="loadDocuments()"
-          styleClass="tw-min-w-[180px]"
+          styleClass="min-w-[180px]"
         />
 
         <!-- Filtre par module -->
@@ -192,11 +192,11 @@ interface SelectOption {
           optionLabel="label"
           optionValue="value"
           (onChange)="loadDocuments()"
-          styleClass="tw-min-w-[160px]"
+          styleClass="min-w-[160px]"
         />
 
         <!-- Compteur -->
-        <span class="tw-text-sm tw-text-gray-500 tw-ml-auto">
+        <span class="text-sm text-gray-500 ml-auto">
           {{ totalRecords() }} document(s)
         </span>
       </div>
@@ -218,18 +218,18 @@ interface SelectOption {
       >
         <ng-template pTemplate="header">
           <tr>
-            <th pSortableColumn="originalFileName" class="tw-font-semibold">
+            <th pSortableColumn="originalFileName" class="font-semibold">
               Nom du fichier <p-sortIcon field="originalFileName" />
             </th>
-            <th class="tw-font-semibold">Type</th>
-            <th class="tw-font-semibold">Module</th>
-            <th class="tw-font-semibold tw-text-center">Version</th>
-            <th class="tw-font-semibold">Taille</th>
-            <th pSortableColumn="uploadedAt" class="tw-font-semibold">
+            <th class="font-semibold">Type</th>
+            <th class="font-semibold">Module</th>
+            <th class="font-semibold text-center">Version</th>
+            <th class="font-semibold">Taille</th>
+            <th pSortableColumn="uploadedAt" class="font-semibold">
               Date <p-sortIcon field="uploadedAt" />
             </th>
-            <th class="tw-font-semibold">Depose par</th>
-            <th class="tw-font-semibold tw-text-center">Actions</th>
+            <th class="font-semibold">Depose par</th>
+            <th class="font-semibold text-center">Actions</th>
           </tr>
         </ng-template>
 
@@ -237,15 +237,15 @@ interface SelectOption {
           <tr>
             <!-- Nom du fichier -->
             <td>
-              <div class="tw-flex tw-items-center tw-gap-2">
-                <i [class]="getFileIcon(doc.mimeType) + ' tw-text-gray-400'"></i>
-                <span class="tw-text-sm tw-text-gray-800 tw-font-medium tw-truncate tw-max-w-[200px]"
+              <div class="flex items-center gap-2">
+                <i [class]="getFileIcon(doc.mimeType) + ' text-gray-400'"></i>
+                <span class="text-sm text-gray-800 font-medium truncate max-w-[200px]"
                       [pTooltip]="doc.originalFileName">
                   {{ doc.originalFileName }}
                 </span>
               </div>
               @if (doc.description) {
-                <p class="tw-text-xs tw-text-gray-400 tw-mt-0.5">{{ doc.description }}</p>
+                <p class="text-xs text-gray-400 mt-0.5">{{ doc.description }}</p>
               }
             </td>
 
@@ -254,7 +254,7 @@ interface SelectOption {
               <p-tag
                 [value]="documentService.getDocumentTypeLabel(doc.documentType)"
                 severity="info"
-                styleClass="tw-text-xs"
+                styleClass="text-xs"
               />
             </td>
 
@@ -263,37 +263,37 @@ interface SelectOption {
               <p-tag
                 [value]="documentService.getModuleLabel(doc.module)"
                 [severity]="getModuleSeverity(doc.module)"
-                styleClass="tw-text-xs"
+                styleClass="text-xs"
               />
             </td>
 
             <!-- Version -->
-            <td class="tw-text-center">
-              <span class="tw-text-sm tw-text-gray-600">v{{ doc.version }}</span>
+            <td class="text-center">
+              <span class="text-sm text-gray-600">v{{ doc.version }}</span>
             </td>
 
             <!-- Taille -->
             <td>
-              <span class="tw-text-sm tw-text-gray-500">
+              <span class="text-sm text-gray-500">
                 {{ documentService.formatFileSize(doc.fileSize) }}
               </span>
             </td>
 
             <!-- Date -->
             <td>
-              <span class="tw-text-sm tw-text-gray-600">
+              <span class="text-sm text-gray-600">
                 {{ doc.uploadedAt | date:'dd/MM/yy HH:mm' }}
               </span>
             </td>
 
             <!-- Depose par -->
             <td>
-              <span class="tw-text-sm tw-text-gray-600">{{ doc.uploadedBy }}</span>
+              <span class="text-sm text-gray-600">{{ doc.uploadedBy }}</span>
             </td>
 
             <!-- Actions -->
             <td>
-              <div class="tw-flex tw-justify-center tw-gap-1">
+              <div class="flex justify-center gap-1">
                 <p-button
                   icon="pi pi-download"
                   [text]="true"
@@ -329,10 +329,10 @@ interface SelectOption {
         <!-- Etat vide -->
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="8" class="tw-text-center tw-py-12 tw-text-gray-400">
-              <i class="pi pi-folder-open tw-text-4xl tw-mb-3 tw-block"></i>
-              <p class="tw-text-sm">Aucun document trouve</p>
-              <p class="tw-text-xs tw-mt-1">Deposez votre premier document ci-dessus</p>
+            <td colspan="8" class="text-center py-12 text-gray-400">
+              <i class="pi pi-folder-open text-4xl mb-3 block"></i>
+              <p class="text-sm">Aucun document trouve</p>
+              <p class="text-xs mt-1">Deposez votre premier document ci-dessus</p>
             </td>
           </tr>
         </ng-template>

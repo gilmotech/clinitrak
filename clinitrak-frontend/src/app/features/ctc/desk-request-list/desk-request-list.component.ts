@@ -52,13 +52,13 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Guichet CTC</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h2 class="text-2xl font-bold text-gray-900">Guichet CTC</h2>
+          <p class="text-sm text-gray-500 mt-1">
             {{ requests().length }} demande(s) au total
           </p>
         </div>
@@ -72,30 +72,30 @@ import {
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       }
 
       <!-- Vue Kanban -->
       @if (!isLoading()) {
-        <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-3 tw-gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
           <!-- Colonne : En attente -->
-          <div class="tw-flex tw-flex-col tw-gap-3">
-            <div class="tw-flex tw-items-center tw-gap-2 tw-px-1">
-              <span class="tw-w-3 tw-h-3 tw-rounded-full tw-bg-orange-400"></span>
-              <h3 class="tw-font-semibold tw-text-gray-700">En attente</h3>
-              <span class="tw-ml-auto tw-bg-orange-100 tw-text-orange-700 tw-text-xs tw-font-semibold
-                           tw-px-2 tw-py-0.5 tw-rounded-full">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2 px-1">
+              <span class="w-3 h-3 rounded-full bg-orange-400"></span>
+              <h3 class="font-semibold text-gray-700">En attente</h3>
+              <span class="ml-auto bg-orange-100 text-orange-700 text-xs font-semibold
+                           px-2 py-0.5 rounded-full">
                 {{ pendingRequests().length }}
               </span>
             </div>
             @for (req of pendingRequests(); track req.id) {
-              <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-shadow-sm
-                          hover:tw-border-orange-300 tw-transition-colors">
+              <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm
+                          hover:border-orange-300 transition-colors">
                 <ng-container *ngTemplateOutlet="requestCard; context: { $implicit: req }"></ng-container>
-                <div class="tw-flex tw-gap-2 tw-mt-3 tw-pt-3 tw-border-t tw-border-gray-100">
+                <div class="flex gap-2 mt-3 pt-3 border-t border-gray-100">
                   <p-button
                     label="Assigner"
                     icon="pi pi-user-plus"
@@ -103,36 +103,36 @@ import {
                     severity="secondary"
                     [outlined]="true"
                     (onClick)="openAssignDialog(req)"
-                    styleClass="tw-flex-1"
+                    styleClass="flex-1"
                   />
                 </div>
               </div>
             }
             @if (pendingRequests().length === 0) {
-              <div class="tw-py-8 tw-text-center tw-text-gray-400 tw-bg-gray-50 tw-rounded-xl tw-border
-                          tw-border-dashed tw-border-gray-300">
-                <i class="pi pi-inbox tw-text-2xl tw-block tw-mb-1"></i>
-                <p class="tw-text-sm">Aucune demande en attente</p>
+              <div class="py-8 text-center text-gray-400 bg-gray-50 rounded-xl border
+                          border-dashed border-gray-300">
+                <i class="pi pi-inbox text-2xl block mb-1"></i>
+                <p class="text-sm">Aucune demande en attente</p>
               </div>
             }
           </div>
 
           <!-- Colonne : En cours -->
-          <div class="tw-flex tw-flex-col tw-gap-3">
-            <div class="tw-flex tw-items-center tw-gap-2 tw-px-1">
-              <span class="tw-w-3 tw-h-3 tw-rounded-full tw-bg-blue-400"></span>
-              <h3 class="tw-font-semibold tw-text-gray-700">En cours</h3>
-              <span class="tw-ml-auto tw-bg-blue-100 tw-text-blue-700 tw-text-xs tw-font-semibold
-                           tw-px-2 tw-py-0.5 tw-rounded-full">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2 px-1">
+              <span class="w-3 h-3 rounded-full bg-blue-400"></span>
+              <h3 class="font-semibold text-gray-700">En cours</h3>
+              <span class="ml-auto bg-blue-100 text-blue-700 text-xs font-semibold
+                           px-2 py-0.5 rounded-full">
                 {{ assignedRequests().length }}
               </span>
             </div>
             @for (req of assignedRequests(); track req.id) {
-              <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-shadow-sm
-                          hover:tw-border-blue-300 tw-transition-colors">
+              <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm
+                          hover:border-blue-300 transition-colors">
                 <ng-container *ngTemplateOutlet="requestCard; context: { $implicit: req }"></ng-container>
                 @if (req.assignedTo) {
-                  <div class="tw-flex tw-items-center tw-gap-1 tw-mt-2 tw-text-xs tw-text-gray-500">
+                  <div class="flex items-center gap-1 mt-2 text-xs text-gray-500">
                     <i class="pi pi-user"></i>
                     <span>{{ req.assignedTo }}</span>
                   </div>
@@ -140,34 +140,34 @@ import {
               </div>
             }
             @if (assignedRequests().length === 0) {
-              <div class="tw-py-8 tw-text-center tw-text-gray-400 tw-bg-gray-50 tw-rounded-xl tw-border
-                          tw-border-dashed tw-border-gray-300">
-                <i class="pi pi-spin pi-spinner tw-text-2xl tw-block tw-mb-1"></i>
-                <p class="tw-text-sm">Aucune demande en cours</p>
+              <div class="py-8 text-center text-gray-400 bg-gray-50 rounded-xl border
+                          border-dashed border-gray-300">
+                <i class="pi pi-spin pi-spinner text-2xl block mb-1"></i>
+                <p class="text-sm">Aucune demande en cours</p>
               </div>
             }
           </div>
 
           <!-- Colonne : Terminées / Rejetées -->
-          <div class="tw-flex tw-flex-col tw-gap-3">
-            <div class="tw-flex tw-items-center tw-gap-2 tw-px-1">
-              <span class="tw-w-3 tw-h-3 tw-rounded-full tw-bg-gray-400"></span>
-              <h3 class="tw-font-semibold tw-text-gray-700">Terminées / Rejetées</h3>
-              <span class="tw-ml-auto tw-bg-gray-100 tw-text-gray-700 tw-text-xs tw-font-semibold
-                           tw-px-2 tw-py-0.5 tw-rounded-full">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2 px-1">
+              <span class="w-3 h-3 rounded-full bg-gray-400"></span>
+              <h3 class="font-semibold text-gray-700">Terminées / Rejetées</h3>
+              <span class="ml-auto bg-gray-100 text-gray-700 text-xs font-semibold
+                           px-2 py-0.5 rounded-full">
                 {{ completedRequests().length }}
               </span>
             </div>
             @for (req of completedRequests(); track req.id) {
-              <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-shadow-sm tw-opacity-80">
+              <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm opacity-80">
                 <ng-container *ngTemplateOutlet="requestCard; context: { $implicit: req }"></ng-container>
               </div>
             }
             @if (completedRequests().length === 0) {
-              <div class="tw-py-8 tw-text-center tw-text-gray-400 tw-bg-gray-50 tw-rounded-xl tw-border
-                          tw-border-dashed tw-border-gray-300">
-                <i class="pi pi-check-circle tw-text-2xl tw-block tw-mb-1"></i>
-                <p class="tw-text-sm">Aucune demande terminée</p>
+              <div class="py-8 text-center text-gray-400 bg-gray-50 rounded-xl border
+                          border-dashed border-gray-300">
+                <i class="pi pi-check-circle text-2xl block mb-1"></i>
+                <p class="text-sm">Aucune demande terminée</p>
               </div>
             }
           </div>
@@ -177,24 +177,24 @@ import {
 
       <!-- Template carte Kanban -->
       <ng-template #requestCard let-req>
-        <div class="tw-flex tw-items-start tw-justify-between tw-gap-2 tw-mb-2">
+        <div class="flex items-start justify-between gap-2 mb-2">
           <div>
-            <p class="tw-text-sm tw-font-semibold tw-text-gray-800">{{ req.requestTypeLabel }}</p>
-            <p class="tw-text-xs tw-text-gray-500 tw-font-mono tw-mt-0.5">{{ req.studyId | slice:0:8 }}...</p>
+            <p class="text-sm font-semibold text-gray-800">{{ req.requestTypeLabel }}</p>
+            <p class="text-xs text-gray-500 font-mono mt-0.5">{{ req.studyId | slice:0:8 }}...</p>
           </div>
           <p-tag
             [value]="req.priorityLabel"
             [severity]="getPrioritySeverity(req)"
           />
         </div>
-        <p class="tw-text-xs tw-text-gray-600 tw-mb-2">{{ req.requestorName }}</p>
-        <div class="tw-flex tw-items-center tw-justify-between">
+        <p class="text-xs text-gray-600 mb-2">{{ req.requestorName }}</p>
+        <div class="flex items-center justify-between">
           <p-tag
             [value]="req.statusLabel"
             [severity]="getStatusSeverity(req)"
           />
           @if (req.deadline) {
-            <span class="tw-text-xs tw-text-gray-400">{{ req.deadline | date:'dd/MM/yy' }}</span>
+            <span class="text-xs text-gray-400">{{ req.deadline | date:'dd/MM/yy' }}</span>
           }
         </div>
       </ng-template>
@@ -207,21 +207,21 @@ import {
         [style]="{ width: '520px' }"
         [draggable]="false"
       >
-        <form [formGroup]="createForm" class="tw-space-y-4 tw-pt-2">
+        <form [formGroup]="createForm" class="space-y-4 pt-2">
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              ID Étude <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              ID Étude <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="tw-w-full tw-font-mono" />
+            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="w-full font-mono" />
             @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Type de guichet <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Type de guichet <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="deskType"
@@ -229,13 +229,13 @@ import {
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Type de demande <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Type de demande <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="requestType"
@@ -243,44 +243,44 @@ import {
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Nom du demandeur <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Nom du demandeur <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="requestorName" placeholder="Nom complet" class="tw-w-full" />
+            <input pInputText formControlName="requestorName" placeholder="Nom complet" class="w-full" />
             @if (createForm.get('requestorName')?.invalid && createForm.get('requestorName')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Email demandeur <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Email demandeur <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="requestorEmail" type="email" placeholder="email@domaine.com" class="tw-w-full" />
+            <input pInputText formControlName="requestorEmail" type="email" placeholder="email@domaine.com" class="w-full" />
             @if (createForm.get('requestorEmail')?.invalid && createForm.get('requestorEmail')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Email invalide.</span>
+              <span class="text-xs text-red-500">Email invalide.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Organisation</label>
-            <input pInputText formControlName="requestorOrganization" placeholder="Service / Institution" class="tw-w-full" />
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Organisation</label>
+            <input pInputText formControlName="requestorOrganization" placeholder="Service / Institution" class="w-full" />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Notes</label>
-            <textarea pTextarea formControlName="notes" rows="3" placeholder="Informations complémentaires..." class="tw-w-full"></textarea>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Notes</label>
+            <textarea pTextarea formControlName="notes" rows="3" placeholder="Informations complémentaires..." class="w-full"></textarea>
           </div>
 
         </form>
 
         <ng-template pTemplate="footer">
-          <div class="tw-flex tw-justify-end tw-gap-2">
+          <div class="flex justify-end gap-2">
             <p-button label="Annuler" severity="secondary" (onClick)="closeCreateDialog()" />
             <p-button
               label="Créer la demande"
@@ -301,21 +301,21 @@ import {
         [style]="{ width: '420px' }"
         [draggable]="false"
       >
-        <form [formGroup]="assignForm" class="tw-space-y-4 tw-pt-2">
+        <form [formGroup]="assignForm" class="space-y-4 pt-2">
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Assigner à <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Assigner à <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="assignedTo" placeholder="Nom de l'agent CTC" class="tw-w-full" />
+            <input pInputText formControlName="assignedTo" placeholder="Nom de l'agent CTC" class="w-full" />
             @if (assignForm.get('assignedTo')?.invalid && assignForm.get('assignedTo')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Priorité <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Priorité <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="priority"
@@ -323,24 +323,24 @@ import {
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner la priorité"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Deadline</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Deadline</label>
             <p-calendar
               formControlName="deadline"
               dateFormat="dd/mm/yy"
               [showIcon]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
         </form>
 
         <ng-template pTemplate="footer">
-          <div class="tw-flex tw-justify-end tw-gap-2">
+          <div class="flex justify-end gap-2">
             <p-button label="Annuler" severity="secondary" (onClick)="closeAssignDialog()" />
             <p-button
               label="Assigner"

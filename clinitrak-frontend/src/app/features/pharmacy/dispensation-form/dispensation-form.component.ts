@@ -49,17 +49,17 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Nouvelle dispensation</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Enregistrement d'un acte de dispensation</p>
+          <h2 class="text-2xl font-bold text-gray-900">Nouvelle dispensation</h2>
+          <p class="text-sm text-gray-500 mt-1">Enregistrement d'un acte de dispensation</p>
         </div>
         <a
           routerLink="/pharmacy"
-          class="p-button p-button-secondary tw-inline-flex tw-items-center tw-gap-2"
+          class="p-button p-button-secondary inline-flex items-center gap-2"
         >
           <i class="pi pi-arrow-left"></i>
           <span>Retour</span>
@@ -67,41 +67,41 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
       </div>
 
       <!-- Formulaire -->
-      <p-card styleClass="tw-border tw-border-gray-100">
-        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="tw-space-y-4">
+      <p-card styleClass="border border-gray-100">
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
 
-          <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
             <!-- Code patient -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Code patient <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Code patient <span class="text-red-500">*</span>
               </label>
               <input
                 pInputText
                 formControlName="patientCode"
                 placeholder="Ex : PAT-001"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- ID Étude -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                ID Étude <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                ID Étude <span class="text-red-500">*</span>
               </label>
               <input
                 pInputText
                 formControlName="studyId"
                 placeholder="UUID de l'étude"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Médicament -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Médicament <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Médicament <span class="text-red-500">*</span>
               </label>
               <p-dropdown
                 formControlName="drugId"
@@ -111,71 +111,71 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
                 placeholder="Sélectionner un médicament"
                 [filter]="true"
                 filterPlaceholder="Rechercher…"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Numéro de visite -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Numéro de visite</label>
+              <label class="block text-sm font-medium mb-1">Numéro de visite</label>
               <input
                 pInputText
                 formControlName="visitNumber"
                 placeholder="Ex : V3"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Date de dispensation -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Date de dispensation <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Date de dispensation <span class="text-red-500">*</span>
               </label>
               <p-calendar
                 formControlName="dispensationDate"
                 dateFormat="dd/mm/yy"
                 [showIcon]="true"
                 [maxDate]="today"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Quantité -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Quantité <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Quantité <span class="text-red-500">*</span>
               </label>
               <p-inputNumber
                 formControlName="quantity"
                 [min]="1"
                 [showButtons]="true"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- ID Pharmacien -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                ID Pharmacien <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                ID Pharmacien <span class="text-red-500">*</span>
               </label>
               <input
                 pInputText
                 formControlName="pharmacistId"
                 placeholder="UUID du pharmacien"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- ID Prescripteur -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                ID Prescripteur <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                ID Prescripteur <span class="text-red-500">*</span>
               </label>
               <input
                 pInputText
                 formControlName="prescriberId"
                 placeholder="UUID du prescripteur"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
@@ -183,29 +183,29 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 
           <!-- Prescription (référence) -->
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Référence ordonnance</label>
+            <label class="block text-sm font-medium mb-1">Référence ordonnance</label>
             <input
               pInputText
               formControlName="prescription"
               placeholder="N° ordonnance ou référence"
-              class="tw-w-full"
+              class="w-full"
             />
           </div>
 
           <!-- Notes -->
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Notes</label>
+            <label class="block text-sm font-medium mb-1">Notes</label>
             <textarea
               pTextarea
               formControlName="notes"
               rows="3"
-              class="tw-w-full"
+              class="w-full"
               placeholder="Observations, instructions particulières…"
             ></textarea>
           </div>
 
           <!-- Bouton de soumission -->
-          <div class="tw-flex tw-justify-end tw-pt-2">
+          <div class="flex justify-end pt-2">
             <button
               pButton
               type="submit"
@@ -218,9 +218,9 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 
           <!-- Message de succès -->
           @if (submitSuccess()) {
-            <div class="tw-p-3 tw-bg-green-50 tw-border tw-border-green-200 tw-rounded tw-flex tw-items-center tw-gap-2">
-              <i class="pi pi-check-circle tw-text-green-600"></i>
-              <span class="tw-text-sm tw-text-green-700">Dispensation enregistrée avec succès.</span>
+            <div class="p-3 bg-green-50 border border-green-200 rounded flex items-center gap-2">
+              <i class="pi pi-check-circle text-green-600"></i>
+              <span class="text-sm text-green-700">Dispensation enregistrée avec succès.</span>
             </div>
           }
 
@@ -229,35 +229,35 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 
       <!-- Historique patient -->
       @if (patientHistory().length > 0) {
-        <p-card styleClass="tw-border tw-border-blue-100">
+        <p-card styleClass="border border-blue-100">
           <ng-template pTemplate="header">
-            <div class="tw-px-4 tw-pt-4">
-              <h3 class="tw-font-semibold tw-text-gray-800">
+            <div class="px-4 pt-4">
+              <h3 class="font-semibold text-gray-800">
                 Dernières dispensations — {{ form.value.patientCode }}
               </h3>
-              <p class="tw-text-xs tw-text-gray-500">5 dernières</p>
+              <p class="text-xs text-gray-500">5 dernières</p>
             </div>
           </ng-template>
           <p-table
             [value]="patientHistory()"
-            styleClass="tw-text-sm"
+            styleClass="text-sm"
           >
             <ng-template pTemplate="header">
-              <tr class="tw-bg-gray-50">
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Médicament</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Date</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">Qté</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Visite</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Notes</th>
+              <tr class="bg-gray-50">
+                <th class="text-xs font-semibold text-gray-600">Médicament</th>
+                <th class="text-xs font-semibold text-gray-600">Date</th>
+                <th class="text-xs font-semibold text-gray-600 text-right">Qté</th>
+                <th class="text-xs font-semibold text-gray-600">Visite</th>
+                <th class="text-xs font-semibold text-gray-600">Notes</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-d>
-              <tr class="hover:tw-bg-gray-50">
-                <td class="tw-px-3 tw-py-2 tw-font-medium">{{ d.drugName }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-xs">{{ d.dispensationDate | date:'dd/MM/yyyy' }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-right">{{ d.quantity }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-xs tw-text-gray-500">{{ d.visitNumber ?? '—' }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-xs tw-text-gray-500">{{ d.notes ?? '—' }}</td>
+              <tr class="hover:bg-gray-50">
+                <td class="px-3 py-2 font-medium">{{ d.drugName }}</td>
+                <td class="px-3 py-2 text-xs">{{ d.dispensationDate | date:'dd/MM/yyyy' }}</td>
+                <td class="px-3 py-2 text-right">{{ d.quantity }}</td>
+                <td class="px-3 py-2 text-xs text-gray-500">{{ d.visitNumber ?? '—' }}</td>
+                <td class="px-3 py-2 text-xs text-gray-500">{{ d.notes ?? '—' }}</td>
               </tr>
             </ng-template>
           </p-table>

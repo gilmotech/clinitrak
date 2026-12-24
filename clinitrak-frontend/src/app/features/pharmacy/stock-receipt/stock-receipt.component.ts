@@ -38,17 +38,17 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
 ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Réception de stock</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Enregistrement d'un lot de médicaments reçu</p>
+          <h2 class="text-2xl font-bold text-gray-900">Réception de stock</h2>
+          <p class="text-sm text-gray-500 mt-1">Enregistrement d'un lot de médicaments reçu</p>
         </div>
         <a
           routerLink="/pharmacy/stocks"
-          class="p-button p-button-secondary tw-inline-flex tw-items-center tw-gap-2"
+          class="p-button p-button-secondary inline-flex items-center gap-2"
         >
           <i class="pi pi-arrow-left"></i>
           <span>Voir les stocks</span>
@@ -56,15 +56,15 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
       </div>
 
       <!-- Section 1 — Saisie manuelle -->
-      <p-card header="Saisie manuelle" styleClass="tw-border tw-border-gray-100">
-        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="tw-space-y-4">
+      <p-card header="Saisie manuelle" styleClass="border border-gray-100">
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
 
-          <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
             <!-- Médicament -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Médicament <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Médicament <span class="text-red-500">*</span>
               </label>
               <p-dropdown
                 formControlName="drugId"
@@ -74,91 +74,91 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
                 placeholder="Sélectionner un médicament"
                 [filter]="true"
                 filterPlaceholder="Rechercher…"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Numéro de lot -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Numéro de lot <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Numéro de lot <span class="text-red-500">*</span>
               </label>
               <input
                 pInputText
                 formControlName="batchNumber"
                 placeholder="Ex : LOT-2026-001"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Quantité -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Quantité <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Quantité <span class="text-red-500">*</span>
               </label>
               <p-inputNumber
                 formControlName="quantity"
                 [min]="1"
                 [showButtons]="true"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Unité -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Unité <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Unité <span class="text-red-500">*</span>
               </label>
               <input
                 pInputText
                 formControlName="unit"
                 placeholder="Ex : comprimés, mL, flacons"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Date de réception -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Date de réception <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Date de réception <span class="text-red-500">*</span>
               </label>
               <p-calendar
                 formControlName="receivedDate"
                 dateFormat="dd/mm/yy"
                 [showIcon]="true"
                 [maxDate]="today"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Date de péremption -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-                Date de péremption <span class="tw-text-red-500">*</span>
+              <label class="block text-sm font-medium mb-1">
+                Date de péremption <span class="text-red-500">*</span>
               </label>
               <p-calendar
                 formControlName="expiryDate"
                 dateFormat="dd/mm/yy"
                 [showIcon]="true"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Emplacement -->
-            <div class="md:tw-col-span-2">
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Emplacement</label>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium mb-1">Emplacement</label>
               <input
                 pInputText
                 formControlName="location"
                 placeholder="Ex : Armoire A, Réfrigérateur 2"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
           </div>
 
           <!-- Bouton -->
-          <div class="tw-flex tw-justify-end tw-pt-2">
+          <div class="flex justify-end pt-2">
             <button
               pButton
               type="submit"
@@ -171,9 +171,9 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
 
           <!-- Succès -->
           @if (submitSuccess()) {
-            <div class="tw-p-3 tw-bg-green-50 tw-border tw-border-green-200 tw-rounded tw-flex tw-items-center tw-gap-2">
-              <i class="pi pi-check-circle tw-text-green-600"></i>
-              <span class="tw-text-sm tw-text-green-700">Stock enregistré avec succès.</span>
+            <div class="p-3 bg-green-50 border border-green-200 rounded flex items-center gap-2">
+              <i class="pi pi-check-circle text-green-600"></i>
+              <span class="text-sm text-green-700">Stock enregistré avec succès.</span>
             </div>
           }
 
@@ -181,10 +181,10 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
       </p-card>
 
       <!-- Section 2 — Import fichier -->
-      <p-card header="Import CSV / XLSX" styleClass="tw-border tw-border-gray-100">
-        <div class="tw-mt-2 tw-p-4 tw-border tw-border-dashed tw-border-gray-300 tw-rounded-lg">
-          <p class="tw-text-xs tw-text-gray-500 tw-mb-3">
-            Format attendu : <code class="tw-font-mono tw-bg-gray-100 tw-px-1 tw-rounded">
+      <p-card header="Import CSV / XLSX" styleClass="border border-gray-100">
+        <div class="mt-2 p-4 border border-dashed border-gray-300 rounded-lg">
+          <p class="text-xs text-gray-500 mb-3">
+            Format attendu : <code class="font-mono bg-gray-100 px-1 rounded">
               drugId, quantity, unit, receivedDate (YYYY-MM-DD), expiryDate (YYYY-MM-DD), batchNumber, location
             </code>
           </p>
@@ -192,7 +192,7 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
             type="file"
             accept=".csv,.xlsx"
             (change)="onFileSelected($event)"
-            class="tw-block tw-text-sm"
+            class="block text-sm"
           />
           <button
             pButton
@@ -201,22 +201,22 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
             [disabled]="!selectedFile() || isImporting()"
             [loading]="isImporting()"
             (click)="importFile()"
-            class="tw-mt-3"
+            class="mt-3"
           ></button>
 
           @if (importResult()) {
-            <div class="tw-mt-3 tw-p-3 tw-bg-gray-50 tw-rounded tw-border tw-border-gray-200">
-              <p class="tw-text-sm tw-text-green-600 tw-font-medium">
-                <i class="pi pi-check-circle tw-mr-1"></i>
+            <div class="mt-3 p-3 bg-gray-50 rounded border border-gray-200">
+              <p class="text-sm text-green-600 font-medium">
+                <i class="pi pi-check-circle mr-1"></i>
                 {{ importResult()!.imported }} ligne(s) importée(s)
               </p>
               @if (importResult()!.failed > 0) {
-                <p class="tw-text-sm tw-text-red-600 tw-mt-1 tw-font-medium">
-                  <i class="pi pi-times-circle tw-mr-1"></i>
+                <p class="text-sm text-red-600 mt-1 font-medium">
+                  <i class="pi pi-times-circle mr-1"></i>
                   {{ importResult()!.failed }} échec(s)
                 </p>
                 @for (err of importResult()!.errors; track err) {
-                  <p class="tw-text-xs tw-text-red-500 tw-mt-0.5 tw-pl-4">{{ err }}</p>
+                  <p class="text-xs text-red-500 mt-0.5 pl-4">{{ err }}</p>
                 }
               }
             </div>

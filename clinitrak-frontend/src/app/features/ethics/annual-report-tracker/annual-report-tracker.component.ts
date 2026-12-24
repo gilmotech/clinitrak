@@ -52,13 +52,13 @@ import {
   template: `
     <p-toast />
 
-    <div class="tw-space-y-5">
+    <div class="space-y-5">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Rapports annuels</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h2 class="text-2xl font-bold text-gray-900">Rapports annuels</h2>
+          <p class="text-sm text-gray-500 mt-1">
             {{ totalRecords() }} rapport(s) au total
           </p>
         </div>
@@ -71,24 +71,24 @@ import {
       </div>
 
       <!-- KPIs / Alertes -->
-      <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
         @if (overdueCount() > 0) {
-          <div class="tw-bg-red-50 tw-border tw-border-red-300 tw-rounded-lg tw-p-4 tw-flex tw-items-center tw-gap-3">
-            <i class="pi pi-exclamation-triangle tw-text-red-500 tw-text-2xl"></i>
+          <div class="bg-red-50 border border-red-300 rounded-lg p-4 flex items-center gap-3">
+            <i class="pi pi-exclamation-triangle text-red-500 text-2xl"></i>
             <div>
-              <p class="tw-font-semibold tw-text-red-700">{{ overdueCount() }} rapport(s) en retard</p>
-              <p class="tw-text-sm tw-text-red-600">Des rappels doivent être envoyés immédiatement.</p>
+              <p class="font-semibold text-red-700">{{ overdueCount() }} rapport(s) en retard</p>
+              <p class="text-sm text-red-600">Des rappels doivent être envoyés immédiatement.</p>
             </div>
           </div>
         }
 
         @if (dueSoonCount() > 0) {
-          <div class="tw-bg-orange-50 tw-border tw-border-orange-200 tw-rounded-lg tw-p-4 tw-flex tw-items-center tw-gap-3">
-            <i class="pi pi-clock tw-text-orange-500 tw-text-2xl"></i>
+          <div class="bg-orange-50 border border-orange-200 rounded-lg p-4 flex items-center gap-3">
+            <i class="pi pi-clock text-orange-500 text-2xl"></i>
             <div>
-              <p class="tw-font-semibold tw-text-orange-700">{{ dueSoonCount() }} rapport(s) dus dans 30 jours</p>
-              <p class="tw-text-sm tw-text-orange-600">Vérifiez les rappels planifiés.</p>
+              <p class="font-semibold text-orange-700">{{ dueSoonCount() }} rapport(s) dus dans 30 jours</p>
+              <p class="text-sm text-orange-600">Vérifiez les rappels planifiés.</p>
             </div>
           </div>
         }
@@ -107,25 +107,25 @@ import {
         (onLazyLoad)="onLazyLoad($event)"
         [sortField]="'dueDate'"
         [defaultSortOrder]="1"
-        styleClass="tw-border tw-border-gray-200 tw-rounded-lg"
+        styleClass="border border-gray-200 rounded-lg"
         [rowHover]="true"
         dataKey="id"
       >
         <ng-template pTemplate="header">
-          <tr class="tw-bg-gray-50">
-            <th pSortableColumn="studyId" class="tw-font-semibold tw-text-sm">
+          <tr class="bg-gray-50">
+            <th pSortableColumn="studyId" class="font-semibold text-sm">
               Étude <p-sortIcon field="studyId" />
             </th>
-            <th pSortableColumn="reportYear" class="tw-font-semibold tw-text-sm">
+            <th pSortableColumn="reportYear" class="font-semibold text-sm">
               Année <p-sortIcon field="reportYear" />
             </th>
-            <th pSortableColumn="dueDate" class="tw-font-semibold tw-text-sm">
+            <th pSortableColumn="dueDate" class="font-semibold text-sm">
               Date limite <p-sortIcon field="dueDate" />
             </th>
-            <th class="tw-font-semibold tw-text-sm">Date réception</th>
-            <th class="tw-font-semibold tw-text-sm">Statut</th>
-            <th class="tw-font-semibold tw-text-sm tw-text-center">Rappels</th>
-            <th class="tw-font-semibold tw-text-sm tw-text-center">Actions</th>
+            <th class="font-semibold text-sm">Date réception</th>
+            <th class="font-semibold text-sm">Statut</th>
+            <th class="font-semibold text-sm text-center">Rappels</th>
+            <th class="font-semibold text-sm text-center">Actions</th>
           </tr>
         </ng-template>
 
@@ -133,26 +133,26 @@ import {
           <tr>
             <!-- Étude -->
             <td>
-              <span class="tw-font-mono tw-text-blue-600 tw-text-xs">
+              <span class="font-mono text-blue-600 text-xs">
                 {{ report.studyId | slice:0:8 }}...
               </span>
             </td>
 
             <!-- Année -->
-            <td class="tw-font-semibold tw-text-gray-800">{{ report.reportYear }}</td>
+            <td class="font-semibold text-gray-800">{{ report.reportYear }}</td>
 
             <!-- Date limite (colorée selon urgence) -->
             <td>
               <span [class]="getDueDateClass(report)">
                 {{ report.dueDate | date:'dd/MM/yyyy' }}
                 @if (report.status !== AnnualReportStatus.RECEIVED && report.status !== AnnualReportStatus.REVIEWED && report.status !== AnnualReportStatus.WAIVED) {
-                  <span class="tw-text-xs tw-ml-1">({{ report.daysUntilDue > 0 ? 'J-' + report.daysUntilDue : 'J+' + (-report.daysUntilDue) }})</span>
+                  <span class="text-xs ml-1">({{ report.daysUntilDue > 0 ? 'J-' + report.daysUntilDue : 'J+' + (-report.daysUntilDue) }})</span>
                 }
               </span>
             </td>
 
             <!-- Date réception -->
-            <td class="tw-text-sm tw-text-gray-600">
+            <td class="text-sm text-gray-600">
               {{ report.receivedDate ? (report.receivedDate | date:'dd/MM/yyyy') : '—' }}
             </td>
 
@@ -165,34 +165,34 @@ import {
             </td>
 
             <!-- Rappels J-60 / J-30 / J-0 -->
-            <td class="tw-text-center">
-              <div class="tw-flex tw-justify-center tw-gap-2">
+            <td class="text-center">
+              <div class="flex justify-center gap-2">
                 <span pTooltip="Rappel J-60" tooltipPosition="top">
                   @if (report.reminderSent60) {
-                    <i class="pi pi-check-circle tw-text-green-500"></i>
+                    <i class="pi pi-check-circle text-green-500"></i>
                   } @else {
-                    <i class="pi pi-circle tw-text-gray-300"></i>
+                    <i class="pi pi-circle text-gray-300"></i>
                   }
                 </span>
                 <span pTooltip="Rappel J-30" tooltipPosition="top">
                   @if (report.reminderSent30) {
-                    <i class="pi pi-check-circle tw-text-green-500"></i>
+                    <i class="pi pi-check-circle text-green-500"></i>
                   } @else {
-                    <i class="pi pi-circle tw-text-gray-300"></i>
+                    <i class="pi pi-circle text-gray-300"></i>
                   }
                 </span>
                 <span pTooltip="Rappel J-0" tooltipPosition="top">
                   @if (report.reminderSent0) {
-                    <i class="pi pi-check-circle tw-text-green-500"></i>
+                    <i class="pi pi-check-circle text-green-500"></i>
                   } @else {
-                    <i class="pi pi-circle tw-text-gray-300"></i>
+                    <i class="pi pi-circle text-gray-300"></i>
                   }
                 </span>
               </div>
             </td>
 
             <!-- Actions -->
-            <td class="tw-text-center">
+            <td class="text-center">
               @if (report.status === AnnualReportStatus.PENDING || report.status === AnnualReportStatus.OVERDUE) {
                 <p-button
                   label="Marquer reçu"
@@ -204,7 +204,7 @@ import {
                   (onClick)="openReceiveDialog(report)"
                 />
               } @else {
-                <span class="tw-text-gray-300 tw-text-xs">—</span>
+                <span class="text-gray-300 text-xs">—</span>
               }
             </td>
           </tr>
@@ -212,8 +212,8 @@ import {
 
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="7" class="tw-text-center tw-py-12 tw-text-gray-500">
-              <i class="pi pi-file tw-text-4xl tw-mb-4 tw-block tw-text-gray-300"></i>
+            <td colspan="7" class="text-center py-12 text-gray-500">
+              <i class="pi pi-file text-4xl mb-4 block text-gray-300"></i>
               Aucun rapport annuel trouvé.
             </td>
           </tr>
@@ -221,8 +221,8 @@ import {
 
         <ng-template pTemplate="loadingbody">
           <tr>
-            <td colspan="7" class="tw-text-center tw-py-12">
-              <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+            <td colspan="7" class="text-center py-12">
+              <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
             </td>
           </tr>
         </ng-template>
@@ -240,24 +240,24 @@ import {
       [draggable]="false"
     >
       @if (selectedReport()) {
-        <div class="tw-space-y-4 tw-pt-2">
+        <div class="space-y-4 pt-2">
 
-          <div class="tw-bg-gray-50 tw-rounded-lg tw-p-3 tw-text-sm tw-space-y-1">
-            <p><span class="tw-font-medium">Étude :</span> <span class="tw-font-mono">{{ selectedReport()!.studyId | slice:0:8 }}...</span></p>
-            <p><span class="tw-font-medium">Année :</span> {{ selectedReport()!.reportYear }}</p>
-            <p><span class="tw-font-medium">Échéance :</span> {{ selectedReport()!.dueDate | date:'dd/MM/yyyy' }}</p>
+          <div class="bg-gray-50 rounded-lg p-3 text-sm space-y-1">
+            <p><span class="font-medium">Étude :</span> <span class="font-mono">{{ selectedReport()!.studyId | slice:0:8 }}...</span></p>
+            <p><span class="font-medium">Année :</span> {{ selectedReport()!.reportYear }}</p>
+            <p><span class="font-medium">Échéance :</span> {{ selectedReport()!.dueDate | date:'dd/MM/yyyy' }}</p>
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Date de réception <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Date de réception <span class="text-red-500">*</span>
             </label>
             <p-calendar
               [(ngModel)]="receiveDate"
               dateFormat="dd/mm/yy"
               [showIcon]="true"
               [maxDate]="today"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
@@ -265,7 +265,7 @@ import {
       }
 
       <ng-template pTemplate="footer">
-        <div class="tw-flex tw-gap-2 tw-justify-end">
+        <div class="flex gap-2 justify-end">
           <p-button
             label="Annuler"
             severity="secondary"
@@ -421,16 +421,16 @@ export class AnnualReportTrackerComponent implements OnInit {
    */
   protected getDueDateClass(report: AnnualReportResponse): string {
     if (report.status === AnnualReportStatus.OVERDUE) {
-      return 'tw-text-red-600 tw-font-bold tw-text-sm';
+      return 'text-red-600 font-bold text-sm';
     }
     if (
       report.status === AnnualReportStatus.PENDING &&
       report.daysUntilDue <= 30 &&
       report.daysUntilDue >= 0
     ) {
-      return 'tw-text-orange-500 tw-font-semibold tw-text-sm';
+      return 'text-orange-500 font-semibold text-sm';
     }
-    return 'tw-text-gray-700 tw-text-sm';
+    return 'text-gray-700 text-sm';
   }
 
   /**

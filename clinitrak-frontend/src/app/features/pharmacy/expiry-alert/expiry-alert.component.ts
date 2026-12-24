@@ -31,17 +31,17 @@ import {
   imports: [CommonModule, DatePipe, RouterLink, BadgeModule, CardModule, TagModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-4">
+    <div class="space-y-4">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Alertes pharmacie</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h2 class="text-2xl font-bold text-gray-900">Alertes pharmacie</h2>
+          <p class="text-sm text-gray-500 mt-1">
             @if (alertsResponse()) {
               {{ alertsResponse()!.alerts.length }} alerte(s) active(s)
               @if (alertsResponse()!.criticalCount > 0) {
-                — <span class="tw-text-red-600 tw-font-semibold">{{ alertsResponse()!.criticalCount }} critique(s)</span>
+                — <span class="text-red-600 font-semibold">{{ alertsResponse()!.criticalCount }} critique(s)</span>
               }
             }
           </p>
@@ -50,41 +50,41 @@ import {
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       }
 
       <!-- Aucune alerte -->
       @if (!isLoading() && !alertsResponse()?.alerts?.length) {
-        <div class="tw-p-12 tw-text-center tw-text-green-600">
-          <i class="pi pi-check-circle tw-text-5xl tw-block tw-mb-3"></i>
-          <p class="tw-text-lg tw-font-medium">Aucune alerte active</p>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Tous les stocks sont dans les limites normales.</p>
+        <div class="p-12 text-center text-green-600">
+          <i class="pi pi-check-circle text-5xl block mb-3"></i>
+          <p class="text-lg font-medium">Aucune alerte active</p>
+          <p class="text-sm text-gray-500 mt-1">Tous les stocks sont dans les limites normales.</p>
         </div>
       }
 
       <!-- Section péremptions J-7 (danger) -->
       @if (alertsByType()[AlertType.EXPIRY_7]?.length) {
-        <p-card styleClass="tw-border tw-border-red-300 tw-bg-red-50">
+        <p-card styleClass="border border-red-300 bg-red-50">
           <ng-template pTemplate="header">
-            <div class="tw-flex tw-items-center tw-gap-2 tw-px-4 tw-pt-4 tw-pb-2">
-              <i class="pi pi-exclamation-triangle tw-text-red-500 tw-text-lg"></i>
-              <span class="tw-font-bold tw-text-red-700">Péremptions dans 7 jours</span>
+            <div class="flex items-center gap-2 px-4 pt-4 pb-2">
+              <i class="pi pi-exclamation-triangle text-red-500 text-lg"></i>
+              <span class="font-bold text-red-700">Péremptions dans 7 jours</span>
               <p-badge
                 [value]="alertsByType()[AlertType.EXPIRY_7].length.toString()"
                 severity="danger"
               />
             </div>
           </ng-template>
-          <div class="tw-divide-y tw-divide-red-100">
+          <div class="divide-y divide-red-100">
             @for (alert of alertsByType()[AlertType.EXPIRY_7]; track alert.drugName) {
-              <div class="tw-flex tw-justify-between tw-items-center tw-py-2 tw-px-1">
+              <div class="flex justify-between items-center py-2 px-1">
                 <div>
-                  <span class="tw-text-sm tw-font-medium tw-text-gray-800">{{ alert.drugName }}</span>
-                  <span class="tw-text-xs tw-text-gray-500 tw-ml-2">— {{ alert.studyId | slice:0:8 }}…</span>
+                  <span class="text-sm font-medium text-gray-800">{{ alert.drugName }}</span>
+                  <span class="text-xs text-gray-500 ml-2">— {{ alert.studyId | slice:0:8 }}…</span>
                 </div>
-                <span class="tw-text-sm tw-text-red-700 tw-font-medium">{{ alert.detail }}</span>
+                <span class="text-sm text-red-700 font-medium">{{ alert.detail }}</span>
               </div>
             }
           </div>
@@ -93,25 +93,25 @@ import {
 
       <!-- Section péremptions J-30 (avertissement) -->
       @if (alertsByType()[AlertType.EXPIRY_30]?.length) {
-        <p-card styleClass="tw-border tw-border-amber-300 tw-bg-amber-50">
+        <p-card styleClass="border border-amber-300 bg-amber-50">
           <ng-template pTemplate="header">
-            <div class="tw-flex tw-items-center tw-gap-2 tw-px-4 tw-pt-4 tw-pb-2">
-              <i class="pi pi-clock tw-text-amber-500 tw-text-lg"></i>
-              <span class="tw-font-bold tw-text-amber-700">Péremptions dans 30 jours</span>
+            <div class="flex items-center gap-2 px-4 pt-4 pb-2">
+              <i class="pi pi-clock text-amber-500 text-lg"></i>
+              <span class="font-bold text-amber-700">Péremptions dans 30 jours</span>
               <p-badge
                 [value]="alertsByType()[AlertType.EXPIRY_30].length.toString()"
                 severity="warning"
               />
             </div>
           </ng-template>
-          <div class="tw-divide-y tw-divide-amber-100">
+          <div class="divide-y divide-amber-100">
             @for (alert of alertsByType()[AlertType.EXPIRY_30]; track alert.drugName) {
-              <div class="tw-flex tw-justify-between tw-items-center tw-py-2 tw-px-1">
+              <div class="flex justify-between items-center py-2 px-1">
                 <div>
-                  <span class="tw-text-sm tw-font-medium tw-text-gray-800">{{ alert.drugName }}</span>
-                  <span class="tw-text-xs tw-text-gray-500 tw-ml-2">— {{ alert.studyId | slice:0:8 }}…</span>
+                  <span class="text-sm font-medium text-gray-800">{{ alert.drugName }}</span>
+                  <span class="text-xs text-gray-500 ml-2">— {{ alert.studyId | slice:0:8 }}…</span>
                 </div>
-                <span class="tw-text-sm tw-text-amber-700 tw-font-medium">{{ alert.detail }}</span>
+                <span class="text-sm text-amber-700 font-medium">{{ alert.detail }}</span>
               </div>
             }
           </div>
@@ -120,25 +120,25 @@ import {
 
       <!-- Section stocks faibles (avertissement) -->
       @if (alertsByType()[AlertType.LOW_STOCK]?.length) {
-        <p-card styleClass="tw-border tw-border-orange-300 tw-bg-orange-50">
+        <p-card styleClass="border border-orange-300 bg-orange-50">
           <ng-template pTemplate="header">
-            <div class="tw-flex tw-items-center tw-gap-2 tw-px-4 tw-pt-4 tw-pb-2">
-              <i class="pi pi-chart-bar tw-text-orange-500 tw-text-lg"></i>
-              <span class="tw-font-bold tw-text-orange-700">Stocks faibles</span>
+            <div class="flex items-center gap-2 px-4 pt-4 pb-2">
+              <i class="pi pi-chart-bar text-orange-500 text-lg"></i>
+              <span class="font-bold text-orange-700">Stocks faibles</span>
               <p-badge
                 [value]="alertsByType()[AlertType.LOW_STOCK].length.toString()"
                 severity="warning"
               />
             </div>
           </ng-template>
-          <div class="tw-divide-y tw-divide-orange-100">
+          <div class="divide-y divide-orange-100">
             @for (alert of alertsByType()[AlertType.LOW_STOCK]; track alert.drugName) {
-              <div class="tw-flex tw-justify-between tw-items-center tw-py-2 tw-px-1">
+              <div class="flex justify-between items-center py-2 px-1">
                 <div>
-                  <span class="tw-text-sm tw-font-medium tw-text-gray-800">{{ alert.drugName }}</span>
-                  <span class="tw-text-xs tw-text-gray-500 tw-ml-2">— {{ alert.studyId | slice:0:8 }}…</span>
+                  <span class="text-sm font-medium text-gray-800">{{ alert.drugName }}</span>
+                  <span class="text-xs text-gray-500 ml-2">— {{ alert.studyId | slice:0:8 }}…</span>
                 </div>
-                <span class="tw-text-sm tw-text-orange-700 tw-font-medium">{{ alert.detail }}</span>
+                <span class="text-sm text-orange-700 font-medium">{{ alert.detail }}</span>
               </div>
             }
           </div>
@@ -147,25 +147,25 @@ import {
 
       <!-- Section quarantaine (info) -->
       @if (alertsByType()[AlertType.QUARANTINE]?.length) {
-        <p-card styleClass="tw-border tw-border-blue-300 tw-bg-blue-50">
+        <p-card styleClass="border border-blue-300 bg-blue-50">
           <ng-template pTemplate="header">
-            <div class="tw-flex tw-items-center tw-gap-2 tw-px-4 tw-pt-4 tw-pb-2">
-              <i class="pi pi-shield tw-text-blue-500 tw-text-lg"></i>
-              <span class="tw-font-bold tw-text-blue-700">Articles en quarantaine</span>
+            <div class="flex items-center gap-2 px-4 pt-4 pb-2">
+              <i class="pi pi-shield text-blue-500 text-lg"></i>
+              <span class="font-bold text-blue-700">Articles en quarantaine</span>
               <p-badge
                 [value]="alertsByType()[AlertType.QUARANTINE].length.toString()"
                 severity="info"
               />
             </div>
           </ng-template>
-          <div class="tw-divide-y tw-divide-blue-100">
+          <div class="divide-y divide-blue-100">
             @for (alert of alertsByType()[AlertType.QUARANTINE]; track alert.drugName) {
-              <div class="tw-flex tw-justify-between tw-items-center tw-py-2 tw-px-1">
+              <div class="flex justify-between items-center py-2 px-1">
                 <div>
-                  <span class="tw-text-sm tw-font-medium tw-text-gray-800">{{ alert.drugName }}</span>
-                  <span class="tw-text-xs tw-text-gray-500 tw-ml-2">— {{ alert.studyId | slice:0:8 }}…</span>
+                  <span class="text-sm font-medium text-gray-800">{{ alert.drugName }}</span>
+                  <span class="text-xs text-gray-500 ml-2">— {{ alert.studyId | slice:0:8 }}…</span>
                 </div>
-                <span class="tw-text-sm tw-text-blue-700 tw-font-medium">{{ alert.detail }}</span>
+                <span class="text-sm text-blue-700 font-medium">{{ alert.detail }}</span>
               </div>
             }
           </div>

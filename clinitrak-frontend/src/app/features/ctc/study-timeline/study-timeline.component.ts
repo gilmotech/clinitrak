@@ -34,26 +34,26 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-4">
+    <div class="space-y-4">
 
       <!-- En-tête -->
       <div>
-        <h3 class="tw-text-xl tw-font-bold tw-text-gray-900">Timeline de l'étude</h3>
-        <p class="tw-text-sm tw-text-gray-500 tw-mt-0.5 tw-font-mono">{{ effectiveStudyId() }}</p>
+        <h3 class="text-xl font-bold text-gray-900">Timeline de l'étude</h3>
+        <p class="text-sm text-gray-500 mt-0.5 font-mono">{{ effectiveStudyId() }}</p>
       </div>
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       }
 
       <!-- Timeline vide -->
       @if (!isLoading() && (!timeline() || timeline()!.events.length === 0)) {
-        <div class="tw-py-12 tw-text-center tw-text-gray-400">
-          <i class="pi pi-calendar tw-text-3xl tw-block tw-mb-2"></i>
-          <p class="tw-text-sm">Aucun événement dans la timeline</p>
+        <div class="py-12 text-center text-gray-400">
+          <i class="pi pi-calendar text-3xl block mb-2"></i>
+          <p class="text-sm">Aucun événement dans la timeline</p>
         </div>
       }
 
@@ -63,36 +63,36 @@ import {
 
           <!-- Marker : icône colorée selon type et sévérité -->
           <ng-template pTemplate="marker" let-event>
-            <div class="tw-w-10 tw-h-10 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-border-2 tw-border-white tw-shadow-md"
+            <div class="w-10 h-10 rounded-full flex items-center justify-center border-2 border-white shadow-md"
                  [style.background-color]="getMarkerColor(event)">
-              <i [class]="'pi ' + getEventIcon(event) + ' tw-text-white tw-text-sm'"></i>
+              <i [class]="'pi ' + getEventIcon(event) + ' text-white text-sm'"></i>
             </div>
           </ng-template>
 
           <!-- Contenu : titre, description, date -->
           <ng-template pTemplate="content" let-event>
-            <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-shadow-sm
-                        tw-ml-4 tw-mb-4 tw-min-w-0">
-              <div class="tw-flex tw-items-start tw-justify-between tw-gap-2">
-                <div class="tw-flex-1 tw-min-w-0">
-                  <p class="tw-font-semibold tw-text-gray-800 tw-text-sm">{{ event.title }}</p>
+            <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm
+                        ml-4 mb-4 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex-1 min-w-0">
+                  <p class="font-semibold text-gray-800 text-sm">{{ event.title }}</p>
                   @if (event.description) {
-                    <p class="tw-text-xs tw-text-gray-500 tw-mt-1 tw-line-clamp-2">{{ event.description }}</p>
+                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">{{ event.description }}</p>
                   }
                 </div>
                 @if (event.severity) {
-                  <span class="tw-text-xs tw-font-semibold tw-px-2 tw-py-0.5 tw-rounded-full tw-shrink-0"
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-full shrink-0"
                         [style.background-color]="getSeverityBg(event.severity)"
                         [style.color]="getSeverityColor(event.severity)">
                     {{ event.severity }}
                   </span>
                 }
               </div>
-              <div class="tw-flex tw-items-center tw-gap-1 tw-mt-2 tw-text-xs tw-text-gray-400">
+              <div class="flex items-center gap-1 mt-2 text-xs text-gray-400">
                 <i class="pi pi-clock"></i>
                 <span>{{ event.eventDate | date:'dd/MM/yyyy' }}</span>
-                <span class="tw-mx-1">•</span>
-                <span class="tw-uppercase tw-font-medium tw-text-gray-500">{{ event.eventType }}</span>
+                <span class="mx-1">•</span>
+                <span class="uppercase font-medium text-gray-500">{{ event.eventType }}</span>
               </div>
             </div>
           </ng-template>

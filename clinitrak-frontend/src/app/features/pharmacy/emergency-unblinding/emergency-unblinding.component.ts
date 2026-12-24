@@ -41,14 +41,14 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Levées d'aveugle d'urgence</h2>
-          <p class="tw-text-sm tw-text-red-600 tw-mt-1 tw-font-medium">
-            <i class="pi pi-exclamation-triangle tw-mr-1"></i>
+          <h2 class="text-2xl font-bold text-gray-900">Levées d'aveugle d'urgence</h2>
+          <p class="text-sm text-red-600 mt-1 font-medium">
+            <i class="pi pi-exclamation-triangle mr-1"></i>
             Actions irréversibles enregistrées dans l'audit réglementaire
           </p>
         </div>
@@ -63,67 +63,67 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
 
       <!-- Traitement révélé (après soumission) -->
       @if (revealedTreatment()) {
-        <div class="tw-p-4 tw-bg-blue-50 tw-border tw-border-blue-300 tw-rounded-lg">
-          <div class="tw-flex tw-items-center tw-gap-2 tw-mb-1">
-            <i class="pi pi-info-circle tw-text-blue-600"></i>
-            <span class="tw-font-semibold tw-text-blue-800">Traitement révélé</span>
+        <div class="p-4 bg-blue-50 border border-blue-300 rounded-lg">
+          <div class="flex items-center gap-2 mb-1">
+            <i class="pi pi-info-circle text-blue-600"></i>
+            <span class="font-semibold text-blue-800">Traitement révélé</span>
           </div>
-          <p class="tw-text-blue-900 tw-text-lg tw-font-bold">{{ revealedTreatment() }}</p>
+          <p class="text-blue-900 text-lg font-bold">{{ revealedTreatment() }}</p>
         </div>
       }
 
       <!-- Historique des levées -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       } @else {
-        <p-card styleClass="tw-border tw-border-gray-100">
+        <p-card styleClass="border border-gray-100">
           <ng-template pTemplate="header">
-            <div class="tw-px-4 tw-pt-4">
-              <h3 class="tw-font-semibold tw-text-gray-800">Historique des levées d'aveugle</h3>
+            <div class="px-4 pt-4">
+              <h3 class="font-semibold text-gray-800">Historique des levées d'aveugle</h3>
             </div>
           </ng-template>
           <p-table
             [value]="unblindingHistory()"
-            styleClass="tw-text-sm"
+            styleClass="text-sm"
             [rows]="10"
             [paginator]="true"
           >
             <ng-template pTemplate="header">
-              <tr class="tw-bg-gray-50">
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Étude</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Patient</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Demandeur</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Raison</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Date</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Traitement</th>
+              <tr class="bg-gray-50">
+                <th class="text-xs font-semibold text-gray-600">Étude</th>
+                <th class="text-xs font-semibold text-gray-600">Patient</th>
+                <th class="text-xs font-semibold text-gray-600">Demandeur</th>
+                <th class="text-xs font-semibold text-gray-600">Raison</th>
+                <th class="text-xs font-semibold text-gray-600">Date</th>
+                <th class="text-xs font-semibold text-gray-600">Traitement</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-u>
-              <tr class="hover:tw-bg-gray-50">
-                <td class="tw-px-3 tw-py-2 tw-font-mono tw-text-xs tw-text-gray-500">
+              <tr class="hover:bg-gray-50">
+                <td class="px-3 py-2 font-mono text-xs text-gray-500">
                   {{ u.studyId | slice:0:8 }}…
                 </td>
-                <td class="tw-px-3 tw-py-2 tw-font-semibold">{{ u.patientCode }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-xs tw-text-gray-600">{{ u.requestedBy }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-xs tw-text-gray-700 tw-max-w-xs tw-truncate">
+                <td class="px-3 py-2 font-semibold">{{ u.patientCode }}</td>
+                <td class="px-3 py-2 text-xs text-gray-600">{{ u.requestedBy }}</td>
+                <td class="px-3 py-2 text-xs text-gray-700 max-w-xs truncate">
                   {{ u.reason }}
                 </td>
-                <td class="tw-px-3 tw-py-2 tw-text-xs">{{ u.requestDate | date:'dd/MM/yyyy HH:mm' }}</td>
-                <td class="tw-px-3 tw-py-2">
+                <td class="px-3 py-2 text-xs">{{ u.requestDate | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td class="px-3 py-2">
                   @if (u.treatment) {
-                    <span class="tw-text-sm tw-font-bold tw-text-blue-700">{{ u.treatment }}</span>
+                    <span class="text-sm font-bold text-blue-700">{{ u.treatment }}</span>
                   } @else {
-                    <span class="tw-text-xs tw-text-gray-400">—</span>
+                    <span class="text-xs text-gray-400">—</span>
                   }
                 </td>
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="6" class="tw-py-10 tw-text-center tw-text-gray-400">
-                  <i class="pi pi-lock tw-text-3xl tw-block tw-mb-2"></i>
+                <td colspan="6" class="py-10 text-center text-gray-400">
+                  <i class="pi pi-lock text-3xl block mb-2"></i>
                   <p>Aucune levée d'aveugle enregistrée</p>
                 </td>
               </tr>
@@ -144,53 +144,53 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
     >
       @if (!showConfirmStep()) {
         <!-- Étape 1 : formulaire -->
-        <div class="tw-space-y-4">
+        <div class="space-y-4">
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-              ID Étude <span class="tw-text-red-500">*</span>
+            <label class="block text-sm font-medium mb-1">
+              ID Étude <span class="text-red-500">*</span>
             </label>
             <input
               pInputText
               [value]="studyId()"
               (input)="studyId.set($any($event.target).value)"
-              class="tw-w-full"
+              class="w-full"
               placeholder="UUID de l'étude"
             />
           </div>
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-              Code Patient <span class="tw-text-red-500">*</span>
+            <label class="block text-sm font-medium mb-1">
+              Code Patient <span class="text-red-500">*</span>
             </label>
             <input
               pInputText
               [value]="patientCode()"
               (input)="patientCode.set($any($event.target).value)"
-              class="tw-w-full"
+              class="w-full"
               placeholder="Ex : PAT-001"
             />
           </div>
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-              Demandeur <span class="tw-text-red-500">*</span>
+            <label class="block text-sm font-medium mb-1">
+              Demandeur <span class="text-red-500">*</span>
             </label>
             <input
               pInputText
               [value]="requestedBy()"
               (input)="requestedBy.set($any($event.target).value)"
-              class="tw-w-full"
+              class="w-full"
               placeholder="Nom du médecin responsable"
             />
           </div>
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">
-              Raison médicale <span class="tw-text-red-500">*</span>
+            <label class="block text-sm font-medium mb-1">
+              Raison médicale <span class="text-red-500">*</span>
             </label>
             <textarea
               pTextarea
               rows="3"
               [value]="reason()"
               (input)="reason.set($any($event.target).value)"
-              class="tw-w-full"
+              class="w-full"
               placeholder="Situation d'urgence médicale justifiant la levée…"
             ></textarea>
           </div>
@@ -201,41 +201,41 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
             iconPos="right"
             [disabled]="!canProceed()"
             (click)="showConfirmStep.set(true)"
-            class="tw-w-full"
+            class="w-full"
           ></button>
         </div>
       } @else {
         <!-- Étape 2 : confirmation sécurité -->
-        <div class="tw-space-y-4">
-          <div class="tw-p-4 tw-bg-red-50 tw-border tw-border-red-300 tw-rounded-lg">
-            <div class="tw-flex tw-items-center tw-gap-2 tw-mb-2">
-              <i class="pi pi-exclamation-triangle tw-text-red-600 tw-text-xl"></i>
-              <span class="tw-font-bold tw-text-red-700 tw-uppercase tw-tracking-wide">
+        <div class="space-y-4">
+          <div class="p-4 bg-red-50 border border-red-300 rounded-lg">
+            <div class="flex items-center gap-2 mb-2">
+              <i class="pi pi-exclamation-triangle text-red-600 text-xl"></i>
+              <span class="font-bold text-red-700 uppercase tracking-wide">
                 ATTENTION — Action irréversible
               </span>
             </div>
-            <p class="tw-text-sm tw-text-red-700">
+            <p class="text-sm text-red-700">
               Cette levée d'aveugle pour le patient
               <strong>{{ patientCode() }}</strong>
-              (étude <span class="tw-font-mono tw-text-xs">{{ studyId() | slice:0:8 }}…</span>)
+              (étude <span class="font-mono text-xs">{{ studyId() | slice:0:8 }}…</span>)
               sera enregistrée définitivement dans l'audit trail réglementaire.
               Confirmez-vous cette action ?
             </p>
           </div>
 
           <!-- Récapitulatif -->
-          <div class="tw-bg-gray-50 tw-rounded tw-p-3 tw-text-sm tw-space-y-1">
-            <p><span class="tw-text-gray-500">Demandeur :</span> <strong>{{ requestedBy() }}</strong></p>
-            <p><span class="tw-text-gray-500">Raison :</span> {{ reason() }}</p>
+          <div class="bg-gray-50 rounded p-3 text-sm space-y-1">
+            <p><span class="text-gray-500">Demandeur :</span> <strong>{{ requestedBy() }}</strong></p>
+            <p><span class="text-gray-500">Raison :</span> {{ reason() }}</p>
           </div>
 
-          <div class="tw-flex tw-gap-2">
+          <div class="flex gap-2">
             <button
               pButton
               label="Retour"
               severity="secondary"
               (click)="showConfirmStep.set(false)"
-              class="tw-flex-1"
+              class="flex-1"
             ></button>
             <button
               pButton
@@ -244,7 +244,7 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
               icon="pi pi-lock-open"
               [loading]="isSubmitting()"
               (click)="submit()"
-              class="tw-flex-1"
+              class="flex-1"
             ></button>
           </div>
         </div>

@@ -13,10 +13,10 @@ import { CardModule } from 'primeng/card';
   imports: [CardModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-min-h-64 tw-text-center">
-      <i class="pi pi-euro tw-text-5xl tw-text-gray-300 tw-mb-4"></i>
-      <h2 class="tw-text-xl tw-font-semibold tw-text-gray-600">Module Facturation</h2>
-      <p class="tw-text-sm tw-text-gray-400 tw-mt-2 tw-max-w-md">
+    <div class="flex flex-col items-center justify-center min-h-64 text-center">
+      <i class="pi pi-euro text-5xl text-gray-300 mb-4"></i>
+      <h2 class="text-xl font-semibold text-gray-600">Module Facturation</h2>
+      <p class="text-sm text-gray-400 mt-2 max-w-md">
         Ce module est en cours de developpement.
         Il permettra la gestion de la facturation des etudes cliniques.
       </p>

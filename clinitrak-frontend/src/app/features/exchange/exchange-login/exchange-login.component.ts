@@ -27,60 +27,60 @@ import { ExchangeService } from '../../../core/services/exchange.service';
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-min-h-screen tw-bg-gradient-to-b tw-from-blue-50 tw-to-white tw-flex tw-items-center tw-justify-center tw-p-4">
-      <div class="tw-w-full tw-max-w-md">
+    <div class="min-h-screen bg-gradient-to-b from-blue-50 to-white flex items-center justify-center p-4">
+      <div class="w-full max-w-md">
 
         <!-- En-tête -->
-        <div class="tw-text-center tw-mb-8">
-          <h1 class="tw-text-3xl tw-font-bold tw-text-blue-700">CliniTrak Exchange</h1>
-          <p class="tw-text-gray-500 tw-mt-1">Connexion au portail externe</p>
+        <div class="text-center mb-8">
+          <h1 class="text-3xl font-bold text-blue-700">CliniTrak Exchange</h1>
+          <p class="text-gray-500 mt-1">Connexion au portail externe</p>
         </div>
 
-        <div class="tw-bg-white tw-rounded-2xl tw-shadow-lg tw-p-8">
+        <div class="bg-white rounded-2xl shadow-lg p-8">
 
           <!-- Messages d'erreur -->
           @if (messages().length > 0) {
-            <p-messages [value]="messages()" styleClass="tw-mb-4" />
+            <p-messages [value]="messages()" styleClass="mb-4" />
           }
 
           <!-- Formulaire -->
-          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="tw-space-y-5">
+          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-5">
 
             <!-- Email -->
-            <div class="tw-flex tw-flex-col tw-gap-1.5">
-              <label for="email" class="tw-text-sm tw-font-medium tw-text-gray-700">Email *</label>
+            <div class="flex flex-col gap-1.5">
+              <label for="email" class="text-sm font-medium text-gray-700">Email *</label>
               <input
                 pInputText
                 id="email"
                 type="email"
                 formControlName="email"
                 placeholder="vous@organisation.com"
-                class="tw-w-full"
+                class="w-full"
                 autocomplete="email"
               />
               @if (loginForm.controls.email.dirty && loginForm.controls.email.errors?.['required']) {
-                <small class="tw-text-red-500">L'email est obligatoire</small>
+                <small class="text-red-500">L'email est obligatoire</small>
               }
               @if (loginForm.controls.email.dirty && loginForm.controls.email.errors?.['email']) {
-                <small class="tw-text-red-500">Format d'email invalide</small>
+                <small class="text-red-500">Format d'email invalide</small>
               }
             </div>
 
             <!-- Mot de passe -->
-            <div class="tw-flex tw-flex-col tw-gap-1.5">
-              <label for="password" class="tw-text-sm tw-font-medium tw-text-gray-700">Mot de passe *</label>
+            <div class="flex flex-col gap-1.5">
+              <label for="password" class="text-sm font-medium text-gray-700">Mot de passe *</label>
               <p-password
                 inputId="password"
                 formControlName="password"
                 [feedback]="false"
                 [toggleMask]="true"
                 placeholder="••••••••"
-                styleClass="tw-w-full"
-                inputStyleClass="tw-w-full"
+                styleClass="w-full"
+                inputStyleClass="w-full"
                 autocomplete="current-password"
               />
               @if (loginForm.controls.password.dirty && loginForm.controls.password.errors?.['required']) {
-                <small class="tw-text-red-500">Le mot de passe est obligatoire</small>
+                <small class="text-red-500">Le mot de passe est obligatoire</small>
               }
             </div>
 
@@ -89,20 +89,20 @@ import { ExchangeService } from '../../../core/services/exchange.service';
               type="submit"
               label="Se connecter"
               icon="pi pi-sign-in"
-              styleClass="tw-w-full"
+              styleClass="w-full"
               [loading]="isLoading()"
               [disabled]="loginForm.invalid || isLoading()"
             />
           </form>
 
           <!-- Liens annexes -->
-          <div class="tw-mt-4 tw-text-center tw-text-sm tw-text-gray-500 tw-space-y-1">
+          <div class="mt-4 text-center text-sm text-gray-500 space-y-1">
             <p>
               Pas encore de compte ?
-              <a routerLink="../register" class="tw-text-blue-600 hover:tw-underline">S'inscrire</a>
+              <a routerLink="../register" class="text-blue-600 hover:underline">S'inscrire</a>
             </p>
             <p>
-              <a routerLink="../" class="tw-text-gray-400 hover:tw-underline">Retour à l'accueil</a>
+              <a routerLink="../" class="text-gray-400 hover:underline">Retour à l'accueil</a>
             </p>
           </div>
         </div>

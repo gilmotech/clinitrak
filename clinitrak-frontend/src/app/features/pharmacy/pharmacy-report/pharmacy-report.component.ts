@@ -20,26 +20,26 @@ import { PharmacyService } from '../../../core/services/pharmacy.service';
   imports: [RouterLink, ButtonModule, CardModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-max-w-2xl">
+    <div class="max-w-2xl">
 
       <!-- En-tête -->
-      <div class="tw-mb-6">
-        <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Rapports pharmacie</h2>
-        <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Génération et téléchargement des rapports réglementaires</p>
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-gray-900">Rapports pharmacie</h2>
+        <p class="text-sm text-gray-500 mt-1">Génération et téléchargement des rapports réglementaires</p>
       </div>
 
       <!-- Rapport d'inventaire -->
-      <p-card styleClass="tw-border tw-border-gray-100">
-        <div class="tw-space-y-4">
-          <div class="tw-flex tw-items-start tw-gap-4">
-            <i class="pi pi-file-pdf tw-text-4xl tw-text-red-500 tw-mt-1 tw-flex-shrink-0"></i>
+      <p-card styleClass="border border-gray-100">
+        <div class="space-y-4">
+          <div class="flex items-start gap-4">
+            <i class="pi pi-file-pdf text-4xl text-red-500 mt-1 flex-shrink-0"></i>
             <div>
-              <h3 class="tw-font-semibold tw-text-gray-800 tw-text-lg">Rapport d'inventaire pharmacie</h3>
-              <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+              <h3 class="font-semibold text-gray-800 text-lg">Rapport d'inventaire pharmacie</h3>
+              <p class="text-sm text-gray-500 mt-1">
                 Contient tous les stocks actifs avec médicament, étude, lot, quantité,
                 emplacement, péremption et statut. Conforme aux exigences GCP.
               </p>
-              <p class="tw-text-xs tw-text-gray-400 tw-mt-2">
+              <p class="text-xs text-gray-400 mt-2">
                 Format : PDF — Généré à la demande avec horodatage
               </p>
             </div>
@@ -51,30 +51,30 @@ import { PharmacyService } from '../../../core/services/pharmacy.service';
             [icon]="isGenerating() ? 'pi pi-spin pi-spinner' : 'pi pi-download'"
             [disabled]="isGenerating()"
             (click)="downloadReport()"
-            class="tw-w-full"
+            class="w-full"
           ></button>
         </div>
       </p-card>
 
       <!-- Autres rapports (placeholders) -->
-      <div class="tw-mt-4 tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4">
+      <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
 
-        <p-card styleClass="tw-border tw-border-gray-100 tw-opacity-50">
-          <div class="tw-flex tw-items-center tw-gap-3">
-            <i class="pi pi-file-excel tw-text-2xl tw-text-green-500"></i>
+        <p-card styleClass="border border-gray-100 opacity-50">
+          <div class="flex items-center gap-3">
+            <i class="pi pi-file-excel text-2xl text-green-500"></i>
             <div>
-              <p class="tw-font-medium tw-text-gray-700">Export dispensations</p>
-              <p class="tw-text-xs tw-text-gray-400">Disponible prochainement</p>
+              <p class="font-medium text-gray-700">Export dispensations</p>
+              <p class="text-xs text-gray-400">Disponible prochainement</p>
             </div>
           </div>
         </p-card>
 
-        <p-card styleClass="tw-border tw-border-gray-100 tw-opacity-50">
-          <div class="tw-flex tw-items-center tw-gap-3">
-            <i class="pi pi-file tw-text-2xl tw-text-blue-500"></i>
+        <p-card styleClass="border border-gray-100 opacity-50">
+          <div class="flex items-center gap-3">
+            <i class="pi pi-file text-2xl text-blue-500"></i>
             <div>
-              <p class="tw-font-medium tw-text-gray-700">Rapport levées d'aveugle</p>
-              <p class="tw-text-xs tw-text-gray-400">Disponible prochainement</p>
+              <p class="font-medium text-gray-700">Rapport levées d'aveugle</p>
+              <p class="text-xs text-gray-400">Disponible prochainement</p>
             </div>
           </div>
         </p-card>

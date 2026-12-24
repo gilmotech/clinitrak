@@ -40,117 +40,117 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-p-6 tw-max-w-5xl tw-mx-auto">
+    <div class="p-6 max-w-5xl mx-auto">
 
       <!-- Navigation -->
-      <div class="tw-mb-6">
-        <a routerLink="/admin/tenants" class="tw-text-blue-600 hover:tw-underline tw-text-sm">
+      <div class="mb-6">
+        <a routerLink="/admin/tenants" class="text-blue-600 hover:underline text-sm">
           &larr; Retour à la liste des tenants
         </a>
-        <h1 class="tw-text-2xl tw-font-bold tw-text-gray-900 tw-mt-1">
+        <h1 class="text-2xl font-bold text-gray-900 mt-1">
           Configuration — {{ tenant()?.name ?? 'Chargement...' }}
         </h1>
         @if (tenant()) {
-          <p class="tw-text-sm tw-text-gray-500">Slug : {{ tenant()!.slug }}</p>
+          <p class="text-sm text-gray-500">Slug : {{ tenant()!.slug }}</p>
         }
       </div>
 
       <!-- Messages -->
       @if (messages().length > 0) {
-        <p-messages [value]="messages()" styleClass="tw-mb-4" />
+        <p-messages [value]="messages()" styleClass="mb-4" />
       }
 
       @if (isLoading() && !tenant()) {
-        <div class="tw-text-center tw-py-16 tw-text-gray-400">
-          <i class="pi pi-spin pi-spinner tw-text-4xl"></i>
+        <div class="text-center py-16 text-gray-400">
+          <i class="pi pi-spin pi-spinner text-4xl"></i>
         </div>
       } @else if (tenant()) {
 
-        <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-3 tw-gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
           <!-- Statistiques -->
-          <div class="lg:tw-col-span-3 tw-grid tw-grid-cols-3 tw-gap-4">
-            <p-card styleClass="tw-text-center">
-              <p class="tw-text-3xl tw-font-bold tw-text-blue-600">{{ stats()?.userCount ?? 0 }}</p>
-              <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Utilisateurs</p>
+          <div class="lg:col-span-3 grid grid-cols-3 gap-4">
+            <p-card styleClass="text-center">
+              <p class="text-3xl font-bold text-blue-600">{{ stats()?.userCount ?? 0 }}</p>
+              <p class="text-sm text-gray-500 mt-1">Utilisateurs</p>
             </p-card>
-            <p-card styleClass="tw-text-center">
-              <p class="tw-text-3xl tw-font-bold tw-text-purple-600">{{ stats()?.studyCount ?? 0 }}</p>
-              <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Études totales</p>
+            <p-card styleClass="text-center">
+              <p class="text-3xl font-bold text-purple-600">{{ stats()?.studyCount ?? 0 }}</p>
+              <p class="text-sm text-gray-500 mt-1">Études totales</p>
             </p-card>
-            <p-card styleClass="tw-text-center">
-              <p class="tw-text-3xl tw-font-bold tw-text-green-600">{{ stats()?.activeStudies ?? 0 }}</p>
-              <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Études actives</p>
+            <p-card styleClass="text-center">
+              <p class="text-3xl font-bold text-green-600">{{ stats()?.activeStudies ?? 0 }}</p>
+              <p class="text-sm text-gray-500 mt-1">Études actives</p>
             </p-card>
           </div>
 
           <!-- Formulaire configuration -->
-          <div class="lg:tw-col-span-2">
+          <div class="lg:col-span-2">
             <p-card header="Paramètres de configuration">
-              <form [formGroup]="configForm" (ngSubmit)="saveConfig()" class="tw-space-y-5">
+              <form [formGroup]="configForm" (ngSubmit)="saveConfig()" class="space-y-5">
 
-                <div class="tw-flex tw-flex-col tw-gap-1.5">
-                  <label class="tw-text-sm tw-font-medium tw-text-gray-700">Format numéro CE</label>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-sm font-medium text-gray-700">Format numéro CE</label>
                   <input
                     pInputText
                     formControlName="ceNumberFormat"
                     placeholder="CE-{YEAR}-{SEQ}"
-                    class="tw-w-full"
+                    class="w-full"
                   />
                 </div>
 
-                <div class="tw-flex tw-flex-col tw-gap-1.5">
-                  <label class="tw-text-sm tw-font-medium tw-text-gray-700">Fuseau horaire</label>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-sm font-medium text-gray-700">Fuseau horaire</label>
                   <input
                     pInputText
                     formControlName="timezone"
                     placeholder="Europe/Brussels"
-                    class="tw-w-full"
+                    class="w-full"
                   />
                 </div>
 
-                <div class="tw-flex tw-flex-col tw-gap-1.5">
-                  <label class="tw-text-sm tw-font-medium tw-text-gray-700">Langue par défaut</label>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-sm font-medium text-gray-700">Langue par défaut</label>
                   <input
                     pInputText
                     formControlName="defaultLanguage"
                     placeholder="fr"
-                    class="tw-w-full"
+                    class="w-full"
                   />
                 </div>
 
-                <div class="tw-grid tw-grid-cols-2 tw-gap-4">
-                  <div class="tw-flex tw-flex-col tw-gap-1.5">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">Nb utilisateurs max</label>
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-gray-700">Nb utilisateurs max</label>
                     <p-inputNumber
                       formControlName="maxUsers"
                       [min]="1"
                       placeholder="50"
-                      styleClass="tw-w-full"
-                      inputStyleClass="tw-w-full"
+                      styleClass="w-full"
+                      inputStyleClass="w-full"
                     />
                   </div>
-                  <div class="tw-flex tw-flex-col tw-gap-1.5">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">Quota stockage (Go)</label>
+                  <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-gray-700">Quota stockage (Go)</label>
                     <p-inputNumber
                       formControlName="storageQuotaGb"
                       [min]="1"
                       placeholder="100"
-                      styleClass="tw-w-full"
-                      inputStyleClass="tw-w-full"
+                      styleClass="w-full"
+                      inputStyleClass="w-full"
                     />
                   </div>
                 </div>
 
-                <div class="tw-flex tw-flex-col tw-gap-1.5">
-                  <label class="tw-text-sm tw-font-medium tw-text-gray-700">Modules actifs</label>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-sm font-medium text-gray-700">Modules actifs</label>
                   <p-multiSelect
                     formControlName="activeModules"
                     [options]="moduleOptions"
                     optionLabel="label"
                     optionValue="value"
                     placeholder="Sélectionner les modules"
-                    styleClass="tw-w-full"
+                    styleClass="w-full"
                   />
                 </div>
 
@@ -158,7 +158,7 @@ import {
                   type="submit"
                   label="Enregistrer la configuration"
                   icon="pi pi-save"
-                  styleClass="tw-w-full"
+                  styleClass="w-full"
                   [loading]="isSaving()"
                 />
               </form>
@@ -168,20 +168,20 @@ import {
           <!-- Inviter un utilisateur -->
           <div>
             <p-card header="Invitations">
-              <p class="tw-text-sm tw-text-gray-600 tw-mb-4">
+              <p class="text-sm text-gray-600 mb-4">
                 Invitez un utilisateur à rejoindre ce tenant.
               </p>
               <p-button
                 label="Inviter un utilisateur"
                 icon="pi pi-user-plus"
-                styleClass="tw-w-full"
+                styleClass="w-full"
                 (onClick)="showInviteDialog = true"
               />
 
               @if (lastInvite()) {
-                <div class="tw-mt-4 tw-p-3 tw-bg-green-50 tw-border tw-border-green-200 tw-rounded-lg tw-text-sm">
-                  <p class="tw-font-medium tw-text-green-700">Invitation envoyée !</p>
-                  <p class="tw-text-green-600">{{ lastInvite()!.email }}</p>
+                <div class="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm">
+                  <p class="font-medium text-green-700">Invitation envoyée !</p>
+                  <p class="text-green-600">{{ lastInvite()!.email }}</p>
                 </div>
               }
             </p-card>
@@ -198,27 +198,27 @@ import {
         [style]="{ width: '480px' }"
         [draggable]="false"
       >
-        <form [formGroup]="inviteForm" (ngSubmit)="submitInvite()" class="tw-space-y-4 tw-pt-2">
+        <form [formGroup]="inviteForm" (ngSubmit)="submitInvite()" class="space-y-4 pt-2">
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Email *</label>
-            <input pInputText formControlName="email" type="email" placeholder="user@institution.be" class="tw-w-full" />
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-700">Email *</label>
+            <input pInputText formControlName="email" type="email" placeholder="user@institution.be" class="w-full" />
           </div>
 
-          <div class="tw-grid tw-grid-cols-2 tw-gap-4">
-            <div class="tw-flex tw-flex-col tw-gap-1.5">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">Prénom</label>
-              <input pInputText formControlName="firstName" placeholder="Prénom" class="tw-w-full" />
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-sm font-medium text-gray-700">Prénom</label>
+              <input pInputText formControlName="firstName" placeholder="Prénom" class="w-full" />
             </div>
-            <div class="tw-flex tw-flex-col tw-gap-1.5">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">Nom</label>
-              <input pInputText formControlName="lastName" placeholder="Nom" class="tw-w-full" />
+            <div class="flex flex-col gap-1.5">
+              <label class="text-sm font-medium text-gray-700">Nom</label>
+              <input pInputText formControlName="lastName" placeholder="Nom" class="w-full" />
             </div>
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Rôle</label>
-            <input pInputText formControlName="role" placeholder="ROLE_CTC_DESK" class="tw-w-full" />
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-700">Rôle</label>
+            <input pInputText formControlName="role" placeholder="ROLE_CTC_DESK" class="w-full" />
           </div>
 
         </form>

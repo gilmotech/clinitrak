@@ -30,21 +30,21 @@ interface NavItem {
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <aside
-      class="tw-flex tw-flex-col tw-bg-slate-900 tw-text-white tw-shadow-xl tw-transition-all tw-duration-300"
-      [class.tw-w-64]="!collapsed()"
-      [class.tw-w-16]="collapsed()"
+      class="flex flex-col bg-slate-900 text-white shadow-xl transition-all duration-300"
+      [class.w-64]="!collapsed()"
+      [class.w-16]="collapsed()"
     >
       <!-- Logo -->
-      <div class="tw-flex tw-items-center tw-justify-between tw-px-4 tw-py-5 tw-border-b tw-border-slate-700 tw-flex-shrink-0">
+      <div class="flex items-center justify-between px-4 py-5 border-b border-slate-700 flex-shrink-0">
         @if (!collapsed()) {
-          <div class="tw-flex tw-items-center tw-gap-2">
-            <i class="pi pi-heart-fill tw-text-blue-400 tw-text-2xl"></i>
-            <span class="tw-font-bold tw-text-lg tw-tracking-wide">CliniTrak</span>
+          <div class="flex items-center gap-2">
+            <i class="pi pi-heart-fill text-blue-400 text-2xl"></i>
+            <span class="font-bold text-lg tracking-wide">CliniTrak</span>
           </div>
         }
         <button
           (click)="toggleCollapse()"
-          class="tw-p-1.5 tw-rounded tw-text-slate-400 hover:tw-text-white hover:tw-bg-slate-700 tw-transition-colors tw-flex-shrink-0"
+          class="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-700 transition-colors flex-shrink-0"
           [title]="collapsed() ? 'Agrandir la sidebar' : 'Reduire la sidebar'"
         >
           <i [class]="'pi ' + (collapsed() ? 'pi-chevron-right' : 'pi-chevron-left')"></i>
@@ -52,26 +52,26 @@ interface NavItem {
       </div>
 
       <!-- Navigation principale -->
-      <nav class="tw-flex-1 tw-py-4 tw-overflow-y-auto">
-        <ul class="tw-space-y-0.5 tw-px-2">
+      <nav class="flex-1 py-4 overflow-y-auto">
+        <ul class="space-y-0.5 px-2">
           @for (item of visibleNavItems(); track item.route) {
             <li>
               <a
                 [routerLink]="item.route"
-                routerLinkActive="tw-bg-blue-600 !tw-text-white"
+                routerLinkActive="bg-blue-600 !text-white"
                 [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
-                class="tw-flex tw-items-center tw-gap-3 tw-px-3 tw-py-2.5 tw-rounded-lg
-                       tw-text-slate-300 hover:tw-bg-slate-700 hover:tw-text-white
-                       tw-transition-colors tw-group tw-no-underline"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg
+                       text-slate-300 hover:bg-slate-700 hover:text-white
+                       transition-colors group no-underline"
                 [title]="collapsed() ? item.label : ''"
               >
                 <!-- Icone du module -->
-                <i [class]="item.icon + ' tw-text-lg tw-flex-shrink-0'"></i>
+                <i [class]="item.icon + ' text-lg flex-shrink-0'"></i>
 
                 @if (!collapsed()) {
-                  <span class="tw-text-sm tw-font-medium tw-flex-1 tw-truncate">{{ item.label }}</span>
+                  <span class="text-sm font-medium flex-1 truncate">{{ item.label }}</span>
                   @if (item.badge) {
-                    <span class="tw-bg-blue-500 tw-text-white tw-text-xs tw-px-1.5 tw-py-0.5 tw-rounded-full tw-flex-shrink-0">
+                    <span class="bg-blue-500 text-white text-xs px-1.5 py-0.5 rounded-full flex-shrink-0">
                       {{ item.badge }}
                     </span>
                   }
@@ -83,22 +83,22 @@ interface NavItem {
       </nav>
 
       <!-- Utilisateur connecte (pied de sidebar) -->
-      <div class="tw-border-t tw-border-slate-700 tw-flex-shrink-0">
+      <div class="border-t border-slate-700 flex-shrink-0">
         @if (!collapsed()) {
-          <div class="tw-px-4 tw-py-3">
-            <div class="tw-flex tw-items-center tw-gap-2">
-              <div class="tw-w-8 tw-h-8 tw-rounded-full tw-bg-blue-500 tw-flex tw-items-center tw-justify-center tw-text-sm tw-font-bold tw-flex-shrink-0">
+          <div class="px-4 py-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-sm font-bold flex-shrink-0">
                 {{ userInitials() }}
               </div>
-              <div class="tw-flex-1 tw-min-w-0">
-                <p class="tw-text-sm tw-font-medium tw-text-white tw-truncate">{{ currentUser()?.displayName }}</p>
-                <p class="tw-text-xs tw-text-slate-400 tw-truncate">{{ currentUser()?.email }}</p>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-white truncate">{{ currentUser()?.displayName }}</p>
+                <p class="text-xs text-slate-400 truncate">{{ currentUser()?.email }}</p>
               </div>
             </div>
           </div>
         } @else {
-          <div class="tw-px-2 tw-py-3 tw-flex tw-justify-center">
-            <div class="tw-w-8 tw-h-8 tw-rounded-full tw-bg-blue-500 tw-flex tw-items-center tw-justify-center tw-text-sm tw-font-bold">
+          <div class="px-2 py-3 flex justify-center">
+            <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-sm font-bold">
               {{ userInitials() }}
             </div>
           </div>

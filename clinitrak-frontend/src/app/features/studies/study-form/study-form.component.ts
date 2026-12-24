@@ -66,24 +66,24 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
   template: `
     <p-toast />
 
-    <div class="tw-max-w-4xl tw-mx-auto tw-space-y-4">
+    <div class="max-w-4xl mx-auto space-y-4">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-gap-3">
+      <div class="flex items-center gap-3">
         <p-button icon="pi pi-arrow-left" severity="secondary" [rounded]="true" [text]="true" (onClick)="goBack()" />
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">
+          <h2 class="text-2xl font-bold text-gray-900">
             {{ isEditMode() ? 'Modifier l\'étude' : 'Nouvelle étude clinique' }}
           </h2>
           @if (isEditMode() && studyData()) {
-            <p class="tw-text-sm tw-text-gray-500">{{ studyData()!.studyNumber }} — {{ studyData()!.title }}</p>
+            <p class="text-sm text-gray-500">{{ studyData()!.studyNumber }} — {{ studyData()!.title }}</p>
           }
         </div>
       </div>
 
       @if (isLoadingStudy()) {
-        <div class="tw-flex tw-justify-center tw-py-16">
-          <i class="pi pi-spin pi-spinner tw-text-5xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-16">
+          <i class="pi pi-spin pi-spinner text-5xl text-blue-500"></i>
         </div>
       } @else {
         <!-- Stepper -->
@@ -92,15 +92,15 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
           <!-- ─── Étape 1 : Identification ─── -->
           <p-stepperPanel header="Identification">
             <ng-template pTemplate="content" let-prevCallback="prevCallback" let-nextCallback="nextCallback">
-              <div class="tw-pt-4 tw-space-y-6">
-                <p-card styleClass="tw-border tw-border-gray-100">
-                  <h3 class="tw-text-lg tw-font-semibold tw-text-gray-800 tw-mb-4">Informations générales</h3>
-                  <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-4">
+              <div class="pt-4 space-y-6">
+                <p-card styleClass="border border-gray-100">
+                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Informations générales</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
                     <!-- Titre -->
-                    <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                        Titre complet <span class="tw-text-red-500">*</span>
+                    <div class="col-span-2 flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">
+                        Titre complet <span class="text-red-500">*</span>
                       </label>
                       <input
                         pInputText
@@ -110,20 +110,20 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                         [class.ng-dirty]="f['title'].dirty"
                       />
                       @if (f['title'].invalid && f['title'].dirty) {
-                        <small class="tw-text-red-500">Le titre est obligatoire.</small>
+                        <small class="text-red-500">Le titre est obligatoire.</small>
                       }
                     </div>
 
                     <!-- Acronyme -->
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Acronyme</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">Acronyme</label>
                       <input pInputText [formControl]="f['acronym']" placeholder="Ex: TRIAL-2025" />
                     </div>
 
                     <!-- Type d'étude -->
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                        Type d'étude <span class="tw-text-red-500">*</span>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">
+                        Type d'étude <span class="text-red-500">*</span>
                       </label>
                       <p-dropdown
                         [options]="studyTypeOptions"
@@ -131,17 +131,17 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                         optionLabel="label"
                         optionValue="value"
                         placeholder="Sélectionner..."
-                        styleClass="tw-w-full"
+                        styleClass="w-full"
                       />
                       @if (f['studyType'].invalid && f['studyType'].dirty) {
-                        <small class="tw-text-red-500">Le type d'étude est obligatoire.</small>
+                        <small class="text-red-500">Le type d'étude est obligatoire.</small>
                       }
                     </div>
 
                     <!-- Type sponsor -->
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                        Type de sponsor <span class="tw-text-red-500">*</span>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">
+                        Type de sponsor <span class="text-red-500">*</span>
                       </label>
                       <p-dropdown
                         [options]="sponsorTypeOptions"
@@ -149,17 +149,17 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                         optionLabel="label"
                         optionValue="value"
                         placeholder="Sélectionner..."
-                        styleClass="tw-w-full"
+                        styleClass="w-full"
                       />
                       @if (f['sponsorType'].invalid && f['sponsorType'].dirty) {
-                        <small class="tw-text-red-500">Le type de sponsor est obligatoire.</small>
+                        <small class="text-red-500">Le type de sponsor est obligatoire.</small>
                       }
                     </div>
 
                     <!-- Sponsor CUSL -->
-                    <div class="tw-flex tw-items-center tw-gap-2 tw-pt-4">
+                    <div class="flex items-center gap-2 pt-4">
                       <p-checkbox [formControl]="f['isSponsorCusl']" [binary]="true" inputId="isSponsorCusl" />
-                      <label for="isSponsorCusl" class="tw-text-sm tw-font-medium tw-text-gray-700 tw-cursor-pointer">
+                      <label for="isSponsorCusl" class="text-sm font-medium text-gray-700 cursor-pointer">
                         Sponsor = CUSL (Cliniques Universitaires Saint-Luc)
                       </label>
                     </div>
@@ -167,25 +167,25 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                   </div>
                 </p-card>
 
-                <p-card styleClass="tw-border tw-border-gray-100">
-                  <h3 class="tw-text-lg tw-font-semibold tw-text-gray-800 tw-mb-4">Numéros réglementaires</h3>
-                  <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-4">
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° Éthique</label>
+                <p-card styleClass="border border-gray-100">
+                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Numéros réglementaires</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">N° Éthique</label>
                       <input pInputText [formControl]="f['ethicsNumber']" placeholder="Comité d'éthique..." />
                     </div>
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° EudraCT</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">N° EudraCT</label>
                       <input pInputText [formControl]="f['eudractNumber']" placeholder="EudraCT..." />
                     </div>
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° CTIS</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">N° CTIS</label>
                       <input pInputText [formControl]="f['ctisNumber']" placeholder="CTIS..." />
                     </div>
                   </div>
                 </p-card>
 
-                <div class="tw-flex tw-justify-end">
+                <div class="flex justify-end">
                   <p-button
                     label="Suivant"
                     icon="pi pi-arrow-right"
@@ -201,92 +201,92 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
           <!-- ─── Étape 2 : Détails scientifiques ─── -->
           <p-stepperPanel header="Détails scientifiques">
             <ng-template pTemplate="content" let-prevCallback="prevCallback" let-nextCallback="nextCallback">
-              <div class="tw-pt-4 tw-space-y-6">
-                <p-card styleClass="tw-border tw-border-gray-100">
-                  <h3 class="tw-text-lg tw-font-semibold tw-text-gray-800 tw-mb-4">Équipe & Science</h3>
-                  <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-4">
+              <div class="pt-4 space-y-6">
+                <p-card styleClass="border border-gray-100">
+                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Équipe & Science</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Sponsor</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">Sponsor</label>
                       <input pInputText [formControl]="f['sponsor']" placeholder="Nom du sponsor..." />
                     </div>
 
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Investigateur principal</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">Investigateur principal</label>
                       <input pInputText [formControl]="f['principalInvestigator']" placeholder="Dr. ..." />
                     </div>
 
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Aire thérapeutique</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">Aire thérapeutique</label>
                       <input pInputText [formControl]="f['therapeuticArea']" placeholder="Oncologie, Cardiologie..." />
                     </div>
 
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Phase</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">Phase</label>
                       <p-dropdown
                         [options]="studyPhaseOptions"
                         [formControl]="f['phase']"
                         optionLabel="label"
                         optionValue="value"
                         placeholder="Sélectionner une phase"
-                        styleClass="tw-w-full"
+                        styleClass="w-full"
                       />
                     </div>
 
                   </div>
                 </p-card>
 
-                <p-card styleClass="tw-border tw-border-gray-100">
-                  <h3 class="tw-text-lg tw-font-semibold tw-text-gray-800 tw-mb-4">Dates & Enrollment</h3>
-                  <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-4">
+                <p-card styleClass="border border-gray-100">
+                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Dates & Enrollment</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de début</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">Date de début</label>
                       <p-calendar
                         [formControl]="f['startDate']"
                         dateFormat="dd/mm/yy"
                         placeholder="dd/mm/yyyy"
                         [showIcon]="true"
-                        styleClass="tw-w-full"
+                        styleClass="w-full"
                       />
                     </div>
 
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de fin prévue</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">Date de fin prévue</label>
                       <p-calendar
                         [formControl]="f['endDate']"
                         dateFormat="dd/mm/yy"
                         placeholder="dd/mm/yyyy"
                         [showIcon]="true"
-                        styleClass="tw-w-full"
+                        styleClass="w-full"
                       />
                     </div>
 
-                    <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Objectif d'inclusion</label>
+                    <div class="flex flex-col gap-1">
+                      <label class="text-sm font-medium text-gray-700">Objectif d'inclusion</label>
                       <p-inputNumber
                         [formControl]="f['targetEnrollment']"
                         [min]="0"
                         placeholder="Nombre de patients"
-                        styleClass="tw-w-full"
+                        styleClass="w-full"
                       />
                     </div>
 
                   </div>
                 </p-card>
 
-                <p-card styleClass="tw-border tw-border-gray-100">
-                  <h3 class="tw-text-lg tw-font-semibold tw-text-gray-800 tw-mb-4">Description</h3>
+                <p-card styleClass="border border-gray-100">
+                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Description</h3>
                   <textarea
                     pInputTextarea
                     [formControl]="f['description']"
                     rows="4"
                     placeholder="Description de l'étude, objectifs, critères d'inclusion..."
-                    class="tw-w-full"
+                    class="w-full"
                   ></textarea>
                 </p-card>
 
-                <div class="tw-flex tw-justify-between">
+                <div class="flex justify-between">
                   <p-button
                     label="Précédent"
                     icon="pi pi-arrow-left"
@@ -307,97 +307,97 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
           <!-- ─── Étape 3 : Confirmation ─── -->
           <p-stepperPanel header="Confirmation">
             <ng-template pTemplate="content" let-prevCallback="prevCallback">
-              <div class="tw-pt-4 tw-space-y-6">
+              <div class="pt-4 space-y-6">
 
-                <div class="tw-bg-blue-50 tw-border tw-border-blue-200 tw-rounded-lg tw-p-4 tw-flex tw-gap-3">
-                  <i class="pi pi-info-circle tw-text-blue-500 tw-mt-0.5"></i>
-                  <p class="tw-text-sm tw-text-blue-700">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
+                  <i class="pi pi-info-circle text-blue-500 mt-0.5"></i>
+                  <p class="text-sm text-blue-700">
                     Vérifiez les informations avant de
                     {{ isEditMode() ? 'enregistrer les modifications' : 'créer l\'étude' }}.
                   </p>
                 </div>
 
                 <!-- Récapitulatif -->
-                <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-2 tw-gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                  <p-card header="Identification" styleClass="tw-border tw-border-gray-100">
-                    <div class="tw-space-y-3">
+                  <p-card header="Identification" styleClass="border border-gray-100">
+                    <div class="space-y-3">
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Titre</span>
-                        <p class="tw-text-sm tw-font-medium tw-mt-0.5">{{ studyForm.get('title')?.value || '—' }}</p>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Titre</span>
+                        <p class="text-sm font-medium mt-0.5">{{ studyForm.get('title')?.value || '—' }}</p>
                       </div>
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Acronyme</span>
-                        <p class="tw-text-sm tw-mt-0.5">{{ studyForm.get('acronym')?.value || '—' }}</p>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Acronyme</span>
+                        <p class="text-sm mt-0.5">{{ studyForm.get('acronym')?.value || '—' }}</p>
                       </div>
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Type d'étude</span>
-                        <p class="tw-text-sm tw-mt-0.5">{{ studyTypeLabel() }}</p>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Type d'étude</span>
+                        <p class="text-sm mt-0.5">{{ studyTypeLabel() }}</p>
                       </div>
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Type de sponsor</span>
-                        <p class="tw-text-sm tw-mt-0.5">{{ sponsorTypeLabel() }}</p>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Type de sponsor</span>
+                        <p class="text-sm mt-0.5">{{ sponsorTypeLabel() }}</p>
                       </div>
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Sponsor CUSL</span>
-                        <p class="tw-text-sm tw-mt-0.5">
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Sponsor CUSL</span>
+                        <p class="text-sm mt-0.5">
                           {{ studyForm.get('isSponsorCusl')?.value ? 'Oui' : 'Non' }}
                         </p>
                       </div>
                     </div>
                   </p-card>
 
-                  <p-card header="Numéros réglementaires" styleClass="tw-border tw-border-gray-100">
-                    <div class="tw-space-y-3">
+                  <p-card header="Numéros réglementaires" styleClass="border border-gray-100">
+                    <div class="space-y-3">
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">N° Éthique</span>
-                        <p class="tw-text-sm tw-font-mono tw-mt-0.5">{{ studyForm.get('ethicsNumber')?.value || '—' }}</p>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">N° Éthique</span>
+                        <p class="text-sm font-mono mt-0.5">{{ studyForm.get('ethicsNumber')?.value || '—' }}</p>
                       </div>
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">EudraCT</span>
-                        <p class="tw-text-sm tw-font-mono tw-mt-0.5">{{ studyForm.get('eudractNumber')?.value || '—' }}</p>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">EudraCT</span>
+                        <p class="text-sm font-mono mt-0.5">{{ studyForm.get('eudractNumber')?.value || '—' }}</p>
                       </div>
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">CTIS</span>
-                        <p class="tw-text-sm tw-font-mono tw-mt-0.5">{{ studyForm.get('ctisNumber')?.value || '—' }}</p>
-                      </div>
-                    </div>
-                  </p-card>
-
-                  <p-card header="Équipe & Science" styleClass="tw-border tw-border-gray-100">
-                    <div class="tw-space-y-3">
-                      <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Sponsor</span>
-                        <p class="tw-text-sm tw-mt-0.5">{{ studyForm.get('sponsor')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Investigateur principal</span>
-                        <p class="tw-text-sm tw-mt-0.5">{{ studyForm.get('principalInvestigator')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Aire thérapeutique</span>
-                        <p class="tw-text-sm tw-mt-0.5">{{ studyForm.get('therapeuticArea')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Phase</span>
-                        <p class="tw-text-sm tw-mt-0.5">{{ phaseLabel() }}</p>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">CTIS</span>
+                        <p class="text-sm font-mono mt-0.5">{{ studyForm.get('ctisNumber')?.value || '—' }}</p>
                       </div>
                     </div>
                   </p-card>
 
-                  <p-card header="Dates & Enrollment" styleClass="tw-border tw-border-gray-100">
-                    <div class="tw-space-y-3">
+                  <p-card header="Équipe & Science" styleClass="border border-gray-100">
+                    <div class="space-y-3">
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Date de début</span>
-                        <p class="tw-text-sm tw-mt-0.5">{{ formatDateValue(studyForm.get('startDate')?.value) }}</p>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Sponsor</span>
+                        <p class="text-sm mt-0.5">{{ studyForm.get('sponsor')?.value || '—' }}</p>
                       </div>
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Date de fin</span>
-                        <p class="tw-text-sm tw-mt-0.5">{{ formatDateValue(studyForm.get('endDate')?.value) }}</p>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Investigateur principal</span>
+                        <p class="text-sm mt-0.5">{{ studyForm.get('principalInvestigator')?.value || '—' }}</p>
                       </div>
                       <div>
-                        <span class="tw-text-xs tw-text-gray-500 tw-uppercase tw-tracking-wide">Objectif inclusion</span>
-                        <p class="tw-text-sm tw-mt-0.5">
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Aire thérapeutique</span>
+                        <p class="text-sm mt-0.5">{{ studyForm.get('therapeuticArea')?.value || '—' }}</p>
+                      </div>
+                      <div>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Phase</span>
+                        <p class="text-sm mt-0.5">{{ phaseLabel() }}</p>
+                      </div>
+                    </div>
+                  </p-card>
+
+                  <p-card header="Dates & Enrollment" styleClass="border border-gray-100">
+                    <div class="space-y-3">
+                      <div>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Date de début</span>
+                        <p class="text-sm mt-0.5">{{ formatDateValue(studyForm.get('startDate')?.value) }}</p>
+                      </div>
+                      <div>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Date de fin</span>
+                        <p class="text-sm mt-0.5">{{ formatDateValue(studyForm.get('endDate')?.value) }}</p>
+                      </div>
+                      <div>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Objectif inclusion</span>
+                        <p class="text-sm mt-0.5">
                           {{ studyForm.get('targetEnrollment')?.value ?? '—' }} patients
                         </p>
                       </div>
@@ -405,15 +405,15 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                   </p-card>
 
                   @if (studyForm.get('description')?.value) {
-                    <p-card header="Description" styleClass="tw-border tw-border-gray-100 lg:tw-col-span-2">
-                      <p class="tw-text-sm tw-text-gray-700 tw-whitespace-pre-wrap">
+                    <p-card header="Description" styleClass="border border-gray-100 lg:col-span-2">
+                      <p class="text-sm text-gray-700 whitespace-pre-wrap">
                         {{ studyForm.get('description')?.value }}
                       </p>
                     </p-card>
                   }
                 </div>
 
-                <div class="tw-flex tw-justify-between">
+                <div class="flex justify-between">
                   <p-button
                     label="Précédent"
                     icon="pi pi-arrow-left"

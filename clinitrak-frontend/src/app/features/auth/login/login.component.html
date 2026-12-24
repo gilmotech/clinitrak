@@ -186,7 +186,7 @@
               [attr.aria-describedby]="emailCtrl.invalid && emailCtrl.touched ? 'email-error' : null"
               [class.ct-input-valid]="emailCtrl.valid && emailCtrl.dirty"
               [class.ct-input-error]="emailCtrl.invalid && emailCtrl.touched"
-              class="tw-w-full"
+              class="w-full"
             />
             @if (emailCtrl.valid && emailCtrl.dirty) {
               <i class="pi pi-check input-icon-right input-icon-right--valid" [@fadeIn]></i>
@@ -220,7 +220,7 @@
             [feedback]="false"
             [toggleMask]="true"
             placeholder="••••••••"
-            styleClass="tw-w-full"
+            styleClass="w-full"
             [inputStyleClass]="passwordInputClass"
             autocomplete="current-password"
             [attr.aria-invalid]="passwordCtrl.invalid && passwordCtrl.touched"
@@ -260,7 +260,7 @@
           [label]="isLoading() ? 'Connexion en cours…' : loginSuccess() ? 'Connecté !' : 'Se connecter'"
           [icon]="loginSuccess() ? 'pi pi-check' : isLoading() ? '' : 'pi pi-arrow-right'"
           iconPos="right"
-          styleClass="tw-w-full submit-btn"
+          styleClass="w-full submit-btn"
           [loading]="isLoading()"
           [disabled]="isLoading() || loginSuccess()"
           pRipple

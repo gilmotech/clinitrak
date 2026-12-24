@@ -4,8 +4,6 @@ module.exports = {
   content: [
     "./src/**/*.{html,ts}",
   ],
-  // Préfixe 'tw-' pour éviter les conflits avec PrimeNG
-  prefix: 'tw-',
   darkMode: 'class',
   theme: {
     extend: {

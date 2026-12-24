@@ -48,13 +48,13 @@ const DATA_FORMAT_OPTIONS = [
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Demandes statistiques</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h2 class="text-2xl font-bold text-gray-900">Demandes statistiques</h2>
+          <p class="text-sm text-gray-500 mt-1">
             {{ requests().length }} demande(s) au total
           </p>
         </div>
@@ -68,52 +68,52 @@ const DATA_FORMAT_OPTIONS = [
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       }
 
       <!-- Tableau -->
       @if (!isLoading()) {
-        <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm tw-overflow-hidden">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <p-table
             [value]="requests()"
             [scrollable]="true"
             [paginator]="true"
             [rows]="15"
             emptyMessage="Aucune demande statistique trouvée"
-            styleClass="tw-text-sm"
+            styleClass="text-sm"
           >
             <ng-template pTemplate="header">
-              <tr class="tw-bg-gray-50">
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Étude</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Demandeur</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Deadline</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Type d'analyse</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Format</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Statut</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Date livraison</th>
+              <tr class="bg-gray-50">
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Étude</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Demandeur</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Deadline</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Type d'analyse</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Format</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Statut</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Date livraison</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-req>
-              <tr class="hover:tw-bg-gray-50">
-                <td class="tw-px-3 tw-py-3 tw-font-mono tw-text-xs tw-text-gray-600">
+              <tr class="hover:bg-gray-50">
+                <td class="px-3 py-3 font-mono text-xs text-gray-600">
                   {{ req.studyId | slice:0:8 }}...
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs">{{ req.requestorName }}</td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs"
-                    [class]="isDeadlineSoon(req.deadline) ? 'tw-text-orange-600 tw-font-semibold' : 'tw-text-gray-600'">
+                <td class="px-3 py-3 text-xs">{{ req.requestorName }}</td>
+                <td class="px-3 py-3 text-xs"
+                    [class]="isDeadlineSoon(req.deadline) ? 'text-orange-600 font-semibold' : 'text-gray-600'">
                   {{ req.deadline | date:'dd/MM/yyyy' }}
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs">{{ req.analysisTypeLabel }}</td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-500">{{ req.dataFormatLabel }}</td>
-                <td class="tw-px-3 tw-py-3">
+                <td class="px-3 py-3 text-xs">{{ req.analysisTypeLabel }}</td>
+                <td class="px-3 py-3 text-xs text-gray-500">{{ req.dataFormatLabel }}</td>
+                <td class="px-3 py-3">
                   <p-tag
                     [value]="req.statusLabel"
                     [severity]="getStatisticsStatusSeverity(req)"
                   />
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-500">
+                <td class="px-3 py-3 text-xs text-gray-500">
                   {{ req.deliveredDate ? (req.deliveredDate | date:'dd/MM/yyyy') : '—' }}
                 </td>
               </tr>
@@ -130,46 +130,46 @@ const DATA_FORMAT_OPTIONS = [
         [style]="{ width: '500px' }"
         [draggable]="false"
       >
-        <form [formGroup]="createForm" class="tw-space-y-4 tw-pt-2">
+        <form [formGroup]="createForm" class="space-y-4 pt-2">
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              ID Étude <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              ID Étude <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="tw-w-full tw-font-mono" />
+            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="w-full font-mono" />
             @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Demandeur <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Demandeur <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="requestorName" placeholder="Nom du demandeur" class="tw-w-full" />
+            <input pInputText formControlName="requestorName" placeholder="Nom du demandeur" class="w-full" />
             @if (createForm.get('requestorName')?.invalid && createForm.get('requestorName')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Deadline <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Deadline <span class="text-red-500">*</span>
             </label>
             <p-calendar
               formControlName="deadline"
               dateFormat="dd/mm/yy"
               [showIcon]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
             @if (createForm.get('deadline')?.invalid && createForm.get('deadline')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Type d'analyse <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Type d'analyse <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="analysisType"
@@ -177,13 +177,13 @@ const DATA_FORMAT_OPTIONS = [
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner le type"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Format des données <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Format des données <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="dataFormat"
@@ -191,14 +191,14 @@ const DATA_FORMAT_OPTIONS = [
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner le format"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
         </form>
 
         <ng-template pTemplate="footer">
-          <div class="tw-flex tw-justify-end tw-gap-2">
+          <div class="flex justify-end gap-2">
             <p-button label="Annuler" severity="secondary" (onClick)="closeCreateDialog()" />
             <p-button
               label="Soumettre la demande"

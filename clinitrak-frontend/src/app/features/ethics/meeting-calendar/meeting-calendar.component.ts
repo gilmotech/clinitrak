@@ -59,13 +59,13 @@ import {
   template: `
     <p-toast />
 
-    <div class="tw-space-y-4">
+    <div class="space-y-4">
 
       <!-- Barre d'actions -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Calendrier des réunions CE</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">{{ meetings().length }} réunion(s) chargée(s)</p>
+          <h2 class="text-2xl font-bold text-gray-900">Calendrier des réunions CE</h2>
+          <p class="text-sm text-gray-500 mt-1">{{ meetings().length }} réunion(s) chargée(s)</p>
         </div>
         <p-button
           label="Nouvelle réunion"
@@ -76,26 +76,26 @@ import {
       </div>
 
       <!-- Légende -->
-      <div class="tw-flex tw-gap-4 tw-text-xs tw-text-gray-600">
-        <span class="tw-flex tw-items-center tw-gap-1.5">
-          <span class="tw-w-3 tw-h-3 tw-rounded-full tw-bg-blue-500 tw-inline-block"></span> Planifiée
+      <div class="flex gap-4 text-xs text-gray-600">
+        <span class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span> Planifiée
         </span>
-        <span class="tw-flex tw-items-center tw-gap-1.5">
-          <span class="tw-w-3 tw-h-3 tw-rounded-full tw-bg-yellow-500 tw-inline-block"></span> En cours
+        <span class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-yellow-500 inline-block"></span> En cours
         </span>
-        <span class="tw-flex tw-items-center tw-gap-1.5">
-          <span class="tw-w-3 tw-h-3 tw-rounded-full tw-bg-green-500 tw-inline-block"></span> Terminée
+        <span class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span> Terminée
         </span>
-        <span class="tw-flex tw-items-center tw-gap-1.5">
-          <span class="tw-w-3 tw-h-3 tw-rounded-full tw-bg-gray-400 tw-inline-block"></span> Annulée
+        <span class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-gray-400 inline-block"></span> Annulée
         </span>
       </div>
 
       <!-- FullCalendar -->
-      <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm tw-p-4">
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
         @if (isLoading()) {
-          <div class="tw-flex tw-justify-center tw-py-16">
-            <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+          <div class="flex justify-center py-16">
+            <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
           </div>
         } @else {
           <full-calendar [options]="calendarOptions()" />
@@ -113,36 +113,36 @@ import {
       [closable]="true"
       [draggable]="false"
     >
-      <div class="tw-space-y-4 tw-pt-2">
+      <div class="space-y-4 pt-2">
 
         <!-- Date de la réunion -->
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-            Date <span class="tw-text-red-500">*</span>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">
+            Date <span class="text-red-500">*</span>
           </label>
           <p-calendar
             [(ngModel)]="newMeeting.meetingDate"
             dateFormat="dd/mm/yy"
             [showIcon]="true"
-            styleClass="tw-w-full"
+            styleClass="w-full"
           />
         </div>
 
         <!-- Heure -->
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Heure (ex: 14:00)</label>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">Heure (ex: 14:00)</label>
           <input
             pInputText
             [(ngModel)]="newMeeting.meetingTime"
             placeholder="HH:MM"
-            class="tw-w-full"
+            class="w-full"
           />
         </div>
 
         <!-- Type de réunion -->
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-            Type <span class="tw-text-red-500">*</span>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">
+            Type <span class="text-red-500">*</span>
           </label>
           <p-dropdown
             [(ngModel)]="newMeeting.meetingType"
@@ -150,39 +150,39 @@ import {
             optionLabel="label"
             optionValue="value"
             placeholder="Sélectionner le type"
-            styleClass="tw-w-full"
+            styleClass="w-full"
           />
         </div>
 
         <!-- Lieu -->
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-            Lieu <span class="tw-text-red-500">*</span>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">
+            Lieu <span class="text-red-500">*</span>
           </label>
           <input
             pInputText
             [(ngModel)]="newMeeting.location"
             placeholder="Salle de conférence, adresse..."
-            class="tw-w-full"
+            class="w-full"
           />
         </div>
 
         <!-- Notes -->
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Notes</label>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">Notes</label>
           <textarea
             pTextarea
             [(ngModel)]="newMeeting.notes"
             rows="3"
             placeholder="Informations complémentaires sur la réunion..."
-            class="tw-w-full"
+            class="w-full"
           ></textarea>
         </div>
 
       </div>
 
       <ng-template pTemplate="footer">
-        <div class="tw-flex tw-gap-2 tw-justify-end">
+        <div class="flex gap-2 justify-end">
           <p-button
             label="Annuler"
             severity="secondary"

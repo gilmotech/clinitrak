@@ -167,16 +167,16 @@ export class NotificationService {
    */
   getColorForType(type: NotificationType): string {
     const colors: Record<NotificationType, string> = {
-      [NotificationType.STOCK_ALERT]:       'tw-text-red-500',
-      [NotificationType.MEETING_REMINDER]:  'tw-text-yellow-500',
-      [NotificationType.STUDY_UPDATE]:      'tw-text-blue-500',
-      [NotificationType.ETHICS_DECISION]:   'tw-text-purple-500',
-      [NotificationType.CTC_STATUS]:        'tw-text-teal-500',
-      [NotificationType.DOCUMENT_UPLOADED]: 'tw-text-green-500',
-      [NotificationType.USER_INVITATION]:   'tw-text-indigo-500',
-      [NotificationType.SYSTEM]:            'tw-text-gray-500',
-      [NotificationType.EXPIRY_WARNING]:    'tw-text-orange-500',
+      [NotificationType.STOCK_ALERT]:       'text-red-500',
+      [NotificationType.MEETING_REMINDER]:  'text-yellow-500',
+      [NotificationType.STUDY_UPDATE]:      'text-blue-500',
+      [NotificationType.ETHICS_DECISION]:   'text-purple-500',
+      [NotificationType.CTC_STATUS]:        'text-teal-500',
+      [NotificationType.DOCUMENT_UPLOADED]: 'text-green-500',
+      [NotificationType.USER_INVITATION]:   'text-indigo-500',
+      [NotificationType.SYSTEM]:            'text-gray-500',
+      [NotificationType.EXPIRY_WARNING]:    'text-orange-500',
     };
-    return colors[type] ?? 'tw-text-gray-400';
+    return colors[type] ?? 'text-gray-400';
   }
 }

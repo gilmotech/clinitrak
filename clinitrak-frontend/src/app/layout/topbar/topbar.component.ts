@@ -40,30 +40,30 @@ interface TenantOption {
 ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <header class="tw-flex tw-items-center tw-justify-between tw-h-16 tw-px-6
-                   tw-bg-white tw-border-b tw-border-gray-200 tw-shadow-sm tw-relative tw-z-40">
+    <header class="flex items-center justify-between h-16 px-6
+                   bg-white border-b border-gray-200 shadow-sm relative z-40">
 
       <!-- Titre de la page -->
-      <div class="tw-flex tw-items-center tw-gap-2">
-        <h1 class="tw-text-lg tw-font-semibold tw-text-gray-800">CliniTrak</h1>
-        <span class="tw-text-gray-400">/</span>
-        <span class="tw-text-sm tw-text-gray-500">Tableau de bord</span>
+      <div class="flex items-center gap-2">
+        <h1 class="text-lg font-semibold text-gray-800">CliniTrak</h1>
+        <span class="text-gray-400">/</span>
+        <span class="text-sm text-gray-500">Tableau de bord</span>
       </div>
 
       <!-- Actions droite -->
-      <div class="tw-flex tw-items-center tw-gap-2">
+      <div class="flex items-center gap-2">
 
         <!-- TenantSwitcher — visible uniquement pour SUPER_ADMIN -->
         @if (isSuperAdmin()) {
-          <div class="tw-flex tw-items-center tw-gap-2 tw-mr-2">
-            <i class="pi pi-building tw-text-gray-400 tw-text-sm"></i>
+          <div class="flex items-center gap-2 mr-2">
+            <i class="pi pi-building text-gray-400 text-sm"></i>
             <p-dropdown
               [options]="availableTenants()"
               [(ngModel)]="selectedTenant"
               optionLabel="label"
               optionValue="value"
               placeholder="Changer de tenant"
-              styleClass="tw-text-sm !tw-h-8 !tw-min-w-[160px]"
+              styleClass="text-sm !h-8 !min-w-[160px]"
               (onChange)="onTenantChange($event.value)"
               [pTooltip]="'Basculer vers un autre tenant'"
               tooltipPosition="bottom"
@@ -75,33 +75,33 @@ interface TenantOption {
         <app-notification-panel />
 
         <!-- Separateur -->
-        <div class="tw-w-px tw-h-6 tw-bg-gray-200 tw-mx-1"></div>
+        <div class="w-px h-6 bg-gray-200 mx-1"></div>
 
         <!-- Menu utilisateur -->
-        <div class="tw-flex tw-items-center tw-gap-2">
+        <div class="flex items-center gap-2">
           <!-- Avatar avec initiales -->
-          <div class="tw-w-8 tw-h-8 tw-rounded-full tw-bg-blue-500
-                      tw-flex tw-items-center tw-justify-center
-                      tw-text-white tw-text-sm tw-font-bold tw-flex-shrink-0">
+          <div class="w-8 h-8 rounded-full bg-blue-500
+                      flex items-center justify-center
+                      text-white text-sm font-bold flex-shrink-0">
             {{ initials() }}
           </div>
 
           <!-- Nom et role (masques sur mobile) -->
-          <div class="tw-hidden md:tw-block">
-            <p class="tw-text-sm tw-font-medium tw-text-gray-700 tw-leading-tight">
+          <div class="hidden md:block">
+            <p class="text-sm font-medium text-gray-700 leading-tight">
               {{ currentUser()?.displayName }}
             </p>
-            <p class="tw-text-xs tw-text-gray-500 tw-leading-tight">{{ firstRole() }}</p>
+            <p class="text-xs text-gray-500 leading-tight">{{ firstRole() }}</p>
           </div>
 
           <!-- Bouton deconnexion -->
           <button
             (click)="onLogout()"
-            class="tw-ml-1 tw-p-2 tw-text-gray-500 hover:tw-text-red-600
-                   hover:tw-bg-red-50 tw-rounded-lg tw-transition-colors"
+            class="ml-1 p-2 text-gray-500 hover:text-red-600
+                   hover:bg-red-50 rounded-lg transition-colors"
             title="Deconnexion"
           >
-            <i class="pi pi-sign-out tw-text-lg"></i>
+            <i class="pi pi-sign-out text-lg"></i>
           </button>
         </div>
       </div>

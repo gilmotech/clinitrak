@@ -56,13 +56,13 @@ const CURRENCY_OPTIONS = [
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Contrats financiers</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Gestion des conventions et contrats d'études</p>
+          <h2 class="text-2xl font-bold text-gray-900">Contrats financiers</h2>
+          <p class="text-sm text-gray-500 mt-1">Gestion des conventions et contrats d'études</p>
         </div>
         <p-button
           label="Nouveau contrat"
@@ -74,56 +74,56 @@ const CURRENCY_OPTIONS = [
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       }
 
       @if (!isLoading()) {
 
         <!-- KPI Cards -->
-        <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-flex tw-items-center tw-gap-4 tw-shadow-sm">
-            <div class="tw-w-12 tw-h-12 tw-bg-blue-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-file tw-text-blue-500 tw-text-xl"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
+            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-file text-blue-500 text-xl"></i>
             </div>
             <div>
-              <p class="tw-text-3xl tw-font-bold tw-text-blue-600">{{ contracts().length }}</p>
-              <p class="tw-text-sm tw-text-gray-600 tw-mt-0.5">Total contrats</p>
+              <p class="text-3xl font-bold text-blue-600">{{ contracts().length }}</p>
+              <p class="text-sm text-gray-600 mt-0.5">Total contrats</p>
             </div>
           </div>
 
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-flex tw-items-center tw-gap-4 tw-shadow-sm">
-            <div class="tw-w-12 tw-h-12 tw-bg-green-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-euro tw-text-green-500 tw-text-xl"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
+            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-euro text-green-500 text-xl"></i>
             </div>
             <div>
-              <p class="tw-text-2xl tw-font-bold tw-text-green-600">
+              <p class="text-2xl font-bold text-green-600">
                 {{ totalAmount() | number:'1.0-0' }} €
               </p>
-              <p class="tw-text-sm tw-text-gray-600 tw-mt-0.5">Montant total (EUR)</p>
+              <p class="text-sm text-gray-600 mt-0.5">Montant total (EUR)</p>
             </div>
           </div>
 
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-flex tw-items-center tw-gap-4 tw-shadow-sm">
-            <div class="tw-w-12 tw-h-12 tw-bg-emerald-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-check-circle tw-text-emerald-500 tw-text-xl"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
+            <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-check-circle text-emerald-500 text-xl"></i>
             </div>
             <div>
-              <p class="tw-text-3xl tw-font-bold tw-text-emerald-600">{{ activeContractsCount() }}</p>
-              <p class="tw-text-sm tw-text-gray-600 tw-mt-0.5">Contrats actifs</p>
+              <p class="text-3xl font-bold text-emerald-600">{{ activeContractsCount() }}</p>
+              <p class="text-sm text-gray-600 mt-0.5">Contrats actifs</p>
             </div>
           </div>
 
         </div>
 
         <!-- Charts -->
-        <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-2 tw-gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           <!-- Doughnut : répartition par statut -->
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-shadow-sm">
-            <h3 class="tw-font-semibold tw-text-gray-800 tw-mb-4">Répartition par statut</h3>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+            <h3 class="font-semibold text-gray-800 mb-4">Répartition par statut</h3>
             @if (contracts().length > 0) {
               <p-chart
                 type="doughnut"
@@ -132,15 +132,15 @@ const CURRENCY_OPTIONS = [
                 height="250px"
               />
             } @else {
-              <div class="tw-py-8 tw-text-center tw-text-gray-400">
-                <p class="tw-text-sm">Aucune donnée disponible</p>
+              <div class="py-8 text-center text-gray-400">
+                <p class="text-sm">Aucune donnée disponible</p>
               </div>
             }
           </div>
 
           <!-- Bar : montants par type -->
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-shadow-sm">
-            <h3 class="tw-font-semibold tw-text-gray-800 tw-mb-4">Montants par type (EUR)</h3>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+            <h3 class="font-semibold text-gray-800 mb-4">Montants par type (EUR)</h3>
             @if (contracts().length > 0) {
               <p-chart
                 type="bar"
@@ -149,8 +149,8 @@ const CURRENCY_OPTIONS = [
                 height="250px"
               />
             } @else {
-              <div class="tw-py-8 tw-text-center tw-text-gray-400">
-                <p class="tw-text-sm">Aucune donnée disponible</p>
+              <div class="py-8 text-center text-gray-400">
+                <p class="text-sm">Aucune donnée disponible</p>
               </div>
             }
           </div>
@@ -158,37 +158,37 @@ const CURRENCY_OPTIONS = [
         </div>
 
         <!-- Tableau des contrats -->
-        <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm tw-overflow-hidden">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <p-table
             [value]="contracts()"
             [scrollable]="true"
             [paginator]="true"
             [rows]="10"
             emptyMessage="Aucun contrat financier trouvé"
-            styleClass="tw-text-sm"
+            styleClass="text-sm"
           >
             <ng-template pTemplate="header">
-              <tr class="tw-bg-gray-50">
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Étude</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Type</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Date</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Montant</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Devise</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Statut</th>
+              <tr class="bg-gray-50">
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Étude</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Type</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Date</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Montant</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Devise</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Statut</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-contract>
-              <tr class="hover:tw-bg-gray-50">
-                <td class="tw-px-3 tw-py-3 tw-font-mono tw-text-xs tw-text-gray-600">
+              <tr class="hover:bg-gray-50">
+                <td class="px-3 py-3 font-mono text-xs text-gray-600">
                   {{ contract.studyId | slice:0:8 }}...
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs">{{ contract.contractTypeLabel }}</td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs">{{ contract.contractDate | date:'dd/MM/yyyy' }}</td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs tw-font-semibold tw-text-gray-800">
+                <td class="px-3 py-3 text-xs">{{ contract.contractTypeLabel }}</td>
+                <td class="px-3 py-3 text-xs">{{ contract.contractDate | date:'dd/MM/yyyy' }}</td>
+                <td class="px-3 py-3 text-xs font-semibold text-gray-800">
                   {{ contract.amount | number:'1.2-2' }}
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-500">{{ contract.currencyLabel }}</td>
-                <td class="tw-px-3 tw-py-3">
+                <td class="px-3 py-3 text-xs text-gray-500">{{ contract.currencyLabel }}</td>
+                <td class="px-3 py-3">
                   <p-tag
                     [value]="contract.statusLabel"
                     [severity]="getContractStatusSeverity(contract)"
@@ -209,21 +209,21 @@ const CURRENCY_OPTIONS = [
         [style]="{ width: '520px' }"
         [draggable]="false"
       >
-        <form [formGroup]="createForm" class="tw-space-y-4 tw-pt-2">
+        <form [formGroup]="createForm" class="space-y-4 pt-2">
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              ID Étude <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              ID Étude <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="tw-w-full tw-font-mono" />
+            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="w-full font-mono" />
             @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Type de contrat <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Type de contrat <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="contractType"
@@ -231,38 +231,38 @@ const CURRENCY_OPTIONS = [
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner le type"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Date du contrat <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Date du contrat <span class="text-red-500">*</span>
             </label>
             <p-calendar
               formControlName="contractDate"
               dateFormat="dd/mm/yy"
               [showIcon]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-grid tw-grid-cols-2 tw-gap-3">
-            <div class="tw-flex tw-flex-col tw-gap-1">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                Montant <span class="tw-text-red-500">*</span>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1">
+              <label class="text-sm font-medium text-gray-700">
+                Montant <span class="text-red-500">*</span>
               </label>
               <p-inputNumber
                 formControlName="amount"
                 [minFractionDigits]="2"
                 [maxFractionDigits]="2"
                 placeholder="0.00"
-                styleClass="tw-w-full"
+                styleClass="w-full"
               />
             </div>
-            <div class="tw-flex tw-flex-col tw-gap-1">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                Devise <span class="tw-text-red-500">*</span>
+            <div class="flex flex-col gap-1">
+              <label class="text-sm font-medium text-gray-700">
+                Devise <span class="text-red-500">*</span>
               </label>
               <p-dropdown
                 formControlName="currency"
@@ -270,20 +270,20 @@ const CURRENCY_OPTIONS = [
                 optionLabel="label"
                 optionValue="value"
                 placeholder="Devise"
-                styleClass="tw-w-full"
+                styleClass="w-full"
               />
             </div>
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Conditions de paiement</label>
-            <input pInputText formControlName="paymentTerms" placeholder="Ex : 30 jours fin de mois" class="tw-w-full" />
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Conditions de paiement</label>
+            <input pInputText formControlName="paymentTerms" placeholder="Ex : 30 jours fin de mois" class="w-full" />
           </div>
 
         </form>
 
         <ng-template pTemplate="footer">
-          <div class="tw-flex tw-justify-end tw-gap-2">
+          <div class="flex justify-end gap-2">
             <p-button label="Annuler" severity="secondary" (onClick)="closeCreateDialog()" />
             <p-button
               label="Créer le contrat"

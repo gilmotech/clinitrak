@@ -44,17 +44,17 @@ const ACTION_OPTIONS = [
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-p-6">
+    <div class="p-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-justify-between tw-items-center tw-mb-6">
+      <div class="flex justify-between items-center mb-6">
         <div>
-          <h1 class="tw-text-2xl tw-font-bold tw-text-gray-900">Journal d'audit</h1>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h1 class="text-2xl font-bold text-gray-900">Journal d'audit</h1>
+          <p class="text-sm text-gray-500 mt-1">
             {{ filteredLogs().length }} entrée(s) sur {{ logs().length }} au total
           </p>
         </div>
-        <div class="tw-flex tw-gap-2">
+        <div class="flex gap-2">
           <p-button
             label="Actualiser"
             icon="pi pi-refresh"
@@ -73,58 +73,58 @@ const ACTION_OPTIONS = [
       </div>
 
       <!-- Filtres -->
-      <p-card styleClass="tw-mb-4">
-        <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-4 tw-gap-4">
+      <p-card styleClass="mb-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-xs tw-font-medium tw-text-gray-600">Tenant</label>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-gray-600">Tenant</label>
             <input
               pInputText
               [(ngModel)]="filterTenantValue"
               (ngModelChange)="filterTenant.set($event)"
               placeholder="ID ou nom du tenant"
-              class="tw-w-full tw-text-sm"
+              class="w-full text-sm"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-xs tw-font-medium tw-text-gray-600">Action</label>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-gray-600">Action</label>
             <p-dropdown
               [(ngModel)]="filterActionValue"
               (ngModelChange)="filterAction.set($event)"
               [options]="actionOptions"
               optionLabel="label"
               optionValue="value"
-              styleClass="tw-w-full tw-text-sm"
+              styleClass="w-full text-sm"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-xs tw-font-medium tw-text-gray-600">Du</label>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-gray-600">Du</label>
             <p-calendar
               [(ngModel)]="filterFromValue"
               (ngModelChange)="filterFrom.set($event)"
               dateFormat="dd/mm/yy"
               placeholder="Date début"
-              styleClass="tw-w-full tw-text-sm"
+              styleClass="w-full text-sm"
               [showClear]="true"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-xs tw-font-medium tw-text-gray-600">Au</label>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-gray-600">Au</label>
             <p-calendar
               [(ngModel)]="filterToValue"
               (ngModelChange)="filterTo.set($event)"
               dateFormat="dd/mm/yy"
               placeholder="Date fin"
-              styleClass="tw-w-full tw-text-sm"
+              styleClass="w-full text-sm"
               [showClear]="true"
             />
           </div>
 
         </div>
-        <div class="tw-mt-3 tw-flex tw-justify-end">
+        <div class="mt-3 flex justify-end">
           <p-button
             label="Réinitialiser les filtres"
             severity="secondary"
@@ -136,59 +136,59 @@ const ACTION_OPTIONS = [
       </p-card>
 
       <!-- Tableau -->
-      <div class="tw-bg-white tw-rounded-xl tw-shadow tw-overflow-hidden">
+      <div class="bg-white rounded-xl shadow overflow-hidden">
         <p-table
           [value]="filteredLogs()"
           [loading]="isLoading()"
           [paginator]="true"
           [rows]="20"
           [rowsPerPageOptions]="[10, 20, 50, 100]"
-          styleClass="tw-text-sm"
+          styleClass="text-sm"
         >
           <ng-template pTemplate="header">
             <tr>
-              <th class="tw-text-left">Timestamp</th>
-              <th class="tw-text-left">Tenant</th>
-              <th class="tw-text-left">Utilisateur</th>
-              <th class="tw-text-left">Action</th>
-              <th class="tw-text-left">Entité</th>
-              <th class="tw-text-left">Ancienne valeur</th>
-              <th class="tw-text-left">IP</th>
+              <th class="text-left">Timestamp</th>
+              <th class="text-left">Tenant</th>
+              <th class="text-left">Utilisateur</th>
+              <th class="text-left">Action</th>
+              <th class="text-left">Entité</th>
+              <th class="text-left">Ancienne valeur</th>
+              <th class="text-left">IP</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-log>
             <tr>
-              <td class="tw-text-gray-500 tw-text-xs tw-whitespace-nowrap">
+              <td class="text-gray-500 text-xs whitespace-nowrap">
                 {{ log.timestamp | slice:0:19 }}
               </td>
-              <td class="tw-font-mono tw-text-xs tw-text-gray-600">{{ log.tenantId | slice:0:8 }}…</td>
-              <td class="tw-text-gray-700 tw-text-xs tw-font-mono">{{ log.userId | slice:0:8 }}…</td>
+              <td class="font-mono text-xs text-gray-600">{{ log.tenantId | slice:0:8 }}…</td>
+              <td class="text-gray-700 text-xs font-mono">{{ log.userId | slice:0:8 }}…</td>
               <td>
                 <p-tag
                   [value]="log.action"
                   [severity]="getActionSeverity(log.action)"
-                  styleClass="tw-text-xs"
+                  styleClass="text-xs"
                 />
               </td>
-              <td class="tw-text-gray-600 tw-text-xs">
+              <td class="text-gray-600 text-xs">
                 @if (log.entityType) {
                   {{ log.entityType }}
                   @if (log.entityId) {
-                    <span class="tw-text-gray-400"> #{{ log.entityId | slice:0:6 }}</span>
+                    <span class="text-gray-400"> #{{ log.entityId | slice:0:6 }}</span>
                   }
                 } @else {
-                  <span class="tw-text-gray-300">—</span>
+                  <span class="text-gray-300">—</span>
                 }
               </td>
-              <td class="tw-text-gray-500 tw-text-xs tw-max-w-xs tw-truncate" [title]="log.oldValue ?? ''">
+              <td class="text-gray-500 text-xs max-w-xs truncate" [title]="log.oldValue ?? ''">
                 {{ log.oldValue ? (log.oldValue | slice:0:50) + (log.oldValue.length > 50 ? '…' : '') : '—' }}
               </td>
-              <td class="tw-text-gray-400 tw-text-xs tw-font-mono">{{ log.ipAddress ?? '—' }}</td>
+              <td class="text-gray-400 text-xs font-mono">{{ log.ipAddress ?? '—' }}</td>
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="7" class="tw-text-center tw-py-8 tw-text-gray-400">
+              <td colspan="7" class="text-center py-8 text-gray-400">
                 Aucune entrée d'audit correspondant aux critères.
               </td>
             </tr>

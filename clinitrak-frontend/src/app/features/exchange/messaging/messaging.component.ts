@@ -22,60 +22,60 @@ import { ExchangeMessage, SenderType } from '../../../core/models/exchange.model
   imports: [FormsModule, SlicePipe, RouterLink, ButtonModule, InputTextareaModule, CardModule, TagModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-min-h-screen tw-bg-gray-50 tw-p-6">
-      <div class="tw-max-w-3xl tw-mx-auto">
+    <div class="min-h-screen bg-gray-50 p-6">
+      <div class="max-w-3xl mx-auto">
 
         <!-- En-tête -->
-        <div class="tw-mb-6">
-          <a routerLink="/exchange/tracking" class="tw-text-blue-600 hover:tw-underline tw-text-sm">
+        <div class="mb-6">
+          <a routerLink="/exchange/tracking" class="text-blue-600 hover:underline text-sm">
             &larr; Retour au suivi
           </a>
-          <h1 class="tw-text-2xl tw-font-bold tw-text-gray-900 tw-mt-1">
+          <h1 class="text-2xl font-bold text-gray-900 mt-1">
             Messagerie — Demande #{{ requestId() | slice:0:8 }}
           </h1>
         </div>
 
         <!-- Zone de messages -->
-        <div class="tw-bg-white tw-rounded-xl tw-shadow tw-flex tw-flex-col" style="height: 70vh;">
+        <div class="bg-white rounded-xl shadow flex flex-col" style="height: 70vh;">
 
           <!-- Liste des messages -->
-          <div class="tw-flex-1 tw-overflow-y-auto tw-p-6 tw-space-y-4" #scrollContainer>
+          <div class="flex-1 overflow-y-auto p-6 space-y-4" #scrollContainer>
 
             @if (isLoading()) {
-              <div class="tw-text-center tw-py-8 tw-text-gray-400">
-                <i class="pi pi-spin pi-spinner tw-text-2xl"></i>
+              <div class="text-center py-8 text-gray-400">
+                <i class="pi pi-spin pi-spinner text-2xl"></i>
               </div>
             } @else if (messages().length === 0) {
-              <div class="tw-text-center tw-py-12 tw-text-gray-400">
-                <i class="pi pi-comments tw-text-5xl tw-block tw-mb-4"></i>
+              <div class="text-center py-12 text-gray-400">
+                <i class="pi pi-comments text-5xl block mb-4"></i>
                 <p>Aucun message pour le moment.</p>
-                <p class="tw-text-sm">Démarrez la conversation ci-dessous.</p>
+                <p class="text-sm">Démarrez la conversation ci-dessous.</p>
               </div>
             } @else {
               @for (msg of messages(); track msg.id) {
                 @if (msg.senderType === SenderType.INTERNAL) {
                   <!-- Message interne (gauche, fond bleu) -->
-                  <div class="tw-flex tw-flex-col tw-items-start tw-mr-8">
-                    <div class="tw-bg-blue-50 tw-border tw-border-blue-100 tw-rounded-xl tw-rounded-tl-none tw-px-4 tw-py-3 tw-max-w-lg">
-                      <div class="tw-flex tw-items-center tw-gap-2 tw-mb-1">
-                        <p-tag value="Équipe interne" severity="info" styleClass="tw-text-xs" />
+                  <div class="flex flex-col items-start mr-8">
+                    <div class="bg-blue-50 border border-blue-100 rounded-xl rounded-tl-none px-4 py-3 max-w-lg">
+                      <div class="flex items-center gap-2 mb-1">
+                        <p-tag value="Équipe interne" severity="info" styleClass="text-xs" />
                       </div>
-                      <p class="tw-text-sm tw-text-gray-800 tw-whitespace-pre-wrap">{{ msg.content }}</p>
+                      <p class="text-sm text-gray-800 whitespace-pre-wrap">{{ msg.content }}</p>
                     </div>
-                    <span class="tw-text-xs tw-text-gray-400 tw-mt-1 tw-ml-1">
+                    <span class="text-xs text-gray-400 mt-1 ml-1">
                       {{ msg.sentAt | slice:0:16 | slice:0:10 }} à {{ msg.sentAt | slice:11:16 }}
                     </span>
                   </div>
                 } @else {
                   <!-- Message externe (droite, fond vert) -->
-                  <div class="tw-flex tw-flex-col tw-items-end tw-ml-8">
-                    <div class="tw-bg-green-50 tw-border tw-border-green-100 tw-rounded-xl tw-rounded-tr-none tw-px-4 tw-py-3 tw-max-w-lg">
-                      <div class="tw-flex tw-items-center tw-gap-2 tw-mb-1 tw-justify-end">
-                        <p-tag value="Vous" severity="success" styleClass="tw-text-xs" />
+                  <div class="flex flex-col items-end ml-8">
+                    <div class="bg-green-50 border border-green-100 rounded-xl rounded-tr-none px-4 py-3 max-w-lg">
+                      <div class="flex items-center gap-2 mb-1 justify-end">
+                        <p-tag value="Vous" severity="success" styleClass="text-xs" />
                       </div>
-                      <p class="tw-text-sm tw-text-gray-800 tw-whitespace-pre-wrap">{{ msg.content }}</p>
+                      <p class="text-sm text-gray-800 whitespace-pre-wrap">{{ msg.content }}</p>
                     </div>
-                    <span class="tw-text-xs tw-text-gray-400 tw-mt-1 tw-mr-1">
+                    <span class="text-xs text-gray-400 mt-1 mr-1">
                       {{ msg.sentAt | slice:0:10 }} à {{ msg.sentAt | slice:11:16 }}
                     </span>
                   </div>
@@ -85,14 +85,14 @@ import { ExchangeMessage, SenderType } from '../../../core/models/exchange.model
           </div>
 
           <!-- Zone de saisie -->
-          <div class="tw-border-t tw-border-gray-200 tw-p-4">
-            <div class="tw-flex tw-gap-3 tw-items-end">
+          <div class="border-t border-gray-200 p-4">
+            <div class="flex gap-3 items-end">
               <textarea
                 pInputTextarea
                 [(ngModel)]="newMessage"
                 placeholder="Écrivez votre message..."
                 rows="3"
-                class="tw-flex-1 tw-resize-none"
+                class="flex-1 resize-none"
                 (keydown.ctrl.enter)="sendMessage()"
               ></textarea>
               <p-button
@@ -103,7 +103,7 @@ import { ExchangeMessage, SenderType } from '../../../core/models/exchange.model
                 [disabled]="!newMessage.trim() || isSending()"
               />
             </div>
-            <p class="tw-text-xs tw-text-gray-400 tw-mt-1">Ctrl+Entrée pour envoyer rapidement</p>
+            <p class="text-xs text-gray-400 mt-1">Ctrl+Entrée pour envoyer rapidement</p>
           </div>
         </div>
 

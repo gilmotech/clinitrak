@@ -54,7 +54,7 @@ export class LoginComponent {
 
   /** Classe CSS dynamique pour l'input mot de passe (validation colorée). */
   protected get passwordInputClass(): string {
-    const base = 'tw-w-full';
+    const base = 'w-full';
     if (this.passwordCtrl.valid && this.passwordCtrl.dirty)       return `${base} ct-input-valid`;
     if (this.passwordCtrl.invalid && this.passwordCtrl.touched)   return `${base} ct-input-error`;
     return base;

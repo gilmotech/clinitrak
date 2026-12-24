@@ -45,19 +45,19 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-4">
+    <div class="space-y-4">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Stocks de médicaments</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h2 class="text-2xl font-bold text-gray-900">Stocks de médicaments</h2>
+          <p class="text-sm text-gray-500 mt-1">
             {{ filteredStocks().length }} unité(s) affichée(s)
           </p>
         </div>
         <a
           routerLink="/pharmacy/receive"
-          class="p-button p-button-primary tw-inline-flex tw-items-center tw-gap-2"
+          class="p-button p-button-primary inline-flex items-center gap-2"
         >
           <i class="pi pi-plus"></i>
           <span>Réceptionner un stock</span>
@@ -65,7 +65,7 @@ import {
       </div>
 
       <!-- Filtres -->
-      <div class="tw-flex tw-flex-wrap tw-gap-3">
+      <div class="flex flex-wrap gap-3">
         <span class="p-input-icon-left">
           <i class="pi pi-search"></i>
           <input
@@ -74,7 +74,7 @@ import {
             placeholder="Médicament, lot, emplacement…"
             [value]="filterText()"
             (input)="filterText.set($any($event.target).value)"
-            class="tw-w-64"
+            class="w-64"
           />
         </span>
         <p-dropdown
@@ -85,55 +85,55 @@ import {
           [showClear]="true"
           optionLabel="label"
           optionValue="value"
-          class="tw-min-w-40"
+          class="min-w-40"
         />
       </div>
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       } @else {
-        <p-card styleClass="tw-border tw-border-gray-100 tw-p-0">
+        <p-card styleClass="border border-gray-100 p-0">
           <p-table
             [value]="filteredStocks()"
             [rows]="15"
             [paginator]="true"
-            styleClass="tw-text-sm"
+            styleClass="text-sm"
             [rowHover]="true"
           >
             <ng-template pTemplate="header">
-              <tr class="tw-bg-gray-50">
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Médicament</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Étude</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Lot</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">Quantité</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Unité</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Emplacement</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Péremption</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Statut</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Actions</th>
+              <tr class="bg-gray-50">
+                <th class="text-xs font-semibold text-gray-600">Médicament</th>
+                <th class="text-xs font-semibold text-gray-600">Étude</th>
+                <th class="text-xs font-semibold text-gray-600">Lot</th>
+                <th class="text-xs font-semibold text-gray-600 text-right">Quantité</th>
+                <th class="text-xs font-semibold text-gray-600">Unité</th>
+                <th class="text-xs font-semibold text-gray-600">Emplacement</th>
+                <th class="text-xs font-semibold text-gray-600">Péremption</th>
+                <th class="text-xs font-semibold text-gray-600">Statut</th>
+                <th class="text-xs font-semibold text-gray-600">Actions</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-stock>
               <tr [class]="getRowClass(stock)">
-                <td class="tw-px-3 tw-py-2 tw-font-medium tw-text-gray-800">{{ stock.drugName }}</td>
-                <td class="tw-px-3 tw-py-2 tw-font-mono tw-text-xs tw-text-gray-500">
+                <td class="px-3 py-2 font-medium text-gray-800">{{ stock.drugName }}</td>
+                <td class="px-3 py-2 font-mono text-xs text-gray-500">
                   {{ stock.studyId | slice:0:8 }}…
                 </td>
-                <td class="tw-px-3 tw-py-2 tw-font-mono tw-text-xs">{{ stock.batchNumber }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-right tw-font-semibold">{{ stock.quantity }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-gray-600">{{ stock.unit }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-gray-500 tw-text-xs">{{ stock.location ?? '—' }}</td>
-                <td class="tw-px-3 tw-py-2 tw-text-xs">{{ stock.expiryDate | date:'dd/MM/yyyy' }}</td>
-                <td class="tw-px-3 tw-py-2">
+                <td class="px-3 py-2 font-mono text-xs">{{ stock.batchNumber }}</td>
+                <td class="px-3 py-2 text-right font-semibold">{{ stock.quantity }}</td>
+                <td class="px-3 py-2 text-gray-600">{{ stock.unit }}</td>
+                <td class="px-3 py-2 text-gray-500 text-xs">{{ stock.location ?? '—' }}</td>
+                <td class="px-3 py-2 text-xs">{{ stock.expiryDate | date:'dd/MM/yyyy' }}</td>
+                <td class="px-3 py-2">
                   <p-tag
                     [value]="stock.statusLabel"
                     [severity]="getStatusSeverity(stock)"
                   />
                 </td>
-                <td class="tw-px-3 tw-py-2">
+                <td class="px-3 py-2">
                   <button
                     pButton
                     icon="pi pi-pencil"
@@ -148,8 +148,8 @@ import {
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="9" class="tw-py-10 tw-text-center tw-text-gray-400">
-                  <i class="pi pi-inbox tw-text-3xl tw-block tw-mb-2"></i>
+                <td colspan="9" class="py-10 text-center text-gray-400">
+                  <i class="pi pi-inbox text-3xl block mb-2"></i>
                   <p>Aucun stock trouvé</p>
                 </td>
               </tr>
@@ -168,33 +168,33 @@ import {
       header="Changer le statut du stock"
     >
       @if (selectedStock()) {
-        <div class="tw-space-y-4">
+        <div class="space-y-4">
           <div>
-            <p class="tw-text-sm tw-text-gray-500">Médicament</p>
-            <p class="tw-font-semibold">{{ selectedStock()!.drugName }}</p>
+            <p class="text-sm text-gray-500">Médicament</p>
+            <p class="font-semibold">{{ selectedStock()!.drugName }}</p>
           </div>
           <div>
-            <p class="tw-text-sm tw-text-gray-500">Lot</p>
-            <p class="tw-font-mono tw-text-sm">{{ selectedStock()!.batchNumber }}</p>
+            <p class="text-sm text-gray-500">Lot</p>
+            <p class="font-mono text-sm">{{ selectedStock()!.batchNumber }}</p>
           </div>
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Nouveau statut</label>
+            <label class="block text-sm font-medium mb-1">Nouveau statut</label>
             <p-dropdown
               [options]="statusOptions"
               [(ngModel)]="newStatus"
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner un statut"
-              class="tw-w-full"
+              class="w-full"
             />
           </div>
-          <div class="tw-flex tw-gap-2 tw-pt-2">
+          <div class="flex gap-2 pt-2">
             <button
               pButton
               label="Annuler"
               severity="secondary"
               (click)="closeStatusDialog()"
-              class="tw-flex-1"
+              class="flex-1"
             ></button>
             <button
               pButton
@@ -202,7 +202,7 @@ import {
               [disabled]="!newStatus || isUpdating()"
               [loading]="isUpdating()"
               (click)="confirmStatusChange()"
-              class="tw-flex-1"
+              class="flex-1"
             ></button>
           </div>
         </div>
@@ -310,8 +310,8 @@ export class DrugStockComponent implements OnInit {
     const diffDays = Math.ceil(
       (expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
     );
-    if (diffDays <= 7) return 'tw-bg-red-50';
-    if (diffDays <= 30) return 'tw-bg-yellow-50';
+    if (diffDays <= 7) return 'bg-red-50';
+    if (diffDays <= 30) return 'bg-yellow-50';
     return '';
   }
 

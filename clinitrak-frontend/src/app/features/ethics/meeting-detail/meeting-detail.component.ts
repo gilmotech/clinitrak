@@ -58,10 +58,10 @@ import {
   template: `
     <p-toast />
 
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête navigation -->
-      <div class="tw-flex tw-items-center tw-gap-3">
+      <div class="flex items-center gap-3">
         <p-button
           icon="pi pi-arrow-left"
           severity="secondary"
@@ -70,23 +70,23 @@ import {
           (onClick)="router.navigate(['/ethics/meetings'])"
           pTooltip="Retour au calendrier"
         />
-        <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Détail de la réunion</h2>
+        <h2 class="text-2xl font-bold text-gray-900">Détail de la réunion</h2>
       </div>
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-16">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-16">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       }
 
       @if (!isLoading() && meeting()) {
 
         <!-- Section 1 : Informations de la réunion -->
-        <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm">
-          <div class="tw-flex tw-items-center tw-justify-between tw-px-6 tw-py-4 tw-border-b tw-border-gray-100">
-            <h3 class="tw-font-semibold tw-text-gray-800 tw-text-lg">Informations</h3>
-            <div class="tw-flex tw-gap-2">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <h3 class="font-semibold text-gray-800 text-lg">Informations</h3>
+            <div class="flex gap-2">
               <p-tag
                 [value]="meeting()!.meetingTypeLabel"
                 severity="info"
@@ -98,38 +98,38 @@ import {
             </div>
           </div>
 
-          <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 lg:tw-grid-cols-4 tw-gap-4 tw-p-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-6">
             <div>
-              <p class="tw-text-xs tw-font-medium tw-text-gray-500 tw-uppercase tw-tracking-wide">Date</p>
-              <p class="tw-mt-1 tw-font-semibold tw-text-gray-800">
+              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Date</p>
+              <p class="mt-1 font-semibold text-gray-800">
                 {{ meeting()!.meetingDate | date:'EEEE d MMMM yyyy':'':'fr' }}
               </p>
             </div>
             <div>
-              <p class="tw-text-xs tw-font-medium tw-text-gray-500 tw-uppercase tw-tracking-wide">Heure</p>
-              <p class="tw-mt-1 tw-font-semibold tw-text-gray-800">
+              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Heure</p>
+              <p class="mt-1 font-semibold text-gray-800">
                 {{ meeting()!.meetingTime ?? '—' }}
               </p>
             </div>
             <div>
-              <p class="tw-text-xs tw-font-medium tw-text-gray-500 tw-uppercase tw-tracking-wide">Lieu</p>
-              <p class="tw-mt-1 tw-font-semibold tw-text-gray-800">{{ meeting()!.location }}</p>
+              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Lieu</p>
+              <p class="mt-1 font-semibold text-gray-800">{{ meeting()!.location }}</p>
             </div>
             <div>
-              <p class="tw-text-xs tw-font-medium tw-text-gray-500 tw-uppercase tw-tracking-wide">Points à l'ordre du jour</p>
-              <p class="tw-mt-1 tw-font-semibold tw-text-gray-800">{{ meeting()!.agendaItemCount }}</p>
+              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Points à l'ordre du jour</p>
+              <p class="mt-1 font-semibold text-gray-800">{{ meeting()!.agendaItemCount }}</p>
             </div>
           </div>
 
           @if (meeting()!.notes) {
-            <div class="tw-px-6 tw-pb-4">
-              <p class="tw-text-xs tw-font-medium tw-text-gray-500 tw-uppercase tw-tracking-wide tw-mb-1">Notes</p>
-              <p class="tw-text-sm tw-text-gray-700 tw-bg-gray-50 tw-rounded-lg tw-p-3">{{ meeting()!.notes }}</p>
+            <div class="px-6 pb-4">
+              <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Notes</p>
+              <p class="text-sm text-gray-700 bg-gray-50 rounded-lg p-3">{{ meeting()!.notes }}</p>
             </div>
           }
 
           <!-- Boutons d'action sur le statut -->
-          <div class="tw-flex tw-gap-2 tw-px-6 tw-pb-5 tw-flex-wrap">
+          <div class="flex gap-2 px-6 pb-5 flex-wrap">
             @if (meeting()!.status === MeetingStatus.PLANNED) {
               <p-button
                 label="Marquer En cours"
@@ -162,9 +162,9 @@ import {
         </div>
 
         <!-- Section 2 : Ordre du jour -->
-        <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm">
-          <div class="tw-flex tw-items-center tw-justify-between tw-px-6 tw-py-4 tw-border-b tw-border-gray-100">
-            <h3 class="tw-font-semibold tw-text-gray-800 tw-text-lg">Ordre du jour</h3>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <h3 class="font-semibold text-gray-800 text-lg">Ordre du jour</h3>
             <p-button
               label="Ajouter un item"
               icon="pi pi-plus"
@@ -175,49 +175,49 @@ import {
           </div>
 
           @if (agendaItems().length === 0) {
-            <div class="tw-py-10 tw-text-center tw-text-gray-400">
-              <i class="pi pi-list tw-text-3xl tw-block tw-mb-2"></i>
-              <p class="tw-text-sm">Aucun item dans l'ordre du jour.</p>
+            <div class="py-10 text-center text-gray-400">
+              <i class="pi pi-list text-3xl block mb-2"></i>
+              <p class="text-sm">Aucun item dans l'ordre du jour.</p>
             </div>
           } @else {
             <p-table
               [value]="agendaItems()"
-              styleClass="tw-text-sm"
+              styleClass="text-sm"
               [scrollable]="true"
             >
               <ng-template pTemplate="header">
-                <tr class="tw-bg-gray-50">
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2 tw-w-12">#</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Étude</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Type</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2 tw-w-24">Durée (min)</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Décision</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Commentaires</th>
+                <tr class="bg-gray-50">
+                  <th class="font-semibold text-xs text-gray-600 px-4 py-2 w-12">#</th>
+                  <th class="font-semibold text-xs text-gray-600 px-4 py-2">Étude</th>
+                  <th class="font-semibold text-xs text-gray-600 px-4 py-2">Type</th>
+                  <th class="font-semibold text-xs text-gray-600 px-4 py-2 w-24">Durée (min)</th>
+                  <th class="font-semibold text-xs text-gray-600 px-4 py-2">Décision</th>
+                  <th class="font-semibold text-xs text-gray-600 px-4 py-2">Commentaires</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-item>
-                <tr class="hover:tw-bg-gray-50">
-                  <td class="tw-px-4 tw-py-2 tw-text-gray-500 tw-font-mono">{{ item.itemOrder }}</td>
-                  <td class="tw-px-4 tw-py-2 tw-font-mono tw-text-blue-600 tw-text-xs">
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-2 text-gray-500 font-mono">{{ item.itemOrder }}</td>
+                  <td class="px-4 py-2 font-mono text-blue-600 text-xs">
                     @if (item.studyId) {
                       {{ item.studyId | slice:0:8 }}...
                     } @else {
-                      <span class="tw-text-gray-400">—</span>
+                      <span class="text-gray-400">—</span>
                     }
                   </td>
-                  <td class="tw-px-4 tw-py-2 tw-text-gray-700">{{ item.itemType ?? '—' }}</td>
-                  <td class="tw-px-4 tw-py-2 tw-text-center tw-font-semibold">{{ item.durationMinutes }}</td>
-                  <td class="tw-px-4 tw-py-2">
+                  <td class="px-4 py-2 text-gray-700">{{ item.itemType ?? '—' }}</td>
+                  <td class="px-4 py-2 text-center font-semibold">{{ item.durationMinutes }}</td>
+                  <td class="px-4 py-2">
                     @if (item.decision) {
                       <p-tag
                         [value]="item.decisionLabel ?? item.decision"
                         [severity]="getDecisionSeverity(item.decision)"
                       />
                     } @else {
-                      <span class="tw-text-gray-400 tw-text-xs">—</span>
+                      <span class="text-gray-400 text-xs">—</span>
                     }
                   </td>
-                  <td class="tw-px-4 tw-py-2 tw-text-gray-600 tw-text-xs tw-max-w-xs tw-truncate">
+                  <td class="px-4 py-2 text-gray-600 text-xs max-w-xs truncate">
                     {{ item.comments ?? '—' }}
                   </td>
                 </tr>
@@ -229,14 +229,14 @@ import {
       }
 
       @if (!isLoading() && !meeting()) {
-        <div class="tw-text-center tw-py-20 tw-text-gray-400">
-          <i class="pi pi-exclamation-circle tw-text-4xl tw-block tw-mb-3"></i>
-          <p class="tw-text-lg tw-font-medium">Réunion introuvable</p>
-          <p class="tw-text-sm tw-mt-1">L'identifiant de réunion n'existe pas ou vous n'y avez pas accès.</p>
+        <div class="text-center py-20 text-gray-400">
+          <i class="pi pi-exclamation-circle text-4xl block mb-3"></i>
+          <p class="text-lg font-medium">Réunion introuvable</p>
+          <p class="text-sm mt-1">L'identifiant de réunion n'existe pas ou vous n'y avez pas accès.</p>
           <p-button
             label="Retour au calendrier"
             severity="secondary"
-            styleClass="tw-mt-4"
+            styleClass="mt-4"
             (onClick)="router.navigate(['/ethics/meetings'])"
           />
         </div>
@@ -253,34 +253,34 @@ import {
       [closable]="true"
       [draggable]="false"
     >
-      <div class="tw-space-y-4 tw-pt-2">
+      <div class="space-y-4 pt-2">
 
         <!-- Étude (optionnel) -->
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">ID Étude (optionnel)</label>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">ID Étude (optionnel)</label>
           <input
             pInputText
             [(ngModel)]="newAgendaItem.studyId"
             placeholder="UUID de l'étude"
-            class="tw-w-full tw-font-mono"
+            class="w-full font-mono"
           />
         </div>
 
         <!-- Type d'item -->
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Type</label>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">Type</label>
           <input
             pInputText
             [(ngModel)]="newAgendaItem.itemType"
             placeholder="Ex: Présentation initiale, Amendement..."
-            class="tw-w-full"
+            class="w-full"
           />
         </div>
 
         <!-- Durée -->
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-            Durée (minutes) <span class="tw-text-red-500">*</span>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">
+            Durée (minutes) <span class="text-red-500">*</span>
           </label>
           <input
             pInputText
@@ -288,26 +288,26 @@ import {
             [(ngModel)]="newAgendaItem.durationMinutes"
             placeholder="15"
             min="1"
-            class="tw-w-full"
+            class="w-full"
           />
         </div>
 
         <!-- Commentaires -->
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires</label>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">Commentaires</label>
           <textarea
             pTextarea
             [(ngModel)]="newAgendaItem.comments"
             rows="3"
             placeholder="Informations sur cet item..."
-            class="tw-w-full"
+            class="w-full"
           ></textarea>
         </div>
 
       </div>
 
       <ng-template pTemplate="footer">
-        <div class="tw-flex tw-gap-2 tw-justify-end">
+        <div class="flex gap-2 justify-end">
           <p-button
             label="Annuler"
             severity="secondary"

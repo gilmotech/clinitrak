@@ -29,13 +29,13 @@ import { Notification, NotificationType } from '../../core/models/notification.m
   providers: [MessageService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tete -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h1 class="tw-text-2xl tw-font-bold tw-text-gray-800">Notifications</h1>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h1 class="text-2xl font-bold text-gray-800">Notifications</h1>
+          <p class="text-sm text-gray-500 mt-1">
             Toutes vos notifications et alertes systeme
           </p>
         </div>
@@ -53,59 +53,59 @@ import { Notification, NotificationType } from '../../core/models/notification.m
 
       <!-- Indicateur de chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-16">
-          <p-progressSpinner styleClass="tw-w-12 tw-h-12" />
+        <div class="flex justify-center py-16">
+          <p-progressSpinner styleClass="w-12 h-12" />
         </div>
       }
 
       <!-- Liste des notifications -->
       @if (!isLoading()) {
         @if (notificationService.notifications().length === 0) {
-          <p-card styleClass="!tw-shadow-sm">
-            <div class="tw-text-center tw-py-16 tw-text-gray-400">
-              <i class="pi pi-bell-slash tw-text-5xl tw-mb-4 tw-block"></i>
-              <p class="tw-text-base tw-font-medium">Aucune notification</p>
-              <p class="tw-text-sm tw-mt-1">Vous etes a jour !</p>
+          <p-card styleClass="!shadow-sm">
+            <div class="text-center py-16 text-gray-400">
+              <i class="pi pi-bell-slash text-5xl mb-4 block"></i>
+              <p class="text-base font-medium">Aucune notification</p>
+              <p class="text-sm mt-1">Vous etes a jour !</p>
             </div>
           </p-card>
         } @else {
-          <div class="tw-space-y-2">
+          <div class="space-y-2">
             @for (notif of notificationService.notifications(); track notif.id) {
               <div
-                class="tw-bg-white tw-rounded-lg tw-border tw-border-gray-100 tw-shadow-sm
-                       tw-flex tw-items-start tw-gap-4 tw-p-4 tw-cursor-pointer tw-transition-colors
-                       hover:tw-bg-gray-50"
-                [class.tw-border-l-4]="!notif.read"
-                [class.tw-border-l-blue-500]="!notif.read"
+                class="bg-white rounded-lg border border-gray-100 shadow-sm
+                       flex items-start gap-4 p-4 cursor-pointer transition-colors
+                       hover:bg-gray-50"
+                [class.border-l-4]="!notif.read"
+                [class.border-l-blue-500]="!notif.read"
                 (click)="onMarkAsRead(notif)"
               >
                 <!-- Icone coloree par type -->
-                <div class="tw-flex-shrink-0 tw-w-10 tw-h-10 tw-rounded-full tw-flex tw-items-center tw-justify-center"
-                     [class.tw-bg-red-100]="notif.type === NotificationType.STOCK_ALERT"
-                     [class.tw-bg-yellow-100]="notif.type === NotificationType.MEETING_REMINDER"
-                     [class.tw-bg-blue-100]="notif.type === NotificationType.STUDY_UPDATE"
-                     [class.tw-bg-purple-100]="notif.type === NotificationType.ETHICS_DECISION"
-                     [class.tw-bg-gray-100]="notif.type === NotificationType.SYSTEM">
-                  <i [class]="getIcon(notif) + ' tw-text-lg'"></i>
+                <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
+                     [class.bg-red-100]="notif.type === NotificationType.STOCK_ALERT"
+                     [class.bg-yellow-100]="notif.type === NotificationType.MEETING_REMINDER"
+                     [class.bg-blue-100]="notif.type === NotificationType.STUDY_UPDATE"
+                     [class.bg-purple-100]="notif.type === NotificationType.ETHICS_DECISION"
+                     [class.bg-gray-100]="notif.type === NotificationType.SYSTEM">
+                  <i [class]="getIcon(notif) + ' text-lg'"></i>
                 </div>
 
                 <!-- Contenu -->
-                <div class="tw-flex-1 tw-min-w-0">
-                  <div class="tw-flex tw-items-start tw-justify-between tw-gap-2">
-                    <p class="tw-text-sm tw-font-semibold tw-text-gray-800">{{ notif.subject }}</p>
-                    <span class="tw-text-xs tw-text-gray-400 tw-flex-shrink-0">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-start justify-between gap-2">
+                    <p class="text-sm font-semibold text-gray-800">{{ notif.subject }}</p>
+                    <span class="text-xs text-gray-400 flex-shrink-0">
                       {{ notif.createdAt | date:'dd/MM/yy HH:mm' }}
                     </span>
                   </div>
-                  <p class="tw-text-sm tw-text-gray-600 tw-mt-0.5">{{ notif.message }}</p>
-                  <div class="tw-flex tw-items-center tw-gap-2 tw-mt-2">
+                  <p class="text-sm text-gray-600 mt-0.5">{{ notif.message }}</p>
+                  <div class="flex items-center gap-2 mt-2">
                     <p-tag
                       [value]="getTypeLabel(notif.type)"
                       [severity]="getTypeSeverity(notif.type)"
-                      styleClass="tw-text-xs"
+                      styleClass="text-xs"
                     />
                     @if (!notif.read) {
-                      <span class="tw-text-xs tw-text-blue-600 tw-font-medium">Non lu</span>
+                      <span class="text-xs text-blue-600 font-medium">Non lu</span>
                     }
                   </div>
                 </div>
@@ -115,7 +115,7 @@ import { Notification, NotificationType } from '../../core/models/notification.m
 
           <!-- Pagination manuelle -->
           @if (hasMore()) {
-            <div class="tw-flex tw-justify-center tw-mt-4">
+            <div class="flex justify-center mt-4">
               <p-button
                 label="Charger plus"
                 icon="pi pi-chevron-down"

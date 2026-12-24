@@ -52,10 +52,10 @@ import {
   template: `
     <p-toast />
 
-    <div class="tw-max-w-3xl tw-mx-auto tw-space-y-4">
+    <div class="max-w-3xl mx-auto space-y-4">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-gap-3">
+      <div class="flex items-center gap-3">
         <p-button
           icon="pi pi-arrow-left"
           severity="secondary"
@@ -65,14 +65,14 @@ import {
           pTooltip="Retour à la liste"
         />
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">
+          <h2 class="text-2xl font-bold text-gray-900">
             @if (isDecisionMode()) {
               Décision CE — {{ existingReview()?.ethicsNumber }}
             } @else {
               Nouvel avis CE
             }
           </h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-0.5">
+          <p class="text-sm text-gray-500 mt-0.5">
             @if (isDecisionMode()) {
               Enregistrez la décision du comité d'éthique
             } @else {
@@ -84,24 +84,24 @@ import {
 
       <!-- ───── MODE DÉCISION ───── -->
       @if (isDecisionMode()) {
-        <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm">
-          <div class="tw-px-6 tw-py-4 tw-border-b tw-border-gray-100">
-            <h3 class="tw-font-semibold tw-text-gray-800">Enregistrement de la décision</h3>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+          <div class="px-6 py-4 border-b border-gray-100">
+            <h3 class="font-semibold text-gray-800">Enregistrement de la décision</h3>
           </div>
 
           @if (isLoadingReview()) {
-            <div class="tw-flex tw-justify-center tw-py-10">
-              <i class="pi pi-spin pi-spinner tw-text-3xl tw-text-blue-500"></i>
+            <div class="flex justify-center py-10">
+              <i class="pi pi-spin pi-spinner text-3xl text-blue-500"></i>
             </div>
           }
 
           @if (!isLoadingReview() && decisionForm) {
-            <form [formGroup]="decisionForm" class="tw-p-6 tw-space-y-5">
+            <form [formGroup]="decisionForm" class="p-6 space-y-5">
 
               <!-- Décision -->
-              <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                  Décision <span class="tw-text-red-500">*</span>
+              <div class="flex flex-col gap-1">
+                <label class="text-sm font-medium text-gray-700">
+                  Décision <span class="text-red-500">*</span>
                 </label>
                 <p-dropdown
                   formControlName="decision"
@@ -109,64 +109,64 @@ import {
                   optionLabel="label"
                   optionValue="value"
                   placeholder="Sélectionner la décision"
-                  styleClass="tw-w-full"
+                  styleClass="w-full"
                 />
                 @if (decisionForm.get('decision')?.invalid && decisionForm.get('decision')?.touched) {
-                  <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+                  <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
                 }
               </div>
 
               <!-- Date de décision -->
-              <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                  Date de décision <span class="tw-text-red-500">*</span>
+              <div class="flex flex-col gap-1">
+                <label class="text-sm font-medium text-gray-700">
+                  Date de décision <span class="text-red-500">*</span>
                 </label>
                 <p-calendar
                   formControlName="decisionDate"
                   dateFormat="dd/mm/yy"
                   [showIcon]="true"
-                  styleClass="tw-w-full"
+                  styleClass="w-full"
                 />
                 @if (decisionForm.get('decisionDate')?.invalid && decisionForm.get('decisionDate')?.touched) {
-                  <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+                  <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
                 }
               </div>
 
               <!-- Date de revue -->
-              <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de revue du comité</label>
+              <div class="flex flex-col gap-1">
+                <label class="text-sm font-medium text-gray-700">Date de revue du comité</label>
                 <p-calendar
                   formControlName="reviewDate"
                   dateFormat="dd/mm/yy"
                   [showIcon]="true"
-                  styleClass="tw-w-full"
+                  styleClass="w-full"
                 />
               </div>
 
               <!-- Prochaine revue -->
-              <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Prochaine revue requise</label>
+              <div class="flex flex-col gap-1">
+                <label class="text-sm font-medium text-gray-700">Prochaine revue requise</label>
                 <p-calendar
                   formControlName="nextReviewDate"
                   dateFormat="dd/mm/yy"
                   [showIcon]="true"
-                  styleClass="tw-w-full"
+                  styleClass="w-full"
                 />
               </div>
 
               <!-- Commentaires -->
-              <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires / conditions</label>
+              <div class="flex flex-col gap-1">
+                <label class="text-sm font-medium text-gray-700">Commentaires / conditions</label>
                 <textarea
                   pTextarea
                   formControlName="comments"
                   rows="4"
                   placeholder="Motivations, conditions d'approbation, informations complémentaires requises..."
-                  class="tw-w-full"
+                  class="w-full"
                 ></textarea>
               </div>
 
-              <div class="tw-flex tw-justify-end tw-gap-2 tw-pt-2">
+              <div class="flex justify-end gap-2 pt-2">
                 <p-button
                   label="Annuler"
                   severity="secondary"
@@ -193,33 +193,33 @@ import {
           <!-- Étape 1 : Identification de l'étude -->
           <p-stepperPanel header="Identification de l'étude">
             <ng-template pTemplate="content">
-              <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-6 tw-space-y-5">
+              <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
 
-                <form [formGroup]="createForm" class="tw-space-y-5">
+                <form [formGroup]="createForm" class="space-y-5">
 
                   <!-- Study ID -->
-                  <div class="tw-flex tw-flex-col tw-gap-1">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                      Identifiant de l'étude (UUID) <span class="tw-text-red-500">*</span>
+                  <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium text-gray-700">
+                      Identifiant de l'étude (UUID) <span class="text-red-500">*</span>
                     </label>
                     <input
                       pInputText
                       formControlName="studyId"
                       placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                      class="tw-w-full tw-font-mono"
+                      class="w-full font-mono"
                     />
                     @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-                      <span class="tw-text-xs tw-text-red-500">L'identifiant de l'étude est obligatoire.</span>
+                      <span class="text-xs text-red-500">L'identifiant de l'étude est obligatoire.</span>
                     }
-                    <p class="tw-text-xs tw-text-gray-400 tw-mt-0.5">
+                    <p class="text-xs text-gray-400 mt-0.5">
                       Entrez l'UUID de l'étude clinique telle qu'elle apparaît dans le Study Service.
                     </p>
                   </div>
 
                   <!-- Type d'avis -->
-                  <div class="tw-flex tw-flex-col tw-gap-1">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                      Type d'avis <span class="tw-text-red-500">*</span>
+                  <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium text-gray-700">
+                      Type d'avis <span class="text-red-500">*</span>
                     </label>
                     <p-dropdown
                       formControlName="reviewType"
@@ -227,27 +227,27 @@ import {
                       optionLabel="label"
                       optionValue="value"
                       placeholder="Sélectionner le type"
-                      styleClass="tw-w-full"
+                      styleClass="w-full"
                     />
                     @if (createForm.get('reviewType')?.invalid && createForm.get('reviewType')?.touched) {
-                      <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+                      <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
                     }
                   </div>
 
                   <!-- Rapporteur -->
-                  <div class="tw-flex tw-flex-col tw-gap-1">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">Rapporteur</label>
+                  <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium text-gray-700">Rapporteur</label>
                     <input
                       pInputText
                       formControlName="rapporteurName"
                       placeholder="Nom du rapporteur désigné"
-                      class="tw-w-full"
+                      class="w-full"
                     />
                   </div>
 
                 </form>
 
-                <div class="tw-flex tw-justify-end tw-pt-2">
+                <div class="flex justify-end pt-2">
                   <p-button
                     label="Suivant"
                     icon="pi pi-arrow-right"
@@ -263,55 +263,55 @@ import {
           <!-- Étape 2 : Détails et commentaires -->
           <p-stepperPanel header="Détails et commentaires">
             <ng-template pTemplate="content">
-              <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-6 tw-space-y-5">
+              <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
 
-                <form [formGroup]="createForm" class="tw-space-y-5">
+                <form [formGroup]="createForm" class="space-y-5">
 
                   <!-- Date de soumission -->
-                  <div class="tw-flex tw-flex-col tw-gap-1">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                      Date de soumission <span class="tw-text-red-500">*</span>
+                  <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium text-gray-700">
+                      Date de soumission <span class="text-red-500">*</span>
                     </label>
                     <p-calendar
                       formControlName="submissionDate"
                       dateFormat="dd/mm/yy"
                       [showIcon]="true"
                       [maxDate]="today"
-                      styleClass="tw-w-full"
+                      styleClass="w-full"
                     />
                     @if (createForm.get('submissionDate')?.invalid && createForm.get('submissionDate')?.touched) {
-                      <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+                      <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
                     }
                   </div>
 
                   <!-- Commentaires -->
-                  <div class="tw-flex tw-flex-col tw-gap-1">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires</label>
+                  <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium text-gray-700">Commentaires</label>
                     <textarea
                       pTextarea
                       formControlName="comments"
                       rows="4"
                       placeholder="Informations complémentaires sur la soumission..."
-                      class="tw-w-full"
+                      class="w-full"
                     ></textarea>
                   </div>
 
                   <!-- Récapitulatif -->
-                  <div class="tw-bg-blue-50 tw-border tw-border-blue-200 tw-rounded-lg tw-p-4 tw-space-y-2">
-                    <p class="tw-text-sm tw-font-semibold tw-text-blue-800">Récapitulatif</p>
-                    <div class="tw-grid tw-grid-cols-2 tw-gap-2 tw-text-sm">
-                      <div class="tw-text-gray-600">ID Étude :</div>
-                      <div class="tw-font-mono tw-text-gray-800 tw-text-xs">{{ createForm.get('studyId')?.value || '—' }}</div>
-                      <div class="tw-text-gray-600">Type :</div>
-                      <div class="tw-font-semibold tw-text-gray-800">{{ getReviewTypeLabel(createForm.get('reviewType')?.value) }}</div>
-                      <div class="tw-text-gray-600">Rapporteur :</div>
-                      <div class="tw-text-gray-800">{{ createForm.get('rapporteurName')?.value || '—' }}</div>
+                  <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-2">
+                    <p class="text-sm font-semibold text-blue-800">Récapitulatif</p>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                      <div class="text-gray-600">ID Étude :</div>
+                      <div class="font-mono text-gray-800 text-xs">{{ createForm.get('studyId')?.value || '—' }}</div>
+                      <div class="text-gray-600">Type :</div>
+                      <div class="font-semibold text-gray-800">{{ getReviewTypeLabel(createForm.get('reviewType')?.value) }}</div>
+                      <div class="text-gray-600">Rapporteur :</div>
+                      <div class="text-gray-800">{{ createForm.get('rapporteurName')?.value || '—' }}</div>
                     </div>
                   </div>
 
                 </form>
 
-                <div class="tw-flex tw-justify-between tw-pt-2">
+                <div class="flex justify-between pt-2">
                   <p-button
                     label="Précédent"
                     icon="pi pi-arrow-left"

@@ -14,13 +14,13 @@ import { ButtonModule } from 'primeng/button';
   imports: [RouterLink, ButtonModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-min-h-screen tw-bg-gray-50 tw-text-center tw-px-4">
-      <div class="tw-bg-red-100 tw-rounded-full tw-w-20 tw-h-20 tw-flex tw-items-center tw-justify-center tw-mb-6">
-        <i class="pi pi-lock tw-text-4xl tw-text-red-500"></i>
+    <div class="flex flex-col items-center justify-center min-h-screen bg-gray-50 text-center px-4">
+      <div class="bg-red-100 rounded-full w-20 h-20 flex items-center justify-center mb-6">
+        <i class="pi pi-lock text-4xl text-red-500"></i>
       </div>
-      <h1 class="tw-text-4xl tw-font-bold tw-text-gray-800 tw-mb-2">403</h1>
-      <h2 class="tw-text-xl tw-font-semibold tw-text-gray-600 tw-mb-4">Acces refuse</h2>
-      <p class="tw-text-sm tw-text-gray-500 tw-mb-8 tw-max-w-md">
+      <h1 class="text-4xl font-bold text-gray-800 mb-2">403</h1>
+      <h2 class="text-xl font-semibold text-gray-600 mb-4">Acces refuse</h2>
+      <p class="text-sm text-gray-500 mb-8 max-w-md">
         Vous n'avez pas les permissions necessaires pour acceder a cette page.
         Contactez votre administrateur si vous pensez qu'il s'agit d'une erreur.
       </p>

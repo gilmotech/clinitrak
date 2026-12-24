@@ -49,13 +49,13 @@ const VISIT_STATUS_OPTIONS = [
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Plan de monitoring</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h2 class="text-2xl font-bold text-gray-900">Plan de monitoring</h2>
+          <p class="text-sm text-gray-500 mt-1">
             {{ filteredVisits().length }} visite(s) affichée(s)
           </p>
         </div>
@@ -68,9 +68,9 @@ const VISIT_STATUS_OPTIONS = [
       </div>
 
       <!-- Filtres -->
-      <div class="tw-flex tw-flex-wrap tw-gap-3 tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-shadow-sm">
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-[180px]">
-          <label class="tw-text-xs tw-font-medium tw-text-gray-600">Type de visite</label>
+      <div class="flex flex-wrap gap-3 bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+        <div class="flex flex-col gap-1 min-w-[180px]">
+          <label class="text-xs font-medium text-gray-600">Type de visite</label>
           <p-dropdown
             [options]="visitTypeOptionsWithAll"
             [(ngModel)]="selectedType"
@@ -78,12 +78,12 @@ const VISIT_STATUS_OPTIONS = [
             optionValue="value"
             placeholder="Tous les types"
             [showClear]="true"
-            styleClass="tw-w-full"
+            styleClass="w-full"
             (onChange)="filterType.set($event.value)"
           />
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-[180px]">
-          <label class="tw-text-xs tw-font-medium tw-text-gray-600">Statut</label>
+        <div class="flex flex-col gap-1 min-w-[180px]">
+          <label class="text-xs font-medium text-gray-600">Statut</label>
           <p-dropdown
             [options]="visitStatusOptionsWithAll"
             [(ngModel)]="selectedStatus"
@@ -91,11 +91,11 @@ const VISIT_STATUS_OPTIONS = [
             optionValue="value"
             placeholder="Tous les statuts"
             [showClear]="true"
-            styleClass="tw-w-full"
+            styleClass="w-full"
             (onChange)="filterStatus.set($event.value)"
           />
         </div>
-        <div class="tw-flex tw-items-end">
+        <div class="flex items-end">
           <p-button
             label="Réinitialiser"
             icon="pi pi-filter-slash"
@@ -109,57 +109,57 @@ const VISIT_STATUS_OPTIONS = [
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       }
 
       <!-- Tableau -->
       @if (!isLoading()) {
-        <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm tw-overflow-hidden">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <p-table
             [value]="filteredVisits()"
             [scrollable]="true"
             [paginator]="true"
             [rows]="15"
             emptyMessage="Aucune visite de monitoring trouvée"
-            styleClass="tw-text-sm"
+            styleClass="text-sm"
           >
             <ng-template pTemplate="header">
-              <tr class="tw-bg-gray-50">
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Étude</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Date</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Type</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">CRA</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Statut</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Deadline correction</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Findings</th>
+              <tr class="bg-gray-50">
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Étude</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Date</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Type</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">CRA</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Statut</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Deadline correction</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Findings</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-visit>
-              <tr class="hover:tw-bg-gray-50">
-                <td class="tw-px-3 tw-py-3 tw-font-mono tw-text-xs tw-text-gray-600">
+              <tr class="hover:bg-gray-50">
+                <td class="px-3 py-3 font-mono text-xs text-gray-600">
                   {{ visit.studyId | slice:0:8 }}...
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs">{{ visit.visitDate | date:'dd/MM/yyyy' }}</td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs">{{ visit.visitTypeLabel }}</td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-700">{{ visit.monitorName }}</td>
-                <td class="tw-px-3 tw-py-3">
+                <td class="px-3 py-3 text-xs">{{ visit.visitDate | date:'dd/MM/yyyy' }}</td>
+                <td class="px-3 py-3 text-xs">{{ visit.visitTypeLabel }}</td>
+                <td class="px-3 py-3 text-xs text-gray-700">{{ visit.monitorName }}</td>
+                <td class="px-3 py-3">
                   <p-tag
                     [value]="visit.statusLabel"
                     [severity]="getVisitStatusSeverity(visit)"
                   />
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-500">
+                <td class="px-3 py-3 text-xs text-gray-500">
                   @if (visit.correctionDeadline) {
-                    <span [class]="isDeadlineExpired(visit.correctionDeadline) ? 'tw-text-red-600 tw-font-semibold' : ''">
+                    <span [class]="isDeadlineExpired(visit.correctionDeadline) ? 'text-red-600 font-semibold' : ''">
                       {{ visit.correctionDeadline | date:'dd/MM/yyyy' }}
                     </span>
                   } @else {
-                    <span class="tw-text-gray-300">—</span>
+                    <span class="text-gray-300">—</span>
                   }
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-500 tw-max-w-[200px] tw-truncate">
+                <td class="px-3 py-3 text-xs text-gray-500 max-w-[200px] truncate">
                   {{ visit.findings ?? '—' }}
                 </td>
               </tr>
@@ -176,36 +176,36 @@ const VISIT_STATUS_OPTIONS = [
         [style]="{ width: '480px' }"
         [draggable]="false"
       >
-        <form [formGroup]="createForm" class="tw-space-y-4 tw-pt-2">
+        <form [formGroup]="createForm" class="space-y-4 pt-2">
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              ID Étude <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              ID Étude <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="tw-w-full tw-font-mono" />
+            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="w-full font-mono" />
             @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Date de visite <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Date de visite <span class="text-red-500">*</span>
             </label>
             <p-calendar
               formControlName="visitDate"
               dateFormat="dd/mm/yy"
               [showIcon]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
             @if (createForm.get('visitDate')?.invalid && createForm.get('visitDate')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Type de visite <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Type de visite <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="visitType"
@@ -213,24 +213,24 @@ const VISIT_STATUS_OPTIONS = [
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner le type"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Nom du CRA <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Nom du CRA <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="monitorName" placeholder="Nom du moniteur" class="tw-w-full" />
+            <input pInputText formControlName="monitorName" placeholder="Nom du moniteur" class="w-full" />
             @if (createForm.get('monitorName')?.invalid && createForm.get('monitorName')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
         </form>
 
         <ng-template pTemplate="footer">
-          <div class="tw-flex tw-justify-end tw-gap-2">
+          <div class="flex justify-end gap-2">
             <p-button label="Annuler" severity="secondary" (onClick)="closeCreateDialog()" />
             <p-button
               label="Planifier"

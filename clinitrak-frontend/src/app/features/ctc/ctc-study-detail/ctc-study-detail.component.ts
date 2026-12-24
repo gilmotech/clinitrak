@@ -51,10 +51,10 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-gap-3">
+      <div class="flex items-center gap-3">
         <p-button
           icon="pi pi-arrow-left"
           severity="secondary"
@@ -64,10 +64,10 @@ import {
           pTooltip="Retour au CTC"
         />
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Détail de l'étude</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-font-mono tw-mt-0.5">{{ effectiveStudyId() }}</p>
+          <h2 class="text-2xl font-bold text-gray-900">Détail de l'étude</h2>
+          <p class="text-sm text-gray-500 font-mono mt-0.5">{{ effectiveStudyId() }}</p>
         </div>
-        <div class="tw-ml-auto">
+        <div class="ml-auto">
           <p-button
             label="Timeline complète"
             icon="pi pi-calendar"
@@ -84,32 +84,32 @@ import {
 
         <!-- Onglet 1 : Timeline -->
         <p-tabPanel header="Timeline">
-          <div class="tw-py-4">
+          <div class="py-4">
             @if (isLoadingTimeline()) {
-              <div class="tw-flex tw-justify-center tw-py-8">
-                <i class="pi pi-spin pi-spinner tw-text-3xl tw-text-blue-500"></i>
+              <div class="flex justify-center py-8">
+                <i class="pi pi-spin pi-spinner text-3xl text-blue-500"></i>
               </div>
             } @else if (!timeline() || recentTimelineEvents().length === 0) {
-              <div class="tw-py-8 tw-text-center tw-text-gray-400">
-                <i class="pi pi-calendar tw-text-2xl tw-block tw-mb-2"></i>
-                <p class="tw-text-sm">Aucun événement dans la timeline</p>
+              <div class="py-8 text-center text-gray-400">
+                <i class="pi pi-calendar text-2xl block mb-2"></i>
+                <p class="text-sm">Aucun événement dans la timeline</p>
               </div>
             } @else {
               <p-timeline [value]="recentTimelineEvents()" layout="vertical" align="left">
                 <ng-template pTemplate="marker" let-event>
-                  <div class="tw-w-8 tw-h-8 tw-rounded-full tw-flex tw-items-center tw-justify-center
-                               tw-border-2 tw-border-white tw-shadow"
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center
+                               border-2 border-white shadow"
                        [style.background-color]="getTimelineMarkerColor(event)">
-                    <i [class]="'pi ' + getTimelineIcon(event) + ' tw-text-white tw-text-xs'"></i>
+                    <i [class]="'pi ' + getTimelineIcon(event) + ' text-white text-xs'"></i>
                   </div>
                 </ng-template>
                 <ng-template pTemplate="content" let-event>
-                  <div class="tw-bg-white tw-rounded-lg tw-border tw-border-gray-200 tw-p-3 tw-ml-3 tw-mb-3 tw-shadow-sm">
-                    <p class="tw-font-semibold tw-text-gray-800 tw-text-sm">{{ event.title }}</p>
+                  <div class="bg-white rounded-lg border border-gray-200 p-3 ml-3 mb-3 shadow-sm">
+                    <p class="font-semibold text-gray-800 text-sm">{{ event.title }}</p>
                     @if (event.description) {
-                      <p class="tw-text-xs tw-text-gray-500 tw-mt-0.5">{{ event.description }}</p>
+                      <p class="text-xs text-gray-500 mt-0.5">{{ event.description }}</p>
                     }
-                    <p class="tw-text-xs tw-text-gray-400 tw-mt-1">
+                    <p class="text-xs text-gray-400 mt-1">
                       {{ event.eventDate | date:'dd/MM/yyyy' }} — {{ event.eventType }}
                     </p>
                   </div>
@@ -121,31 +121,31 @@ import {
 
         <!-- Onglet 2 : Visites monitoring -->
         <p-tabPanel header="Visites monitoring">
-          <div class="tw-py-4">
+          <div class="py-4">
             @if (isLoadingVisits()) {
-              <div class="tw-flex tw-justify-center tw-py-8">
-                <i class="pi pi-spin pi-spinner tw-text-3xl tw-text-blue-500"></i>
+              <div class="flex justify-center py-8">
+                <i class="pi pi-spin pi-spinner text-3xl text-blue-500"></i>
               </div>
             } @else {
               <p-table
                 [value]="studyVisits()"
                 emptyMessage="Aucune visite de monitoring pour cette étude"
-                styleClass="tw-text-sm"
+                styleClass="text-sm"
               >
                 <ng-template pTemplate="header">
-                  <tr class="tw-bg-gray-50">
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Date</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Type</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">CRA</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Statut</th>
+                  <tr class="bg-gray-50">
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Date</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Type</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">CRA</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Statut</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-visit>
-                  <tr class="hover:tw-bg-gray-50">
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ visit.visitDate | date:'dd/MM/yyyy' }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ visit.visitTypeLabel }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ visit.monitorName }}</td>
-                    <td class="tw-px-3 tw-py-2">
+                  <tr class="hover:bg-gray-50">
+                    <td class="px-3 py-2 text-xs">{{ visit.visitDate | date:'dd/MM/yyyy' }}</td>
+                    <td class="px-3 py-2 text-xs">{{ visit.visitTypeLabel }}</td>
+                    <td class="px-3 py-2 text-xs">{{ visit.monitorName }}</td>
+                    <td class="px-3 py-2">
                       <p-tag [value]="visit.statusLabel" [severity]="getVisitSeverity(visit)" />
                     </td>
                   </tr>
@@ -157,33 +157,33 @@ import {
 
         <!-- Onglet 3 : Contrats financiers -->
         <p-tabPanel header="Contrats financiers">
-          <div class="tw-py-4">
+          <div class="py-4">
             @if (isLoadingContracts()) {
-              <div class="tw-flex tw-justify-center tw-py-8">
-                <i class="pi pi-spin pi-spinner tw-text-3xl tw-text-blue-500"></i>
+              <div class="flex justify-center py-8">
+                <i class="pi pi-spin pi-spinner text-3xl text-blue-500"></i>
               </div>
             } @else {
               <p-table
                 [value]="studyContracts()"
                 emptyMessage="Aucun contrat financier pour cette étude"
-                styleClass="tw-text-sm"
+                styleClass="text-sm"
               >
                 <ng-template pTemplate="header">
-                  <tr class="tw-bg-gray-50">
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Type</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Date</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Montant</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Statut</th>
+                  <tr class="bg-gray-50">
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Type</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Date</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Montant</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Statut</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-contract>
-                  <tr class="hover:tw-bg-gray-50">
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ contract.contractTypeLabel }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ contract.contractDate | date:'dd/MM/yyyy' }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs tw-font-semibold">
+                  <tr class="hover:bg-gray-50">
+                    <td class="px-3 py-2 text-xs">{{ contract.contractTypeLabel }}</td>
+                    <td class="px-3 py-2 text-xs">{{ contract.contractDate | date:'dd/MM/yyyy' }}</td>
+                    <td class="px-3 py-2 text-xs font-semibold">
                       {{ contract.amount | number:'1.2-2' }} {{ contract.currencyLabel }}
                     </td>
-                    <td class="tw-px-3 tw-py-2">
+                    <td class="px-3 py-2">
                       <p-tag [value]="contract.statusLabel" [severity]="getContractSeverity(contract)" />
                     </td>
                   </tr>
@@ -195,41 +195,41 @@ import {
 
         <!-- Onglet 4 : Qualité -->
         <p-tabPanel header="Qualité">
-          <div class="tw-py-4">
+          <div class="py-4">
             @if (isLoadingQuality()) {
-              <div class="tw-flex tw-justify-center tw-py-8">
-                <i class="pi pi-spin pi-spinner tw-text-3xl tw-text-blue-500"></i>
+              <div class="flex justify-center py-8">
+                <i class="pi pi-spin pi-spinner text-3xl text-blue-500"></i>
               </div>
             } @else {
               <p-table
                 [value]="studyQualityEvents()"
                 emptyMessage="Aucun événement qualité pour cette étude"
-                styleClass="tw-text-sm"
+                styleClass="text-sm"
               >
                 <ng-template pTemplate="header">
-                  <tr class="tw-bg-gray-50">
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Type</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Date</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Sévérité</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Statut</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Description</th>
+                  <tr class="bg-gray-50">
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Type</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Date</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Sévérité</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Statut</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Description</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-event>
-                  <tr class="hover:tw-bg-gray-50">
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ event.eventTypeLabel }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ event.eventDate | date:'dd/MM/yyyy' }}</td>
-                    <td class="tw-px-3 tw-py-2">
-                      <span class="tw-text-xs tw-font-semibold tw-px-2 tw-py-0.5 tw-rounded-full"
+                  <tr class="hover:bg-gray-50">
+                    <td class="px-3 py-2 text-xs">{{ event.eventTypeLabel }}</td>
+                    <td class="px-3 py-2 text-xs">{{ event.eventDate | date:'dd/MM/yyyy' }}</td>
+                    <td class="px-3 py-2">
+                      <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
                             [style.background-color]="getSeverityBg(event.severity)"
                             [style.color]="getSeverityColor(event.severity)">
                         {{ event.severityLabel }}
                       </span>
                     </td>
-                    <td class="tw-px-3 tw-py-2">
+                    <td class="px-3 py-2">
                       <p-tag [value]="event.statusLabel" [severity]="getEventStatusSeverity(event)" />
                     </td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs tw-text-gray-600 tw-max-w-[200px] tw-truncate">
+                    <td class="px-3 py-2 text-xs text-gray-600 max-w-[200px] truncate">
                       {{ event.description }}
                     </td>
                   </tr>
@@ -241,33 +241,33 @@ import {
 
         <!-- Onglet 5 : Statistiques -->
         <p-tabPanel header="Statistiques">
-          <div class="tw-py-4">
+          <div class="py-4">
             @if (isLoadingStats()) {
-              <div class="tw-flex tw-justify-center tw-py-8">
-                <i class="pi pi-spin pi-spinner tw-text-3xl tw-text-blue-500"></i>
+              <div class="flex justify-center py-8">
+                <i class="pi pi-spin pi-spinner text-3xl text-blue-500"></i>
               </div>
             } @else {
               <p-table
                 [value]="studyStatsRequests()"
                 emptyMessage="Aucune demande statistique pour cette étude"
-                styleClass="tw-text-sm"
+                styleClass="text-sm"
               >
                 <ng-template pTemplate="header">
-                  <tr class="tw-bg-gray-50">
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Demandeur</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Type analyse</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Format</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Deadline</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Statut</th>
+                  <tr class="bg-gray-50">
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Demandeur</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Type analyse</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Format</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Deadline</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Statut</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-req>
-                  <tr class="hover:tw-bg-gray-50">
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ req.requestorName }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ req.analysisTypeLabel }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs tw-text-gray-500">{{ req.dataFormatLabel }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ req.deadline | date:'dd/MM/yyyy' }}</td>
-                    <td class="tw-px-3 tw-py-2">
+                  <tr class="hover:bg-gray-50">
+                    <td class="px-3 py-2 text-xs">{{ req.requestorName }}</td>
+                    <td class="px-3 py-2 text-xs">{{ req.analysisTypeLabel }}</td>
+                    <td class="px-3 py-2 text-xs text-gray-500">{{ req.dataFormatLabel }}</td>
+                    <td class="px-3 py-2 text-xs">{{ req.deadline | date:'dd/MM/yyyy' }}</td>
+                    <td class="px-3 py-2">
                       <p-tag [value]="req.statusLabel" [severity]="getStatsSeverity(req)" />
                     </td>
                   </tr>

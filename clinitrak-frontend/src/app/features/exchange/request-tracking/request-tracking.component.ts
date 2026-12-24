@@ -34,34 +34,34 @@ interface StatusTimelineEntry {
   imports: [SlicePipe, RouterLink, TableModule, TagModule, TimelineModule, ButtonModule, CardModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-min-h-screen tw-bg-gray-50 tw-p-6">
-      <div class="tw-max-w-6xl tw-mx-auto">
+    <div class="min-h-screen bg-gray-50 p-6">
+      <div class="max-w-6xl mx-auto">
 
         <!-- En-tête -->
-        <div class="tw-flex tw-justify-between tw-items-center tw-mb-6">
+        <div class="flex justify-between items-center mb-6">
           <div>
-            <a routerLink="/exchange" class="tw-text-blue-600 hover:tw-underline tw-text-sm">
+            <a routerLink="/exchange" class="text-blue-600 hover:underline text-sm">
               &larr; Accueil Exchange
             </a>
-            <h1 class="tw-text-2xl tw-font-bold tw-text-gray-900 tw-mt-1">Mes demandes</h1>
+            <h1 class="text-2xl font-bold text-gray-900 mt-1">Mes demandes</h1>
           </div>
           <a routerLink="/exchange/submit" pButton label="Nouvelle demande" icon="pi pi-plus"></a>
         </div>
 
-        <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-3 tw-gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
           <!-- Liste des demandes -->
-          <div class="lg:tw-col-span-2">
+          <div class="lg:col-span-2">
             <p-card>
               @if (isLoading()) {
-                <div class="tw-text-center tw-py-8 tw-text-gray-400">
-                  <i class="pi pi-spin pi-spinner tw-text-2xl"></i>
-                  <p class="tw-mt-2">Chargement des demandes...</p>
+                <div class="text-center py-8 text-gray-400">
+                  <i class="pi pi-spin pi-spinner text-2xl"></i>
+                  <p class="mt-2">Chargement des demandes...</p>
                 </div>
               } @else if (requests().length === 0) {
-                <div class="tw-text-center tw-py-12">
-                  <i class="pi pi-inbox tw-text-5xl tw-text-gray-300 tw-block tw-mb-4"></i>
-                  <p class="tw-text-gray-500 tw-mb-4">Aucune demande pour le moment</p>
+                <div class="text-center py-12">
+                  <i class="pi pi-inbox text-5xl text-gray-300 block mb-4"></i>
+                  <p class="text-gray-500 mb-4">Aucune demande pour le moment</p>
                   <a routerLink="/exchange/submit" pButton label="Soumettre une première demande"></a>
                 </div>
               } @else {
@@ -69,33 +69,33 @@ interface StatusTimelineEntry {
                   [value]="requests()"
                   [paginator]="true"
                   [rows]="10"
-                  styleClass="tw-text-sm"
+                  styleClass="text-sm"
                   selectionMode="single"
                   [(selection)]="selectedRequestBinding"
                   (onRowSelect)="onRowSelect($event)"
                 >
                   <ng-template pTemplate="header">
                     <tr>
-                      <th class="tw-text-left">Titre</th>
-                      <th class="tw-text-left">Module</th>
-                      <th class="tw-text-left">Type</th>
-                      <th class="tw-text-left">Statut</th>
-                      <th class="tw-text-left">Date</th>
+                      <th class="text-left">Titre</th>
+                      <th class="text-left">Module</th>
+                      <th class="text-left">Type</th>
+                      <th class="text-left">Statut</th>
+                      <th class="text-left">Date</th>
                       <th></th>
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="body" let-req>
-                    <tr [class.tw-bg-blue-50]="selectedRequest()?.id === req.id" class="tw-cursor-pointer">
-                      <td class="tw-font-medium tw-text-gray-800 tw-max-w-xs tw-truncate">{{ req.title }}</td>
-                      <td class="tw-text-gray-600">{{ req.targetModuleLabel }}</td>
-                      <td class="tw-text-gray-600">{{ req.requestTypeLabel }}</td>
+                    <tr [class.bg-blue-50]="selectedRequest()?.id === req.id" class="cursor-pointer">
+                      <td class="font-medium text-gray-800 max-w-xs truncate">{{ req.title }}</td>
+                      <td class="text-gray-600">{{ req.targetModuleLabel }}</td>
+                      <td class="text-gray-600">{{ req.requestTypeLabel }}</td>
                       <td>
                         <p-tag
                           [value]="req.statusLabel"
                           [severity]="getStatusSeverity(req.status)"
                         />
                       </td>
-                      <td class="tw-text-gray-500 tw-text-xs">{{ req.createdAt | slice:0:10 }}</td>
+                      <td class="text-gray-500 text-xs">{{ req.createdAt | slice:0:10 }}</td>
                       <td>
                         <a
                           [routerLink]="['/exchange/messages', req.id]"
@@ -119,8 +119,8 @@ interface StatusTimelineEntry {
               <p-card [header]="'Détail — ' + (selectedRequest()!.title | slice:0:30)">
 
                 <!-- Statut courant -->
-                <div class="tw-mb-4">
-                  <p class="tw-text-xs tw-text-gray-500 tw-mb-1">Statut actuel</p>
+                <div class="mb-4">
+                  <p class="text-xs text-gray-500 mb-1">Statut actuel</p>
                   <p-tag
                     [value]="selectedRequest()!.statusLabel"
                     [severity]="getStatusSeverity(selectedRequest()!.status)"
@@ -128,37 +128,37 @@ interface StatusTimelineEntry {
                 </div>
 
                 <!-- Infos -->
-                <div class="tw-text-sm tw-space-y-2 tw-mb-4">
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-gray-500">Module :</span>
-                    <span class="tw-font-medium">{{ selectedRequest()!.targetModuleLabel }}</span>
+                <div class="text-sm space-y-2 mb-4">
+                  <div class="flex justify-between">
+                    <span class="text-gray-500">Module :</span>
+                    <span class="font-medium">{{ selectedRequest()!.targetModuleLabel }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-gray-500">Type :</span>
-                    <span class="tw-font-medium">{{ selectedRequest()!.requestTypeLabel }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-gray-500">Type :</span>
+                    <span class="font-medium">{{ selectedRequest()!.requestTypeLabel }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-gray-500">Documents :</span>
-                    <span class="tw-font-medium">{{ selectedRequest()!.documents.length }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-gray-500">Documents :</span>
+                    <span class="font-medium">{{ selectedRequest()!.documents.length }}</span>
                   </div>
                 </div>
 
                 <!-- Timeline statuts -->
-                <p class="tw-text-xs tw-text-gray-500 tw-uppercase tw-font-semibold tw-mb-3">Historique</p>
-                <p-timeline [value]="buildTimeline(selectedRequest()!)" layout="vertical" styleClass="tw-text-xs">
+                <p class="text-xs text-gray-500 uppercase font-semibold mb-3">Historique</p>
+                <p-timeline [value]="buildTimeline(selectedRequest()!)" layout="vertical" styleClass="text-xs">
                   <ng-template pTemplate="marker" let-entry>
                     <span
-                      class="tw-w-6 tw-h-6 tw-rounded-full tw-flex tw-items-center tw-justify-center"
+                      class="w-6 h-6 rounded-full flex items-center justify-center"
                       [style.background-color]="entry.color"
                     >
-                      <i [class]="'pi ' + entry.icon + ' tw-text-white tw-text-xs'"></i>
+                      <i [class]="'pi ' + entry.icon + ' text-white text-xs'"></i>
                     </span>
                   </ng-template>
                   <ng-template pTemplate="content" let-entry>
-                    <div class="tw-pb-3">
-                      <p class="tw-font-medium tw-text-gray-700">{{ entry.status }}</p>
+                    <div class="pb-3">
+                      <p class="font-medium text-gray-700">{{ entry.status }}</p>
                       @if (entry.date) {
-                        <p class="tw-text-gray-400 tw-text-xs">{{ entry.date | slice:0:10 }}</p>
+                        <p class="text-gray-400 text-xs">{{ entry.date | slice:0:10 }}</p>
                       }
                     </div>
                   </ng-template>
@@ -170,15 +170,15 @@ interface StatusTimelineEntry {
                   pButton
                   label="Ouvrir la messagerie"
                   icon="pi pi-comments"
-                  styleClass="tw-w-full tw-mt-2"
+                  styleClass="w-full mt-2"
                   severity="secondary"
                 ></a>
               </p-card>
             } @else {
               <p-card>
-                <div class="tw-text-center tw-py-8 tw-text-gray-400">
-                  <i class="pi pi-hand-pointer tw-text-3xl tw-block tw-mb-2"></i>
-                  <p class="tw-text-sm">Sélectionnez une demande<br>pour voir son détail</p>
+                <div class="text-center py-8 text-gray-400">
+                  <i class="pi pi-hand-pointer text-3xl block mb-2"></i>
+                  <p class="text-sm">Sélectionnez une demande<br>pour voir son détail</p>
                 </div>
               </p-card>
             }

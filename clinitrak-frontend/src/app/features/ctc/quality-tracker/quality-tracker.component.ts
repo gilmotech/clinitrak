@@ -47,13 +47,13 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Suivi qualité</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Déviations, EIG, CAPA et audits</p>
+          <h2 class="text-2xl font-bold text-gray-900">Suivi qualité</h2>
+          <p class="text-sm text-gray-500 mt-1">Déviations, EIG, CAPA et audits</p>
         </div>
         <p-button
           label="Nouvel événement"
@@ -65,13 +65,13 @@ import {
 
       <!-- Alerte événements critiques -->
       @if (criticalEvents() > 0) {
-        <div class="tw-bg-red-50 tw-border tw-border-red-300 tw-rounded-lg tw-p-4 tw-flex tw-items-center tw-gap-3">
-          <i class="pi pi-exclamation-triangle tw-text-red-600 tw-text-xl tw-shrink-0"></i>
+        <div class="bg-red-50 border border-red-300 rounded-lg p-4 flex items-center gap-3">
+          <i class="pi pi-exclamation-triangle text-red-600 text-xl shrink-0"></i>
           <div>
-            <p class="tw-font-semibold tw-text-red-700">
+            <p class="font-semibold text-red-700">
               {{ criticalEvents() }} événement(s) critique(s) ouvert(s)
             </p>
-            <p class="tw-text-xs tw-text-red-600 tw-mt-0.5">
+            <p class="text-xs text-red-600 mt-0.5">
               Une action immédiate est requise.
             </p>
           </div>
@@ -80,62 +80,62 @@ import {
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       }
 
       @if (!isLoading()) {
 
         <!-- KPI Cards -->
-        <div class="tw-grid tw-grid-cols-2 lg:tw-grid-cols-4 tw-gap-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
 
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-flex tw-items-center tw-gap-3 tw-shadow-sm">
-            <div class="tw-w-10 tw-h-10 tw-bg-red-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-exclamation-circle tw-text-red-500"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 shadow-sm">
+            <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-exclamation-circle text-red-500"></i>
             </div>
             <div>
-              <p class="tw-text-2xl tw-font-bold tw-text-red-600">{{ openEventsCount() }}</p>
-              <p class="tw-text-xs tw-text-gray-600">Événements ouverts</p>
+              <p class="text-2xl font-bold text-red-600">{{ openEventsCount() }}</p>
+              <p class="text-xs text-gray-600">Événements ouverts</p>
             </div>
           </div>
 
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-flex tw-items-center tw-gap-3 tw-shadow-sm">
-            <div class="tw-w-10 tw-h-10 tw-bg-yellow-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-check-circle tw-text-yellow-500"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 shadow-sm">
+            <div class="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-check-circle text-yellow-500"></i>
             </div>
             <div>
-              <p class="tw-text-2xl tw-font-bold tw-text-yellow-600">{{ capaInProgress() }}</p>
-              <p class="tw-text-xs tw-text-gray-600">CAPA en cours</p>
+              <p class="text-2xl font-bold text-yellow-600">{{ capaInProgress() }}</p>
+              <p class="text-xs text-gray-600">CAPA en cours</p>
             </div>
           </div>
 
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-flex tw-items-center tw-gap-3 tw-shadow-sm">
-            <div class="tw-w-10 tw-h-10 tw-bg-purple-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-exclamation-triangle tw-text-purple-500"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 shadow-sm">
+            <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-exclamation-triangle text-purple-500"></i>
             </div>
             <div>
-              <p class="tw-text-2xl tw-font-bold tw-text-purple-600">{{ saeCount() }}</p>
-              <p class="tw-text-xs tw-text-gray-600">EIG</p>
+              <p class="text-2xl font-bold text-purple-600">{{ saeCount() }}</p>
+              <p class="text-xs text-gray-600">EIG</p>
             </div>
           </div>
 
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-flex tw-items-center tw-gap-3 tw-shadow-sm">
-            <div class="tw-w-10 tw-h-10 tw-bg-orange-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-flag tw-text-orange-500"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3 shadow-sm">
+            <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-flag text-orange-500"></i>
             </div>
             <div>
-              <p class="tw-text-2xl tw-font-bold tw-text-orange-600">{{ deviationCount() }}</p>
-              <p class="tw-text-xs tw-text-gray-600">Déviations</p>
+              <p class="text-2xl font-bold text-orange-600">{{ deviationCount() }}</p>
+              <p class="text-xs text-gray-600">Déviations</p>
             </div>
           </div>
 
         </div>
 
         <!-- Filtres -->
-        <div class="tw-flex tw-flex-wrap tw-gap-3 tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-4 tw-shadow-sm">
-          <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-[180px]">
-            <label class="tw-text-xs tw-font-medium tw-text-gray-600">Type d'événement</label>
+        <div class="flex flex-wrap gap-3 bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+          <div class="flex flex-col gap-1 min-w-[180px]">
+            <label class="text-xs font-medium text-gray-600">Type d'événement</label>
             <p-dropdown
               [options]="eventTypeOptionsWithAll"
               [(ngModel)]="selectedEventType"
@@ -143,12 +143,12 @@ import {
               optionValue="value"
               placeholder="Tous les types"
               [showClear]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
               (onChange)="filterEventType.set($event.value)"
             />
           </div>
-          <div class="tw-flex tw-flex-col tw-gap-1 tw-min-w-[180px]">
-            <label class="tw-text-xs tw-font-medium tw-text-gray-600">Sévérité</label>
+          <div class="flex flex-col gap-1 min-w-[180px]">
+            <label class="text-xs font-medium text-gray-600">Sévérité</label>
             <p-dropdown
               [options]="severityOptionsWithAll"
               [(ngModel)]="selectedSeverity"
@@ -156,11 +156,11 @@ import {
               optionValue="value"
               placeholder="Toutes les sévérités"
               [showClear]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
               (onChange)="filterSeverity.set($event.value)"
             />
           </div>
-          <div class="tw-flex tw-items-end">
+          <div class="flex items-end">
             <p-button
               label="Réinitialiser"
               icon="pi pi-filter-slash"
@@ -173,52 +173,52 @@ import {
         </div>
 
         <!-- Tableau des événements qualité -->
-        <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm tw-overflow-hidden">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <p-table
             [value]="filteredEvents()"
             [scrollable]="true"
             [paginator]="true"
             [rows]="15"
             emptyMessage="Aucun événement qualité trouvé"
-            styleClass="tw-text-sm"
+            styleClass="text-sm"
           >
             <ng-template pTemplate="header">
-              <tr class="tw-bg-gray-50">
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Étude</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Type</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Date</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Sévérité</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Statut</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Description</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Date clôture</th>
+              <tr class="bg-gray-50">
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Étude</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Type</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Date</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Sévérité</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Statut</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Description</th>
+                <th class="font-semibold text-xs text-gray-600 px-3 py-3">Date clôture</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-event>
-              <tr class="hover:tw-bg-gray-50">
-                <td class="tw-px-3 tw-py-3 tw-font-mono tw-text-xs tw-text-gray-600">
+              <tr class="hover:bg-gray-50">
+                <td class="px-3 py-3 font-mono text-xs text-gray-600">
                   {{ event.studyId | slice:0:8 }}...
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs">{{ event.eventTypeLabel }}</td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs">{{ event.eventDate | date:'dd/MM/yyyy' }}</td>
-                <td class="tw-px-3 tw-py-3">
-                  <span class="tw-inline-flex tw-items-center tw-gap-1.5 tw-text-xs tw-font-semibold tw-px-2 tw-py-1 tw-rounded-full"
+                <td class="px-3 py-3 text-xs">{{ event.eventTypeLabel }}</td>
+                <td class="px-3 py-3 text-xs">{{ event.eventDate | date:'dd/MM/yyyy' }}</td>
+                <td class="px-3 py-3">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-1 rounded-full"
                         [style.background-color]="getSeverityBg(event.severity)"
                         [style.color]="getSeverityColor(event.severity)">
-                    <span class="tw-w-2 tw-h-2 tw-rounded-full"
+                    <span class="w-2 h-2 rounded-full"
                           [style.background-color]="getSeverityColor(event.severity)"></span>
                     {{ event.severityLabel }}
                   </span>
                 </td>
-                <td class="tw-px-3 tw-py-3">
+                <td class="px-3 py-3">
                   <p-tag
                     [value]="event.statusLabel"
                     [severity]="getEventStatusSeverity(event)"
                   />
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-600 tw-max-w-[200px] tw-truncate">
+                <td class="px-3 py-3 text-xs text-gray-600 max-w-[200px] truncate">
                   {{ event.description }}
                 </td>
-                <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-500">
+                <td class="px-3 py-3 text-xs text-gray-500">
                   {{ event.closureDate ? (event.closureDate | date:'dd/MM/yyyy') : '—' }}
                 </td>
               </tr>
@@ -236,21 +236,21 @@ import {
         [style]="{ width: '520px' }"
         [draggable]="false"
       >
-        <form [formGroup]="createForm" class="tw-space-y-4 tw-pt-2">
+        <form [formGroup]="createForm" class="space-y-4 pt-2">
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              ID Étude <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              ID Étude <span class="text-red-500">*</span>
             </label>
-            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="tw-w-full tw-font-mono" />
+            <input pInputText formControlName="studyId" placeholder="UUID de l'étude" class="w-full font-mono" />
             @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Type d'événement <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Type d'événement <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="eventType"
@@ -258,25 +258,25 @@ import {
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner le type"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Date de l'événement <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Date de l'événement <span class="text-red-500">*</span>
             </label>
             <p-calendar
               formControlName="eventDate"
               dateFormat="dd/mm/yy"
               [showIcon]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Sévérité <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Sévérité <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="severity"
@@ -284,30 +284,30 @@ import {
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner la sévérité"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Description <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Description <span class="text-red-500">*</span>
             </label>
             <textarea
               pTextarea
               formControlName="description"
               rows="3"
               placeholder="Description de l'événement..."
-              class="tw-w-full"
+              class="w-full"
             ></textarea>
             @if (createForm.get('description')?.invalid && createForm.get('description')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">Ce champ est obligatoire.</span>
+              <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
             }
           </div>
 
         </form>
 
         <ng-template pTemplate="footer">
-          <div class="tw-flex tw-justify-end tw-gap-2">
+          <div class="flex justify-end gap-2">
             <p-button label="Annuler" severity="secondary" (onClick)="closeCreateDialog()" />
             <p-button
               label="Créer l'événement"

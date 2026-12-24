@@ -47,46 +47,46 @@ const MOCK_USERS: AdminUser[] = [
   imports: [PickListModule, TableModule, ButtonModule, TagModule, CardModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-p-6">
+    <div class="p-6">
 
       <!-- Titre -->
-      <div class="tw-mb-6">
-        <h1 class="tw-text-2xl tw-font-bold tw-text-gray-900">Gestion des utilisateurs</h1>
-        <p class="tw-text-sm tw-text-gray-500 tw-mt-1">{{ users().length }} utilisateur(s)</p>
+      <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900">Gestion des utilisateurs</h1>
+        <p class="text-sm text-gray-500 mt-1">{{ users().length }} utilisateur(s)</p>
       </div>
 
-      <div class="tw-grid tw-grid-cols-1 xl:tw-grid-cols-2 tw-gap-6">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
         <!-- Tableau utilisateurs -->
         <div>
           <p-card header="Utilisateurs">
             <p-table
               [value]="users()"
-              styleClass="tw-text-sm"
+              styleClass="text-sm"
               selectionMode="single"
               (onRowSelect)="onUserSelect($event)"
             >
               <ng-template pTemplate="header">
                 <tr>
-                  <th class="tw-text-left">Email</th>
-                  <th class="tw-text-left">Rôle</th>
-                  <th class="tw-text-left">Statut</th>
+                  <th class="text-left">Email</th>
+                  <th class="text-left">Rôle</th>
+                  <th class="text-left">Statut</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-user>
                 <tr
-                  class="tw-cursor-pointer"
-                  [class.tw-bg-blue-50]="selectedUser() === user.id"
+                  class="cursor-pointer"
+                  [class.bg-blue-50]="selectedUser() === user.id"
                 >
-                  <td class="tw-text-gray-800">{{ user.email }}</td>
+                  <td class="text-gray-800">{{ user.email }}</td>
                   <td>
-                    <p-tag [value]="formatRole(user.role)" severity="info" styleClass="tw-text-xs" />
+                    <p-tag [value]="formatRole(user.role)" severity="info" styleClass="text-xs" />
                   </td>
                   <td>
                     <p-tag
                       [value]="user.status"
                       [severity]="user.status === 'ACTIVE' ? 'success' : 'secondary'"
-                      styleClass="tw-text-xs"
+                      styleClass="text-xs"
                     />
                   </td>
                 </tr>
@@ -99,9 +99,9 @@ const MOCK_USERS: AdminUser[] = [
         <div>
           <p-card [header]="selectedUser() ? 'Rôles — ' + getSelectedUserEmail() : 'Rôles (sélectionnez un utilisateur)'">
             @if (!selectedUser()) {
-              <div class="tw-text-center tw-py-8 tw-text-gray-400">
-                <i class="pi pi-arrow-left tw-text-3xl tw-block tw-mb-2"></i>
-                <p class="tw-text-sm">Sélectionnez un utilisateur pour gérer ses rôles</p>
+              <div class="text-center py-8 text-gray-400">
+                <i class="pi pi-arrow-left text-3xl block mb-2"></i>
+                <p class="text-sm">Sélectionnez un utilisateur pour gérer ses rôles</p>
               </div>
             } @else {
               <p-pickList
@@ -118,14 +118,14 @@ const MOCK_USERS: AdminUser[] = [
                 (onMoveToSource)="onRoleRemoved($event)"
               >
                 <ng-template let-role pTemplate="item">
-                  <div class="tw-flex tw-items-center tw-gap-2 tw-py-1">
-                    <i class="pi pi-shield tw-text-blue-400 tw-text-xs"></i>
-                    <span class="tw-text-sm tw-font-mono">{{ role.name }}</span>
+                  <div class="flex items-center gap-2 py-1">
+                    <i class="pi pi-shield text-blue-400 text-xs"></i>
+                    <span class="text-sm font-mono">{{ role.name }}</span>
                   </div>
                 </ng-template>
               </p-pickList>
 
-              <div class="tw-mt-4 tw-flex tw-justify-end">
+              <div class="mt-4 flex justify-end">
                 <p-button
                   label="Enregistrer les rôles"
                   icon="pi pi-save"

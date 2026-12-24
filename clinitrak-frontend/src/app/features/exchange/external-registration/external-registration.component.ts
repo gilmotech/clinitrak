@@ -30,30 +30,30 @@ import { EXTERNAL_ROLE_OPTIONS } from '../../../core/models/exchange.model';
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-min-h-screen tw-bg-gradient-to-b tw-from-blue-50 tw-to-white tw-flex tw-items-center tw-justify-center tw-p-4">
-      <div class="tw-w-full tw-max-w-lg">
+    <div class="min-h-screen bg-gradient-to-b from-blue-50 to-white flex items-center justify-center p-4">
+      <div class="w-full max-w-lg">
 
         <!-- En-tête -->
-        <div class="tw-text-center tw-mb-8">
-          <h1 class="tw-text-3xl tw-font-bold tw-text-blue-700">CliniTrak Exchange</h1>
-          <p class="tw-text-gray-500 tw-mt-1">Créer votre compte externe</p>
+        <div class="text-center mb-8">
+          <h1 class="text-3xl font-bold text-blue-700">CliniTrak Exchange</h1>
+          <p class="text-gray-500 mt-1">Créer votre compte externe</p>
         </div>
 
-        <div class="tw-bg-white tw-rounded-2xl tw-shadow-lg tw-p-8">
+        <div class="bg-white rounded-2xl shadow-lg p-8">
 
           <!-- Messages -->
           @if (messages().length > 0) {
-            <p-messages [value]="messages()" styleClass="tw-mb-4" />
+            <p-messages [value]="messages()" styleClass="mb-4" />
           }
 
           <!-- Confirmation post-inscription -->
           @if (submitted()) {
-            <div class="tw-text-center tw-py-8">
-              <div class="tw-text-5xl tw-mb-4">📧</div>
-              <h2 class="tw-text-xl tw-font-semibold tw-text-gray-800 tw-mb-2">
+            <div class="text-center py-8">
+              <div class="text-5xl mb-4">📧</div>
+              <h2 class="text-xl font-semibold text-gray-800 mb-2">
                 Vérifiez votre email
               </h2>
-              <p class="tw-text-gray-600 tw-mb-6">
+              <p class="text-gray-600 mb-6">
                 Un lien de confirmation a été envoyé à votre adresse email.
                 Cliquez sur ce lien pour activer votre compte.
               </p>
@@ -62,47 +62,47 @@ import { EXTERNAL_ROLE_OPTIONS } from '../../../core/models/exchange.model';
           } @else {
 
             <!-- Formulaire -->
-            <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="tw-space-y-5">
+            <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="space-y-5">
 
               <!-- Prénom + Nom -->
-              <div class="tw-grid tw-grid-cols-2 tw-gap-4">
-                <div class="tw-flex tw-flex-col tw-gap-1.5">
-                  <label for="firstName" class="tw-text-sm tw-font-medium tw-text-gray-700">Prénom *</label>
-                  <input pInputText id="firstName" formControlName="firstName" placeholder="Prénom" class="tw-w-full" />
+              <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="firstName" class="text-sm font-medium text-gray-700">Prénom *</label>
+                  <input pInputText id="firstName" formControlName="firstName" placeholder="Prénom" class="w-full" />
                   @if (registerForm.controls.firstName.dirty && registerForm.controls.firstName.errors?.['required']) {
-                    <small class="tw-text-red-500">Obligatoire</small>
+                    <small class="text-red-500">Obligatoire</small>
                   }
                 </div>
-                <div class="tw-flex tw-flex-col tw-gap-1.5">
-                  <label for="lastName" class="tw-text-sm tw-font-medium tw-text-gray-700">Nom *</label>
-                  <input pInputText id="lastName" formControlName="lastName" placeholder="Nom de famille" class="tw-w-full" />
+                <div class="flex flex-col gap-1.5">
+                  <label for="lastName" class="text-sm font-medium text-gray-700">Nom *</label>
+                  <input pInputText id="lastName" formControlName="lastName" placeholder="Nom de famille" class="w-full" />
                   @if (registerForm.controls.lastName.dirty && registerForm.controls.lastName.errors?.['required']) {
-                    <small class="tw-text-red-500">Obligatoire</small>
+                    <small class="text-red-500">Obligatoire</small>
                   }
                 </div>
               </div>
 
               <!-- Email -->
-              <div class="tw-flex tw-flex-col tw-gap-1.5">
-                <label for="email" class="tw-text-sm tw-font-medium tw-text-gray-700">Email *</label>
-                <input pInputText id="email" type="email" formControlName="email" placeholder="vous@organisation.com" class="tw-w-full" />
+              <div class="flex flex-col gap-1.5">
+                <label for="email" class="text-sm font-medium text-gray-700">Email *</label>
+                <input pInputText id="email" type="email" formControlName="email" placeholder="vous@organisation.com" class="w-full" />
                 @if (registerForm.controls.email.dirty && registerForm.controls.email.errors?.['required']) {
-                  <small class="tw-text-red-500">Obligatoire</small>
+                  <small class="text-red-500">Obligatoire</small>
                 }
                 @if (registerForm.controls.email.dirty && registerForm.controls.email.errors?.['email']) {
-                  <small class="tw-text-red-500">Format invalide</small>
+                  <small class="text-red-500">Format invalide</small>
                 }
               </div>
 
               <!-- Organisation -->
-              <div class="tw-flex tw-flex-col tw-gap-1.5">
-                <label for="organization" class="tw-text-sm tw-font-medium tw-text-gray-700">Organisation</label>
-                <input pInputText id="organization" formControlName="organization" placeholder="Firme, institution, hôpital..." class="tw-w-full" />
+              <div class="flex flex-col gap-1.5">
+                <label for="organization" class="text-sm font-medium text-gray-700">Organisation</label>
+                <input pInputText id="organization" formControlName="organization" placeholder="Firme, institution, hôpital..." class="w-full" />
               </div>
 
               <!-- Rôle -->
-              <div class="tw-flex tw-flex-col tw-gap-1.5">
-                <label for="role" class="tw-text-sm tw-font-medium tw-text-gray-700">Rôle *</label>
+              <div class="flex flex-col gap-1.5">
+                <label for="role" class="text-sm font-medium text-gray-700">Rôle *</label>
                 <p-dropdown
                   inputId="role"
                   formControlName="role"
@@ -110,29 +110,29 @@ import { EXTERNAL_ROLE_OPTIONS } from '../../../core/models/exchange.model';
                   optionLabel="label"
                   optionValue="value"
                   placeholder="Sélectionner votre rôle"
-                  styleClass="tw-w-full"
+                  styleClass="w-full"
                 />
                 @if (registerForm.controls.role.dirty && registerForm.controls.role.errors?.['required']) {
-                  <small class="tw-text-red-500">Obligatoire</small>
+                  <small class="text-red-500">Obligatoire</small>
                 }
               </div>
 
               <!-- Mot de passe -->
-              <div class="tw-flex tw-flex-col tw-gap-1.5">
-                <label for="password" class="tw-text-sm tw-font-medium tw-text-gray-700">Mot de passe *</label>
+              <div class="flex flex-col gap-1.5">
+                <label for="password" class="text-sm font-medium text-gray-700">Mot de passe *</label>
                 <p-password
                   inputId="password"
                   formControlName="password"
                   [toggleMask]="true"
                   placeholder="Minimum 8 caractères"
-                  styleClass="tw-w-full"
-                  inputStyleClass="tw-w-full"
+                  styleClass="w-full"
+                  inputStyleClass="w-full"
                 />
                 @if (registerForm.controls.password.dirty && registerForm.controls.password.errors?.['required']) {
-                  <small class="tw-text-red-500">Obligatoire</small>
+                  <small class="text-red-500">Obligatoire</small>
                 }
                 @if (registerForm.controls.password.dirty && registerForm.controls.password.errors?.['minlength']) {
-                  <small class="tw-text-red-500">Minimum 8 caractères</small>
+                  <small class="text-red-500">Minimum 8 caractères</small>
                 }
               </div>
 
@@ -141,16 +141,16 @@ import { EXTERNAL_ROLE_OPTIONS } from '../../../core/models/exchange.model';
                 type="submit"
                 label="Créer mon compte"
                 icon="pi pi-user-plus"
-                styleClass="tw-w-full"
+                styleClass="w-full"
                 [loading]="isLoading()"
                 [disabled]="registerForm.invalid || isLoading()"
               />
             </form>
 
             <!-- Lien login -->
-            <p class="tw-text-center tw-text-sm tw-text-gray-500 tw-mt-4">
+            <p class="text-center text-sm text-gray-500 mt-4">
               Déjà inscrit ?
-              <a routerLink="../login" class="tw-text-blue-600 hover:tw-underline">Se connecter</a>
+              <a routerLink="../login" class="text-blue-600 hover:underline">Se connecter</a>
             </p>
           }
         </div>

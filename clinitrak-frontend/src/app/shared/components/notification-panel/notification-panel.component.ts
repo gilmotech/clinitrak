@@ -31,18 +31,18 @@ import { Notification } from '../../../core/models/notification.model';
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <!-- Bouton cloche avec badge -->
-    <div class="tw-relative">
+    <div class="relative">
       <button
         (click)="panel.toggle($event)"
-        class="tw-relative tw-p-2 tw-text-gray-500 hover:tw-text-gray-700
-               hover:tw-bg-gray-100 tw-rounded-lg tw-transition-colors tw-flex tw-items-center tw-justify-center"
+        class="relative p-2 text-gray-500 hover:text-gray-700
+               hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center"
         title="Notifications"
       >
-        <i class="pi pi-bell tw-text-lg"></i>
+        <i class="pi pi-bell text-lg"></i>
         @if (notificationService.unreadCount() > 0) {
-          <span class="tw-absolute tw-top-0.5 tw-right-0.5 tw-min-w-[18px] tw-h-[18px]
-                       tw-bg-red-500 tw-text-white tw-text-xs tw-font-bold
-                       tw-rounded-full tw-flex tw-items-center tw-justify-center tw-px-1">
+          <span class="absolute top-0.5 right-0.5 min-w-[18px] h-[18px]
+                       bg-red-500 text-white text-xs font-bold
+                       rounded-full flex items-center justify-center px-1">
             {{ notificationService.unreadCount() > 99 ? '99+' : notificationService.unreadCount() }}
           </span>
         }
@@ -50,14 +50,14 @@ import { Notification } from '../../../core/models/notification.model';
     </div>
 
     <!-- OverlayPanel des notifications -->
-    <p-overlayPanel #panel styleClass="tw-w-96 !tw-p-0">
+    <p-overlayPanel #panel styleClass="w-96 !p-0">
       <!-- En-tête -->
-      <div class="tw-flex tw-justify-between tw-items-center tw-px-4 tw-py-3 tw-border-b tw-border-gray-100">
-        <h3 class="tw-font-semibold tw-text-gray-800 tw-text-base">Notifications</h3>
+      <div class="flex justify-between items-center px-4 py-3 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-800 text-base">Notifications</h3>
         @if (notificationService.unreadCount() > 0) {
           <button
             (click)="onMarkAllAsRead()"
-            class="tw-text-xs tw-text-blue-600 hover:tw-text-blue-800 tw-font-medium tw-transition-colors"
+            class="text-xs text-blue-600 hover:text-blue-800 font-medium transition-colors"
           >
             Tout marquer comme lu
           </button>
@@ -65,46 +65,46 @@ import { Notification } from '../../../core/models/notification.model';
       </div>
 
       <!-- Liste des notifications -->
-      <div class="tw-max-h-96 tw-overflow-y-auto">
+      <div class="max-h-96 overflow-y-auto">
         @if (isLoading()) {
-          <div class="tw-flex tw-justify-center tw-py-8">
-            <p-progressSpinner styleClass="tw-w-8 tw-h-8" />
+          <div class="flex justify-center py-8">
+            <p-progressSpinner styleClass="w-8 h-8" />
           </div>
         } @else if (notificationService.notifications().length === 0) {
-          <div class="tw-text-center tw-py-10 tw-px-4">
-            <i class="pi pi-bell-slash tw-text-3xl tw-text-gray-300 tw-mb-2 tw-block"></i>
-            <p class="tw-text-sm tw-text-gray-400">Aucune notification</p>
+          <div class="text-center py-10 px-4">
+            <i class="pi pi-bell-slash text-3xl text-gray-300 mb-2 block"></i>
+            <p class="text-sm text-gray-400">Aucune notification</p>
           </div>
         } @else {
           @for (notif of notificationService.notifications(); track notif.id) {
             <div
-              class="tw-flex tw-items-start tw-gap-3 tw-px-4 tw-py-3 tw-cursor-pointer
-                     tw-border-b tw-border-gray-50 tw-transition-colors
-                     hover:tw-bg-gray-50"
-              [class.tw-bg-blue-50]="!notif.read"
+              class="flex items-start gap-3 px-4 py-3 cursor-pointer
+                     border-b border-gray-50 transition-colors
+                     hover:bg-gray-50"
+              [class.bg-blue-50]="!notif.read"
               (click)="onMarkAsRead(notif)"
             >
               <!-- Icône colorée selon le type -->
-              <div class="tw-flex-shrink-0 tw-mt-0.5">
-                <i [class]="getIcon(notif) + ' tw-text-base'"></i>
+              <div class="flex-shrink-0 mt-0.5">
+                <i [class]="getIcon(notif) + ' text-base'"></i>
               </div>
 
               <!-- Contenu -->
-              <div class="tw-flex-1 tw-min-w-0">
-                <p class="tw-text-sm tw-font-medium tw-text-gray-800 tw-leading-snug">
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-800 leading-snug">
                   {{ notif.subject }}
                 </p>
-                <p class="tw-text-xs tw-text-gray-500 tw-mt-0.5 tw-line-clamp-2">
+                <p class="text-xs text-gray-500 mt-0.5 line-clamp-2">
                   {{ notif.message }}
                 </p>
-                <p class="tw-text-xs tw-text-gray-400 tw-mt-1">
+                <p class="text-xs text-gray-400 mt-1">
                   {{ notif.createdAt | date:'dd/MM/yy HH:mm' }}
                 </p>
               </div>
 
               <!-- Point non-lu -->
               @if (!notif.read) {
-                <div class="tw-flex-shrink-0 tw-w-2 tw-h-2 tw-rounded-full tw-bg-blue-500 tw-mt-2"></div>
+                <div class="flex-shrink-0 w-2 h-2 rounded-full bg-blue-500 mt-2"></div>
               }
             </div>
           }
@@ -112,10 +112,10 @@ import { Notification } from '../../../core/models/notification.model';
       </div>
 
       <!-- Pied de panneau -->
-      <div class="tw-border-t tw-border-gray-100 tw-px-4 tw-py-2.5 tw-text-center">
+      <div class="border-t border-gray-100 px-4 py-2.5 text-center">
         <a
           routerLink="/notifications"
-          class="tw-text-sm tw-text-blue-600 hover:tw-text-blue-800 tw-font-medium tw-transition-colors"
+          class="text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
           (click)="panel.hide()"
         >
           Voir toutes les notifications

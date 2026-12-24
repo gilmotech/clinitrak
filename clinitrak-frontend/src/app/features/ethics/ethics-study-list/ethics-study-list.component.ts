@@ -56,13 +56,13 @@ import {
   template: `
     <p-toast />
 
-    <div class="tw-space-y-4">
+    <div class="space-y-4">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Avis Comité d'Éthique</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h2 class="text-2xl font-bold text-gray-900">Avis Comité d'Éthique</h2>
+          <p class="text-sm text-gray-500 mt-1">
             {{ totalRecords() }} avis trouvé(s)
           </p>
         </div>
@@ -84,39 +84,39 @@ import {
         [loading]="isLoading()"
         [rowsPerPageOptions]="[10, 20, 50]"
         (onLazyLoad)="onLazyLoad($event)"
-        styleClass="tw-border tw-border-gray-200 tw-rounded-lg"
+        styleClass="border border-gray-200 rounded-lg"
         [rowHover]="true"
         dataKey="id"
       >
         <ng-template pTemplate="header">
-          <tr class="tw-bg-gray-50">
-            <th class="tw-font-semibold tw-text-sm">N° CE</th>
-            <th class="tw-font-semibold tw-text-sm">ID Étude</th>
-            <th class="tw-font-semibold tw-text-sm">Type</th>
-            <th class="tw-font-semibold tw-text-sm">Date soumission</th>
-            <th class="tw-font-semibold tw-text-sm">Rapporteur</th>
-            <th class="tw-font-semibold tw-text-sm">Décision</th>
-            <th class="tw-font-semibold tw-text-sm tw-text-center">Actions</th>
+          <tr class="bg-gray-50">
+            <th class="font-semibold text-sm">N° CE</th>
+            <th class="font-semibold text-sm">ID Étude</th>
+            <th class="font-semibold text-sm">Type</th>
+            <th class="font-semibold text-sm">Date soumission</th>
+            <th class="font-semibold text-sm">Rapporteur</th>
+            <th class="font-semibold text-sm">Décision</th>
+            <th class="font-semibold text-sm text-center">Actions</th>
           </tr>
         </ng-template>
 
         <ng-template pTemplate="body" let-review>
           <tr>
             <td>
-              <span class="tw-font-mono tw-text-blue-600 tw-text-sm tw-font-semibold">
+              <span class="font-mono text-blue-600 text-sm font-semibold">
                 {{ review.ethicsNumber }}
               </span>
             </td>
             <td>
-              <span class="tw-font-mono tw-text-gray-600 tw-text-xs">
+              <span class="font-mono text-gray-600 text-xs">
                 {{ review.studyId | slice:0:8 }}...
               </span>
             </td>
-            <td class="tw-text-sm">{{ review.reviewTypeLabel }}</td>
-            <td class="tw-text-sm">
+            <td class="text-sm">{{ review.reviewTypeLabel }}</td>
+            <td class="text-sm">
               {{ review.submissionDate | date:'dd/MM/yyyy' }}
             </td>
-            <td class="tw-text-sm tw-text-gray-600">
+            <td class="text-sm text-gray-600">
               {{ review.rapporteurName ?? '—' }}
             </td>
             <td>
@@ -126,7 +126,7 @@ import {
               />
             </td>
             <td>
-              <div class="tw-flex tw-gap-1 tw-justify-center">
+              <div class="flex gap-1 justify-center">
                 @if (review.decision === ReviewDecision.PENDING) {
                   <p-button
                     icon="pi pi-check-square"
@@ -154,8 +154,8 @@ import {
 
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="7" class="tw-text-center tw-py-12 tw-text-gray-500">
-              <i class="pi pi-inbox tw-text-4xl tw-mb-4 tw-block tw-text-gray-300"></i>
+            <td colspan="7" class="text-center py-12 text-gray-500">
+              <i class="pi pi-inbox text-4xl mb-4 block text-gray-300"></i>
               Aucun avis CE trouvé.
             </td>
           </tr>
@@ -163,8 +163,8 @@ import {
 
         <ng-template pTemplate="loadingbody">
           <tr>
-            <td colspan="7" class="tw-text-center tw-py-12">
-              <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+            <td colspan="7" class="text-center py-12">
+              <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
             </td>
           </tr>
         </ng-template>
@@ -182,12 +182,12 @@ import {
       [draggable]="false"
     >
       @if (decisionForm) {
-        <form [formGroup]="decisionForm" class="tw-space-y-4 tw-pt-2">
+        <form [formGroup]="decisionForm" class="space-y-4 pt-2">
 
           <!-- Décision -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Décision <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Décision <span class="text-red-500">*</span>
             </label>
             <p-dropdown
               formControlName="decision"
@@ -195,63 +195,63 @@ import {
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner une décision"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
             @if (decisionForm.get('decision')?.invalid && decisionForm.get('decision')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">La décision est obligatoire.</span>
+              <span class="text-xs text-red-500">La décision est obligatoire.</span>
             }
           </div>
 
           <!-- Date de décision -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-              Date de décision <span class="tw-text-red-500">*</span>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">
+              Date de décision <span class="text-red-500">*</span>
             </label>
             <p-calendar
               formControlName="decisionDate"
               dateFormat="dd/mm/yy"
               placeholder="JJ/MM/AAAA"
               [showIcon]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
             @if (decisionForm.get('decisionDate')?.invalid && decisionForm.get('decisionDate')?.touched) {
-              <span class="tw-text-xs tw-text-red-500">La date de décision est obligatoire.</span>
+              <span class="text-xs text-red-500">La date de décision est obligatoire.</span>
             }
           </div>
 
           <!-- Date de revue -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de revue</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Date de revue</label>
             <p-calendar
               formControlName="reviewDate"
               dateFormat="dd/mm/yy"
               placeholder="JJ/MM/AAAA"
               [showIcon]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
           <!-- Prochaine revue -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Prochaine revue</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Prochaine revue</label>
             <p-calendar
               formControlName="nextReviewDate"
               dateFormat="dd/mm/yy"
               placeholder="JJ/MM/AAAA"
               [showIcon]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
           <!-- Commentaires -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Commentaires</label>
             <textarea
               pTextarea
               formControlName="comments"
               rows="3"
               placeholder="Observations, conditions d'approbation..."
-              class="tw-w-full"
+              class="w-full"
             ></textarea>
           </div>
 
@@ -259,7 +259,7 @@ import {
       }
 
       <ng-template pTemplate="footer">
-        <div class="tw-flex tw-gap-2 tw-justify-end">
+        <div class="flex gap-2 justify-end">
           <p-button
             label="Annuler"
             severity="secondary"

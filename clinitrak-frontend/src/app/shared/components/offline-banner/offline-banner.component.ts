@@ -19,11 +19,11 @@ import { fromEvent, Subscription } from 'rxjs';
       <div
         role="alert"
         aria-live="assertive"
-        class="tw-fixed tw-top-0 tw-left-0 tw-right-0 tw-z-[9999]
-               tw-bg-red-600 tw-text-white tw-text-center tw-py-2 tw-text-sm
-               tw-flex tw-items-center tw-justify-center tw-gap-2 tw-shadow-lg"
+        class="fixed top-0 left-0 right-0 z-[9999]
+               bg-red-600 text-white text-center py-2 text-sm
+               flex items-center justify-center gap-2 shadow-lg"
       >
-        <i class="pi pi-wifi tw-opacity-75"></i>
+        <i class="pi pi-wifi opacity-75"></i>
         <span>
           Connexion internet perdue — certaines fonctionnalités peuvent etre indisponibles
         </span>

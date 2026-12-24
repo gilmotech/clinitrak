@@ -52,26 +52,26 @@ import {
   template: `
     <p-toast />
 
-    <div class="tw-space-y-4">
+    <div class="space-y-4">
 
       <!-- En-tête -->
       <div>
-        <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Correspondances</h2>
-        <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Générez et envoyez des lettres CE depuis les modèles disponibles</p>
+        <h2 class="text-2xl font-bold text-gray-900">Correspondances</h2>
+        <p class="text-sm text-gray-500 mt-1">Générez et envoyez des lettres CE depuis les modèles disponibles</p>
       </div>
 
       <!-- Layout 2 colonnes via splitter -->
-      <p-splitter [panelSizes]="[40, 60]" [minSizes]="[30, 30]" styleClass="tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm">
+      <p-splitter [panelSizes]="[40, 60]" [minSizes]="[30, 30]" styleClass="rounded-xl border border-gray-200 shadow-sm">
 
         <!-- Colonne gauche : Génération -->
         <ng-template pTemplate>
-          <div class="tw-p-5 tw-space-y-4 tw-overflow-y-auto tw-h-full">
-            <h3 class="tw-font-semibold tw-text-gray-800">Générer une correspondance</h3>
+          <div class="p-5 space-y-4 overflow-y-auto h-full">
+            <h3 class="font-semibold text-gray-800">Générer une correspondance</h3>
 
             <!-- Modèle -->
-            <div class="tw-flex tw-flex-col tw-gap-1">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                Modèle de lettre <span class="tw-text-red-500">*</span>
+            <div class="flex flex-col gap-1">
+              <label class="text-sm font-medium text-gray-700">
+                Modèle de lettre <span class="text-red-500">*</span>
               </label>
               <p-dropdown
                 [(ngModel)]="selectedTemplateCode"
@@ -79,59 +79,59 @@ import {
                 optionLabel="label"
                 optionValue="value"
                 placeholder="Sélectionner un modèle"
-                styleClass="tw-w-full"
+                styleClass="w-full"
                 [loading]="isLoadingTemplates()"
               />
             </div>
 
             <!-- ID Étude -->
-            <div class="tw-flex tw-flex-col tw-gap-1">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                ID Étude <span class="tw-text-red-500">*</span>
+            <div class="flex flex-col gap-1">
+              <label class="text-sm font-medium text-gray-700">
+                ID Étude <span class="text-red-500">*</span>
               </label>
               <input
                 pInputText
                 [(ngModel)]="studyIdInput"
                 placeholder="UUID de l'étude"
-                class="tw-w-full tw-font-mono"
+                class="w-full font-mono"
               />
             </div>
 
             <!-- Email destinataire -->
-            <div class="tw-flex tw-flex-col tw-gap-1">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                Email destinataire <span class="tw-text-red-500">*</span>
+            <div class="flex flex-col gap-1">
+              <label class="text-sm font-medium text-gray-700">
+                Email destinataire <span class="text-red-500">*</span>
               </label>
               <input
                 pInputText
                 [(ngModel)]="recipientEmail"
                 type="email"
                 placeholder="contact@exemple.com"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- Nom destinataire -->
-            <div class="tw-flex tw-flex-col tw-gap-1">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">
-                Nom destinataire <span class="tw-text-red-500">*</span>
+            <div class="flex flex-col gap-1">
+              <label class="text-sm font-medium text-gray-700">
+                Nom destinataire <span class="text-red-500">*</span>
               </label>
               <input
                 pInputText
                 [(ngModel)]="recipientName"
                 placeholder="Pr. Jean Dupont"
-                class="tw-w-full"
+                class="w-full"
               />
             </div>
 
             <!-- ID Avis CE (optionnel) -->
-            <div class="tw-flex tw-flex-col tw-gap-1">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">ID Avis CE (optionnel)</label>
+            <div class="flex flex-col gap-1">
+              <label class="text-sm font-medium text-gray-700">ID Avis CE (optionnel)</label>
               <input
                 pInputText
                 [(ngModel)]="reviewIdInput"
                 placeholder="UUID de l'avis CE"
-                class="tw-w-full tw-font-mono"
+                class="w-full font-mono"
               />
             </div>
 
@@ -142,14 +142,14 @@ import {
               [loading]="isGenerating()"
               [disabled]="!isFormValid()"
               (onClick)="generateCorrespondence()"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
 
             <!-- Info sujet du modèle sélectionné -->
             @if (selectedTemplate()) {
-              <div class="tw-bg-blue-50 tw-border tw-border-blue-200 tw-rounded-lg tw-p-3">
-                <p class="tw-text-xs tw-font-medium tw-text-blue-700">Sujet : {{ selectedTemplate()!.subject }}</p>
-                <p class="tw-text-xs tw-text-blue-600 tw-mt-0.5">Langue : {{ selectedTemplate()!.language }}</p>
+              <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <p class="text-xs font-medium text-blue-700">Sujet : {{ selectedTemplate()!.subject }}</p>
+                <p class="text-xs text-blue-600 mt-0.5">Langue : {{ selectedTemplate()!.language }}</p>
               </div>
             }
 
@@ -158,15 +158,15 @@ import {
 
         <!-- Colonne droite : Correspondances récentes -->
         <ng-template pTemplate>
-          <div class="tw-p-5 tw-space-y-4 tw-overflow-y-auto tw-h-full">
-            <div class="tw-flex tw-items-center tw-justify-between">
-              <h3 class="tw-font-semibold tw-text-gray-800">Correspondances récentes</h3>
-              <div class="tw-flex tw-items-center tw-gap-2">
+          <div class="p-5 space-y-4 overflow-y-auto h-full">
+            <div class="flex items-center justify-between">
+              <h3 class="font-semibold text-gray-800">Correspondances récentes</h3>
+              <div class="flex items-center gap-2">
                 <input
                   pInputText
                   [(ngModel)]="studyIdFilter"
                   placeholder="ID Étude pour filtrer..."
-                  class="tw-text-sm tw-font-mono"
+                  class="text-sm font-mono"
                 />
                 <p-button
                   icon="pi pi-search"
@@ -179,15 +179,15 @@ import {
             </div>
 
             @if (isLoadingCorrespondences()) {
-              <div class="tw-flex tw-justify-center tw-py-10">
-                <i class="pi pi-spin pi-spinner tw-text-2xl tw-text-blue-500"></i>
+              <div class="flex justify-center py-10">
+                <i class="pi pi-spin pi-spinner text-2xl text-blue-500"></i>
               </div>
             }
 
             @if (!isLoadingCorrespondences() && correspondences().length === 0) {
-              <div class="tw-text-center tw-py-10 tw-text-gray-400">
-                <i class="pi pi-envelope tw-text-3xl tw-block tw-mb-2"></i>
-                <p class="tw-text-sm">
+              <div class="text-center py-10 text-gray-400">
+                <i class="pi pi-envelope text-3xl block mb-2"></i>
+                <p class="text-sm">
                   @if (studyIdFilter) {
                     Aucune correspondance pour cette étude.
                   } @else {
@@ -202,36 +202,36 @@ import {
                 [value]="correspondences()"
                 [paginator]="true"
                 [rows]="10"
-                styleClass="tw-text-sm"
+                styleClass="text-sm"
                 [rowHover]="true"
               >
                 <ng-template pTemplate="header">
-                  <tr class="tw-bg-gray-50">
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Sujet</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Destinataire</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Date</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2 tw-text-center">Envoyé</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2 tw-text-center">Actions</th>
+                  <tr class="bg-gray-50">
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Sujet</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Destinataire</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Date</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2 text-center">Envoyé</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2 text-center">Actions</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-c>
                   <tr>
-                    <td class="tw-px-3 tw-py-2 tw-max-w-[150px] tw-truncate tw-text-sm" [title]="c.subject">
+                    <td class="px-3 py-2 max-w-[150px] truncate text-sm" [title]="c.subject">
                       {{ c.subject }}
                     </td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs tw-text-gray-600">{{ c.recipientName }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">
+                    <td class="px-3 py-2 text-xs text-gray-600">{{ c.recipientName }}</td>
+                    <td class="px-3 py-2 text-xs">
                       {{ c.generatedDate | date:'dd/MM/yyyy' }}
                     </td>
-                    <td class="tw-px-3 tw-py-2 tw-text-center">
+                    <td class="px-3 py-2 text-center">
                       @if (c.sent) {
                         <p-tag value="Envoyé" severity="success" />
                       } @else {
                         <p-tag value="Non envoyé" severity="secondary" />
                       }
                     </td>
-                    <td class="tw-px-3 tw-py-2">
-                      <div class="tw-flex tw-gap-1 tw-justify-center">
+                    <td class="px-3 py-2">
+                      <div class="flex gap-1 justify-center">
                         @if (!c.sent) {
                           <p-button
                             icon="pi pi-send"

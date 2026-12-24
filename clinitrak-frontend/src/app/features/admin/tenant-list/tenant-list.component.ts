@@ -46,13 +46,13 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-p-6">
+    <div class="p-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-justify-between tw-items-center tw-mb-6">
+      <div class="flex justify-between items-center mb-6">
         <div>
-          <h1 class="tw-text-2xl tw-font-bold tw-text-gray-900">Gestion des tenants</h1>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">{{ tenants().length }} tenant(s) enregistré(s)</p>
+          <h1 class="text-2xl font-bold text-gray-900">Gestion des tenants</h1>
+          <p class="text-sm text-gray-500 mt-1">{{ tenants().length }} tenant(s) enregistré(s)</p>
         </div>
         <p-button
           label="Nouveau tenant"
@@ -62,31 +62,31 @@ import {
       </div>
 
       <!-- Tableau -->
-      <div class="tw-bg-white tw-rounded-xl tw-shadow tw-overflow-hidden">
+      <div class="bg-white rounded-xl shadow overflow-hidden">
         <p-table
           [value]="tenants()"
           [loading]="isLoading()"
           [paginator]="true"
           [rows]="15"
-          styleClass="tw-text-sm"
+          styleClass="text-sm"
         >
           <ng-template pTemplate="header">
             <tr>
-              <th class="tw-text-left">Nom</th>
-              <th class="tw-text-left">Slug</th>
-              <th class="tw-text-left">Domaine</th>
-              <th class="tw-text-left">Abonnement</th>
-              <th class="tw-text-left">Modules actifs</th>
-              <th class="tw-text-left">Statut</th>
-              <th class="tw-text-left">Créé le</th>
+              <th class="text-left">Nom</th>
+              <th class="text-left">Slug</th>
+              <th class="text-left">Domaine</th>
+              <th class="text-left">Abonnement</th>
+              <th class="text-left">Modules actifs</th>
+              <th class="text-left">Statut</th>
+              <th class="text-left">Créé le</th>
               <th></th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-tenant>
             <tr>
-              <td class="tw-font-semibold tw-text-gray-800">{{ tenant.name }}</td>
-              <td class="tw-font-mono tw-text-xs tw-text-gray-500">{{ tenant.slug }}</td>
-              <td class="tw-text-gray-600">{{ tenant.domain || '—' }}</td>
+              <td class="font-semibold text-gray-800">{{ tenant.name }}</td>
+              <td class="font-mono text-xs text-gray-500">{{ tenant.slug }}</td>
+              <td class="text-gray-600">{{ tenant.domain || '—' }}</td>
               <td>
                 <p-tag
                   [value]="tenant.subscriptionTypeLabel"
@@ -94,9 +94,9 @@ import {
                 />
               </td>
               <td>
-                <div class="tw-flex tw-flex-wrap tw-gap-1">
+                <div class="flex flex-wrap gap-1">
                   @for (mod of tenant.activeModules; track mod) {
-                    <p-tag [value]="mod" severity="info" styleClass="tw-text-xs" />
+                    <p-tag [value]="mod" severity="info" styleClass="text-xs" />
                   }
                 </div>
               </td>
@@ -106,7 +106,7 @@ import {
                   [severity]="getStatusSeverity(tenant.status)"
                 />
               </td>
-              <td class="tw-text-gray-500 tw-text-xs">{{ tenant.createdAt | slice:0:10 }}</td>
+              <td class="text-gray-500 text-xs">{{ tenant.createdAt | slice:0:10 }}</td>
               <td>
                 <a
                   [routerLink]="['/admin/tenants', tenant.id, 'config']"
@@ -121,7 +121,7 @@ import {
           </ng-template>
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="8" class="tw-text-center tw-py-8 tw-text-gray-400">
+              <td colspan="8" class="text-center py-8 text-gray-400">
                 Aucun tenant enregistré.
               </td>
             </tr>
@@ -137,48 +137,48 @@ import {
         [style]="{ width: '560px' }"
         [draggable]="false"
       >
-        <form [formGroup]="createForm" (ngSubmit)="submitCreate()" class="tw-space-y-4 tw-pt-2">
+        <form [formGroup]="createForm" (ngSubmit)="submitCreate()" class="space-y-4 pt-2">
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Nom *</label>
-            <input pInputText formControlName="name" placeholder="Clinique XYZ" class="tw-w-full" />
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-700">Nom *</label>
+            <input pInputText formControlName="name" placeholder="Clinique XYZ" class="w-full" />
             @if (createForm.controls.name.dirty && createForm.controls.name.errors?.['required']) {
-              <small class="tw-text-red-500">Obligatoire</small>
+              <small class="text-red-500">Obligatoire</small>
             }
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Slug *</label>
-            <input pInputText formControlName="slug" placeholder="clinique-xyz" class="tw-w-full" />
-            <small class="tw-text-gray-400">Identifiant unique URL-friendly (minuscules, tirets)</small>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-700">Slug *</label>
+            <input pInputText formControlName="slug" placeholder="clinique-xyz" class="w-full" />
+            <small class="text-gray-400">Identifiant unique URL-friendly (minuscules, tirets)</small>
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Domaine</label>
-            <input pInputText formControlName="domain" placeholder="clinique-xyz.clinitrak.be" class="tw-w-full" />
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-700">Domaine</label>
+            <input pInputText formControlName="domain" placeholder="clinique-xyz.clinitrak.be" class="w-full" />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Modules actifs</label>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-700">Modules actifs</label>
             <p-multiSelect
               formControlName="activeModules"
               [options]="moduleOptions"
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner les modules"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
-          <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Type d'abonnement *</label>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-700">Type d'abonnement *</label>
             <p-dropdown
               formControlName="subscriptionType"
               [options]="subscriptionOptions"
               optionLabel="label"
               optionValue="value"
               placeholder="Sélectionner"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 

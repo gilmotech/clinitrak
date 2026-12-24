@@ -73,13 +73,13 @@ interface TableSortEvent {
   template: `
     <p-toast />
 
-    <div class="tw-space-y-4">
+    <div class="space-y-4">
 
       <!-- En-tête de page -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Études cliniques</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+          <h2 class="text-2xl font-bold text-gray-900">Études cliniques</h2>
+          <p class="text-sm text-gray-500 mt-1">
             {{ totalRecords() }} étude(s) trouvée(s)
           </p>
         </div>
@@ -95,56 +95,56 @@ interface TableSortEvent {
 
       <!-- Panneau de recherche -->
       <p-panel header="Recherche avancée" [toggleable]="true" [collapsed]="false"
-               styleClass="tw-border tw-border-gray-200">
-        <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 lg:tw-grid-cols-3 xl:tw-grid-cols-4 tw-gap-4">
+               styleClass="border border-gray-200">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
 
           <!-- Mot-clé titre -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Titre / Mot-clé</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Titre / Mot-clé</label>
             <input
               pInputText
               [(ngModel)]="searchForm.titleKeyword"
               placeholder="Rechercher dans le titre..."
-              class="tw-w-full"
+              class="w-full"
             />
           </div>
 
           <!-- Acronyme -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Acronyme</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Acronyme</label>
             <input
               pInputText
               [(ngModel)]="searchForm.acronym"
               placeholder="Acronyme..."
-              class="tw-w-full"
+              class="w-full"
             />
           </div>
 
           <!-- Numéro éthique -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° Éthique</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">N° Éthique</label>
             <input
               pInputText
               [(ngModel)]="searchForm.ethicsNumber"
               placeholder="N° comité d'éthique..."
-              class="tw-w-full"
+              class="w-full"
             />
           </div>
 
           <!-- EudraCT -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° EudraCT</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">N° EudraCT</label>
             <input
               pInputText
               [(ngModel)]="searchForm.eudractNumber"
               placeholder="EudraCT..."
-              class="tw-w-full"
+              class="w-full"
             />
           </div>
 
           <!-- Type d'étude -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Type d'étude</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Type d'étude</label>
             <p-dropdown
               [options]="studyTypeOptions"
               [(ngModel)]="searchForm.studyType"
@@ -152,13 +152,13 @@ interface TableSortEvent {
               optionValue="value"
               placeholder="Tous les types"
               [showClear]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
           <!-- Statut -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Statut</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Statut</label>
             <p-dropdown
               [options]="studyStatusOptions"
               [(ngModel)]="searchForm.status"
@@ -166,13 +166,13 @@ interface TableSortEvent {
               optionValue="value"
               placeholder="Tous les statuts"
               [showClear]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
           <!-- Phase -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Phase</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Phase</label>
             <p-dropdown
               [options]="studyPhaseOptions"
               [(ngModel)]="searchForm.phase"
@@ -180,13 +180,13 @@ interface TableSortEvent {
               optionValue="value"
               placeholder="Toutes les phases"
               [showClear]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
           <!-- Type sponsor -->
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Type sponsor</label>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Type sponsor</label>
             <p-dropdown
               [options]="sponsorTypeOptions"
               [(ngModel)]="searchForm.sponsorType"
@@ -194,18 +194,18 @@ interface TableSortEvent {
               optionValue="value"
               placeholder="Tous les sponsors"
               [showClear]="true"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
 
           <!-- Sponsor CUSL -->
-          <div class="tw-flex tw-items-center tw-gap-2 tw-pt-5">
+          <div class="flex items-center gap-2 pt-5">
             <p-checkbox
               [(ngModel)]="searchForm.isSponsorCusl"
               [binary]="true"
               inputId="isSponsorCusl"
             />
-            <label for="isSponsorCusl" class="tw-text-sm tw-font-medium tw-text-gray-700 tw-cursor-pointer">
+            <label for="isSponsorCusl" class="text-sm font-medium text-gray-700 cursor-pointer">
               Sponsor CUSL uniquement
             </label>
           </div>
@@ -213,7 +213,7 @@ interface TableSortEvent {
         </div>
 
         <!-- Boutons d'action -->
-        <div class="tw-flex tw-gap-2 tw-mt-4 tw-pt-4 tw-border-t tw-border-gray-200">
+        <div class="flex gap-2 mt-4 pt-4 border-t border-gray-200">
           <p-button
             label="Rechercher"
             icon="pi pi-search"
@@ -239,28 +239,28 @@ interface TableSortEvent {
         [loading]="isLoading()"
         [rowsPerPageOptions]="[10, 20, 50]"
         (onLazyLoad)="onLazyLoad($event)"
-        styleClass="tw-border tw-border-gray-200 tw-rounded-lg"
+        styleClass="border border-gray-200 rounded-lg"
         [rowHover]="true"
         dataKey="id"
       >
         <ng-template pTemplate="header">
-          <tr class="tw-bg-gray-50">
-            <th pSortableColumn="studyNumber" class="tw-font-semibold">
+          <tr class="bg-gray-50">
+            <th pSortableColumn="studyNumber" class="font-semibold">
               N° Étude <p-sortIcon field="studyNumber" />
             </th>
-            <th pSortableColumn="title" class="tw-font-semibold">
+            <th pSortableColumn="title" class="font-semibold">
               Titre <p-sortIcon field="title" />
             </th>
-            <th class="tw-font-semibold">Acronyme</th>
-            <th class="tw-font-semibold">Type</th>
-            <th class="tw-font-semibold">Statut</th>
-            <th class="tw-font-semibold">Investigateur principal</th>
-            <th pSortableColumn="startDate" class="tw-font-semibold">
+            <th class="font-semibold">Acronyme</th>
+            <th class="font-semibold">Type</th>
+            <th class="font-semibold">Statut</th>
+            <th class="font-semibold">Investigateur principal</th>
+            <th pSortableColumn="startDate" class="font-semibold">
               Début <p-sortIcon field="startDate" />
             </th>
-            <th class="tw-font-semibold tw-text-center">Inclusion</th>
-            <th class="tw-font-semibold tw-text-center">CUSL</th>
-            <th class="tw-font-semibold tw-text-center">Actions</th>
+            <th class="font-semibold text-center">Inclusion</th>
+            <th class="font-semibold text-center">CUSL</th>
+            <th class="font-semibold text-center">Actions</th>
           </tr>
         </ng-template>
 
@@ -269,45 +269,45 @@ interface TableSortEvent {
             <td>
               <a
                 [routerLink]="['/studies', row.id]"
-                class="tw-font-mono tw-text-blue-600 hover:tw-underline tw-text-sm"
+                class="font-mono text-blue-600 hover:underline text-sm"
               >
                 {{ row.studyNumber }}
               </a>
             </td>
-            <td class="tw-max-w-xs">
-              <span class="tw-line-clamp-2 tw-text-sm" [title]="row.title">
+            <td class="max-w-xs">
+              <span class="line-clamp-2 text-sm" [title]="row.title">
                 {{ row.title }}
               </span>
             </td>
             <td>
-              <span class="tw-text-sm tw-text-gray-600">{{ row.acronym ?? '—' }}</span>
+              <span class="text-sm text-gray-600">{{ row.acronym ?? '—' }}</span>
             </td>
             <td>
-              <span class="tw-text-sm">{{ row.studyTypeLabel ?? row.studyType }}</span>
+              <span class="text-sm">{{ row.studyTypeLabel ?? row.studyType }}</span>
             </td>
             <td>
               <ct-study-status-badge [status]="row.currentStatus" />
             </td>
-            <td class="tw-text-sm">{{ row.principalInvestigator }}</td>
-            <td class="tw-text-sm">
+            <td class="text-sm">{{ row.principalInvestigator }}</td>
+            <td class="text-sm">
               {{ row.startDate ? (row.startDate | date:'dd/MM/yyyy') : '—' }}
             </td>
-            <td class="tw-text-center tw-text-sm">
+            <td class="text-center text-sm">
               @if (row.targetEnrollment) {
                 <span>{{ row.currentEnrollment }}/{{ row.targetEnrollment }}</span>
               } @else {
                 <span>{{ row.currentEnrollment }}</span>
               }
             </td>
-            <td class="tw-text-center">
+            <td class="text-center">
               @if (row.isSponsorCusl) {
-                <i class="pi pi-check-circle tw-text-green-600"></i>
+                <i class="pi pi-check-circle text-green-600"></i>
               } @else {
-                <i class="pi pi-minus tw-text-gray-300"></i>
+                <i class="pi pi-minus text-gray-300"></i>
               }
             </td>
             <td>
-              <div class="tw-flex tw-gap-1 tw-justify-center">
+              <div class="flex gap-1 justify-center">
                 <p-button
                   icon="pi pi-eye"
                   [routerLink]="['/studies', row.id]"
@@ -335,8 +335,8 @@ interface TableSortEvent {
 
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="10" class="tw-text-center tw-py-12 tw-text-gray-500">
-              <i class="pi pi-search tw-text-4xl tw-mb-4 tw-block tw-text-gray-300"></i>
+            <td colspan="10" class="text-center py-12 text-gray-500">
+              <i class="pi pi-search text-4xl mb-4 block text-gray-300"></i>
               Aucune étude trouvée pour ces critères de recherche.
             </td>
           </tr>
@@ -344,8 +344,8 @@ interface TableSortEvent {
 
         <ng-template pTemplate="loadingbody">
           <tr>
-            <td colspan="10" class="tw-text-center tw-py-12">
-              <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+            <td colspan="10" class="text-center py-12">
+              <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
             </td>
           </tr>
         </ng-template>

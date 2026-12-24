@@ -108,27 +108,27 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
     <p-toast />
 
     @if (isLoading()) {
-      <div class="tw-flex tw-justify-center tw-items-center tw-min-h-64">
-        <i class="pi pi-spin pi-spinner tw-text-5xl tw-text-blue-500"></i>
+      <div class="flex justify-center items-center min-h-64">
+        <i class="pi pi-spin pi-spinner text-5xl text-blue-500"></i>
       </div>
     }
 
     @if (!isLoading() && study()) {
-      <div class="tw-space-y-4">
+      <div class="space-y-4">
 
         <!-- En-tête -->
-        <div class="tw-flex tw-items-start tw-justify-between tw-gap-4">
+        <div class="flex items-start justify-between gap-4">
           <div>
-            <div class="tw-flex tw-items-center tw-gap-3 tw-mb-1">
-              <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">
+            <div class="flex items-center gap-3 mb-1">
+              <h2 class="text-2xl font-bold text-gray-900">
                 {{ study()!.acronym ?? study()!.studyNumber }}
               </h2>
               <ct-study-status-badge [status]="study()!.currentStatus" />
             </div>
-            <p class="tw-text-gray-600 tw-text-sm">{{ study()!.title }}</p>
-            <p class="tw-text-xs tw-text-gray-400 tw-font-mono tw-mt-1">{{ study()!.studyNumber }}</p>
+            <p class="text-gray-600 text-sm">{{ study()!.title }}</p>
+            <p class="text-xs text-gray-400 font-mono mt-1">{{ study()!.studyNumber }}</p>
           </div>
-          <div class="tw-flex tw-gap-2 tw-flex-shrink-0">
+          <div class="flex gap-2 flex-shrink-0">
             <p-button
               label="Retour"
               icon="pi pi-arrow-left"
@@ -151,98 +151,98 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
 
           <!-- ─── Onglet 1 : Général ─── -->
           <p-tabPanel header="Général">
-            <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-2 tw-gap-6 tw-pt-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4">
 
               <!-- Numéros réglementaires -->
-              <p-card header="Numéros réglementaires" styleClass="tw-border tw-border-gray-100">
-                <div class="tw-space-y-3">
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">N° Étude</span>
-                    <span class="tw-font-mono tw-text-sm tw-font-medium">{{ study()!.studyNumber }}</span>
+              <p-card header="Numéros réglementaires" styleClass="border border-gray-100">
+                <div class="space-y-3">
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">N° Étude</span>
+                    <span class="font-mono text-sm font-medium">{{ study()!.studyNumber }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">N° Éthique</span>
-                    <span class="tw-text-sm">{{ study()!.ethicsNumber ?? '—' }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">N° Éthique</span>
+                    <span class="text-sm">{{ study()!.ethicsNumber ?? '—' }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">EudraCT</span>
-                    <span class="tw-text-sm">{{ study()!.eudractNumber ?? '—' }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">EudraCT</span>
+                    <span class="text-sm">{{ study()!.eudractNumber ?? '—' }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">CTIS</span>
-                    <span class="tw-text-sm">{{ study()!.ctisNumber ?? '—' }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">CTIS</span>
+                    <span class="text-sm">{{ study()!.ctisNumber ?? '—' }}</span>
                   </div>
                 </div>
               </p-card>
 
               <!-- Classification -->
-              <p-card header="Classification" styleClass="tw-border tw-border-gray-100">
-                <div class="tw-space-y-3">
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Type</span>
-                    <span class="tw-text-sm tw-font-medium">{{ study()!.studyTypeLabel }}</span>
+              <p-card header="Classification" styleClass="border border-gray-100">
+                <div class="space-y-3">
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Type</span>
+                    <span class="text-sm font-medium">{{ study()!.studyTypeLabel }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Phase</span>
-                    <span class="tw-text-sm">{{ study()!.phaseLabel }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Phase</span>
+                    <span class="text-sm">{{ study()!.phaseLabel }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Aire thérapeutique</span>
-                    <span class="tw-text-sm">{{ study()!.therapeuticArea ?? '—' }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Aire thérapeutique</span>
+                    <span class="text-sm">{{ study()!.therapeuticArea ?? '—' }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Sponsor CUSL</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Sponsor CUSL</span>
                     @if (study()!.isSponsorCusl) {
-                      <i class="pi pi-check-circle tw-text-green-600"></i>
+                      <i class="pi pi-check-circle text-green-600"></i>
                     } @else {
-                      <i class="pi pi-times-circle tw-text-gray-400"></i>
+                      <i class="pi pi-times-circle text-gray-400"></i>
                     }
                   </div>
                 </div>
               </p-card>
 
               <!-- Sponsor & Investigateur -->
-              <p-card header="Sponsor & Investigateur" styleClass="tw-border tw-border-gray-100">
-                <div class="tw-space-y-3">
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Type sponsor</span>
-                    <span class="tw-text-sm">{{ study()!.sponsorTypeLabel }}</span>
+              <p-card header="Sponsor & Investigateur" styleClass="border border-gray-100">
+                <div class="space-y-3">
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Type sponsor</span>
+                    <span class="text-sm">{{ study()!.sponsorTypeLabel }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Sponsor</span>
-                    <span class="tw-text-sm tw-font-medium">{{ study()!.sponsor }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Sponsor</span>
+                    <span class="text-sm font-medium">{{ study()!.sponsor }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Investigateur principal</span>
-                    <span class="tw-text-sm tw-font-medium">{{ study()!.principalInvestigator }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Investigateur principal</span>
+                    <span class="text-sm font-medium">{{ study()!.principalInvestigator }}</span>
                   </div>
                 </div>
               </p-card>
 
               <!-- Dates -->
-              <p-card header="Dates clés" styleClass="tw-border tw-border-gray-100">
-                <div class="tw-space-y-3">
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Date de début</span>
-                    <span class="tw-text-sm">{{ study()!.startDate ? (study()!.startDate | date:'dd/MM/yyyy') : '—' }}</span>
+              <p-card header="Dates clés" styleClass="border border-gray-100">
+                <div class="space-y-3">
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Date de début</span>
+                    <span class="text-sm">{{ study()!.startDate ? (study()!.startDate | date:'dd/MM/yyyy') : '—' }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Date de fin</span>
-                    <span class="tw-text-sm">{{ study()!.endDate ? (study()!.endDate | date:'dd/MM/yyyy') : '—' }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Date de fin</span>
+                    <span class="text-sm">{{ study()!.endDate ? (study()!.endDate | date:'dd/MM/yyyy') : '—' }}</span>
                   </div>
-                  <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-sm tw-text-gray-500">Date d'approbation</span>
-                    <span class="tw-text-sm">{{ study()!.approvalDate ? (study()!.approvalDate | date:'dd/MM/yyyy') : '—' }}</span>
+                  <div class="flex justify-between">
+                    <span class="text-sm text-gray-500">Date d'approbation</span>
+                    <span class="text-sm">{{ study()!.approvalDate ? (study()!.approvalDate | date:'dd/MM/yyyy') : '—' }}</span>
                   </div>
                 </div>
               </p-card>
 
               <!-- Inclusion patients -->
-              <p-card header="Inclusion patients" styleClass="tw-border tw-border-gray-100 lg:tw-col-span-2">
-                <div class="tw-space-y-3">
-                  <div class="tw-flex tw-justify-between tw-items-center">
-                    <span class="tw-text-sm tw-text-gray-500">Progression</span>
-                    <span class="tw-text-sm tw-font-medium">
+              <p-card header="Inclusion patients" styleClass="border border-gray-100 lg:col-span-2">
+                <div class="space-y-3">
+                  <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-500">Progression</span>
+                    <span class="text-sm font-medium">
                       {{ study()!.currentEnrollment }}
                       @if (study()!.targetEnrollment) {
                         / {{ study()!.targetEnrollment }} patients
@@ -253,7 +253,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                     <p-progressBar
                       [value]="enrollmentPercent()"
                       [showValue]="true"
-                      styleClass="tw-h-4"
+                      styleClass="h-4"
                     />
                   }
                 </div>
@@ -261,16 +261,16 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
 
               <!-- Description -->
               @if (study()!.description) {
-                <p-card header="Description" styleClass="tw-border tw-border-gray-100 lg:tw-col-span-2">
-                  <p class="tw-text-sm tw-text-gray-700 tw-whitespace-pre-wrap">{{ study()!.description }}</p>
+                <p-card header="Description" styleClass="border border-gray-100 lg:col-span-2">
+                  <p class="text-sm text-gray-700 whitespace-pre-wrap">{{ study()!.description }}</p>
                 </p-card>
               }
 
               <!-- Statut et transition -->
-              <p-card header="Statut de l'étude" styleClass="tw-border tw-border-gray-100 lg:tw-col-span-2">
-                <div class="tw-flex tw-items-center tw-gap-4">
+              <p-card header="Statut de l'étude" styleClass="border border-gray-100 lg:col-span-2">
+                <div class="flex items-center gap-4">
                   <ct-study-status-badge [status]="study()!.currentStatus" />
-                  <span class="tw-text-sm tw-text-gray-500">{{ study()!.currentStatusLabel }}</span>
+                  <span class="text-sm text-gray-500">{{ study()!.currentStatusLabel }}</span>
                   @if (canEdit()) {
                     <p-button
                       label="Modifier le statut"
@@ -288,9 +288,9 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
 
           <!-- ─── Onglet 2 : Contacts ─── -->
           <p-tabPanel header="Contacts">
-            <div class="tw-pt-4 tw-space-y-4">
+            <div class="pt-4 space-y-4">
               @if (canEdit()) {
-                <div class="tw-flex tw-justify-end">
+                <div class="flex justify-end">
                   <p-button
                     label="Ajouter un contact"
                     icon="pi pi-user-plus"
@@ -299,7 +299,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                 </div>
               }
 
-              <p-table [value]="contacts()" styleClass="tw-border tw-border-gray-200 tw-rounded-lg">
+              <p-table [value]="contacts()" styleClass="border border-gray-200 rounded-lg">
                 <ng-template pTemplate="header">
                   <tr>
                     <th>Type</th>
@@ -308,9 +308,9 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                     <th>Email</th>
                     <th>Téléphone</th>
                     <th>Organisation</th>
-                    <th class="tw-text-center">Principal</th>
+                    <th class="text-center">Principal</th>
                     @if (canEdit()) {
-                      <th class="tw-text-center">Actions</th>
+                      <th class="text-center">Actions</th>
                     }
                   </tr>
                 </ng-template>
@@ -318,23 +318,23 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                   <tr>
                     <td><p-tag [value]="contact.contactTypeLabel" severity="info" /></td>
                     <td>{{ contact.firstName }}</td>
-                    <td class="tw-font-medium">{{ contact.lastName }}</td>
+                    <td class="font-medium">{{ contact.lastName }}</td>
                     <td>
                       @if (contact.email) {
-                        <a [href]="'mailto:' + contact.email" class="tw-text-blue-600 hover:tw-underline">
+                        <a [href]="'mailto:' + contact.email" class="text-blue-600 hover:underline">
                           {{ contact.email }}
                         </a>
                       } @else { — }
                     </td>
                     <td>{{ contact.phone ?? '—' }}</td>
                     <td>{{ contact.organization ?? '—' }}</td>
-                    <td class="tw-text-center">
+                    <td class="text-center">
                       @if (contact.isPrimary) {
-                        <i class="pi pi-star-fill tw-text-yellow-500"></i>
+                        <i class="pi pi-star-fill text-yellow-500"></i>
                       }
                     </td>
                     @if (canEdit()) {
-                      <td class="tw-text-center">
+                      <td class="text-center">
                         <p-button
                           icon="pi pi-trash"
                           severity="danger"
@@ -349,7 +349,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
                   <tr>
-                    <td [colSpan]="canEdit() ? 8 : 7" class="tw-text-center tw-py-8 tw-text-gray-500">
+                    <td [colSpan]="canEdit() ? 8 : 7" class="text-center py-8 text-gray-500">
                       Aucun contact enregistré.
                     </td>
                   </tr>
@@ -360,9 +360,9 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
 
           <!-- ─── Onglet 3 : Soumissions ─── -->
           <p-tabPanel header="Soumissions">
-            <div class="tw-pt-4 tw-space-y-4">
+            <div class="pt-4 space-y-4">
               @if (canEdit()) {
-                <div class="tw-flex tw-justify-end">
+                <div class="flex justify-end">
                   <p-button
                     label="Ajouter une soumission"
                     icon="pi pi-send"
@@ -375,7 +375,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                 [value]="submissions()"
                 [paginator]="true"
                 [rows]="10"
-                styleClass="tw-border tw-border-gray-200 tw-rounded-lg"
+                styleClass="border border-gray-200 rounded-lg"
               >
                 <ng-template pTemplate="header">
                   <tr>
@@ -389,22 +389,22 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                 </ng-template>
                 <ng-template pTemplate="body" let-sub>
                   <tr>
-                    <td class="tw-text-sm">{{ sub.submissionType }}</td>
-                    <td class="tw-text-sm">{{ sub.submissionDate | date:'dd/MM/yyyy' }}</td>
-                    <td class="tw-text-sm">{{ sub.dueDate ? (sub.dueDate | date:'dd/MM/yyyy') : '—' }}</td>
+                    <td class="text-sm">{{ sub.submissionType }}</td>
+                    <td class="text-sm">{{ sub.submissionDate | date:'dd/MM/yyyy' }}</td>
+                    <td class="text-sm">{{ sub.dueDate ? (sub.dueDate | date:'dd/MM/yyyy') : '—' }}</td>
                     <td>
                       <p-tag
                         [value]="submissionStatusLabel(sub.status)"
                         [severity]="submissionStatusSeverity(sub.status)"
                       />
                     </td>
-                    <td class="tw-text-sm">{{ sub.submittedBy ?? '—' }}</td>
-                    <td class="tw-text-sm tw-font-mono">{{ sub.referenceNumber ?? '—' }}</td>
+                    <td class="text-sm">{{ sub.submittedBy ?? '—' }}</td>
+                    <td class="text-sm font-mono">{{ sub.referenceNumber ?? '—' }}</td>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
                   <tr>
-                    <td colspan="6" class="tw-text-center tw-py-8 tw-text-gray-500">
+                    <td colspan="6" class="text-center py-8 text-gray-500">
                       Aucune soumission enregistrée.
                     </td>
                   </tr>
@@ -415,9 +415,9 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
 
           <!-- ─── Onglet 4 : Patients ─── -->
           <p-tabPanel header="Patients">
-            <div class="tw-pt-4 tw-space-y-4">
+            <div class="pt-4 space-y-4">
               @if (canEdit()) {
-                <div class="tw-flex tw-justify-end">
+                <div class="flex justify-end">
                   <p-button
                     label="Ajouter un patient"
                     icon="pi pi-user-plus"
@@ -430,7 +430,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                 [value]="patients()"
                 [paginator]="true"
                 [rows]="10"
-                styleClass="tw-border tw-border-gray-200 tw-rounded-lg"
+                styleClass="border border-gray-200 rounded-lg"
               >
                 <ng-template pTemplate="header">
                   <tr>
@@ -442,9 +442,9 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                 </ng-template>
                 <ng-template pTemplate="body" let-patient>
                   <tr>
-                    <td class="tw-font-mono tw-text-sm">{{ patient.patientCode }}</td>
-                    <td class="tw-text-sm">{{ patient.siteCode ?? '—' }}</td>
-                    <td class="tw-text-sm">
+                    <td class="font-mono text-sm">{{ patient.patientCode }}</td>
+                    <td class="text-sm">{{ patient.siteCode ?? '—' }}</td>
+                    <td class="text-sm">
                       {{ patient.inclusionDate ? (patient.inclusionDate | date:'dd/MM/yyyy') : '—' }}
                     </td>
                     <td>
@@ -454,14 +454,14 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
                   <tr>
-                    <td colspan="4" class="tw-text-center tw-py-8 tw-text-gray-500">
+                    <td colspan="4" class="text-center py-8 text-gray-500">
                       Aucun patient inscrit.
                     </td>
                   </tr>
                 </ng-template>
               </p-table>
 
-              <p class="tw-text-xs tw-text-gray-400 tw-text-center tw-flex tw-items-center tw-justify-center tw-gap-1">
+              <p class="text-xs text-gray-400 text-center flex items-center justify-center gap-1">
                 <i class="pi pi-shield"></i>
                 Données pseudonymisées — conformité RGPD
               </p>
@@ -470,27 +470,27 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
 
           <!-- ─── Onglet 5 : Historique ─── -->
           <p-tabPanel header="Historique">
-            <div class="tw-pt-4">
+            <div class="pt-4">
               @if (statusHistory().length === 0) {
-                <p class="tw-text-center tw-text-gray-500 tw-py-8">Aucun historique disponible.</p>
+                <p class="text-center text-gray-500 py-8">Aucun historique disponible.</p>
               } @else {
-                <p-timeline [value]="statusHistory()" styleClass="tw-max-w-2xl">
+                <p-timeline [value]="statusHistory()" styleClass="max-w-2xl">
                   <ng-template pTemplate="content" let-item>
-                    <div class="tw-flex tw-flex-col tw-gap-1 tw-pb-6">
-                      <div class="tw-flex tw-items-center tw-gap-2">
+                    <div class="flex flex-col gap-1 pb-6">
+                      <div class="flex items-center gap-2">
                         <ct-study-status-badge [status]="item.status" />
-                        <span class="tw-text-sm tw-text-gray-500">
+                        <span class="text-sm text-gray-500">
                           {{ item.statusDate | date:'dd/MM/yyyy' }}
                         </span>
                       </div>
                       @if (item.comment) {
-                        <p class="tw-text-sm tw-text-gray-700 tw-mt-1">{{ item.comment }}</p>
+                        <p class="text-sm text-gray-700 mt-1">{{ item.comment }}</p>
                       }
-                      <p class="tw-text-xs tw-text-gray-400">Par {{ item.changedBy }}</p>
+                      <p class="text-xs text-gray-400">Par {{ item.changedBy }}</p>
                     </div>
                   </ng-template>
                   <ng-template pTemplate="marker" let-item>
-                    <span class="tw-w-4 tw-h-4 tw-rounded-full tw-bg-blue-500 tw-block"></span>
+                    <span class="w-4 h-4 rounded-full bg-blue-500 block"></span>
                   </ng-template>
                 </p-timeline>
               }
@@ -499,10 +499,10 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
 
           <!-- ─── Onglet 6 : Documents ─── -->
           <p-tabPanel header="Documents">
-            <div class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-py-16 tw-gap-4 tw-text-gray-400">
-              <i class="pi pi-folder-open tw-text-6xl"></i>
-              <p class="tw-text-lg tw-font-medium">Module documents en développement</p>
-              <p class="tw-text-sm">La gestion documentaire sera disponible dans une prochaine version.</p>
+            <div class="flex flex-col items-center justify-center py-16 gap-4 text-gray-400">
+              <i class="pi pi-folder-open text-6xl"></i>
+              <p class="text-lg font-medium">Module documents en développement</p>
+              <p class="text-sm">La gestion documentaire sera disponible dans une prochaine version.</p>
             </div>
           </p-tabPanel>
 
@@ -511,9 +511,9 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
     }
 
     @if (!isLoading() && !study()) {
-      <div class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-py-16 tw-gap-4 tw-text-gray-400">
-        <i class="pi pi-exclamation-triangle tw-text-6xl tw-text-yellow-500"></i>
-        <p class="tw-text-lg tw-font-medium">Étude introuvable</p>
+      <div class="flex flex-col items-center justify-center py-16 gap-4 text-gray-400">
+        <i class="pi pi-exclamation-triangle text-6xl text-yellow-500"></i>
+        <p class="text-lg font-medium">Étude introuvable</p>
         <p-button label="Retour à la liste" icon="pi pi-arrow-left" (onClick)="goBack()" />
       </div>
     }
@@ -526,25 +526,25 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
       [style]="{width: '480px'}"
       (onHide)="resetStatusForm()"
     >
-      <div class="tw-space-y-4 tw-pt-2">
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Nouveau statut *</label>
+      <div class="space-y-4 pt-2">
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">Nouveau statut *</label>
           <p-dropdown
             [options]="studyStatusOptions"
             [(ngModel)]="statusForm.status"
             optionLabel="label"
             optionValue="value"
             placeholder="Sélectionner un statut"
-            styleClass="tw-w-full"
+            styleClass="w-full"
           />
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de changement *</label>
-          <input pInputText type="date" [(ngModel)]="statusForm.statusDate" class="tw-w-full" />
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">Date de changement *</label>
+          <input pInputText type="date" [(ngModel)]="statusForm.statusDate" class="w-full" />
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaire</label>
-          <textarea pInputTextarea [(ngModel)]="statusForm.comment" rows="3" class="tw-w-full"
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-gray-700">Commentaire</label>
+          <textarea pInputTextarea [(ngModel)]="statusForm.comment" rows="3" class="w-full"
             placeholder="Motif du changement..."></textarea>
         </div>
       </div>
@@ -567,45 +567,45 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
       [style]="{width: '520px'}"
       (onHide)="resetContactForm()"
     >
-      <div class="tw-space-y-4 tw-pt-2">
-        <div class="tw-grid tw-grid-cols-2 tw-gap-4">
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Type *</label>
+      <div class="space-y-4 pt-2">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Type *</label>
             <p-dropdown
               [options]="contactTypeOptions"
               [(ngModel)]="contactForm.contactType"
               optionLabel="label"
               optionValue="value"
               placeholder="Type de contact"
-              styleClass="tw-w-full"
+              styleClass="w-full"
             />
           </div>
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Contact principal</label>
-            <div class="tw-flex tw-items-center tw-gap-2 tw-pt-1">
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Contact principal</label>
+            <div class="flex items-center gap-2 pt-1">
               <p-checkbox [(ngModel)]="contactForm.isPrimary" [binary]="true" inputId="isPrimary" />
-              <label for="isPrimary" class="tw-text-sm tw-cursor-pointer">Principal</label>
+              <label for="isPrimary" class="text-sm cursor-pointer">Principal</label>
             </div>
           </div>
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Prénom *</label>
-            <input pInputText [(ngModel)]="contactForm.firstName" class="tw-w-full" />
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Prénom *</label>
+            <input pInputText [(ngModel)]="contactForm.firstName" class="w-full" />
           </div>
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Nom *</label>
-            <input pInputText [(ngModel)]="contactForm.lastName" class="tw-w-full" />
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Nom *</label>
+            <input pInputText [(ngModel)]="contactForm.lastName" class="w-full" />
           </div>
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Email</label>
-            <input pInputText type="email" [(ngModel)]="contactForm.email" class="tw-w-full" />
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Email</label>
+            <input pInputText type="email" [(ngModel)]="contactForm.email" class="w-full" />
           </div>
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Téléphone</label>
-            <input pInputText [(ngModel)]="contactForm.phone" class="tw-w-full" />
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Téléphone</label>
+            <input pInputText [(ngModel)]="contactForm.phone" class="w-full" />
           </div>
-          <div class="tw-flex tw-flex-col tw-gap-1 tw-col-span-2">
-            <label class="tw-text-sm tw-font-medium">Organisation</label>
-            <input pInputText [(ngModel)]="contactForm.organization" class="tw-w-full" />
+          <div class="flex flex-col gap-1 col-span-2">
+            <label class="text-sm font-medium">Organisation</label>
+            <input pInputText [(ngModel)]="contactForm.organization" class="w-full" />
           </div>
         </div>
       </div>
@@ -628,41 +628,41 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
       [style]="{width: '520px'}"
       (onHide)="resetSubmissionForm()"
     >
-      <div class="tw-space-y-4 tw-pt-2">
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Type de soumission *</label>
+      <div class="space-y-4 pt-2">
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium">Type de soumission *</label>
           <p-dropdown
             [options]="submissionTypeOptions"
             [(ngModel)]="submissionForm.submissionType"
             optionLabel="label"
             optionValue="value"
             placeholder="Type..."
-            styleClass="tw-w-full"
+            styleClass="w-full"
           />
         </div>
-        <div class="tw-grid tw-grid-cols-2 tw-gap-4">
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Date de soumission *</label>
-            <input pInputText type="date" [(ngModel)]="submissionForm.submissionDate" class="tw-w-full" />
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Date de soumission *</label>
+            <input pInputText type="date" [(ngModel)]="submissionForm.submissionDate" class="w-full" />
           </div>
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Date limite</label>
-            <input pInputText type="date" [(ngModel)]="submissionForm.dueDate" class="tw-w-full" />
-          </div>
-        </div>
-        <div class="tw-grid tw-grid-cols-2 tw-gap-4">
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Soumis par</label>
-            <input pInputText [(ngModel)]="submissionForm.submittedBy" class="tw-w-full" />
-          </div>
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">N° de référence</label>
-            <input pInputText [(ngModel)]="submissionForm.referenceNumber" class="tw-w-full" />
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Date limite</label>
+            <input pInputText type="date" [(ngModel)]="submissionForm.dueDate" class="w-full" />
           </div>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Commentaires</label>
-          <textarea pInputTextarea [(ngModel)]="submissionForm.comments" rows="3" class="tw-w-full"></textarea>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Soumis par</label>
+            <input pInputText [(ngModel)]="submissionForm.submittedBy" class="w-full" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">N° de référence</label>
+            <input pInputText [(ngModel)]="submissionForm.referenceNumber" class="w-full" />
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium">Commentaires</label>
+          <textarea pInputTextarea [(ngModel)]="submissionForm.comments" rows="3" class="w-full"></textarea>
         </div>
       </div>
       <ng-template pTemplate="footer">
@@ -684,35 +684,35 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
       [style]="{width: '480px'}"
       (onHide)="resetPatientForm()"
     >
-      <div class="tw-space-y-4 tw-pt-2">
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Code patient (pseudonymisé) *</label>
-          <input pInputText [(ngModel)]="patientForm.patientCode" placeholder="Ex: P001" class="tw-w-full" />
+      <div class="space-y-4 pt-2">
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium">Code patient (pseudonymisé) *</label>
+          <input pInputText [(ngModel)]="patientForm.patientCode" placeholder="Ex: P001" class="w-full" />
         </div>
-        <div class="tw-grid tw-grid-cols-2 tw-gap-4">
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Code site</label>
-            <input pInputText [(ngModel)]="patientForm.siteCode" class="tw-w-full" />
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Code site</label>
+            <input pInputText [(ngModel)]="patientForm.siteCode" class="w-full" />
           </div>
-          <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Date d'inclusion</label>
-            <input pInputText type="date" [(ngModel)]="patientForm.inclusionDate" class="tw-w-full" />
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium">Date d'inclusion</label>
+            <input pInputText type="date" [(ngModel)]="patientForm.inclusionDate" class="w-full" />
           </div>
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Statut</label>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium">Statut</label>
           <p-dropdown
             [options]="patientStatusOptions"
             [(ngModel)]="patientForm.status"
             optionLabel="label"
             optionValue="value"
             placeholder="Statut patient"
-            styleClass="tw-w-full"
+            styleClass="w-full"
           />
         </div>
-        <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Notes</label>
-          <textarea pInputTextarea [(ngModel)]="patientForm.notes" rows="3" class="tw-w-full"></textarea>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium">Notes</label>
+          <textarea pInputTextarea [(ngModel)]="patientForm.notes" rows="3" class="w-full"></textarea>
         </div>
       </div>
       <ng-template pTemplate="footer">

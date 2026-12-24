@@ -38,13 +38,13 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="tw-space-y-6">
+    <div class="space-y-6">
 
       <!-- En-tête -->
-      <div class="tw-flex tw-items-center tw-justify-between">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Comité d'Éthique</h2>
-          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Vue d'ensemble et indicateurs clés</p>
+          <h2 class="text-2xl font-bold text-gray-900">Comité d'Éthique</h2>
+          <p class="text-sm text-gray-500 mt-1">Vue d'ensemble et indicateurs clés</p>
         </div>
         <p-button
           label="Nouvel avis CE"
@@ -56,128 +56,128 @@ import {
 
       <!-- Chargement -->
       @if (isLoading()) {
-        <div class="tw-flex tw-justify-center tw-py-12">
-          <i class="pi pi-spin pi-spinner tw-text-4xl tw-text-blue-500"></i>
+        <div class="flex justify-center py-12">
+          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
       }
 
       @if (!isLoading() && dashboard()) {
         <!-- KPI Cards -->
-        <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 xl:tw-grid-cols-4 tw-gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
 
           <!-- Avis en attente -->
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-flex tw-items-center tw-gap-4 tw-shadow-sm">
-            <div class="tw-w-12 tw-h-12 tw-bg-orange-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-clock tw-text-orange-500 tw-text-xl"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
+            <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-clock text-orange-500 text-xl"></i>
             </div>
             <div>
-              <p class="tw-text-3xl tw-font-bold tw-text-orange-600">{{ dashboard()!.pendingReviews }}</p>
-              <p class="tw-text-sm tw-text-gray-600 tw-mt-0.5">Avis en attente</p>
+              <p class="text-3xl font-bold text-orange-600">{{ dashboard()!.pendingReviews }}</p>
+              <p class="text-sm text-gray-600 mt-0.5">Avis en attente</p>
             </div>
           </div>
 
           <!-- Soumissions ce mois -->
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-flex tw-items-center tw-gap-4 tw-shadow-sm">
-            <div class="tw-w-12 tw-h-12 tw-bg-blue-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-calendar tw-text-blue-500 tw-text-xl"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
+            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-calendar text-blue-500 text-xl"></i>
             </div>
             <div>
-              <p class="tw-text-3xl tw-font-bold tw-text-blue-600">{{ dashboard()!.reviewsLastMonth }}</p>
-              <p class="tw-text-sm tw-text-gray-600 tw-mt-0.5">Soumissions ce mois</p>
+              <p class="text-3xl font-bold text-blue-600">{{ dashboard()!.reviewsLastMonth }}</p>
+              <p class="text-sm text-gray-600 mt-0.5">Soumissions ce mois</p>
             </div>
           </div>
 
           <!-- Rapports annuels dus -->
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-flex tw-items-center tw-gap-4 tw-shadow-sm">
-            <div class="tw-w-12 tw-h-12 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0"
-                 [class]="dashboard()!.annualReportsDue > 0 ? 'tw-bg-red-100' : 'tw-bg-gray-100'">
-              <i class="pi pi-file tw-text-xl"
-                 [class]="dashboard()!.annualReportsDue > 0 ? 'tw-text-red-500' : 'tw-text-gray-400'"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
+                 [class]="dashboard()!.annualReportsDue > 0 ? 'bg-red-100' : 'bg-gray-100'">
+              <i class="pi pi-file text-xl"
+                 [class]="dashboard()!.annualReportsDue > 0 ? 'text-red-500' : 'text-gray-400'"></i>
             </div>
             <div>
-              <p class="tw-text-3xl tw-font-bold"
-                 [class]="dashboard()!.annualReportsDue > 0 ? 'tw-text-red-600' : 'tw-text-gray-700'">
+              <p class="text-3xl font-bold"
+                 [class]="dashboard()!.annualReportsDue > 0 ? 'text-red-600' : 'text-gray-700'">
                 {{ dashboard()!.annualReportsDue }}
               </p>
-              <p class="tw-text-sm tw-text-gray-600 tw-mt-0.5">Rapports annuels dus</p>
+              <p class="text-sm text-gray-600 mt-0.5">Rapports annuels dus</p>
             </div>
           </div>
 
           <!-- Prochaines réunions -->
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-flex tw-items-center tw-gap-4 tw-shadow-sm">
-            <div class="tw-w-12 tw-h-12 tw-bg-green-100 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shrink-0">
-              <i class="pi pi-users tw-text-green-500 tw-text-xl"></i>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 shadow-sm">
+            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center shrink-0">
+              <i class="pi pi-users text-green-500 text-xl"></i>
             </div>
             <div>
-              <p class="tw-text-3xl tw-font-bold tw-text-green-600">{{ dashboard()!.upcomingMeetings }}</p>
-              <p class="tw-text-sm tw-text-gray-600 tw-mt-0.5">Prochaines réunions</p>
+              <p class="text-3xl font-bold text-green-600">{{ dashboard()!.upcomingMeetings }}</p>
+              <p class="text-sm text-gray-600 mt-0.5">Prochaines réunions</p>
             </div>
           </div>
         </div>
 
         <!-- Alerte rapports annuels en retard -->
         @if (dashboard()!.annualReportsOverdue > 0) {
-          <div class="tw-bg-red-50 tw-border tw-border-red-200 tw-rounded-lg tw-p-4 tw-flex tw-items-center tw-justify-between">
-            <div class="tw-flex tw-items-center tw-gap-3">
-              <i class="pi pi-exclamation-triangle tw-text-red-500 tw-text-xl"></i>
-              <span class="tw-text-red-700 tw-font-medium">
+          <div class="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i class="pi pi-exclamation-triangle text-red-500 text-xl"></i>
+              <span class="text-red-700 font-medium">
                 {{ dashboard()!.annualReportsOverdue }} rapport(s) annuel(s) en retard
               </span>
             </div>
             <a routerLink="/ethics/annual-reports"
-               class="tw-text-red-600 tw-underline tw-text-sm tw-font-semibold hover:tw-text-red-800">
+               class="text-red-600 underline text-sm font-semibold hover:text-red-800">
               Voir les rapports
             </a>
           </div>
         }
 
         <!-- Grille 2 colonnes : derniers avis + prochaine réunion -->
-        <div class="tw-grid tw-grid-cols-1 lg:tw-grid-cols-2 tw-gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           <!-- Derniers avis en attente -->
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm">
-            <div class="tw-flex tw-items-center tw-justify-between tw-px-5 tw-py-4 tw-border-b tw-border-gray-100">
-              <h3 class="tw-font-semibold tw-text-gray-800">Derniers avis en attente</h3>
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+              <h3 class="font-semibold text-gray-800">Derniers avis en attente</h3>
               <a routerLink="/ethics/reviews"
-                 class="tw-text-blue-600 tw-text-sm hover:tw-underline">Voir tout</a>
+                 class="text-blue-600 text-sm hover:underline">Voir tout</a>
             </div>
 
             @if (dashboard()!.recentPendingReviews.length === 0) {
-              <div class="tw-py-10 tw-text-center tw-text-gray-400">
-                <i class="pi pi-check-circle tw-text-3xl tw-block tw-mb-2"></i>
-                <p class="tw-text-sm">Aucun avis en attente</p>
+              <div class="py-10 text-center text-gray-400">
+                <i class="pi pi-check-circle text-3xl block mb-2"></i>
+                <p class="text-sm">Aucun avis en attente</p>
               </div>
             } @else {
               <p-table
                 [value]="dashboard()!.recentPendingReviews"
                 [scrollable]="true"
-                styleClass="tw-text-sm"
+                styleClass="text-sm"
               >
                 <ng-template pTemplate="header">
-                  <tr class="tw-bg-gray-50">
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">N° CE</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Étude</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Type</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Soumission</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Rapporteur</th>
+                  <tr class="bg-gray-50">
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">N° CE</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Étude</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Type</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Soumission</th>
+                    <th class="font-semibold text-xs text-gray-600 px-3 py-2">Rapporteur</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-review>
-                  <tr class="hover:tw-bg-gray-50">
-                    <td class="tw-px-3 tw-py-2">
+                  <tr class="hover:bg-gray-50">
+                    <td class="px-3 py-2">
                       <a [routerLink]="['/ethics/reviews', review.id, 'decision']"
-                         class="tw-font-mono tw-text-blue-600 hover:tw-underline tw-text-xs">
+                         class="font-mono text-blue-600 hover:underline text-xs">
                         {{ review.ethicsNumber }}
                       </a>
                     </td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs tw-text-gray-600 tw-font-mono">
+                    <td class="px-3 py-2 text-xs text-gray-600 font-mono">
                       {{ review.studyId | slice:0:8 }}...
                     </td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">{{ review.reviewTypeLabel }}</td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs">
+                    <td class="px-3 py-2 text-xs">{{ review.reviewTypeLabel }}</td>
+                    <td class="px-3 py-2 text-xs">
                       {{ review.submissionDate | date:'dd/MM/yyyy' }}
                     </td>
-                    <td class="tw-px-3 tw-py-2 tw-text-xs tw-text-gray-600">
+                    <td class="px-3 py-2 text-xs text-gray-600">
                       {{ review.rapporteurName ?? '—' }}
                     </td>
                   </tr>
@@ -187,37 +187,37 @@ import {
           </div>
 
           <!-- Prochaine réunion -->
-          <div class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-shadow-sm">
-            <div class="tw-flex tw-items-center tw-justify-between tw-px-5 tw-py-4 tw-border-b tw-border-gray-100">
-              <h3 class="tw-font-semibold tw-text-gray-800">Prochaine réunion</h3>
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+              <h3 class="font-semibold text-gray-800">Prochaine réunion</h3>
               <a routerLink="/ethics/meetings"
-                 class="tw-text-blue-600 tw-text-sm hover:tw-underline">Calendrier</a>
+                 class="text-blue-600 text-sm hover:underline">Calendrier</a>
             </div>
 
             @if (dashboard()!.nextMeeting) {
-              <div class="tw-p-5 tw-space-y-4">
-                <div class="tw-flex tw-items-start tw-gap-3">
-                  <div class="tw-w-10 tw-h-10 tw-bg-blue-100 tw-rounded-lg tw-flex tw-items-center tw-justify-center tw-shrink-0">
-                    <i class="pi pi-calendar tw-text-blue-500"></i>
+              <div class="p-5 space-y-4">
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center shrink-0">
+                    <i class="pi pi-calendar text-blue-500"></i>
                   </div>
                   <div>
-                    <p class="tw-font-semibold tw-text-gray-800">
+                    <p class="font-semibold text-gray-800">
                       {{ dashboard()!.nextMeeting!.meetingDate | date:'EEEE d MMMM yyyy':'':'fr' }}
                     </p>
                     @if (dashboard()!.nextMeeting!.meetingTime) {
-                      <p class="tw-text-sm tw-text-gray-500">
+                      <p class="text-sm text-gray-500">
                         à {{ dashboard()!.nextMeeting!.meetingTime }}
                       </p>
                     }
                   </div>
                 </div>
 
-                <div class="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-gray-600">
-                  <i class="pi pi-map-marker tw-text-gray-400"></i>
+                <div class="flex items-center gap-2 text-sm text-gray-600">
+                  <i class="pi pi-map-marker text-gray-400"></i>
                   <span>{{ dashboard()!.nextMeeting!.location }}</span>
                 </div>
 
-                <div class="tw-flex tw-items-center tw-gap-2">
+                <div class="flex items-center gap-2">
                   <p-tag
                     [value]="dashboard()!.nextMeeting!.meetingTypeLabel"
                     [severity]="getMeetingStatusSeverity(dashboard()!.nextMeeting!.status)"
@@ -235,20 +235,20 @@ import {
                   severity="secondary"
                   size="small"
                   [routerLink]="['/ethics/meetings', dashboard()!.nextMeeting!.id]"
-                  styleClass="tw-w-full tw-mt-2"
+                  styleClass="w-full mt-2"
                 />
               </div>
             } @else {
-              <div class="tw-py-10 tw-text-center tw-text-gray-400">
-                <i class="pi pi-calendar tw-text-3xl tw-block tw-mb-2"></i>
-                <p class="tw-text-sm">Aucune réunion planifiée</p>
+              <div class="py-10 text-center text-gray-400">
+                <i class="pi pi-calendar text-3xl block mb-2"></i>
+                <p class="text-sm">Aucune réunion planifiée</p>
                 <p-button
                   label="Planifier une réunion"
                   icon="pi pi-plus"
                   severity="secondary"
                   size="small"
                   routerLink="/ethics/meetings"
-                  styleClass="tw-mt-3"
+                  styleClass="mt-3"
                 />
               </div>
             }
