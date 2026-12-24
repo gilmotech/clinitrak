@@ -7,7 +7,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ## [Unreleased]
 
-*(Prochaines modifications en cours)*
+### Refonte de l'interface avec `@gilmotech/design-system` 0.7.0 (branche `feat/design-gilmotech`)
+
+**Agents impliqués** : redesign-coordinator, frontend, design-system, tests
+
+#### Lot 1 — Socle (shell, thème clair/sombre)
+
+- `MainLayoutComponent` bâti sur `gds-shell` / `gds-topbar` / `gds-sidebar` : navigation filtrée par rôles (mêmes routes et mêmes rôles qu'avant), tenant switcher SUPER_ADMIN, notifications, bascule clair/sombre, menu du compte (déconnexion). `app-sidebar` et `app-topbar` supprimés.
+- `provideGilmotech({ language: 'fr' })` dans `app.config.ts` (textes français, thème appliqué dès le premier écran).
+- Panneau de notifications dans un `gds-drawer` ; `OfflineBanner`, `Forbidden`, `StudyStatusBadge` migrés (plus de PrimeNG) ; icônes de notification en `GdsIconName` et couleurs en jetons du thème.
+- `styles.css` : fond et texte de la page pilotés par les jetons du thème (le mode sombre fonctionne).
+- Playwright (`@playwright/test`, Chrome système) : configuration, session et API mockées (`e2e/support.ts`), test du shell en clair et en sombre.
 
 ---
 

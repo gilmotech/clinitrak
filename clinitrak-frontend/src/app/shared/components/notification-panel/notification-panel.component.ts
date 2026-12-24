@@ -1,11 +1,8 @@
 import { Component, inject, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
-import { BadgeModule } from 'primeng/badge';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { MessageService } from 'primeng/api';
+import { GdsDrawer, GdsIcon, GdsToastService } from '@gilmotech/design-system';
+import { GT_TEXTS, GtSpinner } from '@gilmotech/design-system/app';
 import { catchError, throwError } from 'rxjs';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Notification } from '../../../core/models/notification.model';
@@ -13,126 +10,92 @@ import { Notification } from '../../../core/models/notification.model';
 /**
  * Panneau de notifications accessible depuis la topbar.
  *
- * <p>Affiche les notifications de l'utilisateur dans un OverlayPanel PrimeNG.
+ * <p>Affiche les notifications de l'utilisateur dans un tiroir ({@code gds-drawer}).
  * Se connecte au flux SSE au démarrage et se déconnecte à la destruction.
  */
 @Component({
   selector: 'app-notification-panel',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    ButtonModule,
-    OverlayPanelModule,
-    BadgeModule,
-    ProgressSpinnerModule,
-    DatePipe,
-  ],
+  imports: [RouterLink, DatePipe, GdsDrawer, GdsIcon, GtSpinner],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <!-- Bouton cloche avec badge -->
-    <div class="relative">
-      <button
-        (click)="panel.toggle($event)"
-        class="relative p-2 text-gray-500 hover:text-gray-700
-               hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-center"
-        title="Notifications"
-      >
-        <i class="pi pi-bell text-lg"></i>
-        @if (notificationService.unreadCount() > 0) {
-          <span class="absolute top-0.5 right-0.5 min-w-[18px] h-[18px]
-                       bg-red-500 text-white text-xs font-bold
-                       rounded-full flex items-center justify-center px-1">
-            {{ notificationService.unreadCount() > 99 ? '99+' : notificationService.unreadCount() }}
-          </span>
-        }
-      </button>
-    </div>
+    <button
+      type="button"
+      class="relative flex size-10 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      aria-label="Notifications"
+      (click)="open.set(true)"
+    >
+      <gds-icon name="bell" [size]="20" aria-hidden="true" />
+      @if (notificationService.unreadCount() > 0) {
+        <span class="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-red px-1 text-xs font-bold text-white">
+          {{ notificationService.unreadCount() > 99 ? '99+' : notificationService.unreadCount() }}
+        </span>
+      }
+    </button>
 
-    <!-- OverlayPanel des notifications -->
-    <p-overlayPanel #panel styleClass="w-96 !p-0">
-      <!-- En-tête -->
-      <div class="flex justify-between items-center px-4 py-3 border-b border-gray-100">
-        <h3 class="font-semibold text-gray-800 text-base">Notifications</h3>
-        @if (notificationService.unreadCount() > 0) {
-          <button
-            (click)="onMarkAllAsRead()"
-            class="text-xs text-blue-600 hover:text-blue-800 font-medium transition-colors"
-          >
+    <gds-drawer [open]="open()" heading="Notifications" [closeLabel]="texts.close" width="sm" (dismiss)="open.set(false)">
+      @if (notificationService.unreadCount() > 0) {
+        <div class="mb-3 flex justify-end">
+          <button type="button" class="cursor-pointer border-0 bg-transparent text-xs font-medium text-brand-700 hover:underline" (click)="onMarkAllAsRead()">
             Tout marquer comme lu
           </button>
-        }
-      </div>
+        </div>
+      }
 
-      <!-- Liste des notifications -->
-      <div class="max-h-96 overflow-y-auto">
-        @if (isLoading()) {
-          <div class="flex justify-center py-8">
-            <p-progressSpinner styleClass="w-8 h-8" />
-          </div>
-        } @else if (notificationService.notifications().length === 0) {
-          <div class="text-center py-10 px-4">
-            <i class="pi pi-bell-slash text-3xl text-gray-300 mb-2 block"></i>
-            <p class="text-sm text-gray-400">Aucune notification</p>
-          </div>
-        } @else {
+      @if (isLoading()) {
+        <div class="flex justify-center py-8"><gt-spinner /></div>
+      } @else if (notificationService.notifications().length === 0) {
+        <div class="px-4 py-10 text-center">
+          <gds-icon name="bell" [size]="32" class="mb-2 text-ink-faint" aria-hidden="true" />
+          <p class="m-0 text-sm text-ink-faint">Aucune notification</p>
+        </div>
+      } @else {
+        <ul class="m-0 list-none p-0">
           @for (notif of notificationService.notifications(); track notif.id) {
-            <div
-              class="flex items-start gap-3 px-4 py-3 cursor-pointer
-                     border-b border-gray-50 transition-colors
-                     hover:bg-gray-50"
-              [class.bg-blue-50]="!notif.read"
-              (click)="onMarkAsRead(notif)"
-            >
-              <!-- Icône colorée selon le type -->
-              <div class="flex-shrink-0 mt-0.5">
-                <i [class]="getIcon(notif) + ' text-base'"></i>
-              </div>
-
-              <!-- Contenu -->
-              <div class="flex-1 min-w-0">
-                <p class="text-sm font-medium text-gray-800 leading-snug">
-                  {{ notif.subject }}
-                </p>
-                <p class="text-xs text-gray-500 mt-0.5 line-clamp-2">
-                  {{ notif.message }}
-                </p>
-                <p class="text-xs text-gray-400 mt-1">
-                  {{ notif.createdAt | date:'dd/MM/yy HH:mm' }}
-                </p>
-              </div>
-
-              <!-- Point non-lu -->
-              @if (!notif.read) {
-                <div class="flex-shrink-0 w-2 h-2 rounded-full bg-blue-500 mt-2"></div>
-              }
-            </div>
+            <li>
+              <button
+                type="button"
+                class="flex w-full cursor-pointer items-start gap-3 border-0 border-b border-border px-2 py-3 text-left hover:bg-muted"
+                [class.bg-accent-blue-soft]="!notif.read"
+                [class.bg-transparent]="notif.read"
+                (click)="onMarkAsRead(notif)"
+              >
+                <gds-icon [name]="icon(notif)" [size]="18" [class]="color(notif) + ' mt-0.5 shrink-0'" aria-hidden="true" />
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-medium leading-snug text-ink">{{ notif.subject }}</span>
+                  <span class="mt-0.5 block text-xs text-ink-soft line-clamp-2">{{ notif.message }}</span>
+                  <span class="mt-1 block text-xs text-ink-faint">{{ notif.createdAt | date:'dd/MM/yy HH:mm' }}</span>
+                </span>
+                @if (!notif.read) {
+                  <span class="mt-2 size-2 shrink-0 rounded-full bg-brand-600" aria-label="Non lue"></span>
+                }
+              </button>
+            </li>
           }
-        }
-      </div>
+        </ul>
+      }
 
-      <!-- Pied de panneau -->
-      <div class="border-t border-gray-100 px-4 py-2.5 text-center">
-        <a
-          routerLink="/notifications"
-          class="text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
-          (click)="panel.hide()"
-        >
+      <div gdsFooter class="text-center">
+        <a routerLink="/notifications" class="text-sm font-medium text-brand-700 hover:underline" (click)="open.set(false)">
           Voir toutes les notifications
         </a>
       </div>
-    </p-overlayPanel>
+    </gds-drawer>
   `,
 })
 export class NotificationPanelComponent implements OnInit, OnDestroy {
 
   protected readonly notificationService = inject(NotificationService);
-  private readonly messageService = inject(MessageService);
+  private readonly toasts = inject(GdsToastService);
+  protected readonly texts = inject(GT_TEXTS);
+
+  /** Tiroir ouvert ou fermé. */
+  protected readonly open = signal(false);
 
   /** Indicateur de chargement initial des notifications. */
   protected readonly isLoading = signal(false);
 
-  /** Charge les notifications initiales et ouvre le flux SSE si active. */
+  /** Charge les notifications initiales et ouvre le flux SSE si actif. */
   ngOnInit(): void {
     this.loadNotifications();
     this.notificationService.connectToStream();
@@ -143,14 +106,14 @@ export class NotificationPanelComponent implements OnInit, OnDestroy {
     this.notificationService.closeStream();
   }
 
-  /**
-   * Retourne la classe d'icône avec couleur pour un type de notification.
-   *
-   * @param notif Notification à afficher
-   * @returns Classes CSS combinées (icône + couleur)
-   */
-  protected getIcon(notif: Notification): string {
-    return `${this.notificationService.getIconForType(notif.type)} ${this.notificationService.getColorForType(notif.type)}`;
+  /** Icône du type de notification. */
+  protected icon(notif: Notification) {
+    return this.notificationService.getIconForType(notif.type);
+  }
+
+  /** Classe de couleur du type de notification. */
+  protected color(notif: Notification): string {
+    return this.notificationService.getColorForType(notif.type);
   }
 
   /** Marque une notification individuelle comme lue. */
@@ -158,11 +121,7 @@ export class NotificationPanelComponent implements OnInit, OnDestroy {
     if (notif.read) return;
     this.notificationService.markAsRead(notif.id).pipe(
       catchError(err => {
-        this.messageService.add({
-          severity: 'warn',
-          summary: 'Attention',
-          detail: 'Impossible de marquer la notification comme lue',
-        });
+        this.toasts.error('Impossible de marquer la notification comme lue');
         return throwError(() => err);
       })
     ).subscribe(() => {
@@ -174,11 +133,7 @@ export class NotificationPanelComponent implements OnInit, OnDestroy {
   protected onMarkAllAsRead(): void {
     this.notificationService.markAllAsRead().pipe(
       catchError(err => {
-        this.messageService.add({
-          severity: 'warn',
-          summary: 'Attention',
-          detail: 'Impossible de marquer toutes les notifications comme lues',
-        });
+        this.toasts.error('Impossible de marquer toutes les notifications comme lues');
         return throwError(() => err);
       })
     ).subscribe(() => {
@@ -186,7 +141,7 @@ export class NotificationPanelComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Charge la premiere page de notifications depuis le backend. */
+  /** Charge la première page de notifications depuis le backend. */
   private loadNotifications(): void {
     this.isLoading.set(true);
     this.notificationService.getMyNotifications(0, 20).subscribe({

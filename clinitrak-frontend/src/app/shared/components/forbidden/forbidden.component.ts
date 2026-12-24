@@ -1,35 +1,36 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
+import { GdsButton, GdsIcon } from '@gilmotech/design-system';
 
 /**
- * Page d'acces refuse (403).
+ * Page d'accès refusé (403).
  *
- * <p>Affichee lorsqu'un utilisateur tente d'acceder
- * a une ressource pour laquelle il n'a pas les droits.
+ * <p>Affichée lorsqu'un utilisateur tente d'accéder
+ * à une ressource pour laquelle il n'a pas les droits.
  */
 @Component({
   selector: 'app-forbidden',
   standalone: true,
-  imports: [RouterLink, ButtonModule],
+  imports: [RouterLink, GdsButton, GdsIcon],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="flex flex-col items-center justify-center min-h-screen bg-gray-50 text-center px-4">
-      <div class="bg-red-100 rounded-full w-20 h-20 flex items-center justify-center mb-6">
-        <i class="pi pi-lock text-4xl text-red-500"></i>
+    <main class="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 text-center">
+      <div class="mb-6 flex size-20 items-center justify-center rounded-full bg-accent-red-soft text-accent-red">
+        <gds-icon name="lock" [size]="40" aria-hidden="true" />
       </div>
-      <h1 class="text-4xl font-bold text-gray-800 mb-2">403</h1>
-      <h2 class="text-xl font-semibold text-gray-600 mb-4">Acces refuse</h2>
-      <p class="text-sm text-gray-500 mb-8 max-w-md">
-        Vous n'avez pas les permissions necessaires pour acceder a cette page.
+      <h1 class="m-0 mb-2 text-4xl font-bold text-ink">403</h1>
+      <h2 class="m-0 mb-4 text-xl font-semibold text-ink-soft">Accès refusé</h2>
+      <p class="mb-8 max-w-md text-sm text-ink-soft">
+        Vous n'avez pas les permissions nécessaires pour accéder à cette page.
         Contactez votre administrateur si vous pensez qu'il s'agit d'une erreur.
       </p>
-      <p-button
-        label="Retour au tableau de bord"
-        icon="pi pi-home"
-        routerLink="/dashboard"
-      />
-    </div>
+      <a routerLink="/dashboard" class="no-underline">
+        <gds-button variant="primary">
+          <gds-icon gdsIconLeading name="home" [size]="18" />
+          Retour au tableau de bord
+        </gds-button>
+      </a>
+    </main>
   `,
 })
 export class ForbiddenComponent {}

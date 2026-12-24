@@ -39,3 +39,6 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+e2e/.results/
+test-results/
+playwright-report/

@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { GdsIconName } from '@gilmotech/design-system';
 import { environment } from '@env/environment';
 import { Notification, NotificationType, Page } from '../models/notification.model';
 import { currentUser } from '../store/auth.store';
@@ -139,44 +140,44 @@ export class NotificationService {
   }
 
   /**
-   * Retourne l'icône PrimeNG correspondant au type de notification.
+   * Retourne l'icône du design system correspondant au type de notification.
    *
    * @param type Type de notification
-   * @returns Classe CSS PrimeIcons
+   * @returns Nom d'icône {@link GdsIconName}
    */
-  getIconForType(type: NotificationType): string {
-    const icons: Record<NotificationType, string> = {
-      [NotificationType.STOCK_ALERT]:       'pi pi-exclamation-triangle',
-      [NotificationType.MEETING_REMINDER]:  'pi pi-calendar',
-      [NotificationType.STUDY_UPDATE]:      'pi pi-file-edit',
-      [NotificationType.ETHICS_DECISION]:   'pi pi-shield',
-      [NotificationType.CTC_STATUS]:        'pi pi-sitemap',
-      [NotificationType.DOCUMENT_UPLOADED]: 'pi pi-file',
-      [NotificationType.USER_INVITATION]:   'pi pi-user-plus',
-      [NotificationType.SYSTEM]:            'pi pi-info-circle',
-      [NotificationType.EXPIRY_WARNING]:    'pi pi-clock',
+  getIconForType(type: NotificationType): GdsIconName {
+    const icons: Record<NotificationType, GdsIconName> = {
+      [NotificationType.STOCK_ALERT]:       'triangle-alert',
+      [NotificationType.MEETING_REMINDER]:  'calendar',
+      [NotificationType.STUDY_UPDATE]:      'clipboard-list',
+      [NotificationType.ETHICS_DECISION]:   'file-check',
+      [NotificationType.CTC_STATUS]:        'activity',
+      [NotificationType.DOCUMENT_UPLOADED]: 'file-text',
+      [NotificationType.USER_INVITATION]:   'user-plus',
+      [NotificationType.SYSTEM]:            'info',
+      [NotificationType.EXPIRY_WARNING]:    'clock',
     };
-    return icons[type] ?? 'pi pi-bell';
+    return icons[type] ?? 'bell';
   }
 
   /**
-   * Retourne la classe de couleur Tailwind correspondant au type de notification.
+   * Retourne la classe de couleur (jetons du thème, clair et sombre) du type de notification.
    *
    * @param type Type de notification
-   * @returns Classes CSS de couleur
+   * @returns Classe CSS de couleur
    */
   getColorForType(type: NotificationType): string {
     const colors: Record<NotificationType, string> = {
-      [NotificationType.STOCK_ALERT]:       'text-red-500',
-      [NotificationType.MEETING_REMINDER]:  'text-yellow-500',
-      [NotificationType.STUDY_UPDATE]:      'text-blue-500',
-      [NotificationType.ETHICS_DECISION]:   'text-purple-500',
-      [NotificationType.CTC_STATUS]:        'text-teal-500',
-      [NotificationType.DOCUMENT_UPLOADED]: 'text-green-500',
-      [NotificationType.USER_INVITATION]:   'text-indigo-500',
-      [NotificationType.SYSTEM]:            'text-gray-500',
-      [NotificationType.EXPIRY_WARNING]:    'text-orange-500',
+      [NotificationType.STOCK_ALERT]:       'text-accent-red',
+      [NotificationType.MEETING_REMINDER]:  'text-accent-amber',
+      [NotificationType.STUDY_UPDATE]:      'text-accent-blue',
+      [NotificationType.ETHICS_DECISION]:   'text-accent-indigo',
+      [NotificationType.CTC_STATUS]:        'text-brand-600',
+      [NotificationType.DOCUMENT_UPLOADED]: 'text-accent-green',
+      [NotificationType.USER_INVITATION]:   'text-accent-indigo',
+      [NotificationType.SYSTEM]:            'text-ink-soft',
+      [NotificationType.EXPIRY_WARNING]:    'text-accent-amber',
     };
-    return colors[type] ?? 'text-gray-400';
+    return colors[type] ?? 'text-ink-faint';
   }
 }

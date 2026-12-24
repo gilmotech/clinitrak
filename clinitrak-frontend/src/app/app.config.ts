@@ -5,6 +5,7 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { tenantInterceptor } from './core/interceptors/tenant.interceptor';
+import { provideGilmotech } from '@gilmotech/design-system/app';
 import { AuthService } from './core/services/auth.service';
 
 /**
@@ -27,8 +28,11 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([tenantInterceptor, authInterceptor])
     ),
 
-    // PrimeNG animations
+    // Animations (encore requises par PrimeNG jusqu'à son retrait)
     provideAnimationsAsync(),
+
+    // Design system Gilmotech : textes en français, thème clair/sombre dès le premier écran
+    provideGilmotech({ language: 'fr' }),
 
     // Initialisation : restauration de la session depuis localStorage
     provideAppInitializer(() => {

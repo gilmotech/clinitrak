@@ -1,5 +1,5 @@
 import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
-import { TagModule } from 'primeng/tag';
+import { GdsBadge, GdsBadgeVariant } from '@gilmotech/design-system';
 import { StudyStatus } from '../../../core/models/study.model';
 
 /**
@@ -18,24 +18,24 @@ const STATUS_LABELS: Record<StudyStatus, string> = {
 };
 
 /**
- * Mapping des statuts d'étude vers les sévérités PrimeNG Tag.
+ * Mapping des statuts d'étude vers les variantes de badge.
  *
  * @internal
  */
-const STATUS_SEVERITY: Record<StudyStatus, 'success' | 'info' | 'warning' | 'danger' | 'secondary' | 'contrast'> = {
-  [StudyStatus.DRAFT]:     'secondary',
+const STATUS_SEVERITY: Record<StudyStatus, GdsBadgeVariant> = {
+  [StudyStatus.DRAFT]:     'neutral',
   [StudyStatus.SUBMITTED]: 'info',
   [StudyStatus.APPROVED]:  'success',
   [StudyStatus.ONGOING]:   'success',
   [StudyStatus.SUSPENDED]: 'warning',
-  [StudyStatus.CLOSED]:    'secondary',
+  [StudyStatus.CLOSED]:    'neutral',
   [StudyStatus.WITHDRAWN]: 'danger',
 };
 
 /**
  * Composant badge d'affichage du statut d'une étude clinique.
  *
- * <p>Utilise le composant {@code p-tag} de PrimeNG 17 avec la couleur sémantique
+ * <p>Utilise le composant {@code gds-badge} avec la couleur sémantique
  * correspondant au statut. Basé sur les signals Angular pour la réactivité.
  *
  * @example
@@ -46,9 +46,9 @@ const STATUS_SEVERITY: Record<StudyStatus, 'success' | 'info' | 'warning' | 'dan
 @Component({
   selector: 'ct-study-status-badge',
   standalone: true,
-  imports: [TagModule],
+  imports: [GdsBadge],
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `<p-tag [value]="label()" [severity]="severity()" />`,
+  template: `<gds-badge [variant]="severity()">{{ label() }}</gds-badge>`,
 })
 export class StudyStatusBadgeComponent {
 
@@ -58,8 +58,8 @@ export class StudyStatusBadgeComponent {
   /** Libellé français calculé depuis le statut. */
   protected readonly label = computed(() => STATUS_LABELS[this.status()] ?? this.status());
 
-  /** Sévérité PrimeNG Tag calculée depuis le statut. */
-  protected readonly severity = computed<'success' | 'info' | 'warning' | 'danger' | 'secondary' | 'contrast'>(
-    () => STATUS_SEVERITY[this.status()] ?? 'secondary'
+  /** Variante du badge calculée depuis le statut. */
+  protected readonly severity = computed<GdsBadgeVariant>(
+    () => STATUS_SEVERITY[this.status()] ?? 'neutral'
   );
 }

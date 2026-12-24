@@ -41,6 +41,7 @@
     "@angular-devkit/build-angular": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.4",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/jasmine": "~5.1.0",
     "istanbul-lib-instrument": "^6.0.3",
