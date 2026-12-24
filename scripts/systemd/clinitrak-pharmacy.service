@@ -1,6 +1,6 @@
 [Unit]
-Description=CliniTrak Pharmacy Service (port 8086)
-After=network.target clinitrak-study.service
+Description=CliniTrak Pharmacy Service (port 8085)
+After=network.target postgresql.service clinitrak-study.service
 Wants=clinitrak-study.service
 
 [Service]
@@ -17,17 +17,23 @@ ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -XX:+UseG1GC \
   -Djava.security.egd=file:/dev/./urandom \
   -Dspring.profiles.active=prod \
-  -DSERVER_PORT=8086 \
-  -DDB_URL=jdbc:postgresql://localhost:5433/clinitrak_pharmacy \
-  -DDB_USER=clinitrak \
-  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
+  -DSERVER_PORT=8085 \
   -DJWT_SECRET=PLACEHOLDER_JWT_SECRET \
-  -DREDIS_HOST=localhost \
-  -DREDIS_PORT=6379 \
-  -DCORS_ORIGINS=https://clinitrak.gilmotech.be \
+  -DCORS_ORIGINS=http://clinitrak.gilmotech.be,https://clinitrak.gilmotech.be \
+  -DDB_HOST=localhost \
+  -DDB_PORT=5433 \
+  -DDB_USER=clinitrak \
+  -DDB_USERNAME=clinitrak \
+  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
+  -Dspring.datasource.hikari.maximum-pool-size=5 \
+  -Dspring.datasource.hikari.minimum-idle=1 \
+  -Dspring.datasource.hikari.connection-timeout=20000 \
+  -Dspring.datasource.hikari.idle-timeout=300000 \
+  -DPHARMACY_DB_NAME=clinitrak_pharmacy \
   -DPHARMACY_ENCRYPTION_KEY=PLACEHOLDER_PHARMACY_ENCRYPTION_KEY \
   -DMAIL_HOST=PLACEHOLDER_MAIL_HOST \
   -DMAIL_PORT=PLACEHOLDER_MAIL_PORT \
+  -DSTUDY_SERVICE_URL=http://localhost:8092 \
   -jar /home/claude-worker/clinitrak/jars/pharmacy-service.jar
 
 Restart=always

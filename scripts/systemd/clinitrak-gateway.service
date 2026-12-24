@@ -1,6 +1,6 @@
 [Unit]
 Description=CliniTrak API Gateway (port 8080)
-After=network.target clinitrak-auth.service redis.service
+After=network.target postgresql.service clinitrak-auth.service redis.service
 Wants=clinitrak-auth.service redis.service
 
 [Service]
@@ -19,19 +19,22 @@ ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -Dspring.profiles.active=prod \
   -DSERVER_PORT=8080 \
   -DJWT_SECRET=PLACEHOLDER_JWT_SECRET \
-  -DREDIS_HOST=localhost \
+  -DCORS_ORIGINS=http://clinitrak.gilmotech.be,https://clinitrak.gilmotech.be \
+  -DREDIS_HOST=127.0.0.1 \
   -DREDIS_PORT=6379 \
-  -DCORS_ORIGINS=https://clinitrak.gilmotech.be \
-  -DAUTH_SERVICE_URL=http://localhost:8081 \
-  -DSTUDY_SERVICE_URL=http://localhost:8082 \
-  -DETHICS_SERVICE_URL=http://localhost:8084 \
-  -DCTC_SERVICE_URL=http://localhost:8085 \
-  -DPHARMACY_SERVICE_URL=http://localhost:8086 \
-  -DEXCHANGE_SERVICE_URL=http://localhost:8087 \
-  -DDOCUMENT_SERVICE_URL=http://localhost:8088 \
-  -DBATCH_SERVICE_URL=http://localhost:8089 \
-  -DNOTIFICATION_SERVICE_URL=http://localhost:8090 \
-  -DADMIN_SERVICE_URL=http://localhost:8091 \
+  -DAUTH_SERVICE_HOST=127.0.0.1 \
+  -DSTUDY_SERVICE_HOST=127.0.0.1 \
+  -DSTUDY_SERVICE_PORT=8092 \
+  -DETHICS_SERVICE_HOST=127.0.0.1 \
+  -DETHICS_SERVICE_PORT=8093 \
+  -DCTC_SERVICE_HOST=127.0.0.1 \
+  -DPHARMACY_SERVICE_HOST=127.0.0.1 \
+  -DEXCHANGE_SERVICE_HOST=127.0.0.1 \
+  -DBILLING_SERVICE_HOST=127.0.0.1 \
+  -DDOCUMENT_SERVICE_HOST=127.0.0.1 \
+  -DNOTIFICATION_SERVICE_HOST=127.0.0.1 \
+  -DBATCH_SERVICE_HOST=127.0.0.1 \
+  -DADMIN_SERVICE_HOST=127.0.0.1 \
   -jar /home/claude-worker/clinitrak/jars/gateway.jar
 
 Restart=always

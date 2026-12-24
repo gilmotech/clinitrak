@@ -1,6 +1,6 @@
 [Unit]
 Description=CliniTrak Batch Service (port 8089)
-After=network.target clinitrak-notification.service clinitrak-pharmacy.service
+After=network.target postgresql.service clinitrak-notification.service clinitrak-pharmacy.service
 Wants=clinitrak-notification.service clinitrak-pharmacy.service
 
 [Service]
@@ -18,15 +18,22 @@ ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -Djava.security.egd=file:/dev/./urandom \
   -Dspring.profiles.active=prod \
   -DSERVER_PORT=8089 \
-  -DDB_URL=jdbc:postgresql://localhost:5433/clinitrak_batch \
-  -DDB_USER=clinitrak \
-  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
   -DJWT_SECRET=PLACEHOLDER_JWT_SECRET \
-  -DREDIS_HOST=localhost \
-  -DREDIS_PORT=6379 \
-  -DCORS_ORIGINS=https://clinitrak.gilmotech.be \
+  -DCORS_ORIGINS=http://clinitrak.gilmotech.be,https://clinitrak.gilmotech.be \
+  -DDB_HOST=localhost \
+  -DDB_PORT=5433 \
+  -DDB_USER=clinitrak \
+  -DDB_USERNAME=clinitrak \
+  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
+  -Dspring.datasource.hikari.maximum-pool-size=5 \
+  -Dspring.datasource.hikari.minimum-idle=1 \
+  -Dspring.datasource.hikari.connection-timeout=20000 \
+  -Dspring.datasource.hikari.idle-timeout=300000 \
+  -DBATCH_DB_NAME=clinitrak_batch \
   -DNOTIFICATION_SERVICE_URL=http://localhost:8090 \
-  -DPHARMACY_SERVICE_URL=http://localhost:8086 \
+  -DPHARMACY_SERVICE_URL=http://localhost:8085 \
+  -DETHICS_SERVICE_URL=http://localhost:8093 \
+  -Dspring.main.allow-bean-definition-overriding=true \
   -jar /home/claude-worker/clinitrak/jars/batch-service.jar
 
 Restart=always

@@ -1,6 +1,6 @@
 [Unit]
-Description=CliniTrak Study Service (port 8082)
-After=network.target clinitrak-auth.service
+Description=CliniTrak Study Service (port 8092)
+After=network.target postgresql.service clinitrak-auth.service
 Wants=clinitrak-auth.service
 
 [Service]
@@ -17,14 +17,19 @@ ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -XX:+UseG1GC \
   -Djava.security.egd=file:/dev/./urandom \
   -Dspring.profiles.active=prod \
-  -DSERVER_PORT=8082 \
-  -DDB_URL=jdbc:postgresql://localhost:5433/clinitrak_study \
-  -DDB_USER=clinitrak \
-  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
+  -DSERVER_PORT=8092 \
   -DJWT_SECRET=PLACEHOLDER_JWT_SECRET \
-  -DREDIS_HOST=localhost \
-  -DREDIS_PORT=6379 \
-  -DCORS_ORIGINS=https://clinitrak.gilmotech.be \
+  -DCORS_ORIGINS=http://clinitrak.gilmotech.be,https://clinitrak.gilmotech.be \
+  -DDB_HOST=localhost \
+  -DDB_PORT=5433 \
+  -DDB_USER=clinitrak \
+  -DDB_USERNAME=clinitrak \
+  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
+  -Dspring.datasource.hikari.maximum-pool-size=5 \
+  -Dspring.datasource.hikari.minimum-idle=1 \
+  -Dspring.datasource.hikari.connection-timeout=20000 \
+  -Dspring.datasource.hikari.idle-timeout=300000 \
+  -DDB_NAME=clinitrak_study \
   -jar /home/claude-worker/clinitrak/jars/study-service.jar
 
 Restart=always

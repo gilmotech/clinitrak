@@ -1,6 +1,6 @@
 [Unit]
 Description=CliniTrak Notification Service (port 8090)
-After=network.target
+After=network.target postgresql.service
 
 [Service]
 Type=simple
@@ -17,15 +17,22 @@ ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -Djava.security.egd=file:/dev/./urandom \
   -Dspring.profiles.active=prod \
   -DSERVER_PORT=8090 \
-  -DDB_URL=jdbc:postgresql://localhost:5433/clinitrak_notification \
-  -DDB_USER=clinitrak \
-  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
   -DJWT_SECRET=PLACEHOLDER_JWT_SECRET \
-  -DREDIS_HOST=localhost \
-  -DREDIS_PORT=6379 \
-  -DCORS_ORIGINS=https://clinitrak.gilmotech.be \
-  -DMAIL_HOST=PLACEHOLDER_MAIL_HOST \
-  -DMAIL_PORT=PLACEHOLDER_MAIL_PORT \
+  -DCORS_ORIGINS=http://clinitrak.gilmotech.be,https://clinitrak.gilmotech.be \
+  -DDB_HOST=localhost \
+  -DDB_PORT=5433 \
+  -DDB_USER=clinitrak \
+  -DDB_USERNAME=clinitrak \
+  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
+  -Dspring.datasource.hikari.maximum-pool-size=5 \
+  -Dspring.datasource.hikari.minimum-idle=1 \
+  -Dspring.datasource.hikari.connection-timeout=20000 \
+  -Dspring.datasource.hikari.idle-timeout=300000 \
+  -DNOTIFICATION_DB_NAME=clinitrak_notification \
+  -DSMTP_HOST=PLACEHOLDER_MAIL_HOST \
+  -DSMTP_PORT=PLACEHOLDER_MAIL_PORT \
+  -DSMTP_USERNAME=PLACEHOLDER_MAIL_USERNAME \
+  -DSMTP_PASSWORD=PLACEHOLDER_MAIL_PASSWORD \
   -jar /home/claude-worker/clinitrak/jars/notification-service.jar
 
 Restart=always
