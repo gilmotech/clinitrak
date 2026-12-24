@@ -51,6 +51,15 @@ class PharmacyDrugControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockBean(name = "auditorProvider")
+    private org.springframework.data.domain.AuditorAware<?> auditorProvider;
+
+    @MockBean
+    private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
+
+    @MockBean
+    private be.clinitrak.pharmacy.tenant.TenantResolver tenantResolver;
+
     @MockBean
     private DrugService drugService;
 

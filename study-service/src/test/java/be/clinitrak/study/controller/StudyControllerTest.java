@@ -50,6 +50,15 @@ class StudyControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockBean(name = "auditorProvider")
+    private org.springframework.data.domain.AuditorAware<?> auditorProvider;
+
+    @MockBean
+    private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
+
+    @MockBean
+    private be.clinitrak.study.tenant.TenantResolver tenantResolver;
+
     @MockBean
     private StudyService studyService;
 

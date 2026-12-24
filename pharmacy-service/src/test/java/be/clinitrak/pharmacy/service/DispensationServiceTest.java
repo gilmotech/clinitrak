@@ -151,10 +151,10 @@ class DispensationServiceTest {
         InvestigationalDrug drug = buildDrug();
         when(drugRepo.findById(DRUG_ID)).thenReturn(Optional.of(drug));
         // Pour OTHER_TENANT_ID, aucun stock AVAILABLE retourné
-        when(stockRepo.findByTenantIdAndStatusAndDeletedFalse(OTHER_TENANT_ID, StockStatus.AVAILABLE))
+        lenient().when(stockRepo.findByTenantIdAndStatusAndDeletedFalse(OTHER_TENANT_ID, StockStatus.AVAILABLE))
             .thenReturn(List.of());
         Dispensation savedDisp = new Dispensation();
-        when(dispensationRepo.save(any(Dispensation.class))).thenReturn(savedDisp);
+        lenient().when(dispensationRepo.save(any(Dispensation.class))).thenReturn(savedDisp);
         when(mapper.toResponse(savedDisp)).thenReturn(mock(DispensationResponse.class));
 
         // When — dispensation pour OTHER_TENANT_ID

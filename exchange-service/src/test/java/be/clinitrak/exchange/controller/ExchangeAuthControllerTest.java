@@ -44,6 +44,15 @@ class ExchangeAuthControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @MockBean(name = "auditorProvider")
+    private org.springframework.data.domain.AuditorAware<?> auditorProvider;
+
+    @MockBean
+    private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
+
+    @MockBean
+    private be.clinitrak.exchange.tenant.TenantResolver tenantResolver;
+
     @MockBean
     private ExternalUserService externalUserService;
 

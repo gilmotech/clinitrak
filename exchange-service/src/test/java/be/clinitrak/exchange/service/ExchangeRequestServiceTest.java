@@ -89,7 +89,7 @@ class ExchangeRequestServiceTest {
             ExchangeRequest saved = inv.getArgument(0);
             return saved;
         });
-        when(exchangeDocumentRepository.findByRequest_IdAndDeletedFalse(any())).thenReturn(List.of());
+        lenient().when(exchangeDocumentRepository.findByRequest_IdAndDeletedFalse(any())).thenReturn(List.of());
 
         // When
         ExchangeRequestResponse response = exchangeRequestService.create(req, USER_ID, TENANT_ID);
