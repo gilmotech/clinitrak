@@ -89,7 +89,7 @@ class EthicsLifecycleRulesTest {
     @Test
     @DisplayName("Réunion : clôturée ou annulée = définitive (statut et modification refusés)")
     void meetingFinality() {
-        MeetingService service = new MeetingService(meetingRepo, agendaRepo, mapper, studyRefs);
+        MeetingService service = new MeetingService(meetingRepo, agendaRepo, mapper, studyRefs, reviewRepo);
         Meeting m = new Meeting();
         m.setStatus(MeetingStatus.PLANNED);
         when(meetingRepo.findByIdAndTenantId(ID, TENANT)).thenReturn(Optional.of(m));

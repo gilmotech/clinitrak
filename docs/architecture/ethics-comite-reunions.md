@@ -1,49 +1,45 @@
-# Comité d'éthique — réunions, ordre du jour et experts
+# Comité d'éthique — réunions, ordre du jour, experts et dossier de séance
 
-Fonctionnement attendu (décrit par le métier) : le comité gère ses réunions par un
-**agenda avec ordre du jour** ; chaque point concerne une **étude** qui, une fois
-soumise, a reçu un **n° CE** ; pendant la réunion on consulte la **demande initiale
-avec ses documents** ; les réunions et dossiers sont **liés à des experts du comité**.
+Fonctionnement décrit par le métier : le comité gère ses réunions par un **agenda avec ordre du jour** ;
+chaque point concerne une **étude** qui, une fois soumise, a reçu un **n° CE** ; en séance on consulte
+la **demande initiale avec ses documents** ; les réunions et dossiers sont **liés à des experts du comité**.
 
-Ce document distingue ce que le code fait **aujourd'hui** de ce qui reste **à construire**.
-Dernière vérification contre le code : ethics-service, branche `claude/feat-module-entitlements-95cec1`.
+Ce document dit ce que le code fait aujourd'hui et ce qui reste ouvert. Vérifié contre le code d'ethics-service
+(branche `claude/feat-module-entitlements-95cec1`) ; les migrations V5 et V6 n'ont **pas** été exécutées sur PostgreSQL.
 
 ## 1. Ce qui existe
 
-| Besoin | État | Détail |
+| Besoin | Endpoints | Détail |
 |---|---|---|
-| Agenda des réunions | ✅ | `POST/GET/PUT /api/v1/ethics/meetings` : date, heure, type (`MeetingType`), lieu, notes. Liste des réunions à venir et par plage de dates. |
-| Cycle de la réunion | ✅ | `PLANNED → IN_PROGRESS → COMPLETED` ou `CANCELLED` (`PATCH /meetings/{id}/status`, coordinateur). `COMPLETED` et `CANCELLED` sont définitifs : statut et modification refusés (409). |
-| Ordre du jour | ✅ (partiel) | `POST/GET /meetings/{id}/agenda` : un point = une étude (`studyId`, doit être connue du tenant), un rang (`itemOrder` ≥ 1), un type libre (`itemType`), une durée en minutes, des commentaires. |
-| N° CE à la soumission | ✅ | Création d'un avis (`POST /reviews`) : numéro `AAAA/NNNN` généré par tenant (séquence annuelle, verrou pessimiste). Décision initiale `PENDING`. |
-| Décision du comité | ✅ | `PATCH /reviews/{id}/decision` : `APPROVED`, `REJECTED`, `MORE_INFO_REQUESTED`, `WITHDRAWN`. `APPROVED`, `REJECTED` et `WITHDRAWN` sont définitifs (409) ; `MORE_INFO_REQUESTED` peut recevoir une nouvelle décision. |
-| Rapporteur | ⚠️ texte libre | `rapporteurName` sur l'avis : un nom saisi à la main, pas une personne du comité. |
-| Rapports annuels, courriers | ✅ | Rapports annuels avec rappels J-60/J-30/J-0 ; génération de courriers PDF à partir de modèles. |
+| Agenda des réunions | `POST/GET/PUT /api/v1/ethics/meetings` | date, heure, type, lieu, notes. Cycle `PLANNED → IN_PROGRESS → COMPLETED` ou `CANCELLED` (`PATCH …/status`) ; `COMPLETED`/`CANCELLED` sont définitifs (409). |
+| Ordre du jour | `POST/GET /meetings/{id}/agenda`, `PUT/DELETE /meetings/{id}/agenda/{itemId}` | un point = une étude connue du tenant + **avis optionnel (`reviewId`) qui doit porter sur la même étude** (donc n° CE visible) + rang, type, durée, commentaires. Modification/retrait impossibles si la réunion est terminée. |
+| N° CE à la soumission | `POST /reviews` | numéro `AAAA/NNNN` par tenant ; décision initiale `PENDING`. |
+| Décision officielle | `PATCH /reviews/{id}/decision` | `APPROVED`, `REJECTED`, `WITHDRAWN` définitifs (409) ; `MORE_INFO_REQUESTED` peut être redécidé. |
+| Décision en séance | `PATCH /meetings/{id}/agenda/{itemId}/decision` | consignée **sur le point** (réunion `IN_PROGRESS` ou `COMPLETED`, coordinateur). Elle n'applique pas la décision officielle de l'avis. |
+| Membres et experts | `GET/POST/PUT/DELETE /api/v1/ethics/committee/members` | nom, e-mail, spécialité, rôle (`CHAIR`, `MEMBER`, `EXPERT`), compte CliniTrak optionnel (expert externe sans compte possible), actif/inactif. Gestion : coordination. |
+| Experts d'un avis | `GET/POST /reviews/{id}/assignments`, `DELETE …/{assignmentId}` | rôles `RAPPORTEUR` (un seul : en désigner un autre remplace le précédent) et `REVIEWER`. `rapporteurName` de l'avis suit le rapporteur. Membre inactif ou déjà affecté : 409. |
+| Documents d'un avis | `GET/POST /reviews/{id}/documents`, `DELETE …/{refId}` | **références** vers `document-service` (`documentId`, nature `INITIAL_REQUEST` / `AMENDMENT` / `PROTOCOL` / `OTHER`, titre). Le fichier se dépose et se télécharge via `document-service`. |
+| Convocation et présences | `GET/POST /meetings/{id}/participants`, `PATCH …/{memberId}/presence`, `DELETE …/{memberId}` | membres convoqués, présence constatée. Refusé sur réunion terminée. |
+| Dossier de séance | `GET /meetings/{id}/dossier` | une réponse : réunion, participants, et pour chaque point : point, avis (n° CE, type, décision), experts affectés, documents. |
 
-## 2. Ce qui est à construire
+Rôles : lecture et écriture courante `CE_SECRETARY`, `CE_COORDINATOR`, `ADMIN_TENANT`, `SUPER_ADMIN` ; gestion des membres et décision en séance : coordination.
 
-| Besoin métier | Écart constaté dans le code |
-|---|---|
-| Lien point d'ordre du jour ↔ **avis / n° CE** | Un point référence seulement l'étude (`studyId`), pas l'avis. Si une étude a plusieurs avis (initial, amendement, rapport), on ne sait pas lequel est examiné ; le n° CE n'est pas affiché dans l'ordre du jour. |
-| Consulter la **demande initiale avec ses documents** en réunion | Aucun lien avis ↔ documents. `document-service` (GED MinIO) existe mais ethics-service ne l'appelle pas ; aucun endpoint « dossier de la séance ». |
-| **Experts du comité** | Aucune entité ni API : pas de liste des membres/experts, pas de spécialité, pas d'affectation d'un expert à un avis ou à une réunion. `rapporteurName` est un simple texte. |
-| Convocation, présences, quorum | Les colonnes `attendees` (texte), `agenda` (texte) et `minutes_document` existent sur la réunion mais **aucun endpoint ne les renseigne**. |
-| Décision prise **par point d'ordre du jour** | La colonne `decision` existe sur le point mais l'API de création ne la reçoit pas et aucun endpoint ne la met à jour ; la décision se saisit sur l'avis, sans lien avec la séance. |
-| Ordre du jour : modifier, réordonner, retirer un point | Seulement création et lecture. |
-| Procès-verbal | Champ de chemin sans endpoint ni génération. |
-| Séparation « module » | Les réunions font partie du module `ETHICS` ; si le comité doit pouvoir s'acheter à part (ex. option « gestion des experts »), il faut décider du découpage dans le catalogue. |
+## 2. Choix faits sans réponse du métier (à valider)
 
-## 3. Questions métier à trancher avant de construire
+1. **Un point porte sur une étude, avec l'avis en option.** Sans `reviewId`, le dossier n'affiche ni n° CE ni documents.
+2. **Documents = références.** Ethics-service ne vérifie pas que le `documentId` existe et ne contrôle pas qui peut le télécharger : ce droit reste celui de `document-service` (aujourd'hui tout utilisateur authentifié du tenant). Aucun appel inter-services.
+3. **Un expert est un membre du comité**, avec ou sans compte. Pas de rôle `ROLE_CE_EXPERT` ni d'accès restreint « seulement mes dossiers » : un expert avec compte voit ce que son rôle existant autorise.
+4. **Affectation avant ou pendant** : possible à tout moment tant que le membre est actif ; aucune règle sur la décision de l'avis.
+5. **Pas de vote ni de quorum** : seules la présence et la décision du point sont tracées.
+6. **Décision du point ≠ décision de l'avis** : la seconde reste une saisie explicite du coordinateur.
+7. **Pas de conflit d'intérêts** : aucune déclaration ni vérification (un expert peut être affecté à une étude dont il est investigateur).
 
-1. Un point d'ordre du jour porte-t-il sur **un avis** (n° CE) ou sur une étude entière ?
-2. Les « documents de la demande initiale » sont-ils déposés dans CliniTrak (GED) ou référencés ailleurs ? Qui peut les voir (experts externes au tenant ?).
-3. Un **expert** est-il un utilisateur CliniTrak (compte, rôle dédié) ou une personne externe invitée (comme le portail `exchange-service`) ? A-t-il des déclarations de conflit d'intérêts à gérer ?
-4. L'affectation expert ↔ avis se fait-elle avant la réunion (rapporteur désigné) ou en séance ?
-5. Le quorum et le vote sont-ils à tracer, ou seulement la décision finale ?
+## 3. Reste à construire
 
-## 4. Proposition de découpage (à valider)
-
-1. Entité `CommitteeMember` (expert) + rôle `ROLE_CE_EXPERT`, affectation `ReviewAssignment` (avis ↔ expert, rôle rapporteur / relecteur).
-2. `MeetingAgendaItem.reviewId` (lien vers l'avis) + décision par point + endpoints de modification/retrait.
-3. Dossier de séance : liste des documents de l'avis via `document-service`, accessible aux seuls participants.
-4. Présences et procès-verbal (génération PDF sur le modèle existant des courriers).
+- Accès restreint des experts externes (invitation, dossier limité à leurs avis) — dépend de la question 3 ci-dessus.
+- Déclaration de conflit d'intérêts et blocage de l'affectation.
+- Convocation par e-mail aux participants (notification-service).
+- Procès-verbal : le champ `minutes_document` existe mais aucun endpoint ni génération.
+- Quorum et vote.
+- Vérification de l'existence et des droits du document à l'ajout (appel à `document-service`).
+- Migration éventuelle des anciens `rapporteurName` en texte vers des membres.

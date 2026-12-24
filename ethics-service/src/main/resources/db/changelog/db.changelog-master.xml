@@ -26,4 +26,7 @@
     <!-- V5 : unicité par tenant (numéro CE, code de modèle) -->
     <include file="V5__tenant_scoped_uniqueness.sql" relativeToChangelogFile="true"/>
 
+    <!-- V6 : experts du comité, affectations, participants, documents, lien ordre du jour -> avis -->
+    <include file="V6__committee_experts_dossier.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

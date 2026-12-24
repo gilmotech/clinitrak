@@ -5,7 +5,9 @@ import be.clinitrak.ethics.domain.entity.MeetingAgendaItem;
 import be.clinitrak.ethics.domain.enums.MeetingStatus;
 import be.clinitrak.ethics.domain.repository.MeetingAgendaItemRepository;
 import be.clinitrak.ethics.domain.repository.MeetingRepository;
+import be.clinitrak.ethics.dto.AgendaItemDecisionRequest;
 import be.clinitrak.ethics.dto.AgendaItemRequest;
+import be.clinitrak.ethics.dto.AgendaItemUpdateRequest;
 import be.clinitrak.ethics.dto.AgendaItemResponse;
 import be.clinitrak.ethics.dto.MeetingCreateRequest;
 import be.clinitrak.ethics.dto.MeetingResponse;
@@ -39,6 +41,7 @@ public class MeetingService {
     private final MeetingAgendaItemRepository agendaItemRepository;
     private final EthicsMapper ethicsMapper;
     private final StudyReferenceService studyReferenceService;
+    private final be.clinitrak.ethics.domain.repository.EthicsReviewRepository reviewRepository;
 
     /**
      * Retourne les réunions planifiées dans les 30 prochains jours pour le tenant courant.
@@ -175,12 +178,15 @@ public class MeetingService {
     public AgendaItemResponse addAgendaItem(UUID meetingId, AgendaItemRequest request) {
         UUID tenantId = resolveTenantId();
         Meeting meeting = findMeetingOrThrow(meetingId, tenantId);
+        assertMeetingOpen(meeting);
         studyReferenceService.requireKnownStudy(request.studyId());
+        requireReviewOfStudy(request.reviewId(), request.studyId(), tenantId);
 
         MeetingAgendaItem item = new MeetingAgendaItem();
         item.setTenantId(tenantId);
         item.setMeeting(meeting);
         item.setStudyId(request.studyId());
+        item.setReviewId(request.reviewId());
         item.setItemOrder(request.itemOrder());
         item.setItemType(request.itemType());
         item.setDurationMinutes(request.durationMinutes());
@@ -217,9 +223,100 @@ public class MeetingService {
         log.info("Statut de la réunion {} : {} → {} (tenant: {})", id, previous, status, tenantId);
     }
 
+    /**
+     * Modifie un point d'ordre du jour (rang, type, durée, commentaires, avis examiné).
+     *
+     * @param meetingId réunion
+     * @param itemId    point
+     * @param request   nouvelles valeurs
+     * @return point modifié
+     * @throws EthicsException 409 si la réunion est terminée ; 400 si l'avis n'appartient pas à l'étude du point
+     */
+    @Transactional
+    public AgendaItemResponse updateAgendaItem(UUID meetingId, UUID itemId, AgendaItemUpdateRequest request) {
+        UUID tenantId = resolveTenantId();
+        Meeting meeting = findMeetingOrThrow(meetingId, tenantId);
+        assertMeetingOpen(meeting);
+        MeetingAgendaItem item = findItemOrThrow(meetingId, itemId, tenantId);
+        requireReviewOfStudy(request.reviewId(), item.getStudyId(), tenantId);
+        item.setReviewId(request.reviewId());
+        item.setItemOrder(request.itemOrder());
+        item.setItemType(request.itemType());
+        item.setDurationMinutes(request.durationMinutes());
+        item.setComments(request.comments());
+        return ethicsMapper.toAgendaItemResponse(agendaItemRepository.save(item));
+    }
+
+    /**
+     * Retire un point de l'ordre du jour d'une réunion non terminée.
+     *
+     * @param meetingId réunion
+     * @param itemId    point
+     */
+    @Transactional
+    public void deleteAgendaItem(UUID meetingId, UUID itemId) {
+        UUID tenantId = resolveTenantId();
+        assertMeetingOpen(findMeetingOrThrow(meetingId, tenantId));
+        agendaItemRepository.delete(findItemOrThrow(meetingId, itemId, tenantId));
+    }
+
+    /**
+     * Consigne la décision prise en séance pour un point. Elle reste sur le point : la décision
+     * officielle de l'avis se saisit via {@code PATCH /reviews/{id}/decision}.
+     *
+     * @param meetingId réunion
+     * @param itemId    point
+     * @param request   décision et résumé
+     * @return point mis à jour
+     */
+    @Transactional
+    public AgendaItemResponse recordAgendaDecision(UUID meetingId, UUID itemId, AgendaItemDecisionRequest request) {
+        UUID tenantId = resolveTenantId();
+        Meeting meeting = findMeetingOrThrow(meetingId, tenantId);
+        if (meeting.getStatus() != MeetingStatus.IN_PROGRESS && meeting.getStatus() != MeetingStatus.COMPLETED) {
+            throw new EthicsException("La décision d'un point se consigne pendant ou après la séance (statut "
+                + meeting.getStatus() + ")", org.springframework.http.HttpStatus.CONFLICT);
+        }
+        if (request.decision() == be.clinitrak.ethics.domain.enums.ReviewDecision.PENDING) {
+            throw new EthicsException("La décision PENDING n'est pas valide pour un point d'ordre du jour");
+        }
+        MeetingAgendaItem item = findItemOrThrow(meetingId, itemId, tenantId);
+        item.setDecision(request.decision());
+        if (request.comments() != null) {
+            item.setComments(request.comments());
+        }
+        return ethicsMapper.toAgendaItemResponse(agendaItemRepository.save(item));
+    }
+
     // ----------------------------------------------------------------
     // Méthodes utilitaires privées
     // ----------------------------------------------------------------
+
+    private static void assertMeetingOpen(Meeting meeting) {
+        if (isFinalStatus(meeting.getStatus())) {
+            throw new EthicsException("Réunion au statut final " + meeting.getStatus() + " : modification impossible",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
+    }
+
+    private MeetingAgendaItem findItemOrThrow(UUID meetingId, UUID itemId, UUID tenantId) {
+        return agendaItemRepository.findByMeetingIdAndTenantIdOrderByItemOrder(meetingId, tenantId).stream()
+            .filter(i -> i.getId().equals(itemId))
+            .findFirst()
+            .orElseThrow(() -> new EthicsNotFoundException("Point d'ordre du jour", itemId));
+    }
+
+    /** Vérifie que l'avis, s'il est fourni, existe dans le tenant et porte sur la même étude que le point. */
+    private void requireReviewOfStudy(UUID reviewId, UUID studyId, UUID tenantId) {
+        if (reviewId == null) {
+            return;
+        }
+        var review = reviewRepository.findByIdAndTenantIdAndDeletedFalse(reviewId, tenantId)
+            .orElseThrow(() -> new EthicsNotFoundException("Avis CE", reviewId));
+        if (studyId != null && !studyId.equals(review.getStudyId())) {
+            throw new EthicsException("L'avis " + reviewId + " ne porte pas sur l'étude de ce point");
+        }
+    }
 
     /** Une réunion clôturée ou annulée est définitive. */
     private static boolean isFinalStatus(MeetingStatus status) {

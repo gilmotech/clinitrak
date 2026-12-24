@@ -698,3 +698,30 @@ Quand le module `CTC` n'est pas souscrit (claim JWT `modules`), les études du m
 
 Sans `CTC`, créer un avis, un rapport annuel ou un item d'ordre du jour avec un `studyId` inconnu renvoie 404.
 Rôles : `CE_SECRETARY`, `CE_COORDINATOR`, `ADMIN_TENANT`, `SUPER_ADMIN`.
+
+
+---
+
+## Comité : experts, documents, participants, dossier de séance
+
+Voir `docs/architecture/ethics-comite-reunions.md` pour le détail et les choix en attente de validation.
+
+| Méthode | Chemin | Rôles |
+|---|---|---|
+| GET / POST | `/api/v1/ethics/committee/members` | lecture secrétariat+, création coordination |
+| PUT / DELETE | `/api/v1/ethics/committee/members/{id}` | coordination |
+| GET / POST | `/api/v1/ethics/reviews/{id}/assignments` | secrétariat+ |
+| DELETE | `/api/v1/ethics/reviews/{id}/assignments/{assignmentId}` | secrétariat+ |
+| GET / POST | `/api/v1/ethics/reviews/{id}/documents` | secrétariat+ |
+| DELETE | `/api/v1/ethics/reviews/{id}/documents/{refId}` | secrétariat+ |
+| GET / POST | `/api/v1/ethics/meetings/{id}/participants` | secrétariat+ |
+| PATCH | `/api/v1/ethics/meetings/{id}/participants/{memberId}/presence` | secrétariat+ |
+| DELETE | `/api/v1/ethics/meetings/{id}/participants/{memberId}` | secrétariat+ |
+| PUT / DELETE | `/api/v1/ethics/meetings/{id}/agenda/{itemId}` | secrétariat+ |
+| PATCH | `/api/v1/ethics/meetings/{id}/agenda/{itemId}/decision` | coordination |
+| GET | `/api/v1/ethics/meetings/{id}/dossier` | secrétariat+ |
+
+`POST /meetings/{id}/agenda` accepte désormais `reviewId` (optionnel, doit porter sur la même étude) et la réponse d'un point l'expose.
+Erreurs : 404 objet absent du tenant, 409 état final / membre inactif / doublon, 400 avis d'une autre étude.
+
+Autres règles ajoutées (V5) : décisions `APPROVED`/`REJECTED`/`WITHDRAWN` définitives, réunions `COMPLETED`/`CANCELLED` définitives, `PATCH /annual-reports/{id}/status` (`REVIEWED`, `WAIVED`).

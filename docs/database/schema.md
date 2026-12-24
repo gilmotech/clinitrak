@@ -912,3 +912,9 @@ Aucune clé étrangère vers les tables existantes : les autres tables référen
 
 `admin_tenants.auth_tenant_id` (UUID, unique) référence le tenant d'auth-service (propriétaire des tenants et modules) ;
 `admin_tenant_active_modules` est supprimée. Saint-Luc est relié à `00000000-0000-0000-0000-000000000001`.
+
+
+## ethics-service — V5 / V6
+
+- V5 : `ethics_reviews (tenant_id, ethics_number)` unique par tenant (la contrainte globale de V1 est supprimée) ; `correspondence_templates` unique sur `(tenant_id ou 0, template_code)`.
+- V6 : `committee_members`, `review_assignments` (unique `review_id, member_id`), `meeting_participants` (unique `meeting_id, member_id`), `review_documents` (unique `review_id, document_id`, référence vers document-service sans clé étrangère), colonne `meeting_agenda_items.review_id` (FK `ethics_reviews`).
