@@ -122,3 +122,15 @@ Les services s'authentifient auprès d'auth-service par **client credentials** e
 - Générer un hash : `htpasswd -bnBC 12 "" '<secret>' | tr -d ':\n' | sed 's/$2y/$2a/'`.
 - Limites : pas encore de limitation de débit sur `/internal/**` (secrets longs et aléatoires requis) ; exchange-service
   et l'invitation d'utilisateurs n'utilisent pas encore ce mécanisme.
+
+### EXCHANGE : contrôle dans exchange-service
+
+Les utilisateurs externes n'ont pas de tenant dans leur JWT (ADR-002) : le gateway ne peut pas imposer le module
+(règle `enforced: false`). `ExchangeModuleFilter` (exchange-service) refuse donc tout appel `/api/v1/exchange/**`
+d'un tenant sans module `EXCHANGE`, sauf `/auth/**` et `/public/**` (inscription, connexion, pages publiques) :
+- jeton interne valide → claim `modules` ; sinon `X-Tenant-ID` ou sous-domaine → annuaire d'auth-service
+  (`/internal/v1/service-tenants`, identité de service `exchange-service`, cache 60 s) ;
+- tenant inconnu → 403, tenant non identifié → 400, annuaire indisponible → **503 (fail closed)**.
+- Configuration : `SERVICE_CLIENT_SECRET`, `AUTH_SERVICE_URL`, `MODULE_ACCESS_ENABLED` ; déclarer le client
+  `exchange-service` (hash BCrypt, **aucun rôle**) dans `clinitrak.security.service-auth.clients`.
+- Constat : inscription et connexion des externes ne sont pas rattachées à un tenant (email unique global).

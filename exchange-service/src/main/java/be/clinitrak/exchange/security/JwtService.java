@@ -106,6 +106,18 @@ public class JwtService {
     }
 
     /**
+     * Extrait les modules souscrits (claim {@code modules}) ; absente = aucun droit.
+     *
+     * @param token token JWT interne valide
+     * @return codes de modules, jamais null
+     */
+    @SuppressWarnings("unchecked")
+    public List<String> extractModules(String token) {
+        List<String> modules = extractClaim(token, claims -> (List<String>) claims.get("modules"));
+        return modules == null ? List.of() : modules;
+    }
+
+    /**
      * Extrait un claim spécifique du token via une fonction de résolution.
      *
      * @param token          token JWT

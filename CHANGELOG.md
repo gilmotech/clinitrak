@@ -20,6 +20,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - feat(auth,gateway): chantier 6 — mode `SAAS`/`ON_PREMISE`, licence signée Ed25519 (`LicenseService`, `GET/POST /api/v1/license`), source de droits `EntitlementSource`, grâce 30 j + lecture seule 60 j (claim `readOnly`, 403 `license-read-only` aux écritures au gateway), outil d'émission `scripts/license/LicenseTool.java`
 - chore(batch): jobs planifiés désactivés par défaut (`clinitrak.batch.jobs.*`, variables `BATCH_JOB_*`) — ce sont des maquettes sans tenant ni destinataires réels ; audit des pré-requis du chantier 6 (voir `docs/architecture/chantier-6-deploiement-licence.md` §7)
 - feat(auth,batch,pharmacy,notification): authentification service à service par JWT de service (`/internal/v1/service-token`, clients BCrypt, 5 min, un tenant, rôles limités) ; rapport hebdomadaire du batch réel par tenant PHARMACY avec vrais destinataires
+- feat(exchange): `ExchangeModuleFilter` impose le module EXCHANGE (claim `modules` des jetons internes, annuaire d'auth-service par jeton de service pour les externes, fail closed)
 
 ### Fixed
 - fix(auth): `application.yml` — la clé `spring.jackson.serialization.write-dates-as-timestamps` n'existe plus avec Jackson 3 et empêchait le démarrage d'auth-service (Spring Boot 4)

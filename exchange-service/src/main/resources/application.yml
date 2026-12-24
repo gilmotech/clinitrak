@@ -23,6 +23,14 @@ clinitrak:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
       external-secret: ${EXCHANGE_JWT_SECRET:changeme-exchange-secret-key-must-be-at-least-256-bits-long}
+  services:
+    auth-service:
+      url: ${AUTH_SERVICE_URL:http://localhost:8081}
+  service-auth:
+    client-id: exchange-service
+    client-secret: ${SERVICE_CLIENT_SECRET:}
+  module-guard:
+    enabled: ${MODULE_ACCESS_ENABLED:true}
   tenant:
     root-domain: ${ROOT_DOMAIN:clinitrak.be}
   cors:

@@ -133,7 +133,7 @@ clinitrak:
         - { pattern: "/api/v1/pharmacy/**",             module: PHARMACY }
         - { pattern: "/api/v1/documents/**",            module: DOCUMENT }
         - { pattern: "/api/v1/billing/**",              module: BILLING }
-        # EXCHANGE : non appliqué tant que exchange-service (JWT externe distinct, ADR-002) n'émet pas la claim modules
+        # EXCHANGE : non appliqué ici (JWT externe sans claim modules, ADR-002) ; exchange-service contrôle lui-même le module (ExchangeModuleFilter)
         - { pattern: "/api/v1/exchange/**",             module: EXCHANGE, enforced: false }
   jwt:
     secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}

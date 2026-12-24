@@ -1,0 +1,89 @@
+package be.clinitrak.exchange.module;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Annuaire des modules par tenant, lu auprès d'auth-service avec l'identité de service d'exchange
+ * ({@code POST /internal/v1/service-tenants}) et mis en cache 60 secondes.
+ *
+ * <p>Les utilisateurs externes n'ont pas de tenant dans leur JWT (ADR-002) : le tenant d'une requête vient de
+ * {@code X-Tenant-ID} ou du sous-domaine, et ses modules sont donc résolus ici.
+ */
+@Slf4j
+@Component
+public class TenantModuleDirectory {
+
+    private static final long CACHE_SECONDS = 60;
+
+    /** Tenant et modules, tels que renvoyés par auth-service. */
+    public record TenantInfo(UUID id, String slug, List<String> modules) {
+    }
+
+    private final RestClient rest;
+    private final String clientId;
+    private final String clientSecret;
+    private final Clock clock;
+    private volatile Instant loadedAt = Instant.MIN;
+    private volatile Map<String, List<String>> bySlugOrId = Map.of();
+
+    /**
+     * @param authUrl      URL d'auth-service
+     * @param clientId     identifiant de service d'exchange
+     * @param clientSecret secret de service d'exchange
+     */
+    public TenantModuleDirectory(@Value("${clinitrak.services.auth-service.url}") String authUrl,
+                                 @Value("${clinitrak.service-auth.client-id}") String clientId,
+                                 @Value("${clinitrak.service-auth.client-secret:}") String clientSecret) {
+        this(RestClient.builder().baseUrl(authUrl).build(), clientId, clientSecret, Clock.systemUTC());
+    }
+
+    TenantModuleDirectory(RestClient rest, String clientId, String clientSecret, Clock clock) {
+        this.rest = rest;
+        this.clientId = clientId;
+        this.clientSecret = clientSecret;
+        this.clock = clock;
+    }
+
+    /**
+     * @param tenantKey slug ou UUID du tenant
+     * @return ses modules effectifs ; vide si le tenant est inconnu
+     * @throws IllegalStateException si auth-service est injoignable ou refuse l'identité de service
+     */
+    public List<String> modulesOf(String tenantKey) {
+        refreshIfStale();
+        return bySlugOrId.getOrDefault(tenantKey.toLowerCase(), List.of());
+    }
+
+    private synchronized void refreshIfStale() {
+        if (loadedAt.plusSeconds(CACHE_SECONDS).isAfter(clock.instant())) {
+            return;
+        }
+        try {
+            List<TenantInfo> tenants = rest.post().uri("/internal/v1/service-tenants")
+                .body(Map.of("clientId", clientId, "clientSecret", clientSecret))
+                .retrieve().body(new ParameterizedTypeReference<List<TenantInfo>>() { });
+            Map<String, List<String>> map = new HashMap<>();
+            for (TenantInfo t : tenants) {
+                map.put(t.slug().toLowerCase(), t.modules());
+                map.put(t.id().toString(), t.modules());
+            }
+            bySlugOrId = map;
+            loadedAt = clock.instant();
+        } catch (Exception e) {
+            // Pas de cache périmé : on refuse plutôt que d'accorder un droit qu'on ne peut plus vérifier
+            bySlugOrId = Map.of();
+            throw new IllegalStateException("Annuaire des modules indisponible : " + e.getMessage(), e);
+        }
+    }
+}
