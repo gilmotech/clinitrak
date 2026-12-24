@@ -160,14 +160,16 @@ Pour créer un médicament d'étude (ou composer une préparation) à partir d'u
 - **Visibilité** : un tenant voit ses entrées et les entrées partagées (`shared: true`, lecture seule). Trois diluants partagés sont fournis (NaCl 0,9 %, glucose 5 %, eau PPI), `source = MANUAL` : ils ne viennent d'aucune base officielle.
 - **Import** : colonnes nom, DCI, code ATC, dosage, forme, fabricant, conservation, nature, identifiant source (optionnel). Une ligne met à jour l'entrée existante de même identifiant source, ou à défaut de même nom + dosage + forme.
 
-### Garder le catalogue à jour — source officielle
+### Garder le catalogue à jour — source officielle belge (SAM v2)
 
-Décision : viser une **source officielle**. Elle n'est **pas branchée** : aucune synchronisation n'existe aujourd'hui.
+**Source retenue : la Source Authentique des Médicaments (SAM v2)**, base de référence des médicaments en Belgique, gérée par l'AFMPS (autorisations, disponibilité), le CBIP/BCFI (groupes pharmacothérapeutiques, clusters DCI), l'INAMI (prix et remboursement), le SPF Économie (prix des non remboursables) et l'APB (matières premières, formules magistrales et autres produits délivrés en pharmacie). Elle est mise à disposition en données ouvertes via la plateforme eHealth ; les données de l'AFMPS y arrivent en temps réel et le SAM-viewer est rafraîchi chaque jour. La présence de l'APB (matières premières, formules magistrales) est ce qui devrait couvrir des produits comme le NaCl en préparation.
 
-Ce qui est prêt dans le schéma (`pharmacy_catalog`) : `source` (`MANUAL` / `IMPORT` / `OFFICIAL`), `source_id` (identifiant dans la source), `source_synced_at`, clé unique `(tenant, source, source_id)`. Une synchronisation écrirait des entrées `OFFICIAL` (partagées, `tenant_id` null) en upsert sur `source_id`, ce qui les protège des modifications manuelles ; les entrées retirées de la source seraient désactivées, pas supprimées.
+**Ce qui est fait.** Le moteur de synchronisation : interface `CatalogSourceConnector` (un connecteur renvoie l'instantané complet de sa source), `CatalogSyncService` (upsert sur `source_id` des entrées partagées `OFFICIAL`, désactivation — jamais suppression — des entrées retirées de la source, réactivation si elles reviennent) et `POST /api/v1/pharmacy/catalog/sync` (`ROLE_SUPER_ADMIN` ou `ROLE_SERVICE_BATCH`). Garde-fous : instantané vide, entrée invalide, identifiant en double, ou désactivation de plus de la moitié des entrées officielles → **409 sans rien écrire** (`force=true` pour passer outre). Sans connecteur déclaré, l'appel renvoie 409 « aucune source officielle configurée ». Testé avec un connecteur factice.
 
-Reste à faire, à décider avec le métier :
-1. **Choisir la source** (base belge des médicaments, répertoire commenté, référentiel ATC/DCI…) et vérifier son accès (API ou fichier téléchargeable, authentification, licence de réutilisation). Je n'ai pas pu vérifier ces points depuis l'environnement de développement.
-2. **Écrire le connecteur** et le planifier (job dans `batch-service`, hebdomadaire par exemple).
-3. **Décider du périmètre** : tout le référentiel ou seulement les produits utilisés par le tenant.
-En attendant, l'import CSV/XLSX permet de recharger une extraction officielle à la main.
+**Ce qui n'est pas fait : le connecteur SAM lui-même.** Il manque, et je n'ai pas deviné le format :
+1. **La licence de réutilisation.** L'INAMI fournit un « contrat de licence réutilisateur » de la base SAM, à accepter par l'organisation qui exploite CliniTrak (acte juridique que je ne peux pas faire pour vous).
+2. **L'accès aux exports via eHealth** : modalités (compte, certificat, API ou fichier à télécharger), format des exports (documentés dans le « SAM v2 export » d'eHealth) et mapping vers `CatalogItem` (médicaments, matières premières APB, DCI/ATC, formes). Je n'ai pas pu lire cette spécification depuis l'environnement de développement.
+3. **La planification** : un appel périodique de `/catalog/sync` par `batch-service` une fois le connecteur écrit (le SAM-viewer étant mis à jour chaque jour, un rythme quotidien ou hebdomadaire suffit).
+4. **Le périmètre** : tout SAM, ou seulement matières premières et diluants plus les médicaments utilisés en recherche.
+
+En attendant, l'import CSV/XLSX permet de charger une extraction à la main.

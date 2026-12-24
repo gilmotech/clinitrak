@@ -24,6 +24,14 @@ public interface CatalogItemRepository extends JpaRepository<CatalogItem, UUID> 
     List<CatalogItem> findVisible(@Param("tenantId") String tenantId);
 
     /**
+     * Entrées partagées issues d'une source donnée (y compris désactivées).
+     *
+     * @param source provenance
+     * @return entrées partagées
+     */
+    List<CatalogItem> findByTenantIdIsNullAndSource(be.clinitrak.pharmacy.domain.enums.CatalogSource source);
+
+    /**
      * Une entrée visible du tenant par identifiant.
      *
      * @param id       identifiant

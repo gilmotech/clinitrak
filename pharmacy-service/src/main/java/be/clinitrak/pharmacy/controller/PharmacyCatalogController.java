@@ -33,6 +33,7 @@ public class PharmacyCatalogController {
 
     private final CatalogService catalogService;
     private final DrugComponentService componentService;
+    private final be.clinitrak.pharmacy.service.CatalogSyncService syncService;
 
     /**
      * Recherche dans le catalogue.
@@ -93,6 +94,20 @@ public class PharmacyCatalogController {
     @Operation(summary = "Importer le catalogue depuis un fichier CSV/XLSX")
     public CatalogImportResult importFile(@RequestParam("file") MultipartFile file) {
         return catalogService.importFile(file, TenantContext.getTenantId());
+    }
+
+    /**
+     * Synchronise le catalogue partagé avec la source officielle configurée.
+     *
+     * @param force passe outre le garde-fou contre une désactivation massive
+     * @return bilan
+     */
+    @PostMapping("/catalog/sync")
+    @PreAuthorize("hasAnyRole('ROLE_SUPER_ADMIN','ROLE_SERVICE_BATCH')")
+    @Operation(summary = "Synchroniser le catalogue avec la source officielle",
+        description = "409 si aucune source n'est configurée ou si l'instantané est suspect")
+    public CatalogSyncResult sync(@RequestParam(defaultValue = "false") boolean force) {
+        return syncService.syncAll(force);
     }
 
     /**
