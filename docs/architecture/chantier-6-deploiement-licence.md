@@ -111,7 +111,7 @@ masque routes et menus des modules absents (chantier 4). Deux niveaux :
 | 3 | auth-service ↔ MinIO | Aucune dépendance : seul le texte du catalogue cite MinIO. Seul document-service l'utilise | **Sans objet** |
 | 4 ✅ | Clé JWT partagée (HMAC) | Chaque service possède son propre `JwtService` HMAC + le gateway : passer en asymétrique (auth signe, les autres vérifient avec la clé publique) touche 8 services et leurs tests. Non fait ici : à traiter en une passe dédiée, avec rotation de clé | **Fait** : EdDSA, voir `docs/api/modules.md` |
 | 5 | notification optionnelle | Aucun service n'appelle réellement notification-service (rappels éthique/pharmacie = journaux ou `TODO`, e-mail de vérification d'exchange délégué sans client). Il n'est donc pas requis pour un bundle minimal | **Sans objet aujourd'hui** |
-| 6 ✅ | Un tenant fixe en local | La licence crée et lie le tenant (6.2). Reste à ne plus exiger `X-Tenant-ID` côté utilisateur en mode `ON_PREMISE` (résolution par défaut sur le tenant de la licence) | **À faire** |
+| 6 ✅ | Un tenant fixe en local | La licence crée et lie le tenant (6.2). Reste à ne plus exiger `X-Tenant-ID` côté utilisateur en mode `ON_PREMISE` (résolution par défaut sur le tenant de la licence) | **Fait** (auth-service ; voir `docs/api/auth-service.md`) |
 | 7 ✅ | Invitation d'utilisateurs (admin-service) | Toujours simulée (journalisée). Une vraie invitation demande un flux : jeton d'invitation, e-mail, définition du mot de passe, rôle | **Fait** (lien à usage unique, voir `docs/api/modules.md`) |
 | 8 | Données de démonstration, licence d'essai | `scripts/demo-data.sh` existe ; licence d'essai = `LicenseTool issue` sur 30 jours | **Outillé** |
 
