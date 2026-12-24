@@ -383,6 +383,36 @@ services:
       - clinitrak-net
 
   # ----------------------------------------------------------
+  # Billing Service
+  # ----------------------------------------------------------
+  clinitrak-billing:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      args:
+        SERVICE: billing-service
+    container_name: clinitrak-billing
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      BILLING_DB_NAME: ${BILLING_DB_NAME:-clinitrak_billing}
+      DB_USERNAME: ${DB_USERNAME:-clinitrak}
+      DB_PASSWORD: ${DB_PASSWORD:-clinitrak}
+      JWT_SECRET: ${JWT_SECRET:-changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8087/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - clinitrak-net
+
+  # ----------------------------------------------------------
   # Notification Service
   # ----------------------------------------------------------
   clinitrak-notification:

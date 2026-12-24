@@ -1,0 +1,33 @@
+package be.clinitrak.billing.domain;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Accès aux factures, toujours bornés au tenant. */
+public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
+
+    /** Facture non supprimée d'un tenant. */
+    @Query("SELECT i FROM Invoice i WHERE i.id = :id AND i.tenantId = :tenantId AND i.deletedAt IS NULL")
+    Optional<Invoice> findActive(@Param("id") UUID id, @Param("tenantId") String tenantId);
+
+    /** Recherche paginée, filtres optionnels. */
+    @Query("""
+        SELECT i FROM Invoice i WHERE i.tenantId = :tenantId AND i.deletedAt IS NULL
+          AND (:status IS NULL OR i.status = :status)
+          AND (:studyId IS NULL OR i.studyId = :studyId)
+        ORDER BY i.createdAt DESC""")
+    Page<Invoice> search(@Param("tenantId") String tenantId, @Param("status") InvoiceStatus status,
+                         @Param("studyId") String studyId, Pageable pageable);
+
+    /** Factures émises dont l'échéance est dépassée. */
+    @Query("SELECT COUNT(i) FROM Invoice i WHERE i.tenantId = :tenantId AND i.deletedAt IS NULL "
+        + "AND i.status = 'ISSUED' AND i.dueDate < :today")
+    long countOverdue(@Param("tenantId") String tenantId, @Param("today") LocalDate today);
+}

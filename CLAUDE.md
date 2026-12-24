@@ -61,7 +61,7 @@ clinitrak/
 ├── ctc-service/               # Clinical Trial Center (CTC) (port 8084) ← COMPLET
 ├── pharmacy-service/          # Pharmacie (port 8085) ← COMPLET
 ├── exchange-service/          # Portail échanges externes (port 8086) ← COMPLET
-├── billing-service/           # Facturation (port 8087) — À développer
+├── billing-service/           # Facturation (port 8087) ← factures manuelles (v1)
 ├── document-service/          # GED MinIO (port 8088) ← COMPLET
 ├── batch-service/             # Jobs Spring Batch (port 8089) ← COMPLET
 ├── notification-service/      # Email/SMS (port 8090) ← COMPLET

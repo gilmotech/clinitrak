@@ -26,4 +26,4 @@ Point d'entrée unique (port 8080) : routage, validation du JWT (`GlobalJwtFilte
 - La limitation de débit s'appuie sur Redis ; s'il tombe, elle ne bloque plus (comportement par défaut de Spring Cloud Gateway).
 - Le gateway fait confiance à l'adresse source vue par Netty : derrière nginx, la clé « IP » est celle du proxy tant que
   `X-Forwarded-For` n'est pas pris en compte.
-- Pas de route pour billing-service (n'existe pas).
+- Route billing : `/api/v1/billing/**` → billing-service (8087).

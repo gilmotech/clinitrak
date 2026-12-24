@@ -76,6 +76,12 @@ spring:
           predicates:
             - Path=/api/v1/documents/**
 
+        # Billing Service
+        - id: billing-service
+          uri: http://${BILLING_SERVICE_HOST:clinitrak-billing}:8087
+          predicates:
+            - Path=/api/v1/billing/**
+
         # Notification Service — le flux SSE (/stream) reste ouvert : pas de délai de réponse sur cette route
         - id: notification-service
           uri: http://${NOTIFICATION_SERVICE_HOST:clinitrak-notification}:8090

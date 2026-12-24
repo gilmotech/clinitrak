@@ -2,13 +2,13 @@
 # CliniTrak — déploiement par bundle (socle + modules achetés)
 # ============================================================
 # Socle (toujours démarré) : postgres, redis, auth, gateway, admin, notification.
-# Modules (profils)        : ctc (study+ctc), ethics, pharmacy, exchange, document (+minio), batch.
+# Modules (profils)        : ctc (study+ctc), ethics, pharmacy, exchange, document (+minio), billing, batch.
 #
 #   cd deploy && cp .env.example .env          # puis renseigner les secrets
 #   docker compose --env-file bundles/ethics.env --env-file .env up -d
 #
 # Seule la passerelle (8080) est publiée ; base, Redis et services restent sur le réseau interne.
-# Le module `billing` n'a pas encore de service. Validation sans Docker : python3 deploy/check-bundles.py
+# Validation sans Docker : python3 deploy/check-bundles.py
 # ============================================================
 name: clinitrak
 
@@ -166,6 +166,7 @@ services:
       PHARMACY_SERVICE_HOST: pharmacy
       EXCHANGE_SERVICE_HOST: exchange
       DOCUMENT_SERVICE_HOST: document
+      BILLING_SERVICE_HOST: billing
       BATCH_SERVICE_HOST: batch
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
@@ -327,6 +328,23 @@ services:
       minio: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8088/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  billing:
+    <<: *java-service
+    profiles: [billing]
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/billing-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: billing-service } }
+    environment:
+      <<: [*db-env, *jwt-env]
+      BILLING_DB_NAME: clinitrak_billing
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8087/actuator/health"]
       interval: 30s
       timeout: 10s
       retries: 5

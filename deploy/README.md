@@ -11,7 +11,7 @@ plus les **modules achetés**, choisis par un bundle.
 | `full` | tous les modules (ctc, ethics, pharmacy, exchange, document + MinIO, batch) |
 
 Seule la passerelle est publiée (port 8080 par défaut, `GATEWAY_PORT`). Base, Redis et services restent sur le réseau
-interne. Le module `billing` n'a pas encore de service.
+interne. Le module `billing` a son service (profil `billing`, bundle `billing.env`).
 
 > État de vérification : les scripts ont été contrôlés sans Docker (syntaxe, génération des secrets, masquage).
 > Le démarrage réel des conteneurs, la sauvegarde, la restauration et la mise à jour n'ont **pas** encore été exécutés
