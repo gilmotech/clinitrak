@@ -26,6 +26,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - feat(deploy): installateur, sauvegarde, restauration, mise à jour avec retour arrière, bundle de support (`deploy/*.sh`)
 - feat(auth): tenant fixe en installation locale (`X-Tenant-ID` facultatif, tenant étranger refusé) ; amorçage du premier SUPER_ADMIN par variables d'environnement
 - feat(security): JWT signés en EdDSA (Ed25519) par auth-service ; tous les autres services (gateway, study, ethics, ctc, pharmacy, exchange, document, notification, batch, admin) ne détiennent que la clé publique `JWT_PUBLIC_KEY`, sans repli HMAC quand elle est fournie
+- fix(ctc): le tableau de bord CTC n'agrège plus que les sous-modules souscrits (fuite de compteurs et de demandes trial desk vers un tenant sans le sous-module)
 - feat(custom-fields): champs configurables par tenant et type d'objet (bibliothèque partagée `custom-fields`, définitions + valeurs JSONB, droits par champ, champs système), branchés sur les études (study-service V2), les revues éthiques (ethics V4), les médicaments (pharmacy V3) et les dossiers CTC (ctc V2, + `PUT /ctc/sponsor-studies/{id}`)
 - feat(auth,gateway): module vendable `CUSTOM_FIELDS` (option payante pour modifier les définitions de champs), règles gateway `writeOnly`
 - feat(auth): limitation de débit des endpoints sensibles (`/internal/**`, invitation, login/refresh)

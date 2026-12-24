@@ -87,6 +87,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 // Surcharge le TenantContext avec l'UUID issu du token (plus fiable que le header)
                 TenantContext.setTenantId(tenantId);
+                be.clinitrak.ctc.module.ModuleContext.set(jwtService.extractModules(jwt));
                 log.debug("JWT valide — utilisateur: {}, tenant: {}", subject, tenantId);
             }
         } catch (Exception e) {
@@ -98,6 +99,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } finally {
             // Nettoie le ThreadLocal pour éviter les fuites entre requêtes (pool de threads)
             TenantContext.clear();
+            be.clinitrak.ctc.module.ModuleContext.clear();
         }
     }
 }
