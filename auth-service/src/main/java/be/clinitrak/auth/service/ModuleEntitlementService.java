@@ -18,8 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -30,6 +32,9 @@ import java.util.stream.Collectors;
  * <p>Règle : un module est <em>effectif</em> pour un tenant si le module est en vente
  * ({@code modules.active}), le droit est actif et {@code startDate <= aujourd'hui <= endDate}
  * (fin incluse, nulle = sans échéance). « Aujourd'hui » vient de l'horloge applicative.
+ *
+ * <p>Sous-modules : un module avec {@code parentCode} n'est effectif que si son parent l'est
+ * aussi (règle dérivée : désactiver le parent neutralise les enfants sans les modifier).
  */
 @Slf4j
 @Service
@@ -64,18 +69,19 @@ public class ModuleEntitlementService {
     @Transactional(readOnly = true)
     public List<TenantModuleResponse> getTenantModules(UUID tenantId) {
         requireTenant(tenantId);
-        LocalDate today = LocalDate.now(clock);
+        List<AppModule> catalog = moduleRepository.findAllByOrderByDisplayOrderAscCodeAsc();
         Map<String, TenantModule> byCode = tenantModuleRepository.findByTenantId(tenantId).stream()
             .collect(Collectors.toMap(TenantModule::getModuleCode, Function.identity()));
+        Set<String> effective = effectiveCodes(catalog, byCode.values());
 
-        return moduleRepository.findAllByOrderByDisplayOrderAscCodeAsc().stream()
+        return catalog.stream()
             .map(module -> {
                 TenantModule tm = byCode.get(module.getCode());
                 if (tm == null) {
                     return new TenantModuleResponse(module.getCode(), module.getName(),
                         false, false, null, null, null);
                 }
-                return mapper.toResponse(tm, module.getName(), module.isActive() && tm.isEffectiveOn(today));
+                return mapper.toResponse(tm, module.getName(), effective.contains(module.getCode()));
             })
             .toList();
     }
@@ -99,22 +105,16 @@ public class ModuleEntitlementService {
      */
     @Transactional(readOnly = true)
     public List<String> getActiveModuleCodes(UUID tenantId) {
-        LocalDate today = LocalDate.now(clock);
-        Map<String, AppModule> catalog = moduleRepository.findAll().stream()
-            .collect(Collectors.toMap(AppModule::getCode, Function.identity()));
-        return tenantModuleRepository.findByTenantId(tenantId).stream()
-            .filter(tm -> tm.isEffectiveOn(today))
-            .map(TenantModule::getModuleCode)
-            .filter(code -> catalog.containsKey(code) && catalog.get(code).isActive())
-            .sorted()
-            .toList();
+        return effectiveCodes(moduleRepository.findAll(), tenantModuleRepository.findByTenantId(tenantId))
+            .stream().sorted().toList();
     }
 
     /**
      * Active ou désactive un module pour un tenant (remplacement complet du droit).
      *
      * <p>{@code startDate} absent = aujourd'hui ; {@code endDate} absent = sans échéance ;
-     * {@code options} absent = aucune. Une activation est refusée si le module n'est plus en vente.
+     * {@code options} absent = aucune. Une activation est refusée si le module n'est plus en vente,
+     * ou si c'est un sous-module dont le parent n'est pas effectif pour ce tenant.
      *
      * @param tenantId   identifiant du tenant
      * @param moduleCode code du module
@@ -140,6 +140,17 @@ public class ModuleEntitlementService {
             throw new InvalidRequestException("Le module " + moduleCode + " n'est plus commercialisé");
         }
 
+        if (active && module.getParentCode() != null) {
+            boolean parentEffective = tenantModuleRepository
+                .findByTenantIdAndModuleCode(tenantId, module.getParentCode())
+                .filter(p -> p.isEffectiveOn(today))
+                .isPresent();
+            if (!parentEffective) {
+                throw new InvalidRequestException("Le module " + moduleCode
+                    + " exige le module parent " + module.getParentCode() + " actif");
+            }
+        }
+
         TenantModule tm = tenantModuleRepository.findByTenantIdAndModuleCode(tenantId, moduleCode)
             .orElseGet(() -> TenantModule.builder().tenantId(tenantId).moduleCode(moduleCode).build());
         tm.setActive(active);
@@ -151,6 +162,25 @@ public class ModuleEntitlementService {
         log.info("Module {} {} pour le tenant {} ({} → {})", moduleCode,
             active ? "activé" : "désactivé", tenantId, start, end);
         return mapper.toResponse(saved, module.getName(), module.isActive() && saved.isEffectiveOn(today));
+    }
+
+    /**
+     * Calcule les codes effectifs : module en vente + droit actif et dans ses dates,
+     * puis suppression des sous-modules dont le parent n'est pas effectif.
+     */
+    private Set<String> effectiveCodes(Collection<AppModule> catalog, Collection<TenantModule> entitlements) {
+        LocalDate today = LocalDate.now(clock);
+        Map<String, AppModule> byCode = catalog.stream()
+            .collect(Collectors.toMap(AppModule::getCode, Function.identity()));
+        Set<String> base = entitlements.stream()
+            .filter(tm -> tm.isEffectiveOn(today))
+            .map(TenantModule::getModuleCode)
+            .filter(code -> byCode.containsKey(code) && byCode.get(code).isActive())
+            .collect(Collectors.toSet());
+        return base.stream()
+            .filter(code -> byCode.get(code).getParentCode() == null
+                || base.contains(byCode.get(code).getParentCode()))
+            .collect(Collectors.toSet());
     }
 
     private void requireTenant(UUID tenantId) {

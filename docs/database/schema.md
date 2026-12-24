@@ -124,7 +124,8 @@ users (1) ──── (*) audit_logs (soft ref)
 
 | Colonne | Type | Description |
 |---|---|---|
-| `code` | VARCHAR(30) UNIQUE | `STUDY`, `ETHICS`, `CTC`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING` |
+| `code` | VARCHAR(30) UNIQUE | `CTC`, `ETHICS`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING` + sous-modules `CTC_PATIENTS`, `CTC_MONITORING`, `CTC_QUALITY`, `CTC_FINANCE`, `CTC_STATISTICS`, `CTC_TRIALDESK` |
+| `parent_code` | VARCHAR(30) NULL FK → `modules(code)` | Un seul niveau ; un sous-module n'est effectif que si son parent l'est |
 | `name`, `description`, `display_order` | | Affichage |
 | `active` | BOOLEAN | FALSE = retiré de la vente |
 
@@ -139,7 +140,7 @@ users (1) ──── (*) audit_logs (soft ref)
 | `active` | BOOLEAN | Interrupteur manuel |
 | `options` | JSONB NULL | Options de l'abonnement |
 
-Seed V3 : 7 modules, et les 7 activés pour le tenant `saintluc`. Voir [modules.md](../api/modules.md).
+Seed V3 : 12 modules (6 + 6 sous-modules CTC), tous activés pour le tenant `saintluc`. Voir [modules.md](../api/modules.md).
 
 ### Tables de liaison
 

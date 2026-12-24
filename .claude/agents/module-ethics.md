@@ -19,6 +19,6 @@ l'accès : le contrôle est fait au gateway, et le menu frontend se base sur `GE
 vérifier `TenantContext` dans chaque service, jamais de données personnelles dans les logs). Pas de clé étrangère
 vers les tables d'un autre service : référencer par identifiant texte.
 
-**Frontière avec les autres modules** : Dépend de study-service via Feign (StudyServiceClient) : ne pas ajouter de nouvelle dépendance directe vers study ; viser un fonctionnement autonome (study_id n'est qu'un texte, sans clé étrangère).
+**Frontière avec les autres modules** : vendable **seul**. Il doit fonctionner sans CTC ni study-service (copie minimale de l'étude, `study_id` texte, saisie manuelle ou champs configurables). Si CTC est aussi actif pour le tenant, une règle d'intégration partage l'étude ; sinon mode autonome. Pas de dépendance Feign obligatoire.
 Si un changement touche un autre module ou le socle (auth, gateway, admin, notification, batch), le signaler
 plutôt que de le modifier.

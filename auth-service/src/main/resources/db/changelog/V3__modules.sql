@@ -13,6 +13,7 @@ CREATE TABLE modules (
     code          VARCHAR(30)  NOT NULL,
     name          VARCHAR(100) NOT NULL,
     description   VARCHAR(500),
+    parent_code   VARCHAR(30),
     display_order INT          NOT NULL DEFAULT 0,
     active        BOOLEAN      NOT NULL DEFAULT TRUE,
     deleted       BOOLEAN      NOT NULL DEFAULT FALSE,
@@ -24,21 +25,33 @@ CREATE TABLE modules (
 
     CONSTRAINT pk_modules      PRIMARY KEY (id),
     CONSTRAINT uk_module_code  UNIQUE (code),
-    CONSTRAINT chk_module_code_fmt CHECK (code ~ '^[A-Z][A-Z_]{1,29}$')
+    CONSTRAINT chk_module_code_fmt CHECK (code ~ '^[A-Z][A-Z_]{1,29}$'),
+    CONSTRAINT fk_module_parent    FOREIGN KEY (parent_code) REFERENCES modules(code),
+    CONSTRAINT chk_module_not_self_parent CHECK (parent_code IS NULL OR parent_code <> code)
 );
 
 COMMENT ON TABLE  modules        IS 'Catalogue des modules vendables séparément (le socle n''en fait pas partie)';
 COMMENT ON COLUMN modules.code   IS 'Code stable (ex: ETHICS) — clé fonctionnelle, valeur de la claim JWT "modules"';
+COMMENT ON COLUMN modules.parent_code IS 'Module parent (un seul niveau) : un sous-module n''est effectif que si son parent l''est';
 COMMENT ON COLUMN modules.active IS 'FALSE = module retiré de la vente : plus activable, ignoré dans la claim JWT';
 
-INSERT INTO modules (code, name, description, display_order) VALUES
-('STUDY',    'Études cliniques',          'Gestion des études, soumissions, contacts et patients',        10),
-('ETHICS',   'Comité d''Éthique',         'Dossiers, réunions et avis du comité d''éthique',               20),
-('CTC',      'Thérapie cellulaire (CTC)', 'Dossiers du Centre de Thérapie Cellulaire',                    30),
-('PHARMACY', 'Pharmacie',                 'Médicaments, stocks, dispensations et levée d''aveugle',       40),
-('EXCHANGE', 'Portail d''échanges',       'Portail externe promoteurs / CRO',                             50),
-('DOCUMENT', 'Gestion documentaire',      'GED (MinIO) et versions de documents',                         60),
-('BILLING',  'Facturation',               'Facturation des études',                                       70);
+-- Parents / modules autonomes (parent_code NULL)
+INSERT INTO modules (code, name, description, parent_code, display_order) VALUES
+('CTC',      'Clinical Trial Center',     'Cœur de la gestion des études : registre, statuts, contacts, soumissions, chronologie, tableau de bord', NULL, 10),
+('ETHICS',   'Comité d''Éthique',         'Dossiers, réunions et avis du comité d''éthique (vendable seul)',                                       NULL, 20),
+('PHARMACY', 'Pharmacie',                 'Médicaments, stocks, dispensations, levée d''aveugle (vendable seul)',                                  NULL, 30),
+('EXCHANGE', 'Portail d''échanges',       'Portail externe promoteurs / CRO',                                                                      NULL, 40),
+('DOCUMENT', 'Gestion documentaire',      'GED (MinIO) et versions de documents',                                                                  NULL, 50),
+('BILLING',  'Facturation',               'Facturation des études',                                                                                NULL, 60);
+
+-- Sous-modules du CTC (exigent CTC)
+INSERT INTO modules (code, name, description, parent_code, display_order) VALUES
+('CTC_PATIENTS',   'CTC — Patients',        'Inclusion et suivi des patients par étude (RGPD)',        'CTC', 11),
+('CTC_MONITORING', 'CTC — Monitoring',      'Plan de monitoring, visites, affectation des CRA',        'CTC', 12),
+('CTC_QUALITY',    'CTC — Qualité',         'Événements qualité, déviations, actions correctives',     'CTC', 13),
+('CTC_FINANCE',    'CTC — Finances',        'Contrats financiers et tableau de bord financier',        'CTC', 14),
+('CTC_STATISTICS', 'CTC — Statistiques',    'Demandes de statistiques (biostatistique)',               'CTC', 15),
+('CTC_TRIALDESK',  'CTC — Trial desk',      'Guichet de demandes d''aide aux investigateurs',          'CTC', 16);
 
 -- ----------------------------------------------------------
 -- TABLE : tenant_modules (droits d'un tenant sur un module)

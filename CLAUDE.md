@@ -58,7 +58,7 @@ clinitrak/
 ├── auth-service/              # Auth JWT multi-tenant (port 8081) ← COMPLET
 ├── study-service/             # Gestion des études cliniques (port 8092) ← COMPLET
 ├── ethics-service/            # Comité d'Éthique (port 8093) ← COMPLET
-├── ctc-service/               # Centre de Thérapie Cellulaire (port 8084) ← COMPLET
+├── ctc-service/               # Clinical Trial Center (CTC) (port 8084) ← COMPLET
 ├── pharmacy-service/          # Pharmacie (port 8085) ← COMPLET
 ├── exchange-service/          # Portail échanges externes (port 8086) ← COMPLET
 ├── billing-service/           # Facturation (port 8087) — À développer
@@ -193,7 +193,7 @@ Ports production :
   - Liquibase : `V1__init.sql` + `V2__seed_data.sql` (11 rôles, 23 permissions)
 - [x] **study-service** complet (CRUD, recherche multicritères, 19 endpoints, tests)
 - [x] **ethics-service** complet (Feign, séquence CE, templates Thymeleaf, PDF, 16 endpoints)
-- [x] **ctc-service** complet (Feign, 6 entités, 17 enums, dashboard, timeline, 15 endpoints)
+- [x] **ctc-service** (Clinical Trial Center) complet (Feign, 6 entités, 17 enums, dashboard, timeline, 15 endpoints)
 - [x] **pharmacy-service** complet (AES-256, Apache POI, Flying Saucer, alertes @Scheduled, levée d'aveugle, 12 endpoints)
 - [x] **exchange-service** complet (JWT externe distinct, register+verify email, CRUD demandes, messagerie, endpoints internes)
 - [x] **admin-service** complet (gestion tenants, invitation utilisateurs, audit logs, export Excel, health check)

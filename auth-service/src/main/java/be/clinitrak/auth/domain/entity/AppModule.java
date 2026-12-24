@@ -11,10 +11,13 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Module vendable du catalogue CliniTrak (ETHICS, CTC, PHARMACY...).
+ * Module vendable du catalogue CliniTrak (CTC et ses sous-modules, ETHICS, PHARMACY...).
  *
  * <p>Le socle (auth, tenants, administration, notifications, batch) n'est pas un module
  * vendable et n'apparaît jamais dans cette table.
+ *
+ * <p>Un module peut avoir un parent (un seul niveau) : un sous-module n'est effectif que si
+ * son parent l'est.
  */
 @Entity
 @Table(name = "modules", uniqueConstraints = {
@@ -38,6 +41,10 @@ public class AppModule extends BaseEntity {
     /** Description commerciale / fonctionnelle. */
     @Column(name = "description", length = 500)
     private String description;
+
+    /** Code du module parent ({@code null} pour un module de premier niveau). */
+    @Column(name = "parent_code", length = 30)
+    private String parentCode;
 
     /** Ordre d'affichage dans le catalogue. */
     @Builder.Default

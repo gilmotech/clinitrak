@@ -69,6 +69,7 @@ class ModuleEntitlementServiceTest {
         return List.of(
             AppModule.builder().code("ETHICS").name("Éthique").build(),
             AppModule.builder().code("CTC").name("CTC").build(),
+            AppModule.builder().code("CTC_QUALITY").name("CTC Qualité").parentCode("CTC").build(),
             AppModule.builder().code("BILLING").name("Facturation").active(false).build());
     }
 
@@ -109,8 +110,8 @@ class ModuleEntitlementServiceTest {
 
         List<TenantModuleResponse> rows = service.getTenantModules(TENANT);
 
-        assertThat(rows).extracting(TenantModuleResponse::moduleCode).containsExactly("ETHICS", "CTC", "BILLING");
-        assertThat(rows).extracting(TenantModuleResponse::effective).containsExactly(true, false, false);
+        assertThat(rows).extracting(TenantModuleResponse::moduleCode).containsExactly("ETHICS", "CTC", "CTC_QUALITY", "BILLING");
+        assertThat(rows).extracting(TenantModuleResponse::effective).containsExactly(true, false, false, false);
         assertThat(rows.get(1).startDate()).isNull();
         assertThat(service.getEffectiveModules(TENANT)).hasSize(1);
     }
@@ -177,5 +178,49 @@ class ModuleEntitlementServiceTest {
         when(tenantModuleRepository.findByTenantIdAndModuleCode(TENANT, "BILLING")).thenReturn(Optional.empty());
         assertThat(service.setEntitlement(TENANT, "BILLING", new TenantModuleRequest(false, null, null, null)).active())
             .isFalse();
+    }
+
+    @Test
+    @DisplayName("sous-module : effectif seulement si le parent l'est (règle dérivée)")
+    void child_requiresEffectiveParent() {
+        when(tenantModuleRepository.findByTenantId(TENANT)).thenReturn(List.of(
+            tm("CTC_QUALITY", true, TODAY, null)));
+        assertThat(service.getActiveModuleCodes(TENANT)).isEmpty();
+
+        when(tenantModuleRepository.findByTenantId(TENANT)).thenReturn(List.of(
+            tm("CTC_QUALITY", true, TODAY, null), tm("CTC", true, TODAY, null)));
+        assertThat(service.getActiveModuleCodes(TENANT)).containsExactly("CTC", "CTC_QUALITY");
+
+        // parent désactivé : l'enfant reste stocké mais n'est plus effectif
+        when(tenantModuleRepository.findByTenantId(TENANT)).thenReturn(List.of(
+            tm("CTC_QUALITY", true, TODAY, null), tm("CTC", false, TODAY, null)));
+        assertThat(service.getTenantModules(TENANT))
+            .filteredOn(r -> r.moduleCode().equals("CTC_QUALITY"))
+            .singleElement().satisfies(r -> {
+                assertThat(r.active()).isTrue();
+                assertThat(r.effective()).isFalse();
+            });
+    }
+
+    @Test
+    @DisplayName("activation d'un sous-module : refusée sans parent effectif, acceptée avec")
+    void activateChild_requiresParent() {
+        when(tenantModuleRepository.findByTenantIdAndModuleCode(TENANT, "CTC_QUALITY")).thenReturn(Optional.empty());
+        when(tenantModuleRepository.findByTenantIdAndModuleCode(TENANT, "CTC")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.setEntitlement(TENANT, "CTC_QUALITY",
+            new TenantModuleRequest(true, null, null, null)))
+            .isInstanceOf(InvalidRequestException.class).hasMessageContaining("CTC");
+        verify(tenantModuleRepository, never()).save(any());
+
+        when(tenantModuleRepository.findByTenantIdAndModuleCode(TENANT, "CTC"))
+            .thenReturn(Optional.of(tm("CTC", true, TODAY.minusDays(1), null)));
+        assertThat(service.setEntitlement(TENANT, "CTC_QUALITY",
+            new TenantModuleRequest(true, null, null, null)).active()).isTrue();
+
+        // la désactivation d'un sous-module n'exige pas le parent
+        when(tenantModuleRepository.findByTenantIdAndModuleCode(TENANT, "CTC"))
+            .thenReturn(Optional.empty());
+        assertThat(service.setEntitlement(TENANT, "CTC_QUALITY",
+            new TenantModuleRequest(false, null, null, null)).active()).isFalse();
     }
 }

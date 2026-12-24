@@ -88,10 +88,11 @@ class ModuleControllerTest {
     @WithMockUser
     @DisplayName("GET /modules — catalogue")
     void catalog_ok() throws Exception {
-        when(service.getCatalog()).thenReturn(List.of(new ModuleResponse("ETHICS", "Éthique", "d", true)));
+        when(service.getCatalog()).thenReturn(List.of(new ModuleResponse("ETHICS", "Éthique", "d", null, true)));
         mockMvc.perform(get("/api/v1/modules"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].code").value("ETHICS"));
+            .andExpect(jsonPath("$[0].code").value("ETHICS"))
+            .andExpect(jsonPath("$[0].parentCode").doesNotExist());
     }
 
     @Test

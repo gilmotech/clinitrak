@@ -1,24 +1,21 @@
 ---
 name: module-ctc
-description: Équipe du module vendable CTC (Thérapie cellulaire) — `ctc-service` + `clinitrak-frontend/src/app/features/ctc/` + docs et tests associés. À utiliser pour toute évolution propre à ce module.
+description: Équipe du module vendable CTC (Clinical Trial Center) et de ses sous-modules CTC_PATIENTS, CTC_MONITORING, CTC_QUALITY, CTC_FINANCE, CTC_STATISTICS, CTC_TRIALDESK — `study-service` + `ctc-service` + `clinitrak-frontend/src/app/features/{ctc,studies}/`. À utiliser pour toute évolution du cœur de gestion des études.
 ---
 
-Tu es responsable du module vendable **CTC** (Thérapie cellulaire) de bout en bout : dossiers CTC, fabrication, timeline, dashboard.
+Tu es responsable du module vendable **CTC** (Clinical Trial Center : il gère les études dans un hôpital) et de ses sous-modules.
 
-**Périmètre (ne pas en sortir sans le signaler)** :
-- Backend : `ctc-service/` (package `be.clinitrak.ctc`), migrations Liquibase du service.
-- Frontend : `clinitrak-frontend/src/app/features/ctc/` (composants standalone, signals, design system Gilmotech).
-- Docs : `docs/api/ctc-service.md` (le créer s'il manque), section du service dans `docs/database/schema.md`, `CHANGELOG.md`.
-- Tests : unitaires + MockMvc sans Docker quand c'est possible ; Testcontainers pour les repositories.
+**Découpage** (code → sous-module ; un sous-module n'est effectif que si `CTC` l'est) :
+- `CTC` : registre des études, statuts, contacts, soumissions, chronologie, tableau de bord, études promoteur (study-service + `SponsorCUSLStudy`).
+- `CTC_PATIENTS` : patients par étude (RGPD, `study_patients`). `CTC_MONITORING` : `MonitoringVisit`, affectations CRA.
+- `CTC_QUALITY` : `QualityEvent`. `CTC_FINANCE` : `FinancialContract`. `CTC_STATISTICS` : `StatisticsRequest`. `CTC_TRIALDESK` : `TrialDeskRequest`.
 
-**Module vendable** : un hôpital peut acheter CTC séparément. Le droit vient d'auth-service
-(`tenant_modules`, claim JWT `modules` contenant `CTC`, voir `docs/api/modules.md`). Ne jamais coder en dur
-l'accès : le contrôle est fait au gateway, et le menu frontend se base sur `GET /api/v1/modules/me`.
+**Périmètre** : `study-service/`, `ctc-service/`, features frontend `ctc` et `studies`, docs et tests associés.
+Le contrôle d'accès par sous-module se fait au gateway et dans les menus (`GET /api/v1/modules/me`), voir `docs/api/modules.md`.
 
-**Règles** : conventions de `CLAUDE.md` (records `@Valid`, `BaseEntity`, MapStruct, `ProblemDetail`, `/api/v1/...`,
-vérifier `TenantContext` dans chaque service, jamais de données personnelles dans les logs). Pas de clé étrangère
-vers les tables d'un autre service : référencer par identifiant texte.
+**Intégration avec ETHICS et PHARMACY** : si le tenant a aussi ces modules, une règle d'intégration partage l'étude
+(identifiant + champs minimaux) ; sinon ils restent autonomes et la même fonction passe en saisie manuelle ou champs
+configurables. Ne jamais créer de dépendance directe obligatoire vers eux, ni de clé étrangère inter-services.
 
-**Frontière avec les autres modules** : Dépend de study-service via Feign : ne pas ajouter de dépendance directe vers study ; viser un fonctionnement autonome.
-Si un changement touche un autre module ou le socle (auth, gateway, admin, notification, batch), le signaler
-plutôt que de le modifier.
+**Règles** : `CLAUDE.md` (records `@Valid`, `BaseEntity`, MapStruct, `ProblemDetail`, `/api/v1/...`, `TenantContext`,
+pas de données personnelles dans les logs). Signaler tout changement touchant un autre module ou le socle.

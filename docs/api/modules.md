@@ -3,7 +3,11 @@
 Chaque hôpital (tenant) achète chaque module séparément. Le **socle** (auth, tenants, administration,
 notifications, batch) est toujours actif et ne figure pas au catalogue.
 
-**Codes** : `STUDY`, `ETHICS`, `CTC`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING`.
+**Modules de premier niveau** : `CTC` (Clinical Trial Center, cœur de la gestion des études, absorbe l'ancien `STUDY`),
+`ETHICS`, `PHARMACY` (vendables seuls), `EXCHANGE`, `DOCUMENT`, `BILLING`.
+
+**Sous-modules du CTC** (`parent_code = CTC`) : `CTC_PATIENTS`, `CTC_MONITORING`, `CTC_QUALITY`, `CTC_FINANCE`,
+`CTC_STATISTICS`, `CTC_TRIALDESK`.
 
 ## Règle d'activation
 
@@ -11,7 +15,9 @@ Un module est **effectif** pour un tenant si, à la date du jour (fuseau `Europe
 
 1. le module est en vente (`modules.active = true`),
 2. le droit existe et `tenant_modules.active = true`,
-3. `start_date <= aujourd'hui` et (`end_date` nulle ou `aujourd'hui <= end_date` — fin **incluse**).
+3. si c'est un sous-module, son **parent est lui aussi effectif** (règle dérivée : désactiver `CTC` neutralise ses
+   sous-modules sans modifier leurs droits),
+4. `start_date <= aujourd'hui` et (`end_date` nulle ou `aujourd'hui <= end_date` — fin **incluse**).
 
 ## Endpoints
 
@@ -30,7 +36,8 @@ Un module est **effectif** pour un tenant si, à la date du jour (fuseau `Europe
 
 - `active` obligatoire. `startDate` absent = aujourd'hui. `endDate` absent = sans échéance. `options` absent = aucune.
 - Le PUT **remplace** le droit : pour réactiver un droit expiré, fournir une nouvelle `endDate` (ou aucune).
-- Erreurs (ProblemDetail) : `400` validation / `endDate < startDate` / activation d'un module retiré de la vente ;
+- Activer un sous-module exige que son parent soit effectif pour le tenant (sinon `400`). Désactiver un sous-module est toujours permis.
+- Erreurs (ProblemDetail) : `400` validation / `endDate < startDate` / activation d'un module retiré de la vente ou sans parent effectif ;
   `403` non SUPER_ADMIN ; `404` tenant ou module inconnu.
 - `{code}` est normalisé en majuscules.
 
@@ -43,7 +50,7 @@ Un module est **effectif** pour un tenant si, à la date du jour (fuseau `Europe
 
 ## Claim JWT `modules`
 
-L'access token contient `"modules": ["CTC","ETHICS"]` : codes des modules **effectifs**, triés, `[]` si aucun.
+L'access token contient `"modules": ["CTC","CTC_QUALITY","ETHICS"]` : codes des modules **effectifs**, triés, `[]` si aucun.
 Calculée au login **et recalculée à chaque refresh** (rotation). Une désactivation n'est donc visible qu'au
 plus tard à l'expiration de l'access token en cours (15 min par défaut). **Claim absente (ancien token) = aucun
 droit** sur les modules vendables : `JwtService.extractModules(token)` renvoie une liste vide.
