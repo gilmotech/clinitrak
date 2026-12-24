@@ -4,6 +4,8 @@ import be.clinitrak.ctc.dto.FinancialContractCreateRequest;
 import be.clinitrak.ctc.dto.FinancialContractResponse;
 import be.clinitrak.ctc.service.FinancialContractService;
 import be.clinitrak.ctc.tenant.TenantContext;
+import be.clinitrak.ctc.dto.FinancialContractUpdateRequest;
+import be.clinitrak.ctc.dto.ContractStatusRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -60,5 +62,51 @@ public class FinancialContractController {
         log.debug("POST /api/v1/ctc/financial-contracts — création pour étude {}", request.studyId());
         FinancialContractResponse response = service.create(request, tenantId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * Modifie les champs éditables (contrat financier).
+     *
+     * @param id      identifiant
+     * @param request nouvelles valeurs
+     * @return 200 OK avec l'objet mis à jour
+     */
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER')")
+    @Operation(summary = "Modifier : contrat financier")
+    public ResponseEntity<FinancialContractResponse> update(
+        @PathVariable java.util.UUID id, @Valid @RequestBody FinancialContractUpdateRequest request
+    ) {
+        return ResponseEntity.ok(service.update(id, request, TenantContext.getTenantId()));
+    }
+
+    /**
+     * Change le statut (contrat financier). Un statut terminal est définitif (409).
+     *
+     * @param id      identifiant
+     * @param request nouveau statut
+     * @return 200 OK avec l'objet mis à jour
+     */
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER')")
+    @Operation(summary = "Changer le statut : contrat financier")
+    public ResponseEntity<FinancialContractResponse> updateStatus(
+        @PathVariable java.util.UUID id, @Valid @RequestBody ContractStatusRequest request
+    ) {
+        return ResponseEntity.ok(service.updateStatus(id, request, TenantContext.getTenantId()));
+    }
+
+    /**
+     * Supprime logiquement l'objet (contrat financier).
+     *
+     * @param id identifiant
+     * @return 204 No Content
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ROLE_CTC_MANAGER')")
+    @Operation(summary = "Supprimer : contrat financier")
+    public ResponseEntity<Void> delete(@PathVariable java.util.UUID id) {
+        service.delete(id, TenantContext.getTenantId());
+        return ResponseEntity.noContent().build();
     }
 }

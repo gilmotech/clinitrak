@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -32,4 +33,13 @@ public interface FinancialContractRepository extends JpaRepository<FinancialCont
      * @return liste des contrats de cette étude pour ce tenant
      */
     List<FinancialContract> findByStudyIdAndTenantIdAndDeletedFalse(String studyId, String tenantId);
+
+    /**
+     * Retourne l'objet d'identifiant donné pour un tenant donné (hors supprimés).
+     *
+     * @param id       identifiant
+     * @param tenantId identifiant du tenant
+     * @return optionnel de l'objet s'il existe
+     */
+    Optional<FinancialContract> findByIdAndTenantIdAndDeletedFalse(UUID id, String tenantId);
 }

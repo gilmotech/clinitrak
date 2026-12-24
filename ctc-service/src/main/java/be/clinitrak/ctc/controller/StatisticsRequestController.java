@@ -4,6 +4,8 @@ import be.clinitrak.ctc.dto.StatisticsRequestCreateRequest;
 import be.clinitrak.ctc.dto.StatisticsRequestResponse;
 import be.clinitrak.ctc.service.StatisticsRequestService;
 import be.clinitrak.ctc.tenant.TenantContext;
+import be.clinitrak.ctc.dto.StatisticsRequestUpdateRequest;
+import be.clinitrak.ctc.dto.StatisticsStatusRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -60,5 +62,51 @@ public class StatisticsRequestController {
         log.debug("POST /api/v1/ctc/statistics-requests — création pour étude {}", request.studyId());
         StatisticsRequestResponse response = service.create(request, tenantId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * Modifie les champs éditables (demande statistique).
+     *
+     * @param id      identifiant
+     * @param request nouvelles valeurs
+     * @return 200 OK avec l'objet mis à jour
+     */
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_STUDY_COORDINATOR', 'ROLE_CTC_MANAGER')")
+    @Operation(summary = "Modifier : demande statistique")
+    public ResponseEntity<StatisticsRequestResponse> update(
+        @PathVariable java.util.UUID id, @Valid @RequestBody StatisticsRequestUpdateRequest request
+    ) {
+        return ResponseEntity.ok(service.update(id, request, TenantContext.getTenantId()));
+    }
+
+    /**
+     * Change le statut (demande statistique). Un statut terminal est définitif (409).
+     *
+     * @param id      identifiant
+     * @param request nouveau statut
+     * @return 200 OK avec l'objet mis à jour
+     */
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('ROLE_STUDY_COORDINATOR', 'ROLE_CTC_MANAGER', 'ROLE_BIOSTATISTICIAN')")
+    @Operation(summary = "Changer le statut : demande statistique")
+    public ResponseEntity<StatisticsRequestResponse> updateStatus(
+        @PathVariable java.util.UUID id, @Valid @RequestBody StatisticsStatusRequest request
+    ) {
+        return ResponseEntity.ok(service.updateStatus(id, request, TenantContext.getTenantId()));
+    }
+
+    /**
+     * Supprime logiquement l'objet (demande statistique).
+     *
+     * @param id identifiant
+     * @return 204 No Content
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ROLE_CTC_MANAGER')")
+    @Operation(summary = "Supprimer : demande statistique")
+    public ResponseEntity<Void> delete(@PathVariable java.util.UUID id) {
+        service.delete(id, TenantContext.getTenantId());
+        return ResponseEntity.noContent().build();
     }
 }

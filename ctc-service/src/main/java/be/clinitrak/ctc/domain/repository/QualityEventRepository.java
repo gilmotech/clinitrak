@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -42,4 +43,13 @@ public interface QualityEventRepository extends JpaRepository<QualityEvent, UUID
      * @return liste des événements dans ce statut pour ce tenant
      */
     List<QualityEvent> findByTenantIdAndStatusAndDeletedFalse(String tenantId, EventStatus status);
+
+    /**
+     * Retourne l'objet d'identifiant donné pour un tenant donné (hors supprimés).
+     *
+     * @param id       identifiant
+     * @param tenantId identifiant du tenant
+     * @return optionnel de l'objet s'il existe
+     */
+    Optional<QualityEvent> findByIdAndTenantIdAndDeletedFalse(UUID id, String tenantId);
 }

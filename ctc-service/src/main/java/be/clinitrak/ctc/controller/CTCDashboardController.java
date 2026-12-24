@@ -145,4 +145,50 @@ public class CTCDashboardController {
         log.debug("GET /api/v1/ctc/timeline/{}", studyId);
         return ResponseEntity.ok(studyTimelineService.getTimeline(studyId, tenantId));
     }
+
+    /**
+     * Modifie les champs éditables (événement qualité).
+     *
+     * @param id      identifiant
+     * @param request nouvelles valeurs
+     * @return 200 OK avec l'objet mis à jour
+     */
+    @PutMapping("/quality-events/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_QUALITY_MANAGER')")
+    @Operation(summary = "Modifier : événement qualité")
+    public ResponseEntity<QualityEventResponse> updateQualityEvent(
+        @PathVariable java.util.UUID id, @Valid @RequestBody QualityEventUpdateRequest request
+    ) {
+        return ResponseEntity.ok(qualityEventService.update(id, request, TenantContext.getTenantId()));
+    }
+
+    /**
+     * Change le statut (événement qualité). Un statut terminal est définitif (409).
+     *
+     * @param id      identifiant
+     * @param request nouveau statut
+     * @return 200 OK avec l'objet mis à jour
+     */
+    @PatchMapping("/quality-events/{id}/status")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_QUALITY_MANAGER')")
+    @Operation(summary = "Changer le statut : événement qualité")
+    public ResponseEntity<QualityEventResponse> updateQualityEventStatus(
+        @PathVariable java.util.UUID id, @Valid @RequestBody EventStatusRequest request
+    ) {
+        return ResponseEntity.ok(qualityEventService.updateStatus(id, request, TenantContext.getTenantId()));
+    }
+
+    /**
+     * Supprime logiquement l'objet (événement qualité).
+     *
+     * @param id identifiant
+     * @return 204 No Content
+     */
+    @DeleteMapping("/quality-events/{id}")
+    @PreAuthorize("hasRole('ROLE_CTC_MANAGER')")
+    @Operation(summary = "Supprimer : événement qualité")
+    public ResponseEntity<Void> deleteQualityEvent(@PathVariable java.util.UUID id) {
+        qualityEventService.delete(id, TenantContext.getTenantId());
+        return ResponseEntity.noContent().build();
+    }
 }
