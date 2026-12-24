@@ -3,15 +3,22 @@
    ============================================================ */
 
 /* @import must come before any rules (including @tailwind expansions) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import "primeicons/primeicons.css";
 @import "primeng/resources/themes/lara-light-blue/theme.css";
 @import "primeng/resources/primeng.css";
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-/* Tailwind CSS */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tailwind CSS 4 + design system Gilmotech */
+@import "tailwindcss";
+@import "@gilmotech/design-system/themes/base.css";
+@import "@gilmotech/design-system/themes/gilmotech.css";
+@source "../node_modules/@gilmotech/design-system";
+
+/* Tokens propres à CliniTrak */
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+}
 
 /* ============================================================
    Reset & Base
