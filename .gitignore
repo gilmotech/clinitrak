@@ -39,6 +39,6 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
-e2e/.results/
-test-results/
-playwright-report/
+clinitrak-frontend/e2e/.results/
+clinitrak-frontend/test-results/
+clinitrak-frontend/playwright-report/

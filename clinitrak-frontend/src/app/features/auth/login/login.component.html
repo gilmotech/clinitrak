@@ -1,278 +1,53 @@
-<div class="login-root">
+<gt-auth-card heading="Connexion" subtitle="Accédez à votre espace clinique sécurisé">
 
-  <!-- ═══════════════════════════════════════════════════════
-       PANNEAU GAUCHE — Branding & illustration
-       Masqué sur mobile, visible à partir de lg (1024px)
-       ═══════════════════════════════════════════════════════ -->
-  <aside class="branding-panel" aria-hidden="true" [@slideInLeft]>
+  <div class="mb-6 flex items-center gap-3" aria-hidden="true">
+    <span class="flex size-10 items-center justify-center rounded-control bg-brand-600 text-sm font-bold text-white">CT</span>
+    <span class="text-lg font-semibold text-ink">CliniTrak</span>
+  </div>
 
-    <!-- Gradient de fond + décoration SVG -->
-    <div class="branding-bg"></div>
-
-    <!-- Réseau moléculaire décoratif (SVG inline) -->
-    <svg class="network-svg" viewBox="0 0 480 580" fill="none" xmlns="http://www.w3.org/2000/svg"
-         aria-hidden="true">
-      <!-- Texture points -->
-      <defs>
-        <pattern id="dotgrid" x="0" y="0" width="28" height="28" patternUnits="userSpaceOnUse">
-          <circle cx="3" cy="3" r="1.4" fill="white" fill-opacity="0.07"/>
-        </pattern>
-        <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="white" stop-opacity="0.5"/>
-          <stop offset="100%" stop-color="white" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <rect width="480" height="580" fill="url(#dotgrid)"/>
-
-      <!-- Connexions réseau -->
-      <line x1="90"  y1="170" x2="210" y2="130" stroke="white" stroke-opacity="0.14" stroke-width="1.2"/>
-      <line x1="210" y1="130" x2="360" y2="200" stroke="white" stroke-opacity="0.14" stroke-width="1.2"/>
-      <line x1="90"  y1="170" x2="170" y2="290" stroke="white" stroke-opacity="0.14" stroke-width="1.2"/>
-      <line x1="210" y1="130" x2="170" y2="290" stroke="white" stroke-opacity="0.14" stroke-width="1.2"/>
-      <line x1="360" y1="200" x2="170" y2="290" stroke="white" stroke-opacity="0.14" stroke-width="1.2"/>
-      <line x1="360" y1="200" x2="390" y2="340" stroke="white" stroke-opacity="0.10" stroke-width="1.2"/>
-      <line x1="170" y1="290" x2="280" y2="390" stroke="white" stroke-opacity="0.14" stroke-width="1.2"/>
-      <line x1="390" y1="340" x2="280" y2="390" stroke="white" stroke-opacity="0.10" stroke-width="1.2"/>
-      <line x1="110" y1="400" x2="170" y2="290" stroke="white" stroke-opacity="0.10" stroke-width="1.2"/>
-      <line x1="110" y1="400" x2="280" y2="390" stroke="white" stroke-opacity="0.08" stroke-width="1.2"/>
-
-      <!-- Nœuds secondaires -->
-      <circle cx="90"  cy="170" r="5"  fill="white" fill-opacity="0.25"/>
-      <circle cx="210" cy="130" r="6"  fill="white" fill-opacity="0.30"/>
-      <circle cx="360" cy="200" r="5"  fill="white" fill-opacity="0.22"/>
-      <circle cx="390" cy="340" r="4"  fill="white" fill-opacity="0.18"/>
-      <circle cx="110" cy="400" r="4"  fill="white" fill-opacity="0.18"/>
-      <circle cx="280" cy="390" r="6"  fill="white" fill-opacity="0.25"/>
-
-      <!-- Nœud central (hub principal) avec halos -->
-      <circle cx="170" cy="290" r="36" fill="url(#nodeGlow)" fill-opacity="0.18" class="node-halo"/>
-      <circle cx="170" cy="290" r="20" fill="white" fill-opacity="0.10" class="node-halo-inner"/>
-      <circle cx="170" cy="290" r="10" fill="white" fill-opacity="0.40"/>
-      <circle cx="170" cy="290" r="5"  fill="white" fill-opacity="0.80"/>
-
-      <!-- EKG / ligne vitale décorative -->
-      <path d="M0,490 L60,490 L80,455 L100,520 L120,440 L145,490 L480,490"
-            stroke="white" stroke-opacity="0.18" stroke-width="1.5" fill="none"/>
-
-      <!-- Grands cercles décoratifs (coins) -->
-      <circle cx="460" cy="60"  r="110" stroke="white" stroke-opacity="0.05" stroke-width="1.5" fill="none"/>
-      <circle cx="460" cy="60"  r="170" stroke="white" stroke-opacity="0.03" stroke-width="1"   fill="none"/>
-      <circle cx="30"  cy="560" r="90"  stroke="white" stroke-opacity="0.05" stroke-width="1.5" fill="none"/>
-    </svg>
-
-    <!-- Contenu branding -->
-    <div class="branding-content">
-
-      <!-- Logo -->
-      <div class="brand-logo">
-        <div class="brand-logo-mark">CT</div>
-        <span class="brand-logo-name">CliniTrak</span>
-      </div>
-
-      <!-- Accroche centrale -->
-      <div class="brand-center">
-        <h2 class="brand-headline">
-          La recherche clinique,<br>
-          <span class="brand-headline-accent">réinventée.</span>
-        </h2>
-        <p class="brand-tagline">
-          Plateforme intégrée de gestion des études cliniques,
-          des comités d'éthique et de la pharmacie de recherche.
-        </p>
-
-        <!-- Feature list -->
-        <div class="feature-list">
-          <div class="feature-item">
-            <div class="feature-icon">
-              <i class="pi pi-verified"></i>
-            </div>
-            <div class="feature-text">
-              <p class="feature-title">Conformité CE & bonnes pratiques</p>
-              <p class="feature-desc">ICH E6, RGPD, normes hospitalières intégrées</p>
-            </div>
-          </div>
-          <div class="feature-item">
-            <div class="feature-icon">
-              <i class="pi pi-shield"></i>
-            </div>
-            <div class="feature-text">
-              <p class="feature-title">Sécurité multi-tenant</p>
-              <p class="feature-desc">Isolation des données par institution hospitalière</p>
-            </div>
-          </div>
-          <div class="feature-item">
-            <div class="feature-icon">
-              <i class="pi pi-chart-line"></i>
-            </div>
-            <div class="feature-text">
-              <p class="feature-title">Analytique en temps réel</p>
-              <p class="feature-desc">Tableaux de bord, KPIs et rapports avancés</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Pied institution -->
-      <p class="brand-footer">
-        Cliniques Universitaires Saint-Luc · Bruxelles
-      </p>
+  @if (authError()) {
+    <div class="mb-4">
+      <gt-alert variant="danger">{{ authError() }}</gt-alert>
     </div>
-  </aside>
+  }
 
-
-  <!-- ═══════════════════════════════════════════════════════
-       PANNEAU DROIT — Formulaire de connexion
-       ═══════════════════════════════════════════════════════ -->
-  <main class="form-panel">
-
-    <!-- Logo mobile (masqué à partir de lg) -->
-    <div class="mobile-logo" [@fadeSlideUp]>
-      <div class="brand-logo">
-        <div class="brand-logo-mark brand-logo-mark--blue">CT</div>
-        <span class="brand-logo-name brand-logo-name--dark">CliniTrak</span>
-      </div>
+  @if (loginSuccess()) {
+    <div class="mb-4">
+      <gt-alert variant="success">Connexion réussie — redirection en cours…</gt-alert>
     </div>
+  }
 
-    <!-- Wrapper du formulaire -->
-    <div class="form-wrapper" [@fadeSlideUp] [@shake]="shakeState()">
+  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4" novalidate aria-label="Formulaire de connexion">
 
-      <!-- En-tête formulaire -->
-      <div class="form-header">
-        <h1 class="form-title">Connexion</h1>
-        <p class="form-subtitle">Accédez à votre espace clinique sécurisé</p>
-      </div>
+    <gds-input
+      formControlName="email"
+      label="Adresse email"
+      type="email"
+      required
+      leadingIcon="user"
+      placeholder="vous@institution.be"
+      autocomplete="email"
+      [error]="emailError()"
+    />
 
-      <!-- Bannière erreur serveur -->
-      @if (authError()) {
-        <div class="alert-banner alert-banner--error" role="alert" aria-live="assertive" [@fadeIn]>
-          <i class="pi pi-exclamation-circle alert-icon"></i>
-          <span>{{ authError() }}</span>
-        </div>
+    <gt-password-field
+      formControlName="password"
+      label="Mot de passe"
+      autocomplete="current-password"
+      [error]="passwordError()"
+    />
+
+    <gds-checkbox formControlName="rememberMe" label="Se souvenir de moi" />
+
+    <gds-button type="submit" block [loading]="isLoading()" [disabled]="isLoading() || loginSuccess()">
+      {{ isLoading() ? 'Connexion en cours…' : loginSuccess() ? 'Connecté !' : 'Se connecter' }}
+      @if (!isLoading()) {
+        <gds-icon gdsIconTrailing [name]="loginSuccess() ? 'check' : 'arrow-right'" [size]="18" />
       }
+    </gds-button>
+  </form>
 
-      <!-- Bannière succès -->
-      @if (loginSuccess()) {
-        <div class="alert-banner alert-banner--success" role="status" aria-live="polite" [@successPop]>
-          <i class="pi pi-check-circle alert-icon"></i>
-          <span>Connexion réussie — redirection en cours…</span>
-        </div>
-      }
-
-      <!-- Formulaire -->
-      <form
-        [formGroup]="loginForm"
-        (ngSubmit)="onSubmit()"
-        class="login-form"
-        novalidate
-        aria-label="Formulaire de connexion"
-      >
-
-        <!-- ── Champ Email ── -->
-        <div class="field-group">
-          <label for="email" class="field-label">
-            Adresse email
-            <span class="field-required" aria-hidden="true">*</span>
-          </label>
-          <div class="input-wrapper">
-            <i class="pi pi-envelope input-icon-left"></i>
-            <input
-              pInputText
-              id="email"
-              type="email"
-              formControlName="email"
-              placeholder="vous@institution.be"
-              autocomplete="email"
-              [attr.aria-invalid]="emailCtrl.invalid && emailCtrl.touched"
-              [attr.aria-describedby]="emailCtrl.invalid && emailCtrl.touched ? 'email-error' : null"
-              [class.ct-input-valid]="emailCtrl.valid && emailCtrl.dirty"
-              [class.ct-input-error]="emailCtrl.invalid && emailCtrl.touched"
-              class="w-full"
-            />
-            @if (emailCtrl.valid && emailCtrl.dirty) {
-              <i class="pi pi-check input-icon-right input-icon-right--valid" [@fadeIn]></i>
-            }
-            @if (emailCtrl.invalid && emailCtrl.touched) {
-              <i class="pi pi-times input-icon-right input-icon-right--error" [@fadeIn]></i>
-            }
-          </div>
-          @if (emailCtrl.touched && emailCtrl.errors?.['required']) {
-            <p id="email-error" class="field-error" role="alert" [@fadeIn]>
-              <i class="pi pi-exclamation-triangle"></i>
-              L'adresse email est obligatoire
-            </p>
-          } @else if (emailCtrl.touched && emailCtrl.errors?.['email']) {
-            <p id="email-error" class="field-error" role="alert" [@fadeIn]>
-              <i class="pi pi-exclamation-triangle"></i>
-              Format d'email invalide
-            </p>
-          }
-        </div>
-
-        <!-- ── Champ Mot de passe ── -->
-        <div class="field-group">
-          <label for="password" class="field-label">
-            Mot de passe
-            <span class="field-required" aria-hidden="true">*</span>
-          </label>
-          <p-password
-            inputId="password"
-            formControlName="password"
-            [feedback]="false"
-            [toggleMask]="true"
-            placeholder="••••••••"
-            styleClass="w-full"
-            [inputStyleClass]="passwordInputClass"
-            autocomplete="current-password"
-            [attr.aria-invalid]="passwordCtrl.invalid && passwordCtrl.touched"
-            [attr.aria-describedby]="passwordCtrl.invalid && passwordCtrl.touched ? 'password-error' : null"
-          />
-          @if (passwordCtrl.touched && passwordCtrl.errors?.['required']) {
-            <p id="password-error" class="field-error" role="alert" [@fadeIn]>
-              <i class="pi pi-exclamation-triangle"></i>
-              Le mot de passe est obligatoire
-            </p>
-          } @else if (passwordCtrl.touched && passwordCtrl.errors?.['minlength']) {
-            <p id="password-error" class="field-error" role="alert" [@fadeIn]>
-              <i class="pi pi-exclamation-triangle"></i>
-              Minimum 8 caractères requis
-            </p>
-          }
-        </div>
-
-        <!-- ── Remember me + Mot de passe oublié ── -->
-        <div class="form-row-options">
-          <label class="remember-label" for="rememberMe">
-            <p-checkbox
-              inputId="rememberMe"
-              formControlName="rememberMe"
-              [binary]="true"
-            />
-            <span>Se souvenir de moi</span>
-          </label>
-          <a href="#" class="forgot-link" tabindex="0">
-            Mot de passe oublié ?
-          </a>
-        </div>
-
-        <!-- ── Bouton soumettre ── -->
-        <p-button
-          type="submit"
-          [label]="isLoading() ? 'Connexion en cours…' : loginSuccess() ? 'Connecté !' : 'Se connecter'"
-          [icon]="loginSuccess() ? 'pi pi-check' : isLoading() ? '' : 'pi pi-arrow-right'"
-          iconPos="right"
-          styleClass="w-full submit-btn"
-          [loading]="isLoading()"
-          [disabled]="isLoading() || loginSuccess()"
-          pRipple
-        />
-
-      </form>
-
-      <!-- Pied de page -->
-      <p class="form-footer">
-        CliniTrak v1.0.0 &mdash; Cliniques Universitaires Saint-Luc
-      </p>
-    </div>
-  </main>
-
-</div>
+  <p class="m-0 mt-6 text-center text-xs text-ink-faint">
+    CliniTrak v1.0.0 &mdash; Cliniques Universitaires Saint-Luc
+  </p>
+</gt-auth-card>

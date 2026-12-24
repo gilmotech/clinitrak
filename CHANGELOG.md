@@ -19,6 +19,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - `styles.css` : fond et texte de la page pilotés par les jetons du thème (le mode sombre fonctionne).
 - Playwright (`@playwright/test`, Chrome système) : configuration, session et API mockées (`e2e/support.ts`), test du shell en clair et en sombre.
 
+#### Lot 2 — Connexion et portail externe
+
+- Login, connexion Exchange, inscription externe et page d'accueil Exchange migrés (`gt-auth-card`, `gds-input`, `gt-password-field`, `gt-alert`). Écrans MFA, reset et compte : inexistants dans l'application, non créés. Lien « Mot de passe oublié » (mort) et panneau d'habillage split-screen supprimés.
+
+#### Lot 3 — Écrans simples
+
+- Tableau de bord (`gds-kpi`, `gds-card`, `gt-alert`, timeline Tailwind), notifications, facturation, administration (système, tenants, configuration, utilisateurs, journal d'audit) et documents (`gds-table` lazy, `gds-file-drop`, `gt-confirm-dialog`) migrés ; toasts via `GdsToastService`.
+
 ---
 
 ## [0.10.0] — 2026-05-17

@@ -1,11 +1,8 @@
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { InputTextModule } from 'primeng/inputtext';
-import { PasswordModule } from 'primeng/password';
-import { ButtonModule } from 'primeng/button';
-import { MessagesModule } from 'primeng/messages';
-import { Message } from 'primeng/api';
+import { GdsButton, GdsIcon, GdsInput } from '@gilmotech/design-system';
+import { GtAlert, GtAuthCard, GtPasswordField } from '@gilmotech/design-system/app';
 import { ExchangeService } from '../../../core/services/exchange.service';
 
 /**
@@ -17,97 +14,51 @@ import { ExchangeService } from '../../../core/services/exchange.service';
 @Component({
   selector: 'app-exchange-login',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    InputTextModule,
-    PasswordModule,
-    ButtonModule,
-    MessagesModule,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, GtAuthCard, GtAlert, GtPasswordField, GdsInput, GdsButton, GdsIcon],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="min-h-screen bg-gradient-to-b from-blue-50 to-white flex items-center justify-center p-4">
-      <div class="w-full max-w-md">
+    <gt-auth-card heading="CliniTrak Exchange" subtitle="Connexion au portail externe">
 
-        <!-- En-tête -->
-        <div class="text-center mb-8">
-          <h1 class="text-3xl font-bold text-blue-700">CliniTrak Exchange</h1>
-          <p class="text-gray-500 mt-1">Connexion au portail externe</p>
+      @if (errorMessage()) {
+        <div class="mb-4">
+          <gt-alert variant="danger" heading="Erreur de connexion">{{ errorMessage() }}</gt-alert>
         </div>
+      }
 
-        <div class="bg-white rounded-2xl shadow-lg p-8">
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
+        <gds-input
+          formControlName="email"
+          label="Email"
+          type="email"
+          required
+          placeholder="vous@organisation.com"
+          autocomplete="email"
+          [error]="emailError()"
+        />
 
-          <!-- Messages d'erreur -->
-          @if (messages().length > 0) {
-            <p-messages [value]="messages()" styleClass="mb-4" />
-          }
+        <gt-password-field
+          formControlName="password"
+          label="Mot de passe"
+          autocomplete="current-password"
+          [error]="passwordError()"
+        />
 
-          <!-- Formulaire -->
-          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-5">
+        <gds-button type="submit" block [loading]="isLoading()" [disabled]="loginForm.invalid || isLoading()">
+          <gds-icon gdsIconLeading name="arrow-right" [size]="18" />
+          Se connecter
+        </gds-button>
+      </form>
 
-            <!-- Email -->
-            <div class="flex flex-col gap-1.5">
-              <label for="email" class="text-sm font-medium text-gray-700">Email *</label>
-              <input
-                pInputText
-                id="email"
-                type="email"
-                formControlName="email"
-                placeholder="vous@organisation.com"
-                class="w-full"
-                autocomplete="email"
-              />
-              @if (loginForm.controls.email.dirty && loginForm.controls.email.errors?.['required']) {
-                <small class="text-red-500">L'email est obligatoire</small>
-              }
-              @if (loginForm.controls.email.dirty && loginForm.controls.email.errors?.['email']) {
-                <small class="text-red-500">Format d'email invalide</small>
-              }
-            </div>
-
-            <!-- Mot de passe -->
-            <div class="flex flex-col gap-1.5">
-              <label for="password" class="text-sm font-medium text-gray-700">Mot de passe *</label>
-              <p-password
-                inputId="password"
-                formControlName="password"
-                [feedback]="false"
-                [toggleMask]="true"
-                placeholder="••••••••"
-                styleClass="w-full"
-                inputStyleClass="w-full"
-                autocomplete="current-password"
-              />
-              @if (loginForm.controls.password.dirty && loginForm.controls.password.errors?.['required']) {
-                <small class="text-red-500">Le mot de passe est obligatoire</small>
-              }
-            </div>
-
-            <!-- Submit -->
-            <p-button
-              type="submit"
-              label="Se connecter"
-              icon="pi pi-sign-in"
-              styleClass="w-full"
-              [loading]="isLoading()"
-              [disabled]="loginForm.invalid || isLoading()"
-            />
-          </form>
-
-          <!-- Liens annexes -->
-          <div class="mt-4 text-center text-sm text-gray-500 space-y-1">
-            <p>
-              Pas encore de compte ?
-              <a routerLink="../register" class="text-blue-600 hover:underline">S'inscrire</a>
-            </p>
-            <p>
-              <a routerLink="../" class="text-gray-400 hover:underline">Retour à l'accueil</a>
-            </p>
-          </div>
-        </div>
+      <div class="mt-6 space-y-1 text-center text-sm text-ink-soft">
+        <p class="m-0">
+          Pas encore de compte ?
+          <a routerLink="../register" class="text-brand-700 hover:underline">S'inscrire</a>
+        </p>
+        <p class="m-0">
+          <a routerLink="../" class="text-ink-faint hover:underline">Retour à l'accueil</a>
+        </p>
       </div>
-    </div>
+    </gt-auth-card>
   `,
 })
 export class ExchangeLoginComponent {
@@ -119,13 +70,28 @@ export class ExchangeLoginComponent {
   /** Indique si la requête de login est en cours. */
   protected readonly isLoading = signal(false);
 
-  /** Messages d'erreur. */
-  protected readonly messages = signal<Message[]>([]);
+  /** Message d'erreur de connexion (vide si aucune erreur). */
+  protected readonly errorMessage = signal('');
 
   protected readonly loginForm = this.fb.group({
     email:    ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
+
+  /** Erreur du champ email (après modification). */
+  protected emailError(): string {
+    const c = this.loginForm.controls.email;
+    if (!c.dirty) return '';
+    if (c.errors?.['required']) return "L'email est obligatoire";
+    if (c.errors?.['email']) return "Format d'email invalide";
+    return '';
+  }
+
+  /** Erreur du champ mot de passe (après modification). */
+  protected passwordError(): string {
+    const c = this.loginForm.controls.password;
+    return c.dirty && c.errors?.['required'] ? 'Le mot de passe est obligatoire' : '';
+  }
 
   /**
    * Soumet le formulaire de connexion Exchange.
@@ -135,7 +101,7 @@ export class ExchangeLoginComponent {
     if (this.loginForm.invalid) return;
 
     this.isLoading.set(true);
-    this.messages.set([]);
+    this.errorMessage.set('');
 
     const { email, password } = this.loginForm.value;
 
@@ -146,11 +112,7 @@ export class ExchangeLoginComponent {
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.messages.set([{
-          severity: 'error',
-          summary: 'Erreur de connexion',
-          detail: err.error?.detail ?? 'Identifiants incorrects. Veuillez réessayer.',
-        }]);
+        this.errorMessage.set(err.error?.detail ?? 'Identifiants incorrects. Veuillez réessayer.');
       },
     });
   }
