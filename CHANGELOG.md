@@ -15,6 +15,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - feat(ethics): découplage de study-service — `StudyInfoResolver` (mode intégré si le module CTC est dans la claim JWT `modules`, mode autonome avec `studyInfo` saisi à la main sinon, repli manuel si study-service est en panne), `ModuleContext`, 4 tests
 - feat(ethics,pharmacy): référentiel d'études local (`ethics_studies` V3, `pharmacy_studies` V2) et API `/api/v1/{ethics,pharmacy}/studies` ; sans module CTC, avis/rapports/ordre du jour (ethics) et médicaments/dispensations (pharmacy) exigent une étude connue ; avec CTC, copie locale (ethics) mise à jour à chaque lecture et utilisée si study-service est en panne ; claim `modules` lue par les filtres JWT
 - refactor(pharmacy): suppression du `StudyServiceClient` Feign jamais utilisé et de sa configuration
+- feat(auth): gestion des tenants (`POST/GET /api/v1/tenants`, SUPER_ADMIN) avec modules initiaux — auth-service devient propriétaire unique des tenants et modules
+- refactor(admin): admin-service délègue la création de tenant et la lecture des modules à auth-service (`AuthServiceClient`), `admin_tenants.auth_tenant_id` (V2), enum `ModuleType` et table `admin_tenant_active_modules` supprimés, `activeModules` = codes du catalogue, `authTenantId` exposé
 
 ### Fixed
 - fix(auth): `application.yml` — la clé `spring.jackson.serialization.write-dates-as-timestamps` n'existe plus avec Jackson 3 et empêchait le démarrage d'auth-service (Spring Boot 4)

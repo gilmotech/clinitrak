@@ -2,7 +2,7 @@ package be.clinitrak.admin.service;
 
 import be.clinitrak.admin.domain.entity.AdminTenant;
 import be.clinitrak.admin.domain.entity.SystemAuditLog;
-import be.clinitrak.admin.domain.enums.ModuleType;
+import be.clinitrak.admin.client.AuthServiceClient;
 import be.clinitrak.admin.domain.enums.SubscriptionType;
 import be.clinitrak.admin.domain.enums.TenantStatus;
 import be.clinitrak.admin.domain.repository.AdminTenantRepository;
@@ -25,7 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -54,6 +53,12 @@ public class AdminTenantService {
     private final AdminTenantRepository tenantRepository;
     private final SystemAuditLogRepository auditLogRepository;
     private final ObjectMapper objectMapper;
+    private final AuthServiceClient authServiceClient;
+
+    /** Module activé par défaut à la création si aucun n'est demandé. */
+    private static final String DEFAULT_MODULE = "CTC";
+    /** Code du module de gestion des études (CTC). */
+    private static final String STUDY_MODULE = "CTC";
 
     /**
      * Crée un nouveau tenant dans la plateforme.
@@ -81,17 +86,20 @@ public class AdminTenantService {
         tenant.setStatus(TenantStatus.ACTIVE);
         tenant.setCreatedAtLocal(LocalDateTime.now());
 
-        Set<ModuleType> modules = (request.activeModules() != null && !request.activeModules().isEmpty())
+        // auth-service est propriétaire des tenants et des modules : création déléguée (échec = rien en base ici)
+        Set<String> modules = (request.activeModules() != null && !request.activeModules().isEmpty())
             ? request.activeModules()
-            : EnumSet.of(ModuleType.STUDIES);
-        tenant.setActiveModules(modules);
+            : Set.of(DEFAULT_MODULE);
+        AuthServiceClient.AuthTenant authTenant =
+            authServiceClient.createTenant(request.slug(), request.name(), request.domain(), modules);
+        tenant.setAuthTenantId(authTenant.id());
 
         tenant = tenantRepository.save(tenant);
 
         logAudit("CREATE_TENANT", "AdminTenant", tenant.getId().toString(), null, toJson(tenant));
 
         log.info("Tenant créé : slug={}, id={}", tenant.getSlug(), tenant.getId());
-        return toResponse(tenant);
+        return toResponse(tenant, Set.copyOf(authTenant.activeModules()));
     }
 
     /**
@@ -100,8 +108,9 @@ public class AdminTenantService {
      * @return liste des tenants actifs ou inactifs
      */
     public List<TenantResponse> listTenants() {
+        Map<UUID, Set<String>> modulesByAuthTenant = fetchModulesByAuthTenant();
         return tenantRepository.findAllByDeletedFalse().stream()
-            .map(this::toResponse)
+            .map(t -> toResponse(t, modulesFor(t, modulesByAuthTenant)))
             .collect(Collectors.toList());
     }
 
@@ -133,7 +142,7 @@ public class AdminTenantService {
         logAudit("UPDATE_CONFIG", "AdminTenant", tenantId.toString(), oldConfig, tenant.getConfiguration());
 
         log.info("Configuration mise à jour pour le tenant : id={}", tenantId);
-        return toResponse(tenant);
+        return toResponse(tenant, modulesOf(tenant));
     }
 
     /**
@@ -186,9 +195,10 @@ public class AdminTenantService {
     public TenantStatisticsResponse getTenantStatistics(UUID tenantId) {
         AdminTenant tenant = findTenantOrThrow(tenantId);
 
-        Map<String, Long> moduleUsage = tenant.getActiveModules().stream()
+        Set<String> modules = modulesOf(tenant);
+        Map<String, Long> moduleUsage = modules.stream()
             .collect(Collectors.toMap(
-                module -> module.name().toLowerCase(),
+                module -> module.toLowerCase(),
                 module -> simulateModuleCount(module)
             ));
 
@@ -196,8 +206,8 @@ public class AdminTenantService {
             tenant.getId().toString(),
             tenant.getName(),
             simulateUserCount(tenant),
-            simulateStudyCount(tenant),
-            simulateActiveStudyCount(tenant),
+            simulateStudyCount(modules),
+            simulateActiveStudyCount(modules),
             moduleUsage
         );
     }
@@ -222,17 +232,19 @@ public class AdminTenantService {
     /**
      * Convertit une entité {@link AdminTenant} en DTO {@link TenantResponse}.
      *
-     * @param tenant entité à convertir
+     * @param tenant  entité à convertir
+     * @param modules codes des modules effectifs (lus dans auth-service)
      * @return DTO de réponse
      */
-    private TenantResponse toResponse(AdminTenant tenant) {
+    private TenantResponse toResponse(AdminTenant tenant, Set<String> modules) {
         return new TenantResponse(
             tenant.getId(),
             tenant.getName(),
             tenant.getSlug(),
             tenant.getDomain(),
             tenant.getLogoUrl(),
-            tenant.getActiveModules(),
+            tenant.getAuthTenantId(),
+            new java.util.TreeSet<>(modules),
             tenant.getConfiguration(),
             tenant.getSubscriptionType(),
             tenant.getSubscriptionType().getLabel(),
@@ -305,21 +317,21 @@ public class AdminTenantService {
     /**
      * Simule un nombre total d'études pour un tenant (données mockées).
      *
-     * @param tenant tenant cible
+     * @param modules modules effectifs du tenant
      * @return nombre simulé d'études
      */
-    private long simulateStudyCount(AdminTenant tenant) {
-        return tenant.getActiveModules().contains(ModuleType.STUDIES) ? 28L : 0L;
+    private long simulateStudyCount(Set<String> modules) {
+        return modules.contains(STUDY_MODULE) ? 28L : 0L;
     }
 
     /**
      * Simule un nombre d'études actives pour un tenant (données mockées).
      *
-     * @param tenant tenant cible
+     * @param modules modules effectifs du tenant
      * @return nombre simulé d'études actives
      */
-    private long simulateActiveStudyCount(AdminTenant tenant) {
-        return tenant.getActiveModules().contains(ModuleType.STUDIES) ? 12L : 0L;
+    private long simulateActiveStudyCount(Set<String> modules) {
+        return modules.contains(STUDY_MODULE) ? 12L : 0L;
     }
 
     /**
@@ -328,15 +340,39 @@ public class AdminTenantService {
      * @param module module à simuler
      * @return nombre simulé d'entités dans ce module
      */
-    private long simulateModuleCount(ModuleType module) {
+    private long simulateModuleCount(String module) {
         return switch (module) {
-            case STUDIES -> 28L;
-            case ETHICS -> 14L;
-            case CTC -> 7L;
-            case PHARMACY -> 156L;
-            case EXCHANGE -> 23L;
-            case BILLING -> 89L;
-            case DOCUMENTS -> 312L;
+            case "CTC" -> 28L;
+            case "ETHICS" -> 14L;
+            case "PHARMACY" -> 156L;
+            case "EXCHANGE" -> 23L;
+            case "BILLING" -> 89L;
+            case "DOCUMENT" -> 312L;
+            default -> 7L;
         };
+    }
+
+    /**
+     * Lit dans auth-service les modules effectifs de chaque tenant, indexés par identifiant auth-service.
+     * En cas d'indisponibilité d'auth-service, retourne une table vide (les modules s'affichent vides).
+     */
+    private Map<UUID, Set<String>> fetchModulesByAuthTenant() {
+        try {
+            return authServiceClient.listTenants().stream().collect(Collectors.toMap(
+                AuthServiceClient.AuthTenant::id, t -> Set.copyOf(t.activeModules()), (a, b) -> a));
+        } catch (Exception e) {
+            log.warn("Modules des tenants indisponibles (auth-service) : {}", e.getMessage());
+            return Map.of();
+        }
+    }
+
+    private Set<String> modulesFor(AdminTenant tenant, Map<UUID, Set<String>> byAuthTenant) {
+        return tenant.getAuthTenantId() == null
+            ? Set.of()
+            : byAuthTenant.getOrDefault(tenant.getAuthTenantId(), Set.of());
+    }
+
+    private Set<String> modulesOf(AdminTenant tenant) {
+        return modulesFor(tenant, fetchModulesByAuthTenant());
     }
 }

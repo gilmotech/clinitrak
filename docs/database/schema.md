@@ -907,3 +907,8 @@ Chaque nouveau service doit avoir sa propre base de données :
 - `pharmacy_studies` : mêmes champs, `tenant_id` et `study_id` en texte, sans `source` ; unique (`tenant_id`, `study_id`).
 
 Aucune clé étrangère vers les tables existantes : les autres tables référencent `study_id` par valeur.
+
+## admin-service — lien avec auth-service (V2)
+
+`admin_tenants.auth_tenant_id` (UUID, unique) référence le tenant d'auth-service (propriétaire des tenants et modules) ;
+`admin_tenant_active_modules` est supprimée. Saint-Luc est relié à `00000000-0000-0000-0000-000000000001`.

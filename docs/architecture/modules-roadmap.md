@@ -21,9 +21,8 @@ pharmacie ou l'éthique) se saisissent à la main ou via des champs configurable
 
 ## Points ouverts découverts
 
-- **admin-service a sa propre table de tenants et son propre enum de modules** (`AdminTenant`, `ModuleType` : STUDIES,
-  DOCUMENTS…, sans sous-modules). Les tenants qu'il crée n'existent pas dans auth-service. Il faut un propriétaire
-  unique (auth-service recommandé) : décision à prendre avant l'écran d'administration.
+- ~~admin-service avait sa propre table de tenants et son enum de modules~~ : résolu, auth-service est propriétaire
+  (admin-service délègue, voir `docs/api/admin-service.md`). Reste : inviter un utilisateur est toujours simulé.
 - **batch-service n'est pas tenant-aware** : jobs globaux, destinataire codé en dur, appel Feign vers
   `/api/v1/pharmacy/medications/alerts` qui n'existe pas (la route réelle est `/api/v1/pharmacy/alerts`). À reprendre :
   boucle sur les tenants ayant le module concerné.

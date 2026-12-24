@@ -19,6 +19,9 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.xml
 
 clinitrak:
+  services:
+    auth-service:
+      url: ${AUTH_SERVICE_URL:http://localhost:8081}
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}

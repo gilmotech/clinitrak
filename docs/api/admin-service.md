@@ -20,7 +20,7 @@ et surveiller la santé du système.
 |------|---------|
 | `TenantStatus` | `ACTIVE`, `INACTIVE`, `SUSPENDED` |
 | `SubscriptionType` | `BASIC`, `PROFESSIONAL`, `ENTERPRISE` |
-| `ModuleType` | `STUDIES`, `ETHICS`, `CTC`, `PHARMACY`, `EXCHANGE`, `BILLING`, `DOCUMENTS` |
+| Modules | Codes du catalogue d'auth-service (voir [modules.md](./modules.md)) : `CTC`, `CTC_*`, `ETHICS`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING`. L'enum `ModuleType` a été supprimé : auth-service est propriétaire des tenants et des modules |
 
 ---
 
@@ -37,7 +37,7 @@ les modules actifs selon le type de souscription.
   "name": "string",
   "slug": "string (unique, format kebab-case)",
   "domain": "string (optionnel, ex: saint-luc.be)",
-  "activeModules": ["STUDIES", "ETHICS", "CTC"],
+  "activeModules": ["CTC", "ETHICS"],
   "subscriptionType": "BASIC | PROFESSIONAL | ENTERPRISE"
 }
 ```
@@ -49,7 +49,7 @@ les modules actifs selon le type de souscription.
   "slug": "string",
   "domain": "string | null",
   "status": "ACTIVE",
-  "activeModules": ["STUDIES", "ETHICS", "CTC"],
+  "activeModules": ["CTC", "ETHICS"],
   "subscriptionType": "PROFESSIONAL",
   "configuration": {
     "ceNumberFormat": "YYYY/NNNN",
@@ -115,7 +115,7 @@ modules actifs).
   "studyCount": 15,
   "activeStudies": 8,
   "moduleUsage": {
-    "STUDIES": true,
+    "ctc": true,
     "ETHICS": true,
     "CTC": false,
     "PHARMACY": true
@@ -264,3 +264,15 @@ endpoints `/actuator/health` de chaque micro-service.
 - L'export Excel est généré à la volée en mémoire (streaming POI) sans stockage sur disque.
 - Le `SystemHealthService` effectue des appels HTTP synchrones vers les autres services ;
   un timeout de 5 secondes par service est appliqué pour éviter les blocages.
+
+
+---
+
+## Délégation à auth-service (tenants et modules)
+
+- `POST /api/v1/admin/tenants` crée le tenant **dans auth-service** (`POST /api/v1/tenants`, JWT du SUPER_ADMIN transmis)
+  avec ses modules (`activeModules` : codes ; absent ou vide = `CTC`), puis enregistre le profil d'administration
+  (configuration, abonnement, logo) avec `authTenantId`. Si auth-service refuse ou est injoignable, rien n'est créé.
+- `activeModules` des réponses vient d'auth-service (modules effectifs aujourd'hui) ; auth-service injoignable = liste vide.
+- `authTenantId` est l'identifiant à utiliser pour `/api/v1/tenants/{id}/modules` (activation, dates, options).
+- Variable : `AUTH_SERVICE_URL` (défaut `http://localhost:8081`).

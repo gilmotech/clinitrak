@@ -63,3 +63,12 @@ ProblemDetail `https://clinitrak.be/problems/module-not-licensed` avec la propri
 appartient au socle. Le header `X-User-Modules` (codes séparés par des virgules) est propagé aux services aval.
 Toute nouvelle route vendable doit recevoir une règle. `EXCHANGE` est déclaré mais `enforced: false` : les JWT
 externes (ADR-002) n'ont pas de claim `modules`. Interrupteur : `MODULE_ACCESS_ENABLED`.
+
+## Gestion des tenants (SUPER_ADMIN)
+
+auth-service est propriétaire des tenants et de leurs modules (admin-service lui délègue).
+
+| Méthode | Chemin | Description |
+|---|---|---|
+| POST | `/api/v1/tenants` | Crée un tenant `{slug, name, domain?, contactEmail?, moduleCodes?}` et active ses modules (parents avant enfants) en une transaction. 400 si le slug existe, 404 si un code est inconnu |
+| GET | `/api/v1/tenants` | Liste des tenants avec `activeModules` (codes effectifs) |
