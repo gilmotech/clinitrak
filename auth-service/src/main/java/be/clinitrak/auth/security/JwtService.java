@@ -1,15 +1,24 @@
 package be.clinitrak.auth.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.security.KeyFactory;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -32,13 +41,66 @@ public class JwtService {
 
     private final SecretKey signingKey;
     private final long accessTokenExpirationMs;
+    /** Clé privée Ed25519 : seul auth-service signe ; null = mode HMAC historique. */
+    private final PrivateKey privateKey;
+    /** Clé publique Ed25519 de vérification ; null = mode HMAC historique. */
+    private final PublicKey publicKey;
 
+    /**
+     * Mode HMAC historique (secret partagé avec tous les services).
+     *
+     * @param base64Secret            secret HMAC encodé en Base64
+     * @param accessTokenExpirationMs durée de l'access token en millisecondes
+     */
+    public JwtService(String base64Secret, long accessTokenExpirationMs) {
+        this(base64Secret, accessTokenExpirationMs, "", "");
+    }
+
+    /**
+     * Mode asymétrique si {@code private-key} et {@code public-key} sont fournies : auth-service signe en EdDSA
+     * (Ed25519) et les autres services ne détiennent que la clé publique ; sinon HMAC historique.
+     *
+     * @param base64Secret            secret HMAC (repli)
+     * @param accessTokenExpirationMs durée de l'access token en millisecondes
+     * @param base64PrivateKey        clé privée Ed25519 (PKCS#8, Base64) ou vide
+     * @param base64PublicKey         clé publique Ed25519 (X.509, Base64) ou vide
+     */
+    @Autowired
     public JwtService(
         @Value("${clinitrak.security.jwt.secret}") String base64Secret,
-        @Value("${clinitrak.security.jwt.access-token-expiration-ms:900000}") long accessTokenExpirationMs
+        @Value("${clinitrak.security.jwt.access-token-expiration-ms:900000}") long accessTokenExpirationMs,
+        @Value("${clinitrak.security.jwt.private-key:}") String base64PrivateKey,
+        @Value("${clinitrak.security.jwt.public-key:}") String base64PublicKey
     ) {
         this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(base64Secret));
         this.accessTokenExpirationMs = accessTokenExpirationMs;
+        boolean hasPrivate = base64PrivateKey != null && !base64PrivateKey.isBlank();
+        boolean hasPublic = base64PublicKey != null && !base64PublicKey.isBlank();
+        if (hasPrivate != hasPublic) {
+            throw new IllegalStateException("clinitrak.security.jwt.private-key et public-key vont ensemble");
+        }
+        if (hasPrivate) {
+            try {
+                KeyFactory kf = KeyFactory.getInstance("Ed25519");
+                this.privateKey = kf.generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64PrivateKey.trim())));
+                this.publicKey = kf.generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(base64PublicKey.trim())));
+            } catch (Exception e) {
+                throw new IllegalStateException("Clés JWT Ed25519 illisibles", e);
+            }
+        } else {
+            this.privateKey = null;
+            this.publicKey = null;
+        }
+    }
+
+    private JwtBuilder signed(JwtBuilder builder) {
+        return privateKey != null ? builder.signWith(privateKey, Jwts.SIG.EdDSA) : builder.signWith(signingKey);
+    }
+
+    private JwtParser parser() {
+        return publicKey != null
+            ? Jwts.parser().verifyWith(publicKey).build()
+            : Jwts.parser().verifyWith(signingKey).build();
     }
 
     /**
@@ -66,14 +128,13 @@ public class JwtService {
      */
     public String generateToken(String subject, UUID userId, UUID tenantId, Map<String, Object> extraClaims,
                                 long lifetimeMs) {
-        return Jwts.builder()
+        return signed(Jwts.builder())
             .claims(extraClaims)
             .subject(subject)
             .claim("userId", userId.toString())
             .claim("tenantId", tenantId.toString())
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + lifetimeMs))
-            .signWith(signingKey)
             .compact();
     }
 
@@ -137,10 +198,7 @@ public class JwtService {
      */
     public boolean isTokenValid(String token) {
         try {
-            Jwts.parser()
-                .verifyWith(signingKey)
-                .build()
-                .parseSignedClaims(token);
+            parser().parseSignedClaims(token);
             return true;
         } catch (JwtException | IllegalArgumentException e) {
             log.debug("JWT invalide : {}", e.getMessage());
@@ -158,9 +216,7 @@ public class JwtService {
     }
 
     private <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        Claims claims = Jwts.parser()
-            .verifyWith(signingKey)
-            .build()
+        Claims claims = parser()
             .parseSignedClaims(token)
             .getPayload();
         return claimsResolver.apply(claims);
