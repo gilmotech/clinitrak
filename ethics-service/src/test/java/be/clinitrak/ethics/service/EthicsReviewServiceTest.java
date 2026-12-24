@@ -52,6 +52,9 @@ class EthicsReviewServiceTest {
     @Mock
     private EthicsMapper ethicsMapper;
 
+    @Mock
+    private StudyReferenceService studyReferenceService;
+
     @InjectMocks
     private EthicsReviewService reviewService;
 

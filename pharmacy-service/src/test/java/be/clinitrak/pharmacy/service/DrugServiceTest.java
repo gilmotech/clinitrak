@@ -42,6 +42,9 @@ class DrugServiceTest {
     @Mock
     private EncryptionService encryptionService;
 
+    @Mock
+    private StudyReferenceService studyReferenceService;
+
     @InjectMocks
     private DrugService drugService;
 

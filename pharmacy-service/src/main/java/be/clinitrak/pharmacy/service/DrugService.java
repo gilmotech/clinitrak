@@ -30,6 +30,7 @@ public class DrugService {
     private final InvestigationalDrugRepository repository;
     private final PharmacyMapper mapper;
     private final EncryptionService encryptionService;
+    private final StudyReferenceService studyReferenceService;
 
     /**
      * Retourne tous les médicaments non supprimés du tenant.
@@ -72,6 +73,7 @@ public class DrugService {
      * @return DTO du médicament créé
      */
     public DrugResponse create(DrugCreateRequest req, String tenantId) {
+        studyReferenceService.requireKnownStudy(req.studyId(), tenantId);
         InvestigationalDrug drug = new InvestigationalDrug();
         drug.setStudyId(req.studyId());
         drug.setDrugName(req.drugName());

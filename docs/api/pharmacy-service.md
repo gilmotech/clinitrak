@@ -108,3 +108,19 @@ Apache POI 5.2.5 — `WorkbookFactory.create(inputStream)` gère .csv et .xlsx.
 
 ### PDF inventaire
 Flying Saucer + OpenPDF — template HTML Java inline → PDF.
+
+---
+
+## Référentiel d'études (module vendable sans CTC)
+
+Quand le module `CTC` n'est pas souscrit, les études du module Pharmacie se gèrent localement
+(table `pharmacy_studies`). Quand `CTC` est actif, l'étude appartient au CTC : aucune saisie ni vérification locale.
+
+| Méthode | Chemin | Description |
+|---|---|---|
+| POST | `/api/v1/pharmacy/studies` | Crée une étude `{title (obligatoire), studyNumber, acronym, principalInvestigator, sponsor}` → `studyId` généré. 409 si `CTC` est actif |
+| GET | `/api/v1/pharmacy/studies` · `/{studyId}` | Liste / détail |
+| PUT | `/api/v1/pharmacy/studies/{studyId}` | Modifie une étude |
+
+Sans `CTC`, créer un médicament ou une dispensation avec un `studyId` inconnu renvoie 404.
+Rôles : `PHARMACIST`, `CTC_MANAGER`, `SUPER_ADMIN`.

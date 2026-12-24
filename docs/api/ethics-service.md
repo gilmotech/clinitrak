@@ -681,3 +681,20 @@ Toutes les erreurs suivent le format **RFC 7807** (`ProblemDetail`) :
   "instance": "/api/v1/ethics/reviews/xxx"
 }
 ```
+
+---
+
+## Référentiel d'études (module vendable sans CTC)
+
+Quand le module `CTC` n'est pas souscrit (claim JWT `modules`), les études du module Éthique se gèrent localement
+(table `ethics_studies`). Quand `CTC` est actif, study-service fait foi : ce référentiel n'en garde qu'une copie
+(lecture seule, mise à jour à chaque lecture, utilisée si study-service tombe) et la saisie manuelle est refusée.
+
+| Méthode | Chemin | Description |
+|---|---|---|
+| POST | `/api/v1/ethics/studies` | Crée une étude `{title (obligatoire), studyNumber, acronym, principalInvestigator, sponsor}` → `studyId` généré. Refusé si `CTC` est actif |
+| GET | `/api/v1/ethics/studies` · `/{studyId}` | Liste / détail (`source` : `MANUAL` ou `CTC`) |
+| PUT | `/api/v1/ethics/studies/{studyId}` | Modifie une étude `MANUAL` |
+
+Sans `CTC`, créer un avis, un rapport annuel ou un item d'ordre du jour avec un `studyId` inconnu renvoie 404.
+Rôles : `CE_SECRETARY`, `CE_COORDINATOR`, `ADMIN_TENANT`, `SUPER_ADMIN`.

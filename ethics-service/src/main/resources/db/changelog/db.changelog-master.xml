@@ -17,4 +17,7 @@
     <!-- V2 : Templates de correspondance initiaux -->
     <include file="V2__seed_templates.sql" relativeToChangelogFile="true"/>
 
+    <!-- V3 : Référentiel d'études local (module vendable sans CTC) -->
+    <include file="V3__study_references.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

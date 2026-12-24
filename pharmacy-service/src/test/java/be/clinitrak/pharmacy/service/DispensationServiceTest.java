@@ -47,6 +47,9 @@ class DispensationServiceTest {
     @Mock
     private PharmacyMapper mapper;
 
+    @Mock
+    private StudyReferenceService studyReferenceService;
+
     @InjectMocks
     private DispensationService dispensationService;
 

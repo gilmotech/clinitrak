@@ -105,6 +105,21 @@ public class JwtService {
     }
 
     /**
+     * Extrait les modules vendables actifs du tenant (claim {@code modules}).
+     *
+     * @param token token JWT valide
+     * @return codes des modules ; vide si la claim est absente (ancien token)
+     */
+    public java.util.Set<String> extractModules(String token) {
+        Object raw = extractClaim(token, claims -> claims.get("modules"));
+        if (raw instanceof java.util.List<?> list) {
+            return list.stream().filter(String.class::isInstance).map(String.class::cast)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        }
+        return java.util.Set.of();
+    }
+
+    /**
      * Extrait un claim spécifique du token via une fonction de résolution.
      *
      * @param token          token JWT

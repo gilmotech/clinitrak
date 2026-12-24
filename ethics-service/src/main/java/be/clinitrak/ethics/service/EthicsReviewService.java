@@ -40,6 +40,7 @@ public class EthicsReviewService {
     private final EthicsReviewRepository reviewRepository;
     private final SequenceGeneratorService sequenceGeneratorService;
     private final EthicsMapper ethicsMapper;
+    private final StudyReferenceService studyReferenceService;
 
     /**
      * Retourne les avis éthiques d'un tenant paginés, triés du plus récent au plus ancien.
@@ -97,6 +98,7 @@ public class EthicsReviewService {
     @Transactional
     public EthicsReviewResponse createReview(EthicsReviewCreateRequest request) {
         UUID tenantId = resolveTenantId();
+        studyReferenceService.requireKnownStudy(request.studyId());
 
         EthicsReview review = ethicsMapper.fromCreateRequest(request);
         review.setTenantId(tenantId);

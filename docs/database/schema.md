@@ -898,3 +898,12 @@ Chaque nouveau service doit avoir sa propre base de données :
 - Dev : `clinitrak_<module>` (ex: `clinitrak_study`)
 - Toutes les tables héritent des colonnes `BaseEntity` :
   `id (UUID), created_at, updated_at, created_by, updated_by, deleted, version`
+
+---
+
+## Référentiels d'études locaux (V3 ethics, V2 pharmacy)
+
+- `ethics_studies` : `tenant_id`, `study_id` (UUID référencé par avis/rapports/correspondances ; UUID du CTC si `source = CTC`), `study_number`, `title`, `acronym`, `principal_investigator`, `sponsor`, `source` (`MANUAL`/`CTC`) ; unique (`tenant_id`, `study_id`).
+- `pharmacy_studies` : mêmes champs, `tenant_id` et `study_id` en texte, sans `source` ; unique (`tenant_id`, `study_id`).
+
+Aucune clé étrangère vers les tables existantes : les autres tables référencent `study_id` par valeur.

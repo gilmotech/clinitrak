@@ -35,6 +35,7 @@ public class DispensationService {
     private final DrugStockRepository stockRepo;
     private final InvestigationalDrugRepository drugRepo;
     private final PharmacyMapper mapper;
+    private final StudyReferenceService studyReferenceService;
 
     /**
      * Retourne toutes les dispensations non supprimées du tenant.
@@ -77,6 +78,7 @@ public class DispensationService {
      * @throws PharmacyNotFoundException si le médicament n'existe pas
      */
     public DispensationResponse create(DispensationCreateRequest req, String tenantId) {
+        studyReferenceService.requireKnownStudy(req.studyId(), tenantId);
         // Vérification que le médicament existe
         drugRepo.findById(req.drugId())
             .filter(d -> d.getTenantId().equals(tenantId) && !d.isDeleted())

@@ -13,6 +13,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 - feat(gateway): contrôle d'accès aux modules vendables (`ModuleAccessFilter`, règles chemin → module, 403 `module-not-licensed`, header `X-User-Modules`), routes `/api/v1/modules/**` et `/api/v1/tenants/**` vers auth-service, 9 tests
 - feat(ethics): découplage de study-service — `StudyInfoResolver` (mode intégré si le module CTC est dans la claim JWT `modules`, mode autonome avec `studyInfo` saisi à la main sinon, repli manuel si study-service est en panne), `ModuleContext`, 4 tests
+- feat(ethics,pharmacy): référentiel d'études local (`ethics_studies` V3, `pharmacy_studies` V2) et API `/api/v1/{ethics,pharmacy}/studies` ; sans module CTC, avis/rapports/ordre du jour (ethics) et médicaments/dispensations (pharmacy) exigent une étude connue ; avec CTC, copie locale (ethics) mise à jour à chaque lecture et utilisée si study-service est en panne ; claim `modules` lue par les filtres JWT
 - refactor(pharmacy): suppression du `StudyServiceClient` Feign jamais utilisé et de sa configuration
 
 ### Fixed

@@ -38,6 +38,7 @@ public class MeetingService {
     private final MeetingRepository meetingRepository;
     private final MeetingAgendaItemRepository agendaItemRepository;
     private final EthicsMapper ethicsMapper;
+    private final StudyReferenceService studyReferenceService;
 
     /**
      * Retourne les réunions planifiées dans les 30 prochains jours pour le tenant courant.
@@ -170,6 +171,7 @@ public class MeetingService {
     public AgendaItemResponse addAgendaItem(UUID meetingId, AgendaItemRequest request) {
         UUID tenantId = resolveTenantId();
         Meeting meeting = findMeetingOrThrow(meetingId, tenantId);
+        studyReferenceService.requireKnownStudy(request.studyId());
 
         MeetingAgendaItem item = new MeetingAgendaItem();
         item.setTenantId(tenantId);

@@ -36,6 +36,7 @@ public class AnnualReportService {
 
     private final AnnualReportRepository annualReportRepository;
     private final EthicsMapper ethicsMapper;
+    private final StudyReferenceService studyReferenceService;
 
     /**
      * Retourne les rapports annuels d'un tenant paginés, triés par date d'échéance croissante.
@@ -78,6 +79,7 @@ public class AnnualReportService {
     @Transactional
     public AnnualReportResponse createReport(UUID studyId, int year, LocalDate dueDate) {
         UUID tenantId = resolveTenantId();
+        studyReferenceService.requireKnownStudy(studyId);
 
         if (annualReportRepository.existsByStudyIdAndReportYearAndTenantId(studyId, year, tenantId)) {
             throw new EthicsException("Un rapport annuel existe déjà pour l'étude " + studyId + " en " + year);

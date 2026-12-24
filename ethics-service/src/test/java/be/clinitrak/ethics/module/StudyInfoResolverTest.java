@@ -5,6 +5,8 @@ import be.clinitrak.ethics.client.dto.StudyBasicInfo;
 import be.clinitrak.ethics.dto.ManualStudyInfo;
 import be.clinitrak.ethics.exception.EthicsException;
 import be.clinitrak.ethics.service.StudyInfoResolver;
+import be.clinitrak.ethics.service.StudyReferenceService;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,8 @@ class StudyInfoResolverTest {
 
     private static final UUID ID = UUID.randomUUID();
     private final StudyServiceClient client = mock(StudyServiceClient.class);
-    private final StudyInfoResolver resolver = new StudyInfoResolver(client);
+    private final StudyReferenceService references = mock(StudyReferenceService.class);
+    private final StudyInfoResolver resolver = new StudyInfoResolver(client, references);
     private final ManualStudyInfo manual = new ManualStudyInfo("Titre manuel", "N-1", "ACR", "Dr X", "Promo");
     private final StudyBasicInfo remote = new StudyBasicInfo(ID, "ST-1", "Titre distant", "A", "Dr Y", "S", "ACTIVE");
 
@@ -58,6 +61,28 @@ class StudyInfoResolverTest {
         assertThat(info.id()).isEqualTo(ID);
         assertThat(info.sponsor()).isEqualTo("Promo");
         verifyNoInteractions(client);
+    }
+
+    @Test
+    @DisplayName("CTC non souscrit : le référentiel local passe avant la saisie manuelle")
+    void autonomousLocalReference() {
+        ModuleContext.set(Set.of("ETHICS"));
+        when(references.findInfo(ID)).thenReturn(Optional.of(remote));
+        assertThat(resolver.resolve(ID, null)).isEqualTo(remote);
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    @DisplayName("CTC actif : copie locale mise à jour, et utilisée si study-service tombe")
+    void integratedSyncAndLocalFallback() {
+        ModuleContext.set(Set.of("CTC"));
+        when(client.getStudy(ID)).thenReturn(remote);
+        resolver.resolve(ID, null);
+        org.mockito.Mockito.verify(references).syncFromCtc(remote);
+
+        when(client.getStudy(any())).thenThrow(new RuntimeException("503"));
+        when(references.findInfo(ID)).thenReturn(Optional.of(remote));
+        assertThat(resolver.resolve(ID, null)).isEqualTo(remote);
     }
 
     @Test
