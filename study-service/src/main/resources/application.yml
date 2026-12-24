@@ -31,7 +31,8 @@ management:
 clinitrak:
   security:
     jwt:
-      secret: ${JWT_SECRET}
+      secret: ${JWT_SECRET:}
+      public-key: ${JWT_PUBLIC_KEY:}
   tenant:
     root-domain: ${CLINITRAK_ROOT_DOMAIN:clinitrak.be}
   cors:

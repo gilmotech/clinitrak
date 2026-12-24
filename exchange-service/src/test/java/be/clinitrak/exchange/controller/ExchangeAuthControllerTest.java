@@ -68,6 +68,10 @@ class ExchangeAuthControllerTest {
     @MockitoBean
     private ExchangeJwtFilter exchangeJwtFilter;
 
+    /** Le contrôle du module EXCHANGE est testé séparément (ExchangeModuleFilterTest). */
+    @MockitoBean
+    private be.clinitrak.exchange.module.ExchangeModuleFilter exchangeModuleFilter;
+
     /** Les filtres JWT mockés doivent laisser passer la requête dans la chaîne. */
     @org.junit.jupiter.api.BeforeEach
     void passThroughMockedFilters() throws Exception {
@@ -79,6 +83,10 @@ class ExchangeAuthControllerTest {
             ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
             return null;
         }).when(exchangeJwtFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(exchangeModuleFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

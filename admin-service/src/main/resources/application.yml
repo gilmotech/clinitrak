@@ -25,6 +25,7 @@ clinitrak:
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
+      public-key: ${JWT_PUBLIC_KEY:}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
 

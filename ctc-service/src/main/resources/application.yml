@@ -24,6 +24,7 @@ clinitrak:
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
+      public-key: ${JWT_PUBLIC_KEY:}
   services:
     study-service:
       url: ${STUDY_SERVICE_URL:http://localhost:8092}
