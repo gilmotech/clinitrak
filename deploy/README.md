@@ -41,7 +41,7 @@ Le script :
 
 1. vérifie Docker et compose, le port de la passerelle et l'espace disque ;
 2. génère `deploy/.env` (permissions 600) à partir de `.env.example` avec tous les secrets aléatoires : mot de passe
-   base, `JWT_SECRET` (Base64, 48 octets), `EXCHANGE_JWT_SECRET`, `PHARMACY_ENCRYPTION_KEY` (32 caractères), clés MinIO,
+   base, paire Ed25519 `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` (la privée reste dans auth-service), `EXCHANGE_JWT_SECRET`, `PHARMACY_ENCRYPTION_KEY` (32 caractères), clés MinIO,
    secrets de service `BATCH_*` / `EXCHANGE_*` et leurs hash BCrypt (force 12, `$` doublés en `$$`) ;
 3. **refuse d'écraser un `.env` existant** sans `--force` (avec `--force`, l'ancien est copié en `.env.bak-<date>`).
    Écraser les secrets rendrait illisibles les données chiffrées de la pharmacie et invaliderait les sessions ;
@@ -99,7 +99,7 @@ Faites d'abord `./backup.sh`. Modifiez ensuite la valeur dans `deploy/.env` (jam
 
 | Secret | Effet et procédure |
 |--------|--------------------|
-| `JWT_SECRET` | Nouvelle valeur : `head -c 48 /dev/urandom \| base64 -w0`. Toutes les sessions sont invalidées (reconnexion). |
+| `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` | Nouvelle paire : `openssl genpkey -algorithm ed25519 -outform DER \| base64 -w0` (privée) et `openssl pkey -inform DER -pubout -outform DER \| base64 -w0` (publique), à remplacer ensemble puis redémarrer tous les services. Toutes les sessions sont invalidées (reconnexion). |
 | `EXCHANGE_JWT_SECRET` | Idem pour le portail externe (≥ 32 caractères). |
 | `BATCH_CLIENT_SECRET` / `EXCHANGE_CLIENT_SECRET` | Changer le secret **et** son `*_HASH` (BCrypt force 12, `$` doublés en `$$`) ; auth et le service concerné sont recréés. |
 | `DB_PASSWORD` | Changer aussi le mot de passe dans la base : `docker compose ... exec postgres psql -U clinitrak -d postgres -c "ALTER USER clinitrak PASSWORD '...'"`, puis le `.env`, puis `up -d`. |

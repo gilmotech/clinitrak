@@ -135,9 +135,19 @@ if [ -n "$PUBLIC_KEY" ] && [ -r "$PUBLIC_KEY" ]; then
 fi
 PUBLIC_KEY="$(printf '%s' "$PUBLIC_KEY" | tr -d '[:space:]')"
 
+# Paire de clés Ed25519 des JWT : la clé privée reste dans auth-service, les autres services reçoivent la publique
+command -v openssl >/dev/null 2>&1 || die "openssl est requis pour générer la paire de clés JWT."
+JWT_KEY_TMP="$(mktemp)"
+openssl genpkey -algorithm ed25519 -outform DER -out "$JWT_KEY_TMP" 2>/dev/null || die "génération de la clé JWT impossible."
+JWT_PRIVATE_KEY="$(base64 -w0 < "$JWT_KEY_TMP")"
+JWT_PUBLIC_KEY="$(openssl pkey -inform DER -in "$JWT_KEY_TMP" -pubout -outform DER 2>/dev/null | base64 -w0)"
+rm -f "$JWT_KEY_TMP"
+[ -n "$JWT_PRIVATE_KEY" ] && [ -n "$JWT_PUBLIC_KEY" ] || die "paire de clés JWT vide."
+
 declare -A OVERRIDE=(
   [DB_PASSWORD]="$(rand_alnum 32)"
-  [JWT_SECRET]="$(rand_base64 48)"
+  [JWT_PRIVATE_KEY]="$JWT_PRIVATE_KEY"
+  [JWT_PUBLIC_KEY]="$JWT_PUBLIC_KEY"
   [EXCHANGE_JWT_SECRET]="$(rand_alnum 64)"
   [PHARMACY_ENCRYPTION_KEY]="$(rand_alnum 32)"
   [MINIO_ACCESS_KEY]="$(rand_alnum 20)"

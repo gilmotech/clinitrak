@@ -24,7 +24,8 @@ x-db: &db-env
   DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
 
 x-jwt: &jwt-env
-  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET requis}
+  # Les services ne détiennent que la clé PUBLIQUE ; seule la clé privée d'auth-service signe
+  JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY requis}
 
 services:
 
@@ -66,6 +67,7 @@ services:
     build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: auth-service } }
     environment:
       <<: [*jwt-env]
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY requis}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: clinitrak_auth

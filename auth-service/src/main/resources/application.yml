@@ -85,6 +85,9 @@ clinitrak:
       token-ttl-seconds: ${SERVICE_TOKEN_TTL_SECONDS:300}
       clients: []
     jwt:
+      # Mode asymétrique (recommandé) : auth-service signe en EdDSA, les autres services n'ont que la clé publique.
+      private-key: ${JWT_PRIVATE_KEY:}   # Ed25519 PKCS#8 DER, Base64 — auth-service uniquement
+      public-key: ${JWT_PUBLIC_KEY:}     # Ed25519 X.509 DER, Base64
       secret: ${JWT_SECRET:TW91dmlzLXRlc3QtY2xpbml0cmFrLXNlY3JldC1rZXktbXVzdC1iZS1hdC1sZWFzdC0zMi1ieXRlcw==}
       access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}     # 15 min
   tenant:

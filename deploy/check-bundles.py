@@ -52,8 +52,17 @@ for name, s in services.items():
         if "healthcheck" not in s:
             errors.append(f"{name} : healthcheck manquant")
 
+for name, s in services.items():
+    env = s.get("environment", {}) or {}
+    if "JWT_PRIVATE_KEY" in env and name != "auth":
+        errors.append(f"{name} reçoit JWT_PRIVATE_KEY : seul auth signe")
+    if "JWT_SECRET" in env:
+        errors.append(f"{name} reçoit JWT_SECRET : les services n'utilisent que JWT_PUBLIC_KEY")
+    if build_ok := (s.get("build") and name != "auth" and "JWT_PUBLIC_KEY" not in env):
+        errors.append(f"{name} n'a pas JWT_PUBLIC_KEY")
+
 text = (ROOT / "docker-compose.yml").read_text()
-for var in ("DB_PASSWORD", "JWT_SECRET", "EXCHANGE_JWT_SECRET", "PHARMACY_ENCRYPTION_KEY", "MINIO_SECRET_KEY"):
+for var in ("DB_PASSWORD", "JWT_SECRET", "JWT_PRIVATE_KEY", "EXCHANGE_JWT_SECRET", "PHARMACY_ENCRYPTION_KEY", "MINIO_SECRET_KEY"):
     for m in re.finditer(r"\$\{%s:-[^}]+\}" % var, text):
         errors.append(f"secret {var} avec valeur par défaut : {m.group(0)}")
 
