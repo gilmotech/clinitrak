@@ -11,8 +11,9 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.batch.core.*;
-import org.springframework.batch.core.explore.JobExplorer;
+import org.springframework.batch.core.job.*;
+import org.springframework.batch.core.job.parameters.*;
+import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.launch.JobLauncher;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +38,7 @@ import java.util.Set;
 public class BatchController {
 
     private final JobLauncher jobLauncher;
-    private final JobExplorer jobExplorer;
+    private final JobRepository jobRepository;
     private final BatchScheduler batchScheduler;
 
     @Qualifier(NightlyReminderJob.JOB_NAME)
@@ -113,9 +114,9 @@ public class BatchController {
         List<JobHistoryResponse> history = new ArrayList<>();
 
         for (String jobName : VALID_JOB_NAMES) {
-            List<JobInstance> instances = jobExplorer.findJobInstancesByJobName(jobName, 0, 10);
+            List<JobInstance> instances = jobRepository.getJobInstances(jobName, 0, 10);
             for (JobInstance instance : instances) {
-                List<JobExecution> executions = jobExplorer.getJobExecutions(instance);
+                List<JobExecution> executions = jobRepository.getJobExecutions(instance);
                 for (JobExecution execution : executions) {
                     history.add(new JobHistoryResponse(
                             execution.getId(),
@@ -153,11 +154,11 @@ public class BatchController {
         Map<String, String> statuses = new java.util.LinkedHashMap<>();
 
         for (String jobName : VALID_JOB_NAMES) {
-            List<JobInstance> instances = jobExplorer.findJobInstancesByJobName(jobName, 0, 1);
+            List<JobInstance> instances = jobRepository.getJobInstances(jobName, 0, 1);
             if (instances.isEmpty()) {
                 statuses.put(jobName, "NEVER_RUN");
             } else {
-                List<JobExecution> executions = jobExplorer.getJobExecutions(instances.get(0));
+                List<JobExecution> executions = jobRepository.getJobExecutions(instances.get(0));
                 if (executions.isEmpty()) {
                     statuses.put(jobName, "NEVER_RUN");
                 } else {

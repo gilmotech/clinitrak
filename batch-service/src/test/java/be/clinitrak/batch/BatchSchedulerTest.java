@@ -4,7 +4,7 @@ import be.clinitrak.batch.job.NightlyReminderJob;
 import be.clinitrak.batch.job.WeeklyReportJob;
 import be.clinitrak.batch.job.MonthlyBillingJob;
 import org.junit.jupiter.api.Test;
-import org.springframework.batch.core.Job;
+import org.springframework.batch.core.job.Job;
 import org.springframework.batch.test.context.SpringBatchTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;

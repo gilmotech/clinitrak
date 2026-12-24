@@ -29,7 +29,7 @@ npm install && npm start
 
 | Couche | Technologie | Version |
 |--------|-------------|---------|
-| Backend | Spring Boot | 3.5.x |
+| Backend | Spring Boot | 4.2.x |
 | Langage | Java | 25 |
 | Frontend | Angular | 20 |
 | UI Components | PrimeNG | 17 |

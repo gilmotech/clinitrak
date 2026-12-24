@@ -16,8 +16,8 @@ import be.clinitrak.admin.dto.UserInviteRequest;
 import be.clinitrak.admin.dto.UserInviteResponse;
 import be.clinitrak.admin.exception.AdminException;
 import be.clinitrak.admin.exception.AdminNotFoundException;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -282,7 +282,7 @@ public class AdminTenantService {
     private String toJson(Object object) {
         try {
             return objectMapper.writeValueAsString(object);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("Erreur de sérialisation JSON : {}", e.getMessage());
             return null;
         }

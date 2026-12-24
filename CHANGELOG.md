@@ -8,6 +8,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 ## [Unreleased]
 
 ### Changed
+- chore(backend): migration Spring Boot 3.5.16 → 4.2.1 (Spring Framework 7, Security 7, Jackson 3, Spring Batch 6.1), Spring Cloud 2026.0.1, springdoc 3.3.1
+  - starters renommés : web→webmvc, aop→aspectj, liquibase-core→spring-boot-starter-liquibase, gateway→gateway-server-webflux ; starters de test webmvc/data-jpa/security
+  - Jackson 3 (`tools.jackson`), `@MockBean`→`@MockitoBean`, packages de tests déplacés, `DaoAuthenticationProvider(userDetailsService)`, `Specification.unrestricted()` (and(null) interdit), Spring Batch 6 (JobExplorer→JobRepository, nouveaux packages), exclusions auto-config billing-service
 - chore(backend): migration Java 21 → 25 (LTS) ; Spring Boot 3.3.4 → 3.5.16, Spring Cloud 2023.0.3 → 2025.0.1
 - MapStruct 1.5.5 → 1.6.3, jjwt 0.12.5 → 0.12.7, springdoc 2.5.0 → 2.8.13, Testcontainers 1.20.1 → 1.21.3
 - Dockerfiles (maven:3.9.11-eclipse-temurin-25 / eclipse-temurin:25-jre-alpine), CI setup-java 25
