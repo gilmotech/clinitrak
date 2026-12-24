@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -36,6 +37,41 @@ public class InvoiceService {
     private final InvoiceRepository invoices;
     private final InvoiceSequenceRepository sequences;
     private final Clock clock;
+    private final be.clinitrak.billing.client.ContractClient contracts;
+
+    /**
+     * Génère le brouillon de la prochaine échéance d'un contrat CTC actif. Le montant du contrat est pris pour un
+     * <b>total hors TVA</b> à étaler : chaque échéance vaut total ÷ N arrondi au centime, la dernière solde le reste ;
+     * le cumul des factures non annulées ne dépasse jamais le total. Les brouillons annulés libèrent leur échéance.
+     */
+    @Transactional
+    public InvoiceResponse createFromContract(be.clinitrak.billing.dto.InvoiceFromContractRequest r, String createdBy) {
+        String tenant = tenant();
+        var contract = contracts.get(r.contractId());
+        if (!"ACTIVE".equals(contract.status())) {
+            throw new BillingException("Seul un contrat actif peut être facturé (statut : " + contract.status() + ")", HttpStatus.CONFLICT);
+        }
+        if (contract.amount() == null || contract.amount().signum() <= 0) {
+            throw new BillingException("Le contrat n'a pas de montant à facturer", HttpStatus.CONFLICT);
+        }
+        String contractId = r.contractId().toString();
+        long done = invoices.countForContract(tenant, contractId);
+        if (done >= r.installments()) {
+            throw new BillingException("Les " + r.installments() + " échéances de ce contrat sont déjà générées", HttpStatus.CONFLICT);
+        }
+        BigDecimal billed = invoices.sumExclForContract(tenant, contractId);
+        BigDecimal remaining = contract.amount().subtract(billed);
+        BigDecimal amount = done + 1 == r.installments() ? remaining
+            : contract.amount().divide(BigDecimal.valueOf(r.installments()), 2, RoundingMode.HALF_UP).min(remaining);
+        if (amount.signum() <= 0) {
+            throw new BillingException("Le montant du contrat est déjà entièrement facturé", HttpStatus.CONFLICT);
+        }
+        String label = "Contrat " + contract.studyId() + " — échéance " + (done + 1) + "/" + r.installments();
+        InvoiceRequest request = new InvoiceRequest(r.customerName(), r.customerVat(), r.customerAddress(), contract.studyId(),
+            contractId, contract.currency(), r.dueDate(), null,
+            List.of(new InvoiceLineRequest(label, BigDecimal.ONE, amount, r.vatRate())));
+        return create(request, createdBy);
+    }
 
     /** Création d'un brouillon. */
     @Transactional

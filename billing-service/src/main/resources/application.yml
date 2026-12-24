@@ -20,6 +20,9 @@ spring:
         max-page-size: 100
 
 clinitrak:
+  services:
+    ctc-service:
+      url: ${CTC_SERVICE_URL:http://localhost:8084}
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}

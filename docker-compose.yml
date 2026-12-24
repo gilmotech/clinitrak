@@ -397,6 +397,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       BILLING_DB_NAME: ${BILLING_DB_NAME:-clinitrak_billing}
+      CTC_SERVICE_URL: http://clinitrak-ctc:8084
       DB_USERNAME: ${DB_USERNAME:-clinitrak}
       DB_PASSWORD: ${DB_PASSWORD:-clinitrak}
       JWT_SECRET: ${JWT_SECRET:-changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}

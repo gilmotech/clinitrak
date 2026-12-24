@@ -33,11 +33,13 @@ class InvoiceServiceTest {
     InvoiceRepository repo = mock(InvoiceRepository.class);
     InvoiceSequenceRepository seqRepo = mock(InvoiceSequenceRepository.class);
     Clock clock = Clock.fixed(Instant.parse("2026-12-24T10:00:00Z"), ZoneOffset.UTC);
-    InvoiceService service = new InvoiceService(repo, seqRepo, clock);
+    InvoiceService service;
+    be.clinitrak.billing.client.ContractClient contractClient = mock(be.clinitrak.billing.client.ContractClient.class);
     InvoiceSequence seq;
 
     @BeforeEach
     void setUp() {
+        service = new InvoiceService(repo, seqRepo, clock, contractClient);
         TenantContext.set("t1");
         when(repo.save(any())).thenAnswer(i -> {
             Invoice inv = i.getArgument(0);
@@ -132,5 +134,48 @@ class InvoiceServiceTest {
         TenantContext.clear();
         assertThatThrownBy(() -> service.create(request("1", "1", "21"), "u")).satisfies(e ->
             assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    private be.clinitrak.billing.client.ContractClient.Contract contract(String status, String amount) {
+        return new be.clinitrak.billing.client.ContractClient.Contract(UUID.randomUUID(), "ST-2026-00001", new BigDecimal(amount), "EUR", status, "QUARTERLY");
+    }
+
+    private be.clinitrak.billing.dto.InvoiceFromContractRequest fromContract(UUID id, int n) {
+        return new be.clinitrak.billing.dto.InvoiceFromContractRequest(id, n, "Promoteur SA", null, null, new BigDecimal("21"), null);
+    }
+
+    @Test
+    @DisplayName("Depuis un contrat : total ÷ N, la dernière échéance solde l'arrondi, jamais au-delà du total")
+    void fromContractInstallments() {
+        var c = contract("ACTIVE", "1000.00");
+        when(contractClient.get(c.id())).thenReturn(c);
+        String cid = c.id().toString();
+        // 1re échéance sur 3 : 333.33
+        when(repo.countForContract("t1", cid)).thenReturn(0L);
+        when(repo.sumExclForContract("t1", cid)).thenReturn(BigDecimal.ZERO);
+        InvoiceResponse first = service.createFromContract(fromContract(c.id(), 3), "u");
+        assertThat(first.totalExclVat()).isEqualByComparingTo("333.33");
+        assertThat(first.contractId()).isEqualTo(cid);
+        assertThat(first.studyId()).isEqualTo("ST-2026-00001");
+        assertThat(first.totalVat()).isEqualByComparingTo("70.00");
+        // 3e et dernière : solde 1000 - 666.66 = 333.34
+        when(repo.countForContract("t1", cid)).thenReturn(2L);
+        when(repo.sumExclForContract("t1", cid)).thenReturn(new BigDecimal("666.66"));
+        assertThat(service.createFromContract(fromContract(c.id(), 3), "u").totalExclVat()).isEqualByComparingTo("333.34");
+        // toutes générées
+        when(repo.countForContract("t1", cid)).thenReturn(3L);
+        assertThatThrownBy(() -> service.createFromContract(fromContract(c.id(), 3), "u")).isInstanceOf(BillingException.class);
+    }
+
+    @Test
+    @DisplayName("Depuis un contrat : refusé si le contrat n'est pas actif ou sans montant")
+    void fromContractGuards() {
+        var draft = contract("DRAFT", "500");
+        when(contractClient.get(draft.id())).thenReturn(draft);
+        assertThatThrownBy(() -> service.createFromContract(fromContract(draft.id(), 1), "u"))
+            .satisfies(e -> assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        var zero = contract("ACTIVE", "0");
+        when(contractClient.get(zero.id())).thenReturn(zero);
+        assertThatThrownBy(() -> service.createFromContract(fromContract(zero.id(), 1), "u")).isInstanceOf(BillingException.class);
     }
 }

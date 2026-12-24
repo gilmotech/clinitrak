@@ -52,6 +52,18 @@ public class FinancialContractService {
     }
 
     /**
+     * Retourne un contrat financier du tenant courant.
+     *
+     * @param id       identifiant du contrat
+     * @param tenantId identifiant du tenant courant
+     * @return le contrat
+     * @throws be.clinitrak.ctc.exception.CtcNotFoundException si introuvable dans ce tenant
+     */
+    public FinancialContractResponse getById(UUID id, String tenantId) {
+        return mapper.toResponse(findOrThrow(id, tenantId));
+    }
+
+    /**
      * Crée un nouveau contrat financier avec statut DRAFT.
      *
      * <p>Si aucune devise n'est fournie, EUR est utilisée par défaut.

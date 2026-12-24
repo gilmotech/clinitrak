@@ -55,6 +55,13 @@ public class InvoiceController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request, auth.getName()));
     }
 
+    /** Génère le brouillon de la prochaine échéance d'un contrat CTC. */
+    @PostMapping("/from-contract")
+    public ResponseEntity<InvoiceResponse> fromContract(
+        @Valid @RequestBody be.clinitrak.billing.dto.InvoiceFromContractRequest request, Authentication auth) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createFromContract(request, auth.getName()));
+    }
+
     /** Modification d'un brouillon. */
     @PutMapping("/{id}")
     public InvoiceResponse update(@PathVariable UUID id, @Valid @RequestBody InvoiceRequest request) {

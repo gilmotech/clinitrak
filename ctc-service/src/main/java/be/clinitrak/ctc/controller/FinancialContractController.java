@@ -52,6 +52,13 @@ public class FinancialContractController {
      * @param request données de création du contrat
      * @return 201 Created avec le contrat créé
      */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Détail d'un contrat", description = "Lecture ouverte aux rôles financiers (utilisée par le billing-service)")
+    public ResponseEntity<FinancialContractResponse> getById(@PathVariable java.util.UUID id) {
+        return ResponseEntity.ok(service.getById(id, TenantContext.getTenantId()));
+    }
+
     @PostMapping
     @PreAuthorize("hasRole('ROLE_CTC_MANAGER')")
     @Operation(summary = "Créer un contrat", description = "Enregistre un nouveau contrat financier (statut DRAFT)")

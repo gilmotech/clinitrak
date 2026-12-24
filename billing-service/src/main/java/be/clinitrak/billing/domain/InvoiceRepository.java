@@ -26,6 +26,16 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     Page<Invoice> search(@Param("tenantId") String tenantId, @Param("status") InvoiceStatus status,
                          @Param("studyId") String studyId, Pageable pageable);
 
+    /** Nombre de factures non annulées déjà générées pour un contrat. */
+    @Query("SELECT COUNT(i) FROM Invoice i WHERE i.tenantId = :tenantId AND i.contractId = :contractId "
+        + "AND i.deletedAt IS NULL AND i.status <> 'CANCELLED'")
+    long countForContract(@Param("tenantId") String tenantId, @Param("contractId") String contractId);
+
+    /** Total HT déjà facturé (hors annulées) pour un contrat. */
+    @Query("SELECT COALESCE(SUM(i.totalExclVat), 0) FROM Invoice i WHERE i.tenantId = :tenantId "
+        + "AND i.contractId = :contractId AND i.deletedAt IS NULL AND i.status <> 'CANCELLED'")
+    java.math.BigDecimal sumExclForContract(@Param("tenantId") String tenantId, @Param("contractId") String contractId);
+
     /** Factures émises dont l'échéance est dépassée. */
     @Query("SELECT COUNT(i) FROM Invoice i WHERE i.tenantId = :tenantId AND i.deletedAt IS NULL "
         + "AND i.status = 'ISSUED' AND i.dueDate < :today")

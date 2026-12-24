@@ -3,7 +3,7 @@
 Facturation d'un établissement (tenant) : factures à un client (promoteur, sponsor…), liées optionnellement à une étude
 et à un contrat CTC. Module vendable `BILLING` (contrôlé au gateway sur `/api/v1/billing/**`). Base : `clinitrak_billing`.
 
-**Périmètre de cette première version : factures manuelles.** Pas de génération automatique depuis les contrats CTC,
+**Périmètre : factures manuelles, plus génération d'échéances à la demande depuis un contrat CTC (rien d'automatique).**
 pas de PDF, pas d'envoi par e-mail, pas de note de crédit, pas d'export comptable (voir « À faire »).
 
 ## Droits
@@ -19,6 +19,7 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
 | GET | `/overdue-count` | Nombre de factures émises en retard |
 | GET | `/{id}` | Détail (lignes, totaux, indicateur `overdue`) |
 | POST | `/` | Crée un **brouillon** (201) |
+| POST | `/from-contract` | Génère le **brouillon** de la prochaine échéance d'un contrat CTC (voir ci-dessous) |
 | PUT | `/{id}` | Remplace le contenu d'un brouillon |
 | DELETE | `/{id}` | Supprime un brouillon (suppression logique) |
 | POST | `/{id}/issue` | Émet : numéro attribué, facture figée. Corps facultatif `{ "date": "AAAA-MM-JJ" }` |
@@ -38,9 +39,27 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
   antérieure à l'émission. Paiement : date entre l'émission et aujourd'hui.
 - `studyId` et `contractId` sont de simples références (non vérifiées auprès de study/ctc-service).
 
+## Génération depuis un contrat CTC (`POST /from-contract`)
+
+Corps : `{ contractId, installments (1–120), customerName, customerVat?, customerAddress?, vatRate, dueDate? }`.
+
+- Le billing-service lit le contrat dans ctc-service avec **le JWT de l'appelant** (donc uniquement les contrats de son
+  tenant) via le nouveau `GET /api/v1/ctc/financial-contracts/{id}` (rôles CTC_MANAGER, CTC_COFI, CTC_PM, ADMIN_TENANT,
+  SUPER_ADMIN — la lecture à l'unité n'existait pas, la liste était réservée à CTC_MANAGER).
+- **Choix validé** : `amount` du contrat = **total hors TVA à étaler**. Chaque appel crée un brouillon valant total ÷ N
+  arrondi au centime ; le N-ième solde le reliquat ; le cumul des factures non annulées ne dépasse jamais le total.
+  Une facture annulée libère son échéance.
+- Contrat non `ACTIVE`, sans montant, ou échéances toutes générées → 409 ; contrat inconnu → 404 ; ctc-service
+  injoignable → 502 (en bundle `billing` seul, sans CTC). Devise, étude et référence du contrat viennent du contrat ;
+  le client et le taux de TVA sont saisis (le contrat ne les porte pas).
+- Le `billingSchedule` du contrat (mensuel, trimestriel…) n'est **pas** utilisé : le nombre d'échéances est choisi par l'utilisateur,
+  il n'y a ni date de début/fin ni jalons dans le contrat. Rien n'est généré automatiquement (le job batch reste désactivé).
+- Deux appels simultanés peuvent créer deux brouillons pour la même échéance (pas de verrou sur le contrat) : les brouillons
+  se contrôlent avant émission.
+
 ## À faire / limites
 
-- Génération des factures depuis `FinancialContract.billingSchedule` (CTC) et lien retour ; job `MonthlyBillingJob` (batch) reste désactivé.
+- Génération automatique (planifiée) et calendrier réel (dates, jalons) : exige d'enrichir le contrat CTC ; job `MonthlyBillingJob` (batch) reste désactivé ; pas de lien retour contrat → factures.
 - Notes de crédit (aujourd'hui : annulation seulement), PDF de facture, envoi par e-mail, rappels de paiement.
 - Mentions légales belges (communication structurée, coordonnées du vendeur, régimes de TVA particuliers) : à cadrer avec la comptabilité.
 - Export comptable ; tests d'intégration sur PostgreSQL (non exécutés : pas de Docker) ; la migration `V1__init_billing.sql` n'a jamais tourné.
