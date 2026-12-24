@@ -275,6 +275,21 @@ Ces endpoints sont réservés au personnel CliniTrak authentifié via `auth-serv
 
 ---
 
+## Règles métier (audit)
+
+- **Statuts (interne)** : `SUBMITTED` → `UNDER_REVIEW`, `MORE_INFO` ou `REJECTED` ; `UNDER_REVIEW` → `ACCEPTED`, `REJECTED` ou `MORE_INFO` ; `MORE_INFO` → `UNDER_REVIEW` ou `REJECTED`. `ACCEPTED` et `REJECTED` sont finaux, `DRAFT` n'est jamais une cible (la soumission passe par `/submit`). Autre transition → **409**. (Règles par défaut, à valider par le métier.)
+- **Lien à une étude** (`link-study`) : seulement sur une demande `ACCEPTED` (409 sinon) ; `studyId` obligatoire (400).
+- **Messagerie** : un utilisateur externe ne lit et n'écrit que dans **ses** demandes (403 sinon — auparavant tout externe du tenant pouvait lire les messages de n'importe quelle demande) ; elle est fermée pour un brouillon et une demande `ACCEPTED`/`REJECTED` (409). Nouveaux endpoints internes `GET` et `POST /api/v1/exchange/internal/requests/{id}/messages` (expéditeur = utilisateur authentifié, `SenderType.INTERNAL`), qui n'existaient pas : le personnel ne pouvait pas répondre.
+- **Connexion** : compte inconnu et mot de passe faux renvoient la même réponse **401** « Identifiants incorrects ». Le jeton de vérification d'e-mail n'est plus écrit dans les journaux.
+- Corps `{"status": ...}` et `{"studyId": ...}` désormais validés (statut inconnu → 400 au lieu de 500).
+
+### Limites connues
+
+- **L'e-mail de vérification n'est pas envoyé** (`notification-service` non branché) : tant que ce n'est pas fait, un compte externe ne peut pas être vérifié, donc pas se connecter.
+- **Les comptes externes ne sont pas rattachés à un tenant** : un même compte peut agir sur tout établissement qui a le module EXCHANGE (le tenant vient de l'en-tête `X-Tenant-ID`). Décision de rattachement à prendre.
+- Aucun endpoint de dépôt/téléchargement de documents (l'entité `ExchangeDocument` existe, sans API).
+- Les rôles internes `CTC_MANAGER`, `CE_MEMBER` ne sont pas segmentés par module cible (un membre CE voit aussi les demandes CTC).
+
 ## Architecture sécurité
 
 ```

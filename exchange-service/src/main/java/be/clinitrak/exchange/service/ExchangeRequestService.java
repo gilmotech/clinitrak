@@ -37,6 +37,15 @@ public class ExchangeRequestService {
     private final ExchangeDocumentRepository exchangeDocumentRepository;
 
     /**
+     * Transitions autorisées pour le traitement interne. DRAFT n'est jamais une cible (la soumission passe par
+     * {@code submit}) ; ACCEPTED et REJECTED sont finaux.
+     */
+    static final java.util.Map<ExchangeStatus, java.util.Set<ExchangeStatus>> INTERNAL_TRANSITIONS = java.util.Map.of(
+        ExchangeStatus.SUBMITTED, java.util.Set.of(ExchangeStatus.UNDER_REVIEW, ExchangeStatus.MORE_INFO, ExchangeStatus.REJECTED),
+        ExchangeStatus.UNDER_REVIEW, java.util.Set.of(ExchangeStatus.ACCEPTED, ExchangeStatus.REJECTED, ExchangeStatus.MORE_INFO),
+        ExchangeStatus.MORE_INFO, java.util.Set.of(ExchangeStatus.UNDER_REVIEW, ExchangeStatus.REJECTED));
+
+    /**
      * Crée une nouvelle demande d'échange avec le statut DRAFT.
      *
      * @param req            données de la demande
@@ -156,6 +165,12 @@ public class ExchangeRequestService {
             .findByIdAndTenantIdAndDeletedFalse(id, tenantId)
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
 
+        java.util.Set<ExchangeStatus> allowed = INTERNAL_TRANSITIONS.getOrDefault(request.getStatus(), java.util.Set.of());
+        if (!allowed.contains(status)) {
+            throw new ExchangeException("Transition interdite : " + request.getStatus() + " → " + status
+                + (allowed.isEmpty() ? " (statut final ou brouillon non traitable)" : " (autorisées : " + allowed + ")"),
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
         request.setStatus(status);
         ExchangeRequest saved = exchangeRequestRepository.save(request);
         log.info("Statut de la demande {} mis à jour : {}", id, status);
@@ -179,6 +194,10 @@ public class ExchangeRequestService {
             .findByIdAndTenantIdAndDeletedFalse(id, tenantId)
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
 
+        if (request.getStatus() != ExchangeStatus.ACCEPTED) {
+            throw new ExchangeException("Une demande ne peut être liée à une étude qu'une fois acceptée",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
         request.setInternalStudyId(internalStudyId);
         ExchangeRequest saved = exchangeRequestRepository.save(request);
         log.info("Étude {} liée à la demande {}", internalStudyId, id);
@@ -197,13 +216,13 @@ public class ExchangeRequestService {
      * @throws ExchangeNotFoundException si la demande n'existe pas
      * @throws ExchangeException         si la demande n'appartient pas à l'utilisateur
      */
-    private ExchangeRequest findAndCheckOwnership(UUID id, UUID externalUserId, String tenantId) {
+    ExchangeRequest findAndCheckOwnership(UUID id, UUID externalUserId, String tenantId) {
         ExchangeRequest request = exchangeRequestRepository
             .findByIdAndTenantIdAndDeletedFalse(id, tenantId)
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
 
         if (!request.getExternalUser().getId().equals(externalUserId)) {
-            throw new ExchangeException("Cette demande ne vous appartient pas");
+            throw new ExchangeException("Cette demande ne vous appartient pas", org.springframework.http.HttpStatus.FORBIDDEN);
         }
 
         return request;

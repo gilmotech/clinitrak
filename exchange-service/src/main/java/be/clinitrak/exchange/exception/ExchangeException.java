@@ -15,8 +15,26 @@ public class ExchangeException extends RuntimeException {
      *
      * @param message description de l'erreur métier
      */
+    private final org.springframework.http.HttpStatus status;
+
     public ExchangeException(String message) {
+        this(message, org.springframework.http.HttpStatus.BAD_REQUEST);
+    }
+
+    /**
+     * @param message message métier
+     * @param status  statut HTTP à renvoyer
+     */
+    public ExchangeException(String message, org.springframework.http.HttpStatus status) {
         super(message);
+        this.status = status;
+    }
+
+    /**
+     * @return statut HTTP associé
+     */
+    public org.springframework.http.HttpStatus getStatus() {
+        return status;
     }
 
     /**
@@ -27,5 +45,6 @@ public class ExchangeException extends RuntimeException {
      */
     public ExchangeException(String message, Throwable cause) {
         super(message, cause);
+        this.status = org.springframework.http.HttpStatus.BAD_REQUEST;
     }
 }

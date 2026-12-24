@@ -31,6 +31,7 @@ public class ExchangeMessageService {
 
     private final ExchangeMessageRepository exchangeMessageRepository;
     private final ExchangeRequestRepository exchangeRequestRepository;
+    private final ExchangeRequestService requestService;
 
     /**
      * Retourne tous les messages d'une demande d'échange pour un tenant, triés chronologiquement.
@@ -49,7 +50,40 @@ public class ExchangeMessageService {
     }
 
     /**
-     * Envoie un nouveau message dans une demande d'échange.
+     * Messages d'une demande, pour son propriétaire externe uniquement.
+     *
+     * @param requestId      demande
+     * @param externalUserId utilisateur externe authentifié
+     * @param tenantId       tenant
+     * @return messages chronologiques
+     * @throws ExchangeException 403 si la demande appartient à un autre utilisateur externe
+     */
+    @Transactional(readOnly = true)
+    public List<ExchangeMessageResponse> getByRequestForExternal(UUID requestId, UUID externalUserId, String tenantId) {
+        requestService.findAndCheckOwnership(requestId, externalUserId, tenantId);
+        return getByRequest(requestId, tenantId);
+    }
+
+    /**
+     * Message de l'utilisateur externe propriétaire de la demande.
+     *
+     * @param requestId      demande
+     * @param externalUserId expéditeur authentifié
+     * @param content        contenu
+     * @param tenantId       tenant
+     * @return message créé
+     * @throws ExchangeException 403 si la demande n'est pas la sienne, 409 si elle est en brouillon ou clôturée
+     */
+    @Transactional
+    public ExchangeMessageResponse sendAsExternal(UUID requestId, UUID externalUserId, String content, String tenantId) {
+        requestService.findAndCheckOwnership(requestId, externalUserId, tenantId);
+        return sendMessage(requestId, externalUserId.toString(), SenderType.EXTERNAL, content, tenantId);
+    }
+
+    /**
+     * Envoie un nouveau message dans une demande d'échange (pas de contrôle de propriété : usage interne
+     * ou après {@link #sendAsExternal}).
+     * Refusé (409) tant que la demande est en brouillon et une fois acceptée ou rejetée.
      *
      * @param requestId  UUID de la demande d'échange
      * @param senderId   UUID de l'expéditeur (utilisateur interne ou ExternalUser)
@@ -66,6 +100,13 @@ public class ExchangeMessageService {
             .findByIdAndTenantIdAndDeletedFalse(requestId, tenantId)
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", requestId));
 
+        if (request.getStatus() == be.clinitrak.exchange.domain.enums.ExchangeStatus.DRAFT
+            || request.getStatus() == be.clinitrak.exchange.domain.enums.ExchangeStatus.ACCEPTED
+            || request.getStatus() == be.clinitrak.exchange.domain.enums.ExchangeStatus.REJECTED) {
+            throw new be.clinitrak.exchange.exception.ExchangeException(
+                "La messagerie n'est ouverte qu'une fois la demande soumise et tant qu'elle n'est pas clôturée (statut : "
+                    + request.getStatus() + ")", org.springframework.http.HttpStatus.CONFLICT);
+        }
         ExchangeMessage message = new ExchangeMessage();
         message.setRequest(request);
         message.setSenderId(senderId);

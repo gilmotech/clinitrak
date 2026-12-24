@@ -26,6 +26,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ExternalUserService {
 
+    /** Message unique pour un compte inconnu ou un mot de passe faux (évite de révéler quels e-mails existent). */
+    private static final String BAD_CREDENTIALS = "Identifiants incorrects";
+
     private final ExternalUserRepository externalUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final ExchangeJwtService exchangeJwtService;
@@ -63,8 +66,9 @@ public class ExternalUserService {
 
         ExternalUser saved = externalUserRepository.save(user);
 
-        // Email de vérification délégué au notification-service
-        log.info("Email verification token for {}: {}", saved.getEmail(), verificationToken);
+        // TODO : l'e-mail de vérification doit être envoyé via notification-service ; le jeton n'est volontairement
+        // jamais journalisé (secret). Tant que l'envoi n'est pas branché, la vérification n'est pas possible.
+        log.info("Compte externe {} créé, e-mail de vérification en attente d'envoi", saved.getId());
 
         return toResponse(saved);
     }
@@ -81,10 +85,10 @@ public class ExternalUserService {
     public ExternalUserLoginResponse login(ExternalUserLoginRequest req) {
         ExternalUser user = externalUserRepository
             .findByEmailIgnoreCaseAndDeletedFalse(req.email())
-            .orElseThrow(() -> new ExchangeNotFoundException("Utilisateur externe introuvable : " + req.email()));
+            .orElseThrow(() -> new ExchangeException(BAD_CREDENTIALS, org.springframework.http.HttpStatus.UNAUTHORIZED));
 
         if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
-            throw new ExchangeException("Mot de passe incorrect");
+            throw new ExchangeException(BAD_CREDENTIALS, org.springframework.http.HttpStatus.UNAUTHORIZED);
         }
 
         if (!user.isVerifiedEmail()) {
@@ -112,13 +116,13 @@ public class ExternalUserService {
         ExternalUser user = externalUserRepository
             .findByEmailVerificationTokenAndDeletedFalse(token)
             .orElseThrow(() -> new ExchangeNotFoundException(
-                "Token de vérification invalide ou déjà utilisé : " + token));
+                "Token de vérification invalide ou déjà utilisé"));
 
         user.setVerifiedEmail(true);
         user.setEmailVerificationToken(null);
         ExternalUser saved = externalUserRepository.save(user);
 
-        log.info("Email vérifié avec succès pour : {}", saved.getEmail());
+        log.info("E-mail vérifié pour le compte externe {}", saved.getId());
         return toResponse(saved);
     }
 

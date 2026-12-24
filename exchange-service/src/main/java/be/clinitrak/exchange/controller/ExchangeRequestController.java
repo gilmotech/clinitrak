@@ -128,9 +128,7 @@ public class ExchangeRequestController {
     ) {
         UUID externalUserId = extractExternalUserId(request);
         String tenantId = resolveTenantId(request);
-        ExchangeMessageResponse response = exchangeMessageService.sendMessage(
-            id, externalUserId.toString(), SenderType.EXTERNAL, req.content(), tenantId
-        );
+        ExchangeMessageResponse response = exchangeMessageService.sendAsExternal(id, externalUserId, req.content(), tenantId);
         return ResponseEntity.ok(response);
     }
 
@@ -145,7 +143,7 @@ public class ExchangeRequestController {
     @Operation(summary = "Lire les messages d'une demande")
     public ResponseEntity<List<ExchangeMessageResponse>> getMessages(@PathVariable UUID id, HttpServletRequest request) {
         String tenantId = resolveTenantId(request);
-        return ResponseEntity.ok(exchangeMessageService.getByRequest(id, tenantId));
+        return ResponseEntity.ok(exchangeMessageService.getByRequestForExternal(id, extractExternalUserId(request), tenantId));
     }
 
     // =========================================================================
@@ -177,11 +175,10 @@ public class ExchangeRequestController {
     @Operation(summary = "Changer le statut d'une demande (interne)")
     public ResponseEntity<ExchangeRequestResponse> updateStatus(
         @PathVariable UUID id,
-        @RequestBody Map<String, String> body
+        @Valid @RequestBody ExchangeStatusRequest body
     ) {
         String tenantId = TenantContext.getTenantId();
-        ExchangeStatus status = ExchangeStatus.valueOf(body.get("status"));
-        return ResponseEntity.ok(exchangeRequestService.updateStatus(id, status, tenantId));
+        return ResponseEntity.ok(exchangeRequestService.updateStatus(id, body.status(), tenantId));
     }
 
     /**
@@ -196,10 +193,43 @@ public class ExchangeRequestController {
     @Operation(summary = "Lier une demande à une étude interne")
     public ResponseEntity<ExchangeRequestResponse> linkStudy(
         @PathVariable UUID id,
-        @RequestBody Map<String, String> body
+        @Valid @RequestBody ExchangeLinkStudyRequest body
     ) {
         String tenantId = TenantContext.getTenantId();
-        return ResponseEntity.ok(exchangeRequestService.linkStudy(id, body.get("studyId"), tenantId));
+        return ResponseEntity.ok(exchangeRequestService.linkStudy(id, body.studyId(), tenantId));
+    }
+
+    /**
+     * Lit les messages d'une demande (vue interne).
+     *
+     * @param id demande
+     * @return messages chronologiques
+     */
+    @GetMapping("/internal/requests/{id}/messages")
+    @PreAuthorize("hasAnyRole('CTC_MANAGER','SUPER_ADMIN','CE_MEMBER')")
+    @Operation(summary = "Messages d'une demande (interne)")
+    public ResponseEntity<List<ExchangeMessageResponse>> getInternalMessages(@PathVariable UUID id) {
+        return ResponseEntity.ok(exchangeMessageService.getByRequest(id, TenantContext.getTenantId()));
+    }
+
+    /**
+     * Répond à l'utilisateur externe dans une demande soumise.
+     *
+     * @param id   demande
+     * @param req  message
+     * @param auth utilisateur interne authentifié (identifiant de l'expéditeur)
+     * @return message créé
+     */
+    @PostMapping("/internal/requests/{id}/messages")
+    @PreAuthorize("hasAnyRole('CTC_MANAGER','SUPER_ADMIN','CE_MEMBER')")
+    @Operation(summary = "Répondre dans une demande (interne)", description = "409 si la demande est en brouillon ou clôturée")
+    public ResponseEntity<ExchangeMessageResponse> sendInternalMessage(
+        @PathVariable UUID id,
+        @Valid @RequestBody ExchangeMessageCreateRequest req,
+        org.springframework.security.core.Authentication auth
+    ) {
+        return ResponseEntity.ok(exchangeMessageService.sendMessage(id, auth.getName(), SenderType.INTERNAL,
+            req.content(), TenantContext.getTenantId()));
     }
 
     // =========================================================================

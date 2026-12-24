@@ -23,5 +23,7 @@
     <!-- V4 : Invitations d'utilisateurs -->
     <include file="V4__invitations.sql" relativeToChangelogFile="true"/>
     <include file="V5__module_custom_fields.sql" relativeToChangelogFile="true"/>
+    <!-- V6 : rôles métier manquants -->
+    <include file="V6__missing_business_roles.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
