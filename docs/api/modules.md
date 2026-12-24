@@ -101,3 +101,24 @@ crée le tenant au besoin ; 409 en SaaS). En ON_PREMISE, `PUT /api/v1/tenants/{i
 
 Limites connues : un recul de l'horloge système n'est pas détecté ; pas de révocation avant l'échéance ; le contrôle
 d'expiration est effectif à l'émission du jeton d'accès (≤ 15 min de latence).
+
+## Authentification de service à service (jeton de service)
+
+Les services s'authentifient auprès d'auth-service par **client credentials** et reçoivent un JWT de **5 minutes**
+(`SERVICE_TOKEN_TTL_SECONDS`), limité à **un tenant** et aux **rôles de leur client**.
+
+- Clients : `clinitrak.security.service-auth.clients[i]` = `client-id`, `secret-hash` (**BCrypt**, jamais en clair), `roles`
+  (ex. `ROLE_SERVICE_BATCH`). Liste vide par défaut : aucun service ne peut s'authentifier.
+- `POST /internal/v1/service-token` `{clientId, clientSecret, tenantId}` → `{accessToken, expiresInSeconds}` ;
+  `POST /internal/v1/service-tenants` → tenants actifs avec `modules` ; `POST /internal/v1/service-recipients`
+  `{…, tenantId, role}` → `[{userId, email}]`. Toute erreur répond 401 sans détail. **Le gateway n'expose aucune
+  route `/internal/**`** : joignables uniquement sur le réseau interne.
+- Le jeton a la forme d'un JWT utilisateur (`sub` = `service:<client>`, `tenantId`, `roles`, `modules`, `typ: service`)
+  : les services aval le valident déjà. Les droits viennent des rôles : `ROLE_SERVICE_BATCH` est accepté par
+  `GET /api/v1/pharmacy/alerts` et `POST /api/v1/notifications/send` seulement.
+- batch-service : `SERVICE_CLIENT_SECRET` (secret en clair de son client) et `AUTH_SERVICE_URL`. Le rapport hebdomadaire
+  boucle sur les tenants ayant `PHARMACY`, lit leurs alertes et notifie les vrais pharmaciens (`ROLE_PHARMACIST`).
+  Les jobs nocturne et mensuel restent des maquettes désactivées.
+- Générer un hash : `htpasswd -bnBC 12 "" '<secret>' | tr -d ':\n' | sed 's/$2y/$2a/'`.
+- Limites : pas encore de limitation de débit sur `/internal/**` (secrets longs et aléatoires requis) ; exchange-service
+  et l'invitation d'utilisateurs n'utilisent pas encore ce mécanisme.

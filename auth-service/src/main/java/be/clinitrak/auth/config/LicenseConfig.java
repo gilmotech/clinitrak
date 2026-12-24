@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 
 /** Active les propriétés {@code clinitrak.deployment} (mode SaaS / installation locale, licence). */
 @Configuration
-@EnableConfigurationProperties(DeploymentProperties.class)
+@EnableConfigurationProperties({DeploymentProperties.class,
+    be.clinitrak.auth.servicetoken.ServiceClientProperties.class})
 public class LicenseConfig {
 }

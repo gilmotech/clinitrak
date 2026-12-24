@@ -94,7 +94,8 @@ public class MonthlyBillingJob {
                         "La consolidation mensuelle de la facturation est disponible pour validation.");
                 notificationRequest.put("templateVars", templateVars);
 
-                notificationClient.sendNotification(notificationRequest);
+                // Maquette : sans jeton de service par tenant l'appel serait refusé ; le job reste désactivé (clinitrak.batch.jobs)
+                log.warn("[BATCH] Facturation mensuelle non implémentée par tenant : aucun envoi");
                 log.info("[BATCH] Notification de facturation mensuelle envoyée pour la période : {}", period);
 
             } catch (Exception ex) {

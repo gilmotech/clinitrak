@@ -35,4 +35,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      * @return true si l'email est déjà utilisé
      */
     boolean existsByEmailIgnoreCaseAndTenantId(String email, UUID tenantId);
+
+    /**
+     * Utilisateurs actifs d'un tenant ayant un rôle donné.
+     *
+     * @param tenantId identifiant du tenant
+     * @param role     nom du rôle (ex. ROLE_PHARMACIST)
+     * @return utilisateurs activés et non supprimés
+     */
+    @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE u.tenantId = :tenantId AND r.name = :role "
+        + "AND u.enabled = true AND u.deleted = false")
+    java.util.List<User> findActiveByTenantIdAndRole(@Param("tenantId") UUID tenantId, @Param("role") String role);
 }

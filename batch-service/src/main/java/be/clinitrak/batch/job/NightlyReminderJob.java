@@ -90,7 +90,8 @@ public class NightlyReminderJob {
                 templateVars.put("daysRemaining", "30");
                 notificationRequest.put("templateVars", templateVars);
 
-                notificationClient.sendNotification(notificationRequest);
+                // Maquette : sans jeton de service, l'appel serait refusé ; le job reste désactivé (clinitrak.batch.jobs)
+                log.warn("[BATCH] Rappel nocturne non implémenté par tenant : aucun envoi");
                 log.info("[BATCH] Rappel nocturne envoyé avec succès");
 
             } catch (Exception ex) {

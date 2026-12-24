@@ -73,6 +73,11 @@ clinitrak:
     grace-days: ${CLINITRAK_LICENSE_GRACE_DAYS:30}
     read-only-days: ${CLINITRAK_LICENSE_READ_ONLY_DAYS:60}
   security:
+    # Authentification de service à service : clients autorisés (hash BCrypt du secret, rôles).
+    # Exemple : service-auth.clients[0].client-id=batch-service, .secret-hash=<bcrypt>, .roles[0]=ROLE_SERVICE_BATCH
+    service-auth:
+      token-ttl-seconds: ${SERVICE_TOKEN_TTL_SECONDS:300}
+      clients: []
     jwt:
       secret: ${JWT_SECRET:TW91dmlzLXRlc3QtY2xpbml0cmFrLXNlY3JldC1rZXktbXVzdC1iZS1hdC1sZWFzdC0zMi1ieXRlcw==}
       access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}     # 15 min

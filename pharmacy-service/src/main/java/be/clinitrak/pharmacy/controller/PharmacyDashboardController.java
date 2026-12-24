@@ -67,7 +67,7 @@ public class PharmacyDashboardController {
      * @return liste des alertes avec le nombre d'alertes critiques
      */
     @GetMapping("/alerts")
-    @PreAuthorize("hasAnyRole('ROLE_PHARMACIST','ROLE_CTC_MANAGER','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_PHARMACIST','ROLE_CTC_MANAGER','ROLE_SUPER_ADMIN','ROLE_SERVICE_BATCH')")
     @Operation(summary = "Alertes pharmacie", description = "Retourne les alertes de stock faible et de péremption imminente")
     public ResponseEntity<PharmacyAlertsResponse> getAlerts() {
         String tenantId = TenantContext.getTenantId();

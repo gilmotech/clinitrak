@@ -46,6 +46,7 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
         "/api/v1/auth/**",
+        "/internal/v1/**",   // service à service, identifiants dans le corps ; non routé par le gateway
         "/actuator/health",
         "/v3/api-docs/**",
         "/swagger-ui/**",

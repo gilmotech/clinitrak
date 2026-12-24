@@ -51,13 +51,28 @@ public class JwtService {
      * @return JWT signé
      */
     public String generateAccessToken(String email, UUID userId, UUID tenantId, Map<String, Object> extraClaims) {
+        return generateToken(email, userId, tenantId, extraClaims, accessTokenExpirationMs);
+    }
+
+    /**
+     * Génère un JWT avec une durée de vie explicite (jetons de service).
+     *
+     * @param subject      sujet
+     * @param userId       UUID porté par la claim {@code userId}
+     * @param tenantId     tenant
+     * @param extraClaims  claims additionnels
+     * @param lifetimeMs   durée de vie en millisecondes
+     * @return JWT signé
+     */
+    public String generateToken(String subject, UUID userId, UUID tenantId, Map<String, Object> extraClaims,
+                                long lifetimeMs) {
         return Jwts.builder()
             .claims(extraClaims)
-            .subject(email)
+            .subject(subject)
             .claim("userId", userId.toString())
             .claim("tenantId", tenantId.toString())
             .issuedAt(new Date())
-            .expiration(new Date(System.currentTimeMillis() + accessTokenExpirationMs))
+            .expiration(new Date(System.currentTimeMillis() + lifetimeMs))
             .signWith(signingKey)
             .compact();
     }

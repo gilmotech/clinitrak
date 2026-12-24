@@ -22,6 +22,9 @@ spring:
       enabled: false   # Désactive l'exécution automatique au démarrage
 
 clinitrak:
+  service-auth:
+    client-id: batch-service
+    client-secret: ${SERVICE_CLIENT_SECRET:}
   batch:
     # Jobs planifiés désactivés par défaut : à activer selon les modules du déploiement
     jobs:
@@ -34,6 +37,8 @@ clinitrak:
   services:
     notification-service:
       url: ${NOTIFICATION_SERVICE_URL:http://localhost:8090}
+    auth-service:
+      url: ${AUTH_SERVICE_URL:http://localhost:8081}
     pharmacy-service:
       url: ${PHARMACY_SERVICE_URL:http://localhost:8085}
 

@@ -18,8 +18,10 @@ public interface NotificationClient {
      * Envoie une notification via le notification-service.
      * Le body est un Map simplifié car le batch n'importe pas les DTOs du notification-service.
      *
+     * @param authorization en-tête {@code Bearer <jeton de service>} du tenant concerné
      * @param request corps de la requête de notification
      */
     @PostMapping("/api/v1/notifications/send")
-    void sendNotification(@RequestBody Map<String, Object> request);
+    void sendNotification(@org.springframework.web.bind.annotation.RequestHeader("Authorization") String authorization,
+                          @RequestBody Map<String, Object> request);
 }
