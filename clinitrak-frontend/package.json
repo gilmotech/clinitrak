@@ -28,6 +28,7 @@
     "@fullcalendar/interaction": "^6.1.11",
     "@fullcalendar/list": "^6.1.11",
     "@fullcalendar/timegrid": "^6.1.11",
+    "@gilmotech/design-system": "file:vendor/gilmotech-design-system-0.7.0.tgz",
     "chart.js": "^4.5.1",
     "primeflex": "^3.3.1",
     "primeicons": "^7.0.0",
