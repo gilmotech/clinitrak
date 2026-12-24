@@ -115,12 +115,50 @@ public class AnnualReportService {
             .filter(r -> tenantId.equals(r.getTenantId()) && !r.isDeleted())
             .orElseThrow(() -> new EthicsNotFoundException("Rapport annuel", reportId));
 
+        if (report.getStatus() != AnnualReportStatus.PENDING && report.getStatus() != AnnualReportStatus.OVERDUE) {
+            throw new EthicsException("Rapport annuel déjà au statut " + report.getStatus()
+                + " : réception impossible", org.springframework.http.HttpStatus.CONFLICT);
+        }
         report.setReceivedDate(receivedDate);
         report.setStatus(AnnualReportStatus.RECEIVED);
 
         AnnualReport saved = annualReportRepository.save(report);
         log.info("Rapport annuel {} marqué comme reçu le {} (tenant: {})", reportId, receivedDate, tenantId);
 
+        return toResponseWithDaysUntilDue(saved);
+    }
+
+    /**
+     * Marque un rapport reçu comme examiné ({@code REVIEWED}) ou un rapport attendu comme dispensé
+     * ({@code WAIVED}). Les autres statuts se posent automatiquement (échéance) ou par
+     * {@link #markReceived}.
+     *
+     * @param reportId identifiant du rapport
+     * @param target   {@code REVIEWED} (depuis {@code RECEIVED}) ou {@code WAIVED} (depuis {@code PENDING}/{@code OVERDUE})
+     * @return rapport mis à jour
+     * @throws EthicsNotFoundException si le rapport n'existe pas
+     * @throws EthicsException         400 si le statut cible n'est pas permis, 409 si la transition est impossible
+     */
+    @Transactional
+    public AnnualReportResponse updateStatus(UUID reportId, AnnualReportStatus target) {
+        UUID tenantId = resolveTenantId();
+        AnnualReport report = annualReportRepository.findById(reportId)
+            .filter(r -> tenantId.equals(r.getTenantId()) && !r.isDeleted())
+            .orElseThrow(() -> new EthicsNotFoundException("Rapport annuel", reportId));
+
+        AnnualReportStatus current = report.getStatus();
+        boolean allowed = switch (target) {
+            case REVIEWED -> current == AnnualReportStatus.RECEIVED;
+            case WAIVED -> current == AnnualReportStatus.PENDING || current == AnnualReportStatus.OVERDUE;
+            default -> throw new EthicsException("Statut cible non permis : " + target + " (REVIEWED ou WAIVED)");
+        };
+        if (!allowed) {
+            throw new EthicsException("Transition impossible : " + current + " → " + target,
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
+        report.setStatus(target);
+        AnnualReport saved = annualReportRepository.save(report);
+        log.info("Rapport annuel {} : {} → {} (tenant: {})", reportId, current, target, tenantId);
         return toResponseWithDaysUntilDue(saved);
     }
 

@@ -23,4 +23,7 @@
     <!-- V4 : champs configurables -->
     <include file="V4__custom_fields.sql" relativeToChangelogFile="true"/>
 
+    <!-- V5 : unicité par tenant (numéro CE, code de modèle) -->
+    <include file="V5__tenant_scoped_uniqueness.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

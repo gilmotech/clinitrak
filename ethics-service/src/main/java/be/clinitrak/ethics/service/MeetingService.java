@@ -127,6 +127,10 @@ public class MeetingService {
     public MeetingResponse updateMeeting(UUID id, MeetingCreateRequest request) {
         UUID tenantId = resolveTenantId();
         Meeting meeting = findMeetingOrThrow(id, tenantId);
+        if (isFinalStatus(meeting.getStatus())) {
+            throw new EthicsException("Réunion au statut final " + meeting.getStatus() + " : modification impossible",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
 
         meeting.setMeetingDate(request.meetingDate());
         meeting.setMeetingTime(request.meetingTime());
@@ -201,6 +205,13 @@ public class MeetingService {
         UUID tenantId = resolveTenantId();
         Meeting meeting = findMeetingOrThrow(id, tenantId);
         MeetingStatus previous = meeting.getStatus();
+        if (previous == status) {
+            return;
+        }
+        if (isFinalStatus(previous)) {
+            throw new EthicsException("Réunion au statut final " + previous + " : changement de statut impossible",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
         meeting.setStatus(status);
         meetingRepository.save(meeting);
         log.info("Statut de la réunion {} : {} → {} (tenant: {})", id, previous, status, tenantId);
@@ -209,6 +220,11 @@ public class MeetingService {
     // ----------------------------------------------------------------
     // Méthodes utilitaires privées
     // ----------------------------------------------------------------
+
+    /** Une réunion clôturée ou annulée est définitive. */
+    private static boolean isFinalStatus(MeetingStatus status) {
+        return status == MeetingStatus.COMPLETED || status == MeetingStatus.CANCELLED;
+    }
 
     /**
      * Convertit une réunion en réponse en incluant le nombre d'items à l'ordre du jour.

@@ -101,6 +101,23 @@ public class AnnualReportController {
     }
 
     /**
+     * Marque un rapport reçu comme examiné ({@code REVIEWED}) ou un rapport attendu comme dispensé ({@code WAIVED}).
+     *
+     * @param id     identifiant du rapport
+     * @param status statut cible ({@code REVIEWED} ou {@code WAIVED})
+     * @return 200 OK avec le rapport mis à jour, 409 si la transition est impossible
+     */
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('CE_COORDINATOR', 'ADMIN_TENANT', 'SUPER_ADMIN')")
+    @Operation(summary = "Examiner ou dispenser", description = "REVIEWED depuis RECEIVED ; WAIVED depuis PENDING/OVERDUE")
+    public ResponseEntity<AnnualReportResponse> updateStatus(
+        @PathVariable UUID id,
+        @RequestParam be.clinitrak.ethics.domain.enums.AnnualReportStatus status
+    ) {
+        return ResponseEntity.ok(annualReportService.updateStatus(id, status));
+    }
+
+    /**
      * Déclenche manuellement la vérification et l'envoi des rappels de rapports annuels.
      *
      * <p>Endpoint batch utilisable par les administrateurs ou dans un contexte de CI/CD.

@@ -47,6 +47,10 @@ public class EthicsReviewService {
     /** Type d'objet des champs configurables de ce service. */
     public static final String OBJECT_TYPE = "ETHICS_REVIEW";
 
+    /** Décisions définitives : plus aucun changement de décision possible. */
+    private static final java.util.Set<ReviewDecision> FINAL_DECISIONS =
+        java.util.Set.of(ReviewDecision.APPROVED, ReviewDecision.REJECTED, ReviewDecision.WITHDRAWN);
+
     /**
      * Retourne les avis éthiques d'un tenant paginés, triés du plus récent au plus ancien.
      *
@@ -138,9 +142,11 @@ public class EthicsReviewService {
         UUID tenantId = resolveTenantId();
         EthicsReview review = findReviewOrThrow(reviewId, tenantId);
 
-        // Valider la transition : on ne peut pas modifier un avis final (WITHDRAWN)
-        if (review.getDecision() == ReviewDecision.WITHDRAWN) {
-            throw new EthicsException("Impossible de modifier un avis retiré : " + reviewId);
+        // Valider la transition : seul un avis PENDING ou MORE_INFO_REQUESTED peut recevoir une décision ;
+        // APPROVED, REJECTED et WITHDRAWN sont définitifs (une nouvelle soumission = un nouvel avis).
+        if (FINAL_DECISIONS.contains(review.getDecision())) {
+            throw new EthicsException("Avis déjà au statut final " + review.getDecision() + " : " + reviewId,
+                org.springframework.http.HttpStatus.CONFLICT);
         }
         // La décision ne peut pas être PENDING lors d'une mise à jour
         if (request.decision() == ReviewDecision.PENDING) {

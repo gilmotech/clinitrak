@@ -232,7 +232,7 @@ class EthicsReviewServiceTest {
         // when / then
         assertThatThrownBy(() -> reviewService.updateDecision(REVIEW_ID, request))
             .isInstanceOf(EthicsException.class)
-            .hasMessageContaining("retiré");
+            .hasMessageContaining("WITHDRAWN");
     }
 
     // ----------------------------------------------------------------

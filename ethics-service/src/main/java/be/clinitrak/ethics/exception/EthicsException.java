@@ -10,6 +10,8 @@ package be.clinitrak.ethics.exception;
  */
 public class EthicsException extends RuntimeException {
 
+    private final org.springframework.http.HttpStatus status;
+
     /**
      * Crée une exception avec un message descriptif de la règle métier violée.
      *
@@ -17,6 +19,27 @@ public class EthicsException extends RuntimeException {
      */
     public EthicsException(String message) {
         super(message);
+        this.status = org.springframework.http.HttpStatus.BAD_REQUEST;
+    }
+
+    /**
+     * Crée une exception avec un statut HTTP spécifique (ex : 409 pour un état final).
+     *
+     * @param message description de l'erreur métier
+     * @param status  statut HTTP à retourner
+     */
+    public EthicsException(String message, org.springframework.http.HttpStatus status) {
+        super(message);
+        this.status = status;
+    }
+
+    /**
+     * Retourne le statut HTTP associé.
+     *
+     * @return statut HTTP (400 par défaut)
+     */
+    public org.springframework.http.HttpStatus getStatus() {
+        return status;
     }
 
     /**
@@ -27,5 +50,6 @@ public class EthicsException extends RuntimeException {
      */
     public EthicsException(String message, Throwable cause) {
         super(message, cause);
+        this.status = org.springframework.http.HttpStatus.BAD_REQUEST;
     }
 }

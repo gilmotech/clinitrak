@@ -46,7 +46,7 @@ public class EthicsReview extends BaseEntity {
      * Numéro CE unique par tenant, au format AAAA/NNNN (ex: 2026/0042).
      * Généré automatiquement lors de la création.
      */
-    @Column(name = "ethics_number", length = 20, unique = true)
+    @Column(name = "ethics_number", length = 20)
     private String ethicsNumber;
 
     /** Type d'avis soumis au Comité. */
