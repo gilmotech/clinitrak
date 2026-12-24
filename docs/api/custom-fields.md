@@ -69,3 +69,13 @@ Erreurs : 400 ProblemDetail listant les champs en cause **sans écho des valeurs
 - Pas de recherche/tri sur les champs configurables, pas de versionnage des *valeurs*, pas de formulaires dynamiques
   côté frontend (contrat ci-dessus ; à faire dans le chantier 4).
 - Le chemin des définitions dépend du module vendu : `/api/v1/studies/**` est protégé par CTC.
+
+## Option payante `CUSTOM_FIELDS`
+
+Module vendable autonome du catalogue (auth V5). La **modification des définitions** (POST/PUT/DELETE sur les quatre
+`…/field-definitions`) exige `CUSTOM_FIELDS` dans la claim `modules` (règles gateway `writeOnly: true`). Sans lui :
+- la lecture des définitions reste réglée par le module de l'objet (CTC, ETHICS, PHARMACY) ;
+- les champs système et les valeurs déjà saisies restent lus et écrits (pas de perte de données au désabonnement) ;
+- aucun champ nouveau ne peut être créé, ni modifié ou désactivé.
+Le contrôle est fait par la gateway : un appel direct à un service interne ne le contourne pas parce que les services
+ne sont pas exposés, mais les services eux-mêmes ne revérifient pas l'option.

@@ -11,6 +11,7 @@ import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -52,7 +53,11 @@ class ModuleAccessFilterTest {
     }
 
     private MockServerWebExchange call(String path, Set<String> modules) {
-        MockServerWebExchange ex = MockServerWebExchange.from(MockServerHttpRequest.get(path));
+        return call(HttpMethod.GET, path, modules);
+    }
+
+    private MockServerWebExchange call(HttpMethod method, String path, Set<String> modules) {
+        MockServerWebExchange ex = MockServerWebExchange.from(MockServerHttpRequest.method(method, path));
         if (modules != null) {
             ex.getAttributes().put(ModuleAccessFilter.MODULES_ATTRIBUTE, modules);
         }
@@ -108,6 +113,29 @@ class ModuleAccessFilterTest {
         passed.set(false);
         call("/api/v1/studies", Set.of("ETHICS"));
         assertThat(passed).isFalse();
+    }
+
+    @Test
+    @DisplayName("champs configurables : lecture selon le module de l'objet, modification = option CUSTOM_FIELDS")
+    void customFieldsOption() {
+        call("/api/v1/ethics/field-definitions", Set.of("ETHICS"));
+        assertThat(passed).isTrue();
+
+        passed.set(false);
+        call(HttpMethod.POST, "/api/v1/ethics/field-definitions", Set.of("ETHICS"));
+        assertThat(passed).isFalse();
+        call(HttpMethod.POST, "/api/v1/ethics/field-definitions", Set.of("ETHICS", "CUSTOM_FIELDS"));
+        assertThat(passed).isTrue();
+
+        passed.set(false);
+        call(HttpMethod.DELETE, "/api/v1/studies/field-definitions/abc", Set.of("CTC"));
+        assertThat(passed).isFalse();
+        call(HttpMethod.PUT, "/api/v1/pharmacy/field-definitions/abc", Set.of("CUSTOM_FIELDS"));
+        assertThat(passed).isTrue();   // l'option seule ne donne pas accès aux objets, mais la règle d'écriture est satisfaite
+
+        passed.set(false);
+        call("/api/v1/studies/field-definitions", Set.of("ETHICS"));
+        assertThat(passed).isFalse();  // la lecture exige toujours le module de l'objet (CTC)
     }
 
     @Test

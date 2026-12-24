@@ -176,3 +176,13 @@ jeton. Désormais **auth-service signe en EdDSA (Ed25519)** et les autres servic
   puis renseigner la paire dans auth-service **et** la clé publique dans tous les autres en même temps ; les sessions
   existantes sont invalidées (reconnexion).
 - Non vérifié : aucun démarrage réel ni appel de bout en bout avec un jeton émis par auth-service (unitaire seulement).
+
+## Option `CUSTOM_FIELDS` et règles `writeOnly`
+
+Catalogue : `CUSTOM_FIELDS` (module racine, V5). Une règle gateway peut porter `writeOnly: true` : elle ne s'applique alors
+qu'aux écritures (POST/PUT/PATCH/DELETE) et les lectures passent à la règle suivante. Voir `docs/api/custom-fields.md`.
+
+## Limitation de débit (auth-service)
+
+`SensitiveEndpointRateLimiter` : 30 requêtes / 60 s par adresse et par groupe (`/internal/**`, acceptation d'invitation,
+login/refresh), 429 `Retry-After` au-delà. En mémoire, par instance. Réglage : `CLINITRAK_RATE_LIMIT_ENABLED|MAX|WINDOW`.

@@ -124,7 +124,7 @@ users (1) ──── (*) audit_logs (soft ref)
 
 | Colonne | Type | Description |
 |---|---|---|
-| `code` | VARCHAR(30) UNIQUE | `CTC`, `ETHICS`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING` + sous-modules `CTC_PATIENTS`, `CTC_MONITORING`, `CTC_QUALITY`, `CTC_FINANCE`, `CTC_STATISTICS`, `CTC_TRIALDESK` |
+| `code` | VARCHAR(30) UNIQUE | `CTC`, `ETHICS`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING`, `CUSTOM_FIELDS` + sous-modules `CTC_PATIENTS`, `CTC_MONITORING`, `CTC_QUALITY`, `CTC_FINANCE`, `CTC_STATISTICS`, `CTC_TRIALDESK` |
 | `parent_code` | VARCHAR(30) NULL FK → `modules(code)` | Un seul niveau ; un sous-module n'est effectif que si son parent l'est |
 | `name`, `description`, `display_order` | | Affichage |
 | `active` | BOOLEAN | FALSE = retiré de la vente |

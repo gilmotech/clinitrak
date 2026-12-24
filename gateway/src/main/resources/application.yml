@@ -112,6 +112,7 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
       timeout: 2000ms
 
 clinitrak:
@@ -121,6 +122,11 @@ clinitrak:
       # Première règle qui correspond s'applique : motifs précis avant motifs larges.
       # Chemin sans règle = socle (auth, modules, tenants, admin, notifications, batch) : toujours accessible.
       rules:
+        # Champs configurables : modifier les définitions = option payante CUSTOM_FIELDS ; la lecture reste régie par le module de l'objet
+        - { pattern: "/api/v1/studies/field-definitions/**", module: CUSTOM_FIELDS, writeOnly: true }
+        - { pattern: "/api/v1/ctc/field-definitions/**",     module: CUSTOM_FIELDS, writeOnly: true }
+        - { pattern: "/api/v1/ethics/field-definitions/**",  module: CUSTOM_FIELDS, writeOnly: true }
+        - { pattern: "/api/v1/pharmacy/field-definitions/**", module: CUSTOM_FIELDS, writeOnly: true }
         - { pattern: "/api/v1/studies/*/patients/**",   module: CTC_PATIENTS }
         - { pattern: "/api/v1/studies/**",              module: CTC }
         - { pattern: "/api/v1/ctc/monitoring-visits/**", module: CTC_MONITORING }

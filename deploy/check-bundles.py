@@ -62,7 +62,7 @@ for name, s in services.items():
         errors.append(f"{name} n'a pas JWT_PUBLIC_KEY")
 
 text = (ROOT / "docker-compose.yml").read_text()
-for var in ("DB_PASSWORD", "JWT_SECRET", "JWT_PRIVATE_KEY", "EXCHANGE_JWT_SECRET", "PHARMACY_ENCRYPTION_KEY", "MINIO_SECRET_KEY"):
+for var in ("DB_PASSWORD", "REDIS_PASSWORD", "JWT_SECRET", "JWT_PRIVATE_KEY", "EXCHANGE_JWT_SECRET", "PHARMACY_ENCRYPTION_KEY", "MINIO_SECRET_KEY"):
     for m in re.finditer(r"\$\{%s:-[^}]+\}" % var, text):
         errors.append(f"secret {var} avec valeur par défaut : {m.group(0)}")
 

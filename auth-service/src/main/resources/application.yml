@@ -79,6 +79,10 @@ clinitrak:
     admin-password: ${CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD:}
     tenant-slug: ${CLINITRAK_BOOTSTRAP_TENANT_SLUG:}
   security:
+    rate-limit:
+      enabled: ${CLINITRAK_RATE_LIMIT_ENABLED:true}
+      max-requests: ${CLINITRAK_RATE_LIMIT_MAX:30}
+      window-seconds: ${CLINITRAK_RATE_LIMIT_WINDOW:60}
     # Authentification de service à service : clients autorisés (hash BCrypt du secret, rôles).
     # Exemple : service-auth.clients[0].client-id=batch-service, .secret-hash=<bcrypt>, .roles[0]=ROLE_SERVICE_BATCH
     service-auth:

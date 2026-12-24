@@ -146,6 +146,7 @@ rm -f "$JWT_KEY_TMP"
 
 declare -A OVERRIDE=(
   [DB_PASSWORD]="$(rand_alnum 32)"
+  [REDIS_PASSWORD]="$(rand_alnum 32)"
   [JWT_PRIVATE_KEY]="$JWT_PRIVATE_KEY"
   [JWT_PUBLIC_KEY]="$JWT_PUBLIC_KEY"
   [EXCHANGE_JWT_SECRET]="$(rand_alnum 64)"

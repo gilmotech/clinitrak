@@ -50,7 +50,7 @@ public class ModuleAccessFilter implements GlobalFilter, Ordered {
         PathPatternParser parser = new PathPatternParser();
         this.enabled = properties.enabled();
         this.rules = properties.rules().stream()
-            .map(r -> new CompiledRule(parser.parse(r.pattern()), r.module(), r.enforced()))
+            .map(r -> new CompiledRule(parser.parse(r.pattern()), r.module(), r.enforced(), r.writeOnly()))
             .toList();
     }
 
@@ -82,6 +82,9 @@ public class ModuleAccessFilter implements GlobalFilter, Ordered {
         var path = exchange.getRequest().getPath().pathWithinApplication();
         for (CompiledRule rule : rules) {
             if (rule.pattern().matches(path)) {
+                if (rule.writeOnly() && isReadMethod(exchange)) {
+                    continue;
+                }
                 if (rule.enforced() && !((Set<String>) attr).contains(rule.module())) {
                     log.warn("Module {} non souscrit : accès refusé à {}", rule.module(), path.value());
                     return problem(exchange, "module-not-licensed", "Module non souscrit",
@@ -109,6 +112,6 @@ public class ModuleAccessFilter implements GlobalFilter, Ordered {
         return exchange.getResponse().writeWith(Mono.just(buffer));
     }
 
-    private record CompiledRule(PathPattern pattern, String module, boolean enforced) {
+    private record CompiledRule(PathPattern pattern, String module, boolean enforced, boolean writeOnly) {
     }
 }

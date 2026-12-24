@@ -27,7 +27,10 @@ public record ModuleAccessProperties(
      * @param pattern  motif de chemin (syntaxe PathPattern, ex : {@code /api/v1/studies/*}{@code /patients/**})
      * @param module   code du module exigé dans la claim JWT {@code modules}
      * @param enforced {@code false} = règle documentée mais non appliquée (module sans claim pour l'instant)
+     * @param writeOnly {@code true} = la règle ne s'applique qu'aux écritures (POST/PUT/PATCH/DELETE) ; les lectures
+     *                  passent à la règle suivante (ex. option payante qui ne bloque pas la lecture existante)
      */
-    public record Rule(String pattern, String module, @DefaultValue("true") boolean enforced) {
+    public record Rule(String pattern, String module, @DefaultValue("true") boolean enforced,
+                       @DefaultValue("false") boolean writeOnly) {
     }
 }

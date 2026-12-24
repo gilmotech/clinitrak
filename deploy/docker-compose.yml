@@ -51,11 +51,13 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: redis-server --appendonly yes
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD requis}
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD requis}"]
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -74,6 +76,7 @@ services:
       DB_USER: ${DB_USER:-clinitrak}            # auth-service lit DB_USER (les autres DB_USERNAME)
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
       REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD requis}
       CLINITRAK_ROOT_DOMAIN: ${CLINITRAK_ROOT_DOMAIN:-localhost}
       CORS_ORIGIN_1: ${CORS_ORIGINS:-http://localhost:4200}
       CLINITRAK_DEPLOYMENT_MODE: ${CLINITRAK_DEPLOYMENT_MODE:-SAAS}
@@ -149,6 +152,7 @@ services:
     environment:
       <<: [*jwt-env]
       REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD requis}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       AUTH_SERVICE_HOST: auth
       ADMIN_SERVICE_HOST: admin

@@ -152,7 +152,7 @@ l'absence de secrets par défaut).
 
 Constats : (1) les Dockerfiles par service existants ne peuvent pas se construire (`COPY ../pom.xml` hors contexte) ;
 (2) le compose de développement mélange `DB_USER` et `DB_USERNAME` selon les services (auth, study, ethics lisent
-`DB_USER`) et fait dépendre ethics, pharmacy et ctc de study ; (3) Redis ne peut pas avoir de mot de passe tant que le
+`DB_USER`) et fait dépendre ethics, pharmacy et ctc de study ; (3) Redis n'avait pas de mot de passe (corrigé : `REDIS_PASSWORD`, gateway et auth) tant que le
 gateway n'a pas de variable pour le fournir ; (4) un module non déployé répond 502 au gateway (403 si le droit manque).
 
 **Non vérifié : aucun build d'image, aucun `docker compose up`** (pas de Docker ici). Seule la cohérence statique est
