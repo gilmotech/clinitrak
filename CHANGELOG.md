@@ -7,6 +7,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- feat(auth): catalogue de modules vendables (`STUDY`, `ETHICS`, `CTC`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING`) et droits par tenant — migration `V3__modules.sql` (`modules`, `tenant_modules`, saintluc = tout activé), `ModuleEntitlementService`, API `/api/v1/modules`, `/api/v1/modules/me`, `/api/v1/tenants/{id}/modules[/{code}]` (PUT réservé SUPER_ADMIN), claim JWT `modules` recalculée au login et au refresh. Voir `docs/api/modules.md`
+- test(auth): 22 tests (service, contrôleur MockMvc, JwtService, refresh)
+
+### Fixed
+- fix(auth): `application.yml` — la clé `spring.jackson.serialization.write-dates-as-timestamps` n'existe plus avec Jackson 3 et empêchait le démarrage d'auth-service (Spring Boot 4)
+
 ### Changed
 - chore(backend): migration Spring Boot 3.5.16 → 4.2.1 (Spring Framework 7, Security 7, Jackson 3, Spring Batch 6.1), Spring Cloud 2026.0.1, springdoc 3.3.1
   - starters renommés : web→webmvc, aop→aspectj, liquibase-core→spring-boot-starter-liquibase, gateway→gateway-server-webflux ; starters de test webmvc/data-jpa/security

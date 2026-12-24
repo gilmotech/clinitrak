@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -20,7 +21,9 @@ import java.util.function.Function;
  *
  * <ul>
  *   <li>Access token : validité configurable (défaut 15 min), signé HS256</li>
- *   <li>Claims embarqués : sub (email), tenantId, userId, roles</li>
+ *   <li>Claims embarqués : sub (email), tenantId, userId, roles, modules</li>
+ *   <li>Claim {@code modules} : codes triés des modules vendables actifs du tenant
+ *       (ex : {@code ["CTC","ETHICS"]}). Absente = aucun droit sur les modules vendables.</li>
  * </ul>
  */
 @Slf4j
@@ -89,6 +92,23 @@ public class JwtService {
     public UUID extractUserId(String token) {
         String userIdStr = extractClaim(token, claims -> claims.get("userId", String.class));
         return UUID.fromString(userIdStr);
+    }
+
+    /** Nom de la claim JWT listant les modules vendables actifs du tenant. */
+    public static final String MODULES_CLAIM = "modules";
+
+    /**
+     * Extrait les modules vendables actifs d'un token.
+     *
+     * @param token JWT à parser
+     * @return codes de modules ; liste vide si la claim est absente (anciens tokens) ou invalide
+     */
+    public List<String> extractModules(String token) {
+        Object raw = extractClaim(token, claims -> claims.get(MODULES_CLAIM));
+        if (raw instanceof List<?> list) {
+            return list.stream().filter(String.class::isInstance).map(String.class::cast).toList();
+        }
+        return List.of();
     }
 
     /**

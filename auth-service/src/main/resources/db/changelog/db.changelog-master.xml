@@ -17,4 +17,7 @@
     <!-- V2 : Données initiales (rôles système + tenant de démo) -->
     <include file="V2__seed_data.sql" relativeToChangelogFile="true"/>
 
+    <!-- V3 : Catalogue de modules vendables + droits par tenant -->
+    <include file="V3__modules.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

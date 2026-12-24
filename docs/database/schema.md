@@ -120,6 +120,27 @@ users (1) ──── (*) audit_logs (soft ref)
 **Index** : `user_id`, `tenant_id`, `created_at DESC`, `action`
 **Règle** : aucune UPDATE autorisée sur cette table
 
+#### `modules` (V3 — catalogue des modules vendables)
+
+| Colonne | Type | Description |
+|---|---|---|
+| `code` | VARCHAR(30) UNIQUE | `STUDY`, `ETHICS`, `CTC`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING` |
+| `name`, `description`, `display_order` | | Affichage |
+| `active` | BOOLEAN | FALSE = retiré de la vente |
+
+#### `tenant_modules` (V3 — droits d'un tenant)
+
+| Colonne | Type | Description |
+|---|---|---|
+| `tenant_id` | UUID FK → `tenants` (CASCADE) | |
+| `module_code` | VARCHAR(30) FK → `modules(code)` | UNIQUE avec `tenant_id` |
+| `start_date` | DATE NOT NULL | Début de validité |
+| `end_date` | DATE NULL | Fin incluse ; NULL = sans échéance ; CHECK `end_date >= start_date` |
+| `active` | BOOLEAN | Interrupteur manuel |
+| `options` | JSONB NULL | Options de l'abonnement |
+
+Seed V3 : 7 modules, et les 7 activés pour le tenant `saintluc`. Voir [modules.md](../api/modules.md).
+
 ### Tables de liaison
 
 | Table | Relation |

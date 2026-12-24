@@ -53,6 +53,7 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final ModuleEntitlementService moduleEntitlementService;
 
     /**
      * Authentifie un utilisateur et génère les tokens JWT.
@@ -109,7 +110,7 @@ public class AuthService {
             user.getEmail(),
             user.getId(),
             user.getTenantId(),
-            Map.of("roles", roleNames, "tenantSlug", tenant.getSlug())
+            accessTokenClaims(roleNames, tenant)
         );
 
         String refreshTokenValue = UUID.randomUUID().toString();
@@ -173,7 +174,7 @@ public class AuthService {
             user.getEmail(),
             user.getId(),
             user.getTenantId(),
-            Map.of("roles", roleNames, "tenantSlug", tenant.getSlug())
+            accessTokenClaims(roleNames, tenant)
         );
 
         String newRefreshTokenValue = UUID.randomUUID().toString();
@@ -249,6 +250,15 @@ public class AuthService {
         User saved = userRepository.save(user);
         log.info("Nouvel utilisateur enregistré : {} (tenant: {})", saved.getEmail(), tenantId);
         return saved;
+    }
+
+    /** Claims additionnelles de l'access token : rôles, slug et modules actifs du tenant (recalculés à chaque émission). */
+    private Map<String, Object> accessTokenClaims(Set<String> roleNames, Tenant tenant) {
+        return Map.of(
+            "roles", roleNames,
+            "tenantSlug", tenant.getSlug(),
+            JwtService.MODULES_CLAIM, moduleEntitlementService.getActiveModuleCodes(tenant.getId())
+        );
     }
 
     /** Incrémente le compteur d'échecs et verrouille si nécessaire. */

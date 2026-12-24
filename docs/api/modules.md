@@ -1,0 +1,49 @@
+# Modules vendables — API (auth-service)
+
+Chaque hôpital (tenant) achète chaque module séparément. Le **socle** (auth, tenants, administration,
+notifications, batch) est toujours actif et ne figure pas au catalogue.
+
+**Codes** : `STUDY`, `ETHICS`, `CTC`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING`.
+
+## Règle d'activation
+
+Un module est **effectif** pour un tenant si, à la date du jour (fuseau `Europe/Brussels`) :
+
+1. le module est en vente (`modules.active = true`),
+2. le droit existe et `tenant_modules.active = true`,
+3. `start_date <= aujourd'hui` et (`end_date` nulle ou `aujourd'hui <= end_date` — fin **incluse**).
+
+## Endpoints
+
+| Méthode | Chemin | Accès | Description |
+|---|---|---|---|
+| GET | `/api/v1/modules` | authentifié | Catalogue |
+| GET | `/api/v1/modules/me` | authentifié | Modules effectifs du tenant courant (`TenantContext`, issu du JWT) |
+| GET | `/api/v1/tenants/{id}/modules` | `ROLE_SUPER_ADMIN`, ou utilisateur du tenant `{id}` | Une ligne par module du catalogue (non souscrit = `active:false, effective:false`) |
+| PUT | `/api/v1/tenants/{id}/modules/{code}` | `ROLE_SUPER_ADMIN` | Active / désactive (remplacement complet du droit) |
+
+### PUT — corps
+
+```json
+{ "active": true, "startDate": "2026-01-01", "endDate": null, "options": { "maxStudies": 50 } }
+```
+
+- `active` obligatoire. `startDate` absent = aujourd'hui. `endDate` absent = sans échéance. `options` absent = aucune.
+- Le PUT **remplace** le droit : pour réactiver un droit expiré, fournir une nouvelle `endDate` (ou aucune).
+- Erreurs (ProblemDetail) : `400` validation / `endDate < startDate` / activation d'un module retiré de la vente ;
+  `403` non SUPER_ADMIN ; `404` tenant ou module inconnu.
+- `{code}` est normalisé en majuscules.
+
+### Réponse (`TenantModuleResponse`)
+
+```json
+{ "moduleCode": "ETHICS", "moduleName": "Comité d'Éthique", "active": true, "effective": true,
+  "startDate": "2026-01-01", "endDate": null, "options": null }
+```
+
+## Claim JWT `modules`
+
+L'access token contient `"modules": ["CTC","ETHICS"]` : codes des modules **effectifs**, triés, `[]` si aucun.
+Calculée au login **et recalculée à chaque refresh** (rotation). Une désactivation n'est donc visible qu'au
+plus tard à l'expiration de l'access token en cours (15 min par défaut). **Claim absente (ancien token) = aucun
+droit** sur les modules vendables : `JwtService.extractModules(token)` renvoie une liste vide.

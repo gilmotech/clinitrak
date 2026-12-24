@@ -147,10 +147,13 @@ Content-Type: application/json
   "tenantId": "00000000-0000-0000-0000-000000000001",
   "tenantSlug": "saintluc",
   "roles": ["ROLE_INVESTIGATOR"],
+  "modules": ["CTC", "ETHICS", "STUDY"],
   "iat": 1715270400,
   "exp": 1715271300
 }
 ```
+
+`modules` : codes des modules vendables actifs du tenant (voir [modules.md](./modules.md)). Absente = aucun droit.
 
 ---
 
