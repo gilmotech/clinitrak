@@ -101,12 +101,17 @@ public class SecurityConfig {
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(email, null, authorities);
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-
+                Object tenant = claims.get("tenantId");
+                be.clinitrak.document.tenant.TenantContext.set(tenant == null ? null : tenant.toString());
             } catch (JwtException ex) {
                 log.warn("Token JWT invalide dans le document-service : {}", ex.getMessage());
             }
 
-            filterChain.doFilter(request, response);
+            try {
+                filterChain.doFilter(request, response);
+            } finally {
+                be.clinitrak.document.tenant.TenantContext.clear();
+            }
         }
     }
 }

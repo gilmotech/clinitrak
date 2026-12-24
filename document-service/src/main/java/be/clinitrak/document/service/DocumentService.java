@@ -7,13 +7,17 @@ import be.clinitrak.document.domain.repository.DocumentRepository;
 import be.clinitrak.document.dto.DocumentResponse;
 import be.clinitrak.document.dto.DocumentUploadRequest;
 import be.clinitrak.document.dto.PdfGenerationRequest;
+import be.clinitrak.document.exception.DocumentException;
 import be.clinitrak.document.exception.DocumentNotFoundException;
 import be.clinitrak.document.exception.StorageException;
 import be.clinitrak.document.mapper.DocumentMapper;
+import be.clinitrak.document.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,13 +26,24 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.xhtmlrenderer.pdf.ITextRenderer;
 
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
- * Service métier du document-service.
- * Gère le cycle de vie complet des documents : upload avec versioning,
- * téléchargement, suppression logique et génération de PDF.
+ * Service métier du document-service : upload avec versioning, téléchargement, suppression logique et génération de PDF.
+ *
+ * <p><b>Isolation par tenant</b> : chaque opération est limitée au tenant du jeton ({@link TenantContext}) ; un document
+ * d'un autre établissement est « introuvable » (404), jamais « interdit », pour ne pas révéler son existence.
+ *
+ * <p><b>Versions</b> : le premier fichier d'une série (même étude, module, type et nom d'origine) est la racine ;
+ * les versions suivantes y sont rattachées ({@code parentDocumentId} = racine) et numérotées 2, 3, …
+ *
+ * <p><b>Conservation</b> : la suppression est logique et l'objet reste dans le stockage (documents de recherche
+ * clinique soumis à conservation) ; la purge physique est une décision à part.
  */
 @Slf4j
 @Service
@@ -36,258 +51,269 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DocumentService {
 
+    private static final String DEFAULT_BUCKET = "clinitrak-documents";
+    private static final Pattern TEMPLATE_NAME = Pattern.compile("[a-z0-9][a-z0-9-]{0,60}");
+    private static final Pattern SAFE_EXTENSION = Pattern.compile("\\.[A-Za-z0-9]{1,10}");
+    private static final int MAX_NAME_LENGTH = 200;
+
     private final DocumentRepository documentRepository;
     private final DocumentStorageService storageService;
     private final DocumentMapper documentMapper;
     private final SpringTemplateEngine templateEngine;
 
-    /** Nom du bucket MinIO par défaut. */
-    private static final String DEFAULT_BUCKET = "clinitrak-documents";
-
     /**
-     * Uploade un document dans MinIO et enregistre ses métadonnées en base.
-     * Si un document avec les mêmes critères (studyId + type + originalFileName) existe déjà,
-     * crée automatiquement une nouvelle version.
+     * Enregistre un fichier, en nouvelle version si le même fichier existe déjà dans la série.
      *
-     * @param file       fichier à uploader
-     * @param request    métadonnées du document
-     * @param uploadedBy email de l'utilisateur connecté (extrait du JWT)
-     * @return réponse contenant les métadonnées et l'URL de téléchargement
+     * @param file       fichier non vide
+     * @param request    métadonnées
+     * @param uploadedBy identifiant de l'utilisateur
+     * @return le document créé avec son URL de téléchargement
+     * @throws DocumentException 400 fichier vide, 403 jeton sans tenant
      */
     public DocumentResponse upload(MultipartFile file, DocumentUploadRequest request, String uploadedBy) {
-        String originalFileName = file.getOriginalFilename() != null
-                ? file.getOriginalFilename() : "document";
-        String uuid = UUID.randomUUID().toString();
-        String extension = extractExtension(originalFileName);
-        String storedFileName = uuid + extension;
-        String objectKey = buildObjectKey(request.studyId(), request.documentType(), storedFileName);
+        String tenantId = requireTenant();
+        if (file == null || file.isEmpty()) {
+            throw new DocumentException("Le fichier est vide", HttpStatus.BAD_REQUEST);
+        }
+        String originalFileName = sanitizeName(file.getOriginalFilename(), "document");
+        String storedFileName = UUID.randomUUID() + safeExtension(originalFileName);
+        String objectKey = buildObjectKey(tenantId, request.studyId(), request.documentType(), storedFileName);
 
-        // Calcul du numéro de version
         int version = 1;
-        UUID parentId = null;
-
-        // Pour le versioning, on cherche un document existant non supprimé avec le même originalFileName
-        // et les mêmes critères de classification
-        List<Document> existingVersions = documentRepository.findVersionHistory(
-                findRootDocumentId(request.studyId(), request.moduleSource(), request.documentType(), originalFileName));
-        if (!existingVersions.isEmpty()) {
-            Document latestVersion = existingVersions.get(existingVersions.size() - 1);
-            version = latestVersion.getVersion() + 1;
-            parentId = latestVersion.getId();
+        UUID rootId = null;
+        List<Document> same = documentRepository.findSameFile(tenantId, request.studyId(), request.moduleSource(),
+            request.documentType(), originalFileName);
+        if (!same.isEmpty()) {
+            Document latest = same.get(0);
+            version = latest.getVersion() + 1;
+            rootId = latest.getParentDocumentId() != null ? latest.getParentDocumentId() : latest.getId();
         }
 
-        // Upload dans MinIO
         storageService.uploadFile(file, objectKey);
 
-        // Persistance en base
-        Document document = Document.builder()
-                .fileName(storedFileName)
-                .originalFileName(originalFileName)
-                .contentType(file.getContentType())
-                .fileSize(file.getSize())
-                .bucketName(DEFAULT_BUCKET)
-                .objectKey(objectKey)
-                .documentType(request.documentType())
-                .moduleSource(request.moduleSource())
-                .studyId(request.studyId())
-                .version(version)
-                .parentDocumentId(parentId)
-                .uploadedBy(uploadedBy)
-                .description(request.description())
-                .build();
-
-        Document saved = documentRepository.save(document);
+        Document saved = documentRepository.save(Document.builder()
+            .tenantId(tenantId)
+            .fileName(storedFileName)
+            .originalFileName(originalFileName)
+            .contentType(file.getContentType())
+            .fileSize(file.getSize())
+            .bucketName(DEFAULT_BUCKET)
+            .objectKey(objectKey)
+            .documentType(request.documentType())
+            .moduleSource(request.moduleSource())
+            .studyId(request.studyId())
+            .version(version)
+            .parentDocumentId(rootId)
+            .uploadedBy(uploadedBy)
+            .description(request.description())
+            .build());
         log.info("Document uploadé : id={}, version={}, uploadedBy={}", saved.getId(), version, uploadedBy);
-
-        String downloadUrl = storageService.generatePresignedDownloadUrl(objectKey);
-        DocumentResponse response = documentMapper.toResponse(saved);
-        return withDownloadUrl(response, downloadUrl);
+        return withDownloadUrl(documentMapper.toResponse(saved), storageService.generatePresignedDownloadUrl(objectKey));
     }
 
     /**
-     * Génère l'URL de téléchargement présignée pour un document.
+     * Document du tenant avec une URL de téléchargement présignée (15 minutes).
      *
-     * @param id identifiant du document
-     * @return réponse contenant les métadonnées et l'URL présignée
-     * @throws DocumentNotFoundException si le document n'existe pas ou est supprimé
+     * @param id identifiant
+     * @return le document
+     * @throws DocumentNotFoundException si le document n'existe pas dans ce tenant
      */
     @Transactional(readOnly = true)
     public DocumentResponse download(UUID id) {
-        Document document = documentRepository.findActiveById(id)
-                .orElseThrow(() -> new DocumentNotFoundException(id));
-        String downloadUrl = storageService.generatePresignedDownloadUrl(document.getObjectKey());
-        DocumentResponse response = documentMapper.toResponse(document);
-        return withDownloadUrl(response, downloadUrl);
+        Document document = find(id);
+        return withDownloadUrl(documentMapper.toResponse(document),
+            storageService.generatePresignedDownloadUrl(document.getObjectKey()));
     }
 
     /**
-     * Recherche paginée de documents selon des critères optionnels.
+     * Liste paginée des documents du tenant.
      *
-     * @param studyId  filtrage par étude (optionnel)
-     * @param type     filtrage par type de document (optionnel)
-     * @param pageable paramètres de pagination
-     * @return page de DocumentResponse (sans URL de téléchargement)
+     * @param studyId  étude (optionnel)
+     * @param type     type (optionnel)
+     * @param pageable pagination
+     * @return page de documents
      */
     @Transactional(readOnly = true)
     public Page<DocumentResponse> findAll(UUID studyId, DocumentType type, Pageable pageable) {
-        return documentRepository.findAllByCriteria(studyId, type, pageable)
-                .map(documentMapper::toResponse);
+        return documentRepository.findAllByCriteria(requireTenant(), studyId, type, pageable).map(documentMapper::toResponse);
     }
 
     /**
-     * Supprime logiquement un document de la base et physiquement de MinIO.
+     * Suppression logique. L'objet stocké est conservé (voir la remarque de conservation de la classe).
      *
-     * @param id identifiant du document à supprimer
-     * @throws DocumentNotFoundException si le document n'existe pas ou est déjà supprimé
+     * @param id identifiant
+     * @throws DocumentNotFoundException si le document n'existe pas dans ce tenant
      */
     public void delete(UUID id) {
-        Document document = documentRepository.findActiveById(id)
-                .orElseThrow(() -> new DocumentNotFoundException(id));
-
-        // Soft delete en base
+        Document document = find(id);
         document.softDelete();
         documentRepository.save(document);
-
-        // Suppression physique dans MinIO
-        try {
-            storageService.deleteObject(document.getObjectKey());
-        } catch (StorageException ex) {
-            log.warn("Erreur lors de la suppression MinIO pour le document {} : {}", id, ex.getMessage());
-        }
-
-        log.info("Document supprimé (soft-delete) : id={}", id);
+        log.info("Document supprimé (logique) : id={}", id);
     }
 
     /**
-     * Génère un PDF à partir d'un template Thymeleaf et l'uploade dans MinIO.
+     * Génère un PDF depuis un modèle Thymeleaf ({@code templates/pdf/<nom>.html}) et le range comme document.
      *
-     * @param request paramètres de génération (template, données, nom fichier)
-     * @param generatedBy email de l'utilisateur demandant la génération
-     * @return réponse contenant les métadonnées du PDF généré et l'URL de téléchargement
+     * @param request     modèle et données
+     * @param generatedBy utilisateur
+     * @return le PDF enregistré
+     * @throws DocumentException 400 si le modèle est invalide, l'étude ou le module illisibles
      */
     public DocumentResponse generatePdf(PdfGenerationRequest request, String generatedBy) {
-        // Rendu HTML via Thymeleaf
+        String tenantId = requireTenant();
+        if (!TEMPLATE_NAME.matcher(request.templateName()).matches()
+            || !new ClassPathResource("templates/pdf/" + request.templateName() + ".html").exists()) {
+            throw new DocumentException("Modèle de PDF inconnu : " + request.templateName(), HttpStatus.BAD_REQUEST);
+        }
+        UUID studyId = parseStudyId(request.studyId());
+        ModuleSource moduleSource = parseModule(request.moduleSource());
+
         Context context = new Context();
         if (request.data() != null) {
             request.data().forEach(context::setVariable);
         }
-        String htmlContent = templateEngine.process("pdf/" + request.templateName(), context);
-
-        // Conversion HTML → PDF via Flying Saucer
-        byte[] pdfContent;
-        try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+        String html = templateEngine.process("pdf/" + request.templateName(), context);
+        byte[] pdf;
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             ITextRenderer renderer = new ITextRenderer();
-            renderer.setDocumentFromString(htmlContent);
+            renderer.setDocumentFromString(html);
             renderer.layout();
-            renderer.createPDF(outputStream);
-            pdfContent = outputStream.toByteArray();
+            renderer.createPDF(out);
+            pdf = out.toByteArray();
         } catch (Exception ex) {
             throw new StorageException("Erreur lors de la génération du PDF : " + ex.getMessage(), ex);
         }
 
-        // Stockage dans MinIO
-        String uuid = UUID.randomUUID().toString();
-        String fileName = uuid + "-" + request.outputFileName();
-        UUID studyIdUuid = request.studyId() != null ? UUID.fromString(request.studyId()) : null;
-        ModuleSource moduleSource = request.moduleSource() != null
-                ? ModuleSource.valueOf(request.moduleSource()) : ModuleSource.STUDY;
-        String objectKey = buildObjectKey(studyIdUuid, DocumentType.PDF, fileName);
-        storageService.uploadBytes(pdfContent, objectKey, "application/pdf");
+        String outputName = sanitizeName(request.outputFileName(), "document.pdf");
+        String fileName = UUID.randomUUID() + "-" + outputName;
+        String objectKey = buildObjectKey(tenantId, studyId, DocumentType.PDF, fileName);
+        storageService.uploadBytes(pdf, objectKey, "application/pdf");
 
-        // Persistance des métadonnées
-        Document document = Document.builder()
-                .fileName(fileName)
-                .originalFileName(request.outputFileName())
-                .contentType("application/pdf")
-                .fileSize((long) pdfContent.length)
-                .bucketName(DEFAULT_BUCKET)
-                .objectKey(objectKey)
-                .documentType(DocumentType.PDF)
-                .moduleSource(moduleSource)
-                .studyId(studyIdUuid)
-                .version(1)
-                .uploadedBy(generatedBy)
-                .description("PDF généré depuis le template : " + request.templateName())
-                .build();
-
-        Document saved = documentRepository.save(document);
-        log.info("PDF généré et uploadé : id={}, template={}, size={} bytes",
-                saved.getId(), request.templateName(), pdfContent.length);
-
-        String downloadUrl = storageService.generatePresignedDownloadUrl(objectKey);
-        DocumentResponse response = documentMapper.toResponse(saved);
-        return withDownloadUrl(response, downloadUrl);
+        Document saved = documentRepository.save(Document.builder()
+            .tenantId(tenantId)
+            .fileName(fileName)
+            .originalFileName(outputName)
+            .contentType("application/pdf")
+            .fileSize((long) pdf.length)
+            .bucketName(DEFAULT_BUCKET)
+            .objectKey(objectKey)
+            .documentType(DocumentType.PDF)
+            .moduleSource(moduleSource)
+            .studyId(studyId)
+            .version(1)
+            .uploadedBy(generatedBy)
+            .description("PDF généré depuis le modèle : " + request.templateName())
+            .build());
+        log.info("PDF généré : id={}, modèle={}, taille={} octets", saved.getId(), request.templateName(), pdf.length);
+        return withDownloadUrl(documentMapper.toResponse(saved), storageService.generatePresignedDownloadUrl(objectKey));
     }
 
     /**
-     * Récupère l'historique complet des versions d'un document.
+     * Toutes les versions de la série d'un document, de la plus ancienne à la plus récente. Fonctionne aussi pour
+     * les séries créées avant la correction du chaînage (chaque version rattachée à la précédente).
      *
-     * @param id identifiant de n'importe quelle version du document
-     * @return liste de toutes les versions triées par numéro croissant
-     * @throws DocumentNotFoundException si le document n'existe pas
+     * @param id une version quelconque de la série
+     * @return les versions non supprimées du tenant
+     * @throws DocumentNotFoundException si le document n'existe pas dans ce tenant
      */
     @Transactional(readOnly = true)
     public List<DocumentResponse> getVersionHistory(UUID id) {
-        documentRepository.findActiveById(id)
-                .orElseThrow(() -> new DocumentNotFoundException(id));
-        List<Document> versions = documentRepository.findVersionHistory(id);
-        return documentMapper.toResponseList(versions);
+        String tenantId = requireTenant();
+        Document start = find(id);
+        // remonter à la racine
+        Document root = start;
+        Set<UUID> guard = new HashSet<>();
+        while (root.getParentDocumentId() != null && guard.add(root.getId())) {
+            Document parent = documentRepository.findById(root.getParentDocumentId()).orElse(null);
+            if (parent == null || !tenantId.equals(parent.getTenantId())) {
+                break;
+            }
+            root = parent;
+        }
+        // redescendre toute la série
+        List<Document> series = new ArrayList<>();
+        List<Document> frontier = List.of(root);
+        Set<UUID> seen = new HashSet<>();
+        while (!frontier.isEmpty()) {
+            List<Document> next = new ArrayList<>();
+            for (Document d : frontier) {
+                if (seen.add(d.getId())) {
+                    if (!d.isDeleted()) {
+                        series.add(d);
+                    }
+                    next.addAll(documentRepository.findChildren(d.getId(), tenantId));
+                }
+            }
+            frontier = next;
+        }
+        series.sort(java.util.Comparator.comparingInt(Document::getVersion));
+        return documentMapper.toResponseList(series);
     }
 
     // -------------------------------------------------------------------------
-    // Méthodes privées utilitaires
-    // -------------------------------------------------------------------------
 
-    /**
-     * Construit la clé objet MinIO au format : studyId/documentType/fileName.
-     */
-    private String buildObjectKey(UUID studyId, DocumentType type, String fileName) {
+    private Document find(UUID id) {
+        return documentRepository.findActiveById(id, requireTenant()).orElseThrow(() -> new DocumentNotFoundException(id));
+    }
+
+    private static String requireTenant() {
+        String tenantId = TenantContext.get();
+        if (tenantId == null || tenantId.isBlank()) {
+            throw new DocumentException("Jeton sans établissement (claim tenantId manquante)", HttpStatus.FORBIDDEN);
+        }
+        return tenantId;
+    }
+
+    private static String buildObjectKey(String tenantId, UUID studyId, DocumentType type, String fileName) {
         String prefix = studyId != null ? studyId.toString() : "global";
-        return prefix + "/" + type.name() + "/" + fileName;
+        return tenantId + "/" + prefix + "/" + type.name() + "/" + fileName;
     }
 
-    /**
-     * Extrait l'extension du fichier original.
-     */
-    private String extractExtension(String fileName) {
-        int dotIndex = fileName.lastIndexOf('.');
-        return dotIndex >= 0 ? fileName.substring(dotIndex) : "";
+    /** Nom de fichier sans chemin ni caractère de contrôle, borné en longueur. */
+    static String sanitizeName(String name, String fallback) {
+        if (name == null || name.isBlank()) {
+            return fallback;
+        }
+        String base = name.replace('\\', '/');
+        base = base.substring(base.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "").trim();
+        if (base.isEmpty() || base.equals(".") || base.equals("..")) {
+            return fallback;
+        }
+        return base.length() > MAX_NAME_LENGTH ? base.substring(base.length() - MAX_NAME_LENGTH) : base;
     }
 
-    /**
-     * Trouve l'identifiant racine du document pour le versioning.
-     * Retourne un UUID aléatoire si aucun document correspondant n'est trouvé
-     * (ce qui entraîne la création d'une version 1 fraîche).
-     */
-    private UUID findRootDocumentId(UUID studyId, ModuleSource moduleSource,
-                                     DocumentType documentType, String originalFileName) {
-        // Recherche un document existant non supprimé avec les mêmes critères
-        return documentRepository.findAllByCriteria(studyId, documentType, Pageable.unpaged())
-                .stream()
-                .filter(doc -> !doc.isDeleted()
-                        && doc.getModuleSource() == moduleSource
-                        && originalFileName.equals(doc.getOriginalFileName()))
-                .findFirst()
-                .map(doc -> doc.getParentDocumentId() != null ? doc.getParentDocumentId() : doc.getId())
-                .orElse(UUID.randomUUID()); // Aucun existant → version 1
+    /** Extension alphanumérique courte, sinon aucune (le nom stocké est un UUID, l'extension ne sert qu'au confort). */
+    static String safeExtension(String fileName) {
+        int dot = fileName.lastIndexOf('.');
+        String ext = dot >= 0 ? fileName.substring(dot) : "";
+        return SAFE_EXTENSION.matcher(ext).matches() ? ext : "";
     }
 
-    /**
-     * Crée une nouvelle instance DocumentResponse avec l'URL de téléchargement renseignée.
-     */
+    private static UUID parseStudyId(String studyId) {
+        if (studyId == null || studyId.isBlank()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(studyId);
+        } catch (IllegalArgumentException e) {
+            throw new DocumentException("Identifiant d'étude invalide", HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private static ModuleSource parseModule(String moduleSource) {
+        if (moduleSource == null || moduleSource.isBlank()) {
+            return ModuleSource.STUDY;
+        }
+        try {
+            return ModuleSource.valueOf(moduleSource);
+        } catch (IllegalArgumentException e) {
+            throw new DocumentException("Module source inconnu : " + moduleSource, HttpStatus.BAD_REQUEST);
+        }
+    }
+
     private DocumentResponse withDownloadUrl(DocumentResponse original, String downloadUrl) {
-        return new DocumentResponse(
-                original.id(),
-                original.fileName(),
-                original.originalFileName(),
-                original.documentType(),
-                original.moduleSource(),
-                original.studyId(),
-                original.version(),
-                original.uploadedBy(),
-                original.uploadedAt(),
-                downloadUrl,
-                original.fileSize(),
-                original.description());
+        return new DocumentResponse(original.id(), original.fileName(), original.originalFileName(),
+            original.documentType(), original.moduleSource(), original.studyId(), original.version(),
+            original.uploadedBy(), original.uploadedAt(), downloadUrl, original.fileSize(), original.description());
     }
 }

@@ -40,6 +40,7 @@ public class DocumentController {
 
     private final DocumentService documentService;
     private final ObjectMapper objectMapper;
+    private final jakarta.validation.Validator validator;
 
     /**
      * Uploade un nouveau document.
@@ -58,7 +59,18 @@ public class DocumentController {
             @RequestPart("metadata") String metadata,
             Authentication auth) throws Exception {
 
-        DocumentUploadRequest request = objectMapper.readValue(metadata, DocumentUploadRequest.class);
+        DocumentUploadRequest request;
+        try {
+            request = objectMapper.readValue(metadata, DocumentUploadRequest.class);
+        } catch (Exception e) {
+            throw new be.clinitrak.document.exception.DocumentException("Métadonnées illisibles (JSON attendu)",
+                    HttpStatus.BAD_REQUEST);
+        }
+        var violations = validator.validate(request);
+        if (!violations.isEmpty()) {
+            throw new be.clinitrak.document.exception.DocumentException(
+                    violations.iterator().next().getMessage(), HttpStatus.BAD_REQUEST);
+        }
         String uploadedBy = auth.getName();
         DocumentResponse response = documentService.upload(file, request, uploadedBy);
         log.info("Document uploadé par {} : id={}", uploadedBy, response.id());
@@ -98,7 +110,7 @@ public class DocumentController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
         return ResponseEntity.ok(documentService.findAll(studyId, type, pageable));
     }
 

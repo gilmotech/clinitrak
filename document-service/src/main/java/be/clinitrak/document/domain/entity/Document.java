@@ -84,6 +84,10 @@ public class Document extends BaseEntity {
      * Identifiant de l'étude clinique associée à ce document. Peut être null
      * pour des documents non liés à une étude spécifique.
      */
+    /** Tenant propriétaire (claim {@code tenantId} du JWT) ; toute lecture est filtrée dessus. */
+    @Column(name = "tenant_id", length = 64)
+    private String tenantId;
+
     @Column(name = "study_id")
     private UUID studyId;
 

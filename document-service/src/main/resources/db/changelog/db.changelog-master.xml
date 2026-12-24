@@ -9,4 +9,8 @@
     <include file="classpath:db/changelog/V1__init_document.sql"
              relativeToChangelogFile="false"/>
 
+    <!-- V2 : isolation par tenant -->
+    <include file="classpath:db/changelog/V2__tenant_isolation.sql"
+             relativeToChangelogFile="false"/>
+
 </databaseChangeLog>

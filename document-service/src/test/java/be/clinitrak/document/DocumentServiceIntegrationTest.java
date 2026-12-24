@@ -56,6 +56,7 @@ class DocumentServiceIntegrationTest {
                 .originalFileName("rapport-annuel.pdf")
                 .contentType("application/pdf")
                 .fileSize(102400L)
+                .tenantId("t1")
                 .bucketName("clinitrak-documents")
                 .objectKey("study-001/PDF/abc123.pdf")
                 .documentType(DocumentType.PDF)
@@ -84,6 +85,7 @@ class DocumentServiceIntegrationTest {
                 .originalFileName("test.pdf")
                 .contentType("application/pdf")
                 .fileSize(1024L)
+                .tenantId("t1")
                 .bucketName("clinitrak-documents")
                 .objectKey("global/PDF/test.pdf")
                 .documentType(DocumentType.PDF)
@@ -93,12 +95,12 @@ class DocumentServiceIntegrationTest {
                 .build();
 
         Document saved = documentRepository.save(doc);
-        assertThat(documentRepository.findActiveById(saved.getId())).isPresent();
+        assertThat(documentRepository.findActiveById(saved.getId(), "t1")).isPresent();
 
         saved.softDelete();
         documentRepository.save(saved);
 
-        assertThat(documentRepository.findActiveById(saved.getId())).isEmpty();
+        assertThat(documentRepository.findActiveById(saved.getId(), "t1")).isEmpty();
     }
 
     /**
@@ -111,6 +113,7 @@ class DocumentServiceIntegrationTest {
         Document doc1 = Document.builder()
                 .fileName("d1.pdf").originalFileName("d1.pdf")
                 .contentType("application/pdf").fileSize(100L)
+                .tenantId("t1")
                 .bucketName("clinitrak-documents").objectKey("s/PDF/d1.pdf")
                 .documentType(DocumentType.PDF).moduleSource(ModuleSource.STUDY)
                 .studyId(studyId).version(1).uploadedBy("user@test.be").build();
@@ -118,6 +121,7 @@ class DocumentServiceIntegrationTest {
         Document doc2 = Document.builder()
                 .fileName("d2.xlsx").originalFileName("d2.xlsx")
                 .contentType("application/vnd.ms-excel").fileSize(200L)
+                .tenantId("t1")
                 .bucketName("clinitrak-documents").objectKey("s/XLSX/d2.xlsx")
                 .documentType(DocumentType.XLSX).moduleSource(ModuleSource.STUDY)
                 .studyId(studyId).version(1).uploadedBy("user@test.be").build();
@@ -125,11 +129,11 @@ class DocumentServiceIntegrationTest {
         documentRepository.saveAll(List.of(doc1, doc2));
 
         var pageable = org.springframework.data.domain.PageRequest.of(0, 10);
-        var pdfDocs = documentRepository.findAllByCriteria(studyId, DocumentType.PDF, pageable);
+        var pdfDocs = documentRepository.findAllByCriteria("t1", studyId, DocumentType.PDF, pageable);
         assertThat(pdfDocs.getTotalElements()).isEqualTo(1);
         assertThat(pdfDocs.getContent().get(0).getFileName()).isEqualTo("d1.pdf");
 
-        var allDocs = documentRepository.findAllByCriteria(studyId, null, pageable);
+        var allDocs = documentRepository.findAllByCriteria("t1", studyId, null, pageable);
         assertThat(allDocs.getTotalElements()).isEqualTo(2);
     }
 }
