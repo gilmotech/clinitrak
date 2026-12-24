@@ -1,359 +1,246 @@
-<div class="db-root">
+<div class="flex flex-col gap-6">
 
-  <!-- ═══════════════════════════════════════════════════════
-       HEADER — Salutation + recherche globale
-  ═══════════════════════════════════════════════════════ -->
-  <div class="db-header">
-    <div class="db-header-left">
-      <div class="db-greeting">
-        <span class="db-greeting-text">{{ greeting() }},&nbsp;</span>
-        <span class="db-greeting-name">{{ currentUser()?.firstName ?? 'Utilisateur' }}</span>
+  <!-- En-tête : salutation + recherche globale -->
+  <gt-page-header
+    [heading]="greeting() + ', ' + (currentUser()?.firstName ?? 'Utilisateur')"
+    [subtitle]="'Plateforme de recherche clinique · ' + (currentUser()?.tenantId ?? '') + ' — ' + (today | date:'d MMMM yyyy')"
+  >
+    @if (showGlobalSearch()) {
+      <div class="flex w-full items-center gap-2 sm:w-96">
+        <gds-input
+          class="min-w-0 flex-1"
+          ariaLabel="Recherche globale"
+          type="search"
+          leadingIcon="search"
+          placeholder="Rechercher un module, une étude, un patient..."
+          [clearable]="true"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event ?? '')"
+        />
+        <gds-button variant="ghost" [iconOnly]="true" ariaLabel="Fermer la recherche" (click)="closeSearch()">
+          <gds-icon name="x" [size]="18" />
+        </gds-button>
       </div>
-      <p class="db-subtitle">
-        Plateforme de recherche clinique · {{ currentUser()?.tenantId ?? '' }}
-        <span class="db-date">— {{ today | date:'d MMMM yyyy' }}</span>
-      </p>
-    </div>
-    <div class="db-header-right">
-      @if (showGlobalSearch()) {
-        <div class="global-search-bar">
-          <i class="pi pi-search search-icon-left"></i>
-          <input
-            class="search-input"
-            type="text"
-            placeholder="Rechercher un module, une étude, un patient..."
-            [value]="searchQuery()"
-            (input)="onSearchInput($event)"
-            autofocus
-          />
-          <button class="search-close" (click)="closeSearch()">
-            <i class="pi pi-times"></i>
-          </button>
-        </div>
-      } @else {
-        <button class="search-trigger" (click)="showGlobalSearch.set(true)" pRipple>
-          <i class="pi pi-search"></i>
-          <span>Rechercher</span>
-          <kbd>Ctrl K</kbd>
-        </button>
-      }
-    </div>
-  </div>
+    } @else {
+      <gds-button variant="secondary" (click)="showGlobalSearch.set(true)">
+        <gds-icon gdsIconLeading name="search" [size]="18" />
+        Rechercher
+        <kbd class="ml-2 rounded-control border border-border bg-muted px-1.5 py-0.5 text-xs text-ink-soft">Ctrl K</kbd>
+      </gds-button>
+    }
+  </gt-page-header>
 
-  <!-- ═══════════════════════════════════════════════════════
-       BANDEAU ALERTES — visible si tâches urgentes
-  ═══════════════════════════════════════════════════════ -->
+  <!-- Bandeau d'alerte : visible s'il y a des tâches urgentes -->
   @if (!isLoading() && urgentTasksCount() > 0) {
-    <div class="alerts-banner">
-      <i class="pi pi-exclamation-triangle alerts-icon"></i>
-      <span class="alerts-text">
-        <strong>{{ urgentTasksCount() }} tâche{{ urgentTasksCount() > 1 ? 's' : '' }}</strong>
-        nécessite{{ urgentTasksCount() > 1 ? 'nt' : '' }} votre attention dans les 7 prochains jours.
+    <gt-alert variant="warning">
+      <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span>
+          <strong>{{ urgentTasksCount() }} tâche{{ urgentTasksCount() > 1 ? 's' : '' }}</strong>
+          nécessite{{ urgentTasksCount() > 1 ? 'nt' : '' }} votre attention dans les 7 prochains jours.
+        </span>
+        <a class="font-medium text-brand-700 underline" routerLink="/studies">Voir les tâches</a>
       </span>
-      <a class="alerts-link" routerLink="/studies">Voir les tâches</a>
-    </div>
+    </gt-alert>
   }
 
-  <!-- ═══════════════════════════════════════════════════════
-       GRILLE KPI — 4 métriques principales
-  ═══════════════════════════════════════════════════════ -->
-  <div class="kpi-grid">
-
-    <!-- KPI : Études actives -->
-    <div class="kpi-card">
-      @if (isLoading()) {
-        <div class="kpi-skeleton">
-          <p-skeleton height="2.5rem" width="5rem" styleClass="mb-2" />
-          <p-skeleton height="1rem" width="8rem" />
-        </div>
-      } @else {
-        <div class="kpi-content">
-          <div class="kpi-body">
-            <p class="kpi-label">Études actives</p>
-            <p class="kpi-value" style="color: #1565c0">{{ animatedStudies() }}</p>
-            <p class="kpi-trend kpi-trend--up">
-              <i class="pi pi-arrow-up"></i>
-              +{{ studyStats()?.trend ?? 0 }}% ce mois
-            </p>
-          </div>
-          <div class="kpi-icon-box" style="background: #1565c020">
-            <i class="pi pi-book" style="color: #1565c0"></i>
-          </div>
-        </div>
-        <p class="kpi-sub">{{ studyStats()?.total ?? 0 }} études au total</p>
-      }
-    </div>
-
-    <!-- KPI : Soumissions CE en attente -->
-    <div class="kpi-card">
-      @if (isLoading()) {
-        <div class="kpi-skeleton">
-          <p-skeleton height="2.5rem" width="4rem" styleClass="mb-2" />
-          <p-skeleton height="1rem" width="9rem" />
-        </div>
-      } @else {
-        <div class="kpi-content">
-          <div class="kpi-body">
-            <p class="kpi-label">Soumissions CE en attente</p>
-            <p class="kpi-value" style="color: #8b5cf6">{{ animatedPending() }}</p>
-            <p class="kpi-trend kpi-trend--neutral">
-              <i class="pi pi-clock"></i>
-              {{ dashboardStats()?.ethicsStats?.urgentDeadlines ?? 0 }} deadline{{ (dashboardStats()?.ethicsStats?.urgentDeadlines ?? 0) > 1 ? 's' : '' }} urgente{{ (dashboardStats()?.ethicsStats?.urgentDeadlines ?? 0) > 1 ? 's' : '' }}
-            </p>
-          </div>
-          <div class="kpi-icon-box" style="background: #8b5cf620">
-            <i class="pi pi-shield" style="color: #8b5cf6"></i>
-          </div>
-        </div>
-        <p class="kpi-sub">Délai moyen {{ dashboardStats()?.ethicsStats?.averageProcessingDays ?? 0 }} jours</p>
-      }
-    </div>
-
-    <!-- KPI : Dossiers CTC actifs -->
-    <div class="kpi-card">
-      @if (isLoading()) {
-        <div class="kpi-skeleton">
-          <p-skeleton height="2.5rem" width="4rem" styleClass="mb-2" />
-          <p-skeleton height="1rem" width="7rem" />
-        </div>
-      } @else {
-        <div class="kpi-content">
-          <div class="kpi-body">
-            <p class="kpi-label">Dossiers CTC actifs</p>
-            <p class="kpi-value" style="color: #f59e0b">{{ animatedCtcDossiers() }}</p>
-            <p class="kpi-trend kpi-trend--neutral">
-              <i class="pi pi-spin pi-spinner" style="font-size: 0.75rem"></i>
-              {{ dashboardStats()?.ctcStats?.pendingManufacturing ?? 0 }} fabrication{{ (dashboardStats()?.ctcStats?.pendingManufacturing ?? 0) > 1 ? 's' : '' }} en attente
-            </p>
-          </div>
-          <div class="kpi-icon-box" style="background: #f59e0b20">
-            <i class="pi pi-sitemap" style="color: #f59e0b"></i>
-          </div>
-        </div>
-        <p class="kpi-sub">Thérapies cellulaires</p>
-      }
-    </div>
-
-    <!-- KPI : Dispensations du jour -->
-    <div class="kpi-card">
-      @if (isLoading()) {
-        <div class="kpi-skeleton">
-          <p-skeleton height="2.5rem" width="4rem" styleClass="mb-2" />
-          <p-skeleton height="1rem" width="7rem" />
-        </div>
-      } @else {
-        <div class="kpi-content">
-          <div class="kpi-body">
-            <p class="kpi-label">Dispensations aujourd'hui</p>
-            <p class="kpi-value" style="color: #10b981">{{ animatedDispToday() }}</p>
-            <p class="kpi-trend"
-              [class.kpi-trend--danger]="(dashboardStats()?.pharmacyStats?.criticalStock ?? 0) > 0"
-              [class.kpi-trend--up]="(dashboardStats()?.pharmacyStats?.criticalStock ?? 0) === 0">
-              <i class="pi" [class.pi-exclamation-circle]="(dashboardStats()?.pharmacyStats?.criticalStock ?? 0) > 0"
-                            [class.pi-check-circle]="(dashboardStats()?.pharmacyStats?.criticalStock ?? 0) === 0"></i>
-              {{ dashboardStats()?.pharmacyStats?.criticalStock ?? 0 }} stock{{ (dashboardStats()?.pharmacyStats?.criticalStock ?? 0) > 1 ? 's' : '' }} critique{{ (dashboardStats()?.pharmacyStats?.criticalStock ?? 0) > 1 ? 's' : '' }}
-            </p>
-          </div>
-          <div class="kpi-icon-box" style="background: #10b98120">
-            <i class="pi pi-box" style="color: #10b981"></i>
-          </div>
-        </div>
-        <p class="kpi-sub">Médicaments d'essai</p>
-      }
-    </div>
-
+  <!-- Indicateurs clés -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <gds-kpi
+      label="Études actives"
+      icon="book-open"
+      [loading]="isLoading()"
+      [value]="animatedStudies()"
+      [delta]="(studyStats()?.trend ?? 0) / 100"
+      deltaLabel="ce mois"
+    />
+    <gds-kpi
+      label="Soumissions CE en attente"
+      icon="file-check"
+      [loading]="isLoading()"
+      [value]="animatedPending()"
+      [hint]="(dashboardStats()?.ethicsStats?.urgentDeadlines ?? 0) + ' deadline' + ((dashboardStats()?.ethicsStats?.urgentDeadlines ?? 0) > 1 ? 's' : '') + ' urgente' + ((dashboardStats()?.ethicsStats?.urgentDeadlines ?? 0) > 1 ? 's' : '') + ' · délai moyen ' + (dashboardStats()?.ethicsStats?.averageProcessingDays ?? 0) + ' jours'"
+    />
+    <gds-kpi
+      label="Dossiers CTC actifs"
+      icon="activity"
+      [loading]="isLoading()"
+      [value]="animatedCtcDossiers()"
+      [hint]="(dashboardStats()?.ctcStats?.pendingManufacturing ?? 0) + ' fabrication' + ((dashboardStats()?.ctcStats?.pendingManufacturing ?? 0) > 1 ? 's' : '') + ' en attente · thérapies cellulaires'"
+    />
+    <gds-kpi
+      label="Dispensations aujourd'hui"
+      icon="package"
+      [loading]="isLoading()"
+      [value]="animatedDispToday()"
+      [hint]="(dashboardStats()?.pharmacyStats?.criticalStock ?? 0) + ' stock' + ((dashboardStats()?.pharmacyStats?.criticalStock ?? 0) > 1 ? 's' : '') + ' critique' + ((dashboardStats()?.pharmacyStats?.criticalStock ?? 0) > 1 ? 's' : '') + ' · médicaments d\'essai'"
+    />
   </div>
-  <!-- /kpi-grid -->
 
-  <!-- ═══════════════════════════════════════════════════════
-       GRILLE PRINCIPALE — Modules + Widgets latéraux
-  ═══════════════════════════════════════════════════════ -->
-  <div class="main-grid">
+  <!-- Grille principale : modules + widgets latéraux -->
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
 
-    <!-- ── Colonne gauche : grille des modules ────────────── -->
-    <section class="modules-section">
-      <div class="section-header">
-        <h3 class="section-title">
-          <i class="pi pi-th-large"></i>
+    <!-- Modules -->
+    <section class="xl:col-span-2" aria-labelledby="db-modules-title">
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <h2 id="db-modules-title" class="flex items-center gap-2 text-lg font-semibold text-ink">
+          <gds-icon name="layout-grid" [size]="20" class="text-ink-soft" />
           Modules
-        </h3>
-        <span class="section-badge">{{ visibleCards().length }} disponible{{ visibleCards().length > 1 ? 's' : '' }}</span>
+        </h2>
+        <gds-badge variant="neutral">{{ visibleCards().length }} disponible{{ visibleCards().length > 1 ? 's' : '' }}</gds-badge>
       </div>
 
       @if (isLoading()) {
-        <div class="module-cards-grid">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           @for (i of [1,2,3,4,5,6]; track i) {
-            <div class="module-card-skeleton">
-              <p-skeleton height="7rem" />
-            </div>
+            <gt-skeleton height="9rem" />
           }
         </div>
       } @else {
-        <div class="module-cards-grid">
-          @for (card of visibleCards(); track card.id; let idx = $index) {
-            <div
-              class="module-card"
-              [routerLink]="card.route"
-              pRipple
-              (mouseenter)="activeCardIndex.set(idx)"
-              (mouseleave)="activeCardIndex.set(-1)"
-              [class.module-card--active]="activeCardIndex() === idx"
-            >
-              <!-- En-tête coloré -->
-              <div class="module-card-header" [style.background]="'linear-gradient(135deg, ' + card.color + '18, ' + card.color + '08)'">
-                <div class="module-card-icon-wrap" [style.background]="card.colorLight" [style.border-color]="card.color + '40'">
-                  <i class="pi {{ card.icon }}" [style.color]="card.color"></i>
-                </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          @for (card of visibleCards(); track card.id) {
+            <gds-card variant="outlined" [interactive]="true" padding="p-4" class="relative block">
+              <div class="flex items-start justify-between gap-3">
+                <span class="flex h-11 w-11 items-center justify-center rounded-card" [class]="toneClasses(card.color)">
+                  <gds-icon [name]="asIcon(card.icon)" [size]="22" />
+                </span>
                 @if (card.badge) {
-                  <p-tag
-                    [value]="card.badge.label"
-                    [severity]="card.badge.severity"
-                    styleClass="module-badge"
-                  />
+                  <gds-badge [variant]="badgeVariant(card.badge.severity)">{{ card.badge.label }}</gds-badge>
                 }
               </div>
 
-              <!-- Corps de la card -->
-              <div class="module-card-body">
-                <h4 class="module-card-title">{{ card.title }}</h4>
-                <p class="module-card-subtitle">{{ card.subtitle }}</p>
+              <div class="mt-3">
+                <h3 class="text-base font-semibold text-ink">
+                  <a class="text-ink no-underline after:absolute after:inset-0 after:content-['']" [routerLink]="card.route">{{ card.title }}</a>
+                </h3>
+                <p class="mt-0.5 text-sm text-ink-soft">{{ card.subtitle }}</p>
                 @if (card.trend) {
-                  <p class="module-card-trend" [class.trend-up]="card.trendUp" [class.trend-neutral]="!card.trendUp">
-                    <i class="pi" [class.pi-arrow-up-right]="card.trendUp" [class.pi-minus]="!card.trendUp"></i>
+                  <p class="mt-2 flex items-center gap-1 text-xs" [class]="card.trendUp ? 'text-success' : 'text-ink-faint'">
+                    <gds-icon [name]="card.trendUp ? 'trending-up' : 'minus'" [size]="14" />
                     {{ card.trend }}
                   </p>
                 }
               </div>
 
-              <!-- Actions rapides -->
-              <div class="module-card-actions">
+              <div class="relative z-10 mt-3 flex items-center gap-1">
                 @for (action of card.actions; track action.label) {
                   <a
-                    class="module-action-btn"
+                    class="no-underline"
                     [routerLink]="action.route"
                     [queryParams]="action.queryParams"
-                    (click)="$event.stopPropagation()"
-                    [pTooltip]="action.label"
-                    tooltipPosition="top"
+                    [gtTooltip]="action.label"
                   >
-                    <i class="pi {{ action.icon }}"></i>
+                    <gds-button variant="ghost" size="sm" [iconOnly]="true" [ariaLabel]="action.label">
+                      <gds-icon [name]="asIcon(action.icon)" [size]="16" />
+                    </gds-button>
                   </a>
                 }
-                <span class="module-card-arrow" [style.color]="card.color">
-                  <i class="pi pi-arrow-right"></i>
+                <span class="ml-auto" [class]="toneText(card.color)" aria-hidden="true">
+                  <gds-icon name="arrow-right" [size]="18" />
                 </span>
               </div>
-            </div>
+            </gds-card>
           }
         </div>
       }
     </section>
 
-    <!-- ── Colonne droite : widgets contextuels ───────────── -->
-    <aside class="widgets-section">
+    <!-- Widgets contextuels -->
+    <aside class="flex flex-col gap-6">
 
-      <!-- Widget : Tâches urgentes -->
-      <div class="widget urgent-tasks-widget">
-        <div class="widget-header">
-          <div class="widget-title-group">
-            <i class="pi pi-exclamation-circle widget-title-icon" style="color: #f59e0b"></i>
-            <h4 class="widget-title">Tâches urgentes</h4>
-          </div>
+      <!-- Tâches urgentes -->
+      <gds-card variant="outlined" padding="p-4">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <h2 class="flex items-center gap-2 text-base font-semibold text-ink">
+            <gds-icon name="alert-circle" [size]="20" class="text-accent-amber" />
+            Tâches urgentes
+          </h2>
           @if (urgentTasksCount() > 0) {
-            <span class="widget-count-badge">{{ urgentTasksCount() }}</span>
+            <gds-badge variant="warning">{{ urgentTasksCount() }}</gds-badge>
           }
         </div>
 
         @if (isLoading()) {
-          <div class="flex flex-col gap-3 p-4">
+          <div class="flex flex-col gap-3">
             @for (i of [1,2,3]; track i) {
-              <p-skeleton height="3.5rem" borderRadius="0.625rem" />
+              <gt-skeleton height="3.5rem" />
             }
           </div>
         } @else if (filteredUrgentTasks().length === 0) {
-          <div class="widget-empty">
-            <i class="pi pi-check-circle widget-empty-icon" style="color: #22c55e"></i>
-            <p>Aucune tâche urgente</p>
+          <div class="flex flex-col items-center gap-2 py-6 text-ink-soft">
+            <gds-icon name="check-circle" [size]="28" class="text-success" />
+            <p class="text-sm">Aucune tâche urgente</p>
           </div>
         } @else {
-          <ul class="urgent-tasks-list">
+          <ul class="m-0 flex list-none flex-col gap-1 p-0">
             @for (task of filteredUrgentTasks(); track task.id) {
-              <li class="urgent-task-item" [routerLink]="task.route">
-                <div class="task-module-icon" [ngStyle]="{ color: getModuleColor(task.moduleIcon) }">
-                  <i class="pi {{ task.moduleIcon }}"></i>
-                </div>
-                <div class="task-body">
-                  <p class="task-title">{{ task.title }}</p>
-                  <p class="task-meta">
-                    <span class="task-module">{{ task.module }}</span>
-                    <span class="task-separator">·</span>
-                    <span class="task-deadline" [class]="deadlineClass(task.deadline)">
-                      {{ deadlineLabel(task.deadline) }}
-                    </span>
+              <li class="relative flex items-start gap-3 rounded-control p-2 hover:bg-muted">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control" [class]="toneClasses(moduleVisual(task.moduleIcon).tone)">
+                  <gds-icon [name]="moduleVisual(task.moduleIcon).icon" [size]="18" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-ink">
+                    <a class="text-ink no-underline after:absolute after:inset-0 after:content-['']" [routerLink]="task.route">{{ task.title }}</a>
+                  </p>
+                  <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-soft">
+                    <span>{{ task.module }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span [class]="deadlineClass(task.deadline)">{{ deadlineLabel(task.deadline) }}</span>
                   </p>
                 </div>
-                <span class="task-priority-dot" [class]="priorityClass(task.priority)"></span>
+                <span class="mt-2 h-2.5 w-2.5 shrink-0 rounded-full" [class]="priorityClass(task.priority)" [gtTooltip]="priorityLabel(task.priority)" role="img" [attr.aria-label]="priorityLabel(task.priority)"></span>
               </li>
             }
           </ul>
         }
-      </div>
+      </gds-card>
 
-      <!-- Widget : Timeline des échéances -->
-      <div class="widget timeline-widget">
-        <div class="widget-header">
-          <div class="widget-title-group">
-            <i class="pi pi-calendar widget-title-icon" style="color: #1565c0"></i>
-            <h4 class="widget-title">Échéances cliniques</h4>
-          </div>
-        </div>
+      <!-- Échéances cliniques (timeline : contournement Tailwind) -->
+      <gds-card variant="outlined" padding="p-4">
+        <h2 class="mb-3 flex items-center gap-2 text-base font-semibold text-ink">
+          <gds-icon name="calendar" [size]="20" class="text-accent-blue" />
+          Échéances cliniques
+        </h2>
 
         @if (isLoading()) {
-          <div class="flex flex-col gap-3 p-4">
+          <div class="flex flex-col gap-3">
             @for (i of [1,2,3,4]; track i) {
-              <p-skeleton height="2.5rem" borderRadius="0.5rem" />
+              <gt-skeleton height="2.5rem" />
             }
           </div>
         } @else if (filteredTimeline().length === 0) {
-          <div class="widget-empty">
-            <i class="pi pi-calendar-times widget-empty-icon" style="color: #64748b"></i>
-            <p>Aucune échéance prochaine</p>
+          <div class="flex flex-col items-center gap-2 py-6 text-ink-soft">
+            <gds-icon name="calendar" [size]="28" />
+            <p class="text-sm">Aucune échéance prochaine</p>
           </div>
         } @else {
-          <ul class="timeline-list">
+          <ol class="m-0 list-none p-0">
             @for (item of filteredTimeline(); track item.id; let last = $last) {
-              <li class="timeline-item" [routerLink]="item.route">
-                <div class="timeline-line-col">
-                  <div class="timeline-dot" [style.background]="item.color" [style.border-color]="item.color + '60'">
-                    <i class="pi {{ item.icon }}" style="font-size: 0.625rem; color: white"></i>
-                  </div>
-                  @if (!last) {
-                    <div class="timeline-connector"></div>
-                  }
-                </div>
-                <div class="timeline-content">
-                  <p class="timeline-label">
-                    {{ item.label }}
+              <li class="relative flex gap-3 pb-4" [class.pb-0]="last">
+                @if (!last) {
+                  <span class="absolute left-3 top-6 -ml-px h-full w-0.5 bg-border" aria-hidden="true"></span>
+                }
+                <span class="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white" [class]="toneSolid(moduleVisual(item.icon).tone)">
+                  <gds-icon [name]="moduleVisual(item.icon).icon" [size]="12" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+                    <a class="text-ink no-underline hover:underline" [routerLink]="item.route">{{ item.label }}</a>
                     @if (item.isUrgent) {
-                      <span class="timeline-urgent-chip">Urgent</span>
+                      <gds-badge variant="danger" size="sm">Urgent</gds-badge>
                     }
                   </p>
-                  <p class="timeline-meta">
-                    <span class="timeline-module">{{ item.module }}</span>
-                    <span class="task-separator">·</span>
-                    <span class="timeline-date" [class.timeline-date--urgent]="item.isUrgent">
-                      {{ deadlineLabel(item.date) }}
-                    </span>
+                  <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-soft">
+                    <span>{{ item.module }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span [class]="item.isUrgent ? 'font-medium text-danger' : ''">{{ deadlineLabel(item.date) }}</span>
                   </p>
                 </div>
               </li>
             }
-          </ul>
+          </ol>
         }
-      </div>
+      </gds-card>
 
     </aside>
   </div>
-  <!-- /main-grid -->
-
 </div>

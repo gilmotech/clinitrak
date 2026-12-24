@@ -1,9 +1,8 @@
-import { Component, computed, signal, ChangeDetectionStrategy } from '@angular/core';
-import { PickListModule } from 'primeng/picklist';
-import { TableModule } from 'primeng/table';
-import { ButtonModule } from 'primeng/button';
-import { TagModule } from 'primeng/tag';
-import { CardModule } from 'primeng/card';
+import { Component, inject, signal, ChangeDetectionStrategy, WritableSignal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { GdsBadge, GdsButton, GdsCard, GdsCheckbox, GdsIcon, GdsToastService } from '@gilmotech/design-system';
+import { GtPageHeader } from '@gilmotech/design-system/app';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { SystemRole } from '../../../core/models/user.model';
 
 /** Représentation simplifiée d'un utilisateur pour l'administration. */
@@ -39,108 +38,120 @@ const MOCK_USERS: AdminUser[] = [
  * Composant de gestion des utilisateurs d'un tenant.
  *
  * <p>Affiche la liste des utilisateurs et permet de gérer leurs rôles
- * via un p-pickList (source = rôles disponibles, target = rôles attribués).
+ * via deux listes (rôles disponibles / rôles attribués) et des boutons de transfert.
  */
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [PickListModule, TableModule, ButtonModule, TagModule, CardModule],
+  imports: [FormsModule, GdsBadge, GdsButton, GdsCard, GdsCheckbox, GdsIcon, GdsTable, GdsTableCell, GtPageHeader],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="p-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- Titre -->
-      <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-900">Gestion des utilisateurs</h1>
-        <p class="text-sm text-gray-500 mt-1">{{ users().length }} utilisateur(s)</p>
-      </div>
+      <gt-page-header heading="Gestion des utilisateurs" [subtitle]="users().length + ' utilisateur(s)'" />
 
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
 
         <!-- Tableau utilisateurs -->
-        <div>
-          <p-card header="Utilisateurs">
-            <p-table
-              [value]="users()"
-              styleClass="text-sm"
-              selectionMode="single"
-              (onRowSelect)="onUserSelect($event)"
-            >
-              <ng-template pTemplate="header">
-                <tr>
-                  <th class="text-left">Email</th>
-                  <th class="text-left">Rôle</th>
-                  <th class="text-left">Statut</th>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="body" let-user>
-                <tr
-                  class="cursor-pointer"
-                  [class.bg-blue-50]="selectedUser() === user.id"
-                >
-                  <td class="text-gray-800">{{ user.email }}</td>
-                  <td>
-                    <p-tag [value]="formatRole(user.role)" severity="info" styleClass="text-xs" />
-                  </td>
-                  <td>
-                    <p-tag
-                      [value]="user.status"
-                      [severity]="user.status === 'ACTIVE' ? 'success' : 'secondary'"
-                      styleClass="text-xs"
-                    />
-                  </td>
-                </tr>
-              </ng-template>
-            </p-table>
-          </p-card>
-        </div>
+        <gds-card variant="outlined" padding="p-0">
+          <h2 class="m-0 px-5 pb-3 pt-5 text-lg font-semibold text-ink">Utilisateurs</h2>
+          <gds-table
+            [value]="users()"
+            [columns]="columns"
+            dataKey="id"
+            size="sm"
+            rowClickable
+            [rowClass]="rowClass"
+            ariaLabel="Liste des utilisateurs"
+            emptyMessage="Aucun utilisateur."
+            (rowClick)="onUserSelect({ data: $event })"
+          >
+            <ng-template gdsCell="email" let-row="row">
+              <span class="text-ink">{{ row.email }}</span>
+            </ng-template>
+            <ng-template gdsCell="role" let-row="row">
+              <gds-badge variant="info" size="sm">{{ formatRole(row.role) }}</gds-badge>
+            </ng-template>
+            <ng-template gdsCell="status" let-row="row">
+              <gds-badge [variant]="row.status === 'ACTIVE' ? 'success' : 'neutral'" size="sm" dot>{{ row.status }}</gds-badge>
+            </ng-template>
+          </gds-table>
+        </gds-card>
 
-        <!-- PickList rôles -->
-        <div>
-          <p-card [header]="selectedUser() ? 'Rôles — ' + getSelectedUserEmail() : 'Rôles (sélectionnez un utilisateur)'">
-            @if (!selectedUser()) {
-              <div class="text-center py-8 text-gray-400">
-                <i class="pi pi-arrow-left text-3xl block mb-2"></i>
-                <p class="text-sm">Sélectionnez un utilisateur pour gérer ses rôles</p>
+        <!-- Rôles -->
+        <gds-card variant="outlined">
+          <h2 class="m-0 mb-4 text-lg font-semibold text-ink">
+            {{ selectedUser() ? 'Rôles — ' + getSelectedUserEmail() : 'Rôles (sélectionnez un utilisateur)' }}
+          </h2>
+          @if (!selectedUser()) {
+            <div class="flex flex-col items-center gap-2 py-8 text-ink-faint">
+              <gds-icon name="chevron-left" [size]="32" />
+              <p class="m-0 text-sm">Sélectionnez un utilisateur pour gérer ses rôles</p>
+            </div>
+          } @else {
+            <div class="grid grid-cols-1 items-start gap-3 md:grid-cols-[1fr_auto_1fr]">
+              <div class="rounded-control border border-border">
+                <p class="m-0 border-b border-border bg-muted px-3 py-2 text-sm font-medium text-ink">Rôles disponibles</p>
+                <ul class="m-0 max-h-72 list-none overflow-auto p-2">
+                  @for (role of availableRoles(); track role.value) {
+                    <li class="px-1 py-1">
+                      <gds-checkbox
+                        [label]="role.name"
+                        [ngModel]="selectedAvailable().includes(role.value)"
+                        (ngModelChange)="toggle(selectedAvailable, role.value, $event)"
+                      />
+                    </li>
+                  } @empty {
+                    <li class="px-1 py-2 text-sm text-ink-faint">Aucun rôle disponible</li>
+                  }
+                </ul>
               </div>
-            } @else {
-              <p-pickList
-                [source]="availableRoles()"
-                [target]="assignedRoles()"
-                sourceHeader="Rôles disponibles"
-                targetHeader="Rôles attribués"
-                [dragdrop]="true"
-                [responsive]="true"
-                filterBy="name"
-                sourceFilterPlaceholder="Rechercher..."
-                targetFilterPlaceholder="Rechercher..."
-                (onMoveToTarget)="onRoleAssigned($event)"
-                (onMoveToSource)="onRoleRemoved($event)"
-              >
-                <ng-template let-role pTemplate="item">
-                  <div class="flex items-center gap-2 py-1">
-                    <i class="pi pi-shield text-blue-400 text-xs"></i>
-                    <span class="text-sm font-mono">{{ role.name }}</span>
-                  </div>
-                </ng-template>
-              </p-pickList>
 
-              <div class="mt-4 flex justify-end">
-                <p-button
-                  label="Enregistrer les rôles"
-                  icon="pi pi-save"
-                  (onClick)="saveRoles()"
-                />
+              <div class="flex justify-center gap-2 md:mt-24 md:flex-col">
+                <gds-button variant="secondary" iconOnly ariaLabel="Attribuer les rôles sélectionnés"
+                            [disabled]="selectedAvailable().length === 0" (click)="assignSelected()">
+                  <gds-icon name="chevron-right" [size]="18" />
+                </gds-button>
+                <gds-button variant="secondary" iconOnly ariaLabel="Retirer les rôles sélectionnés"
+                            [disabled]="selectedAssigned().length === 0" (click)="removeSelected()">
+                  <gds-icon name="chevron-left" [size]="18" />
+                </gds-button>
               </div>
-            }
-          </p-card>
-        </div>
+
+              <div class="rounded-control border border-border">
+                <p class="m-0 border-b border-border bg-muted px-3 py-2 text-sm font-medium text-ink">Rôles attribués</p>
+                <ul class="m-0 max-h-72 list-none overflow-auto p-2">
+                  @for (role of assignedRoles(); track role.value) {
+                    <li class="px-1 py-1">
+                      <gds-checkbox
+                        [label]="role.name"
+                        [ngModel]="selectedAssigned().includes(role.value)"
+                        (ngModelChange)="toggle(selectedAssigned, role.value, $event)"
+                      />
+                    </li>
+                  } @empty {
+                    <li class="px-1 py-2 text-sm text-ink-faint">Aucun rôle attribué</li>
+                  }
+                </ul>
+              </div>
+            </div>
+
+            <div class="mt-4 flex justify-end">
+              <gds-button (click)="saveRoles()">
+                <gds-icon gdsIconLeading name="check" [size]="18" />
+                Enregistrer les rôles
+              </gds-button>
+            </div>
+          }
+        </gds-card>
 
       </div>
     </div>
   `,
 })
 export class UserManagementComponent {
+
+  private readonly toasts = inject(GdsToastService);
 
   /** Liste des utilisateurs (données mockées). */
   protected readonly users = signal<AdminUser[]>(MOCK_USERS);
@@ -154,8 +165,24 @@ export class UserManagementComponent {
   /** Rôles attribués à l'utilisateur sélectionné. */
   protected readonly assignedRoles = signal<RoleOption[]>([]);
 
+  /** Rôles cochés dans la liste des rôles disponibles. */
+  protected readonly selectedAvailable = signal<string[]>([]);
+
+  /** Rôles cochés dans la liste des rôles attribués. */
+  protected readonly selectedAssigned = signal<string[]>([]);
+
+  /** Colonnes du tableau des utilisateurs. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'email', header: 'Email' },
+    { field: 'role', header: 'Rôle' },
+    { field: 'status', header: 'Statut' },
+  ];
+
+  /** Met en évidence la ligne de l'utilisateur sélectionné. */
+  protected readonly rowClass = (row: AdminUser): string => (this.selectedUser() === row.id ? 'bg-brand-50' : '');
+
   /**
-   * Sélectionne un utilisateur et initialise les pickLists de rôles.
+   * Sélectionne un utilisateur et initialise les listes de rôles.
    *
    * @param event Événement de sélection de ligne
    */
@@ -169,12 +196,33 @@ export class UserManagementComponent {
 
     this.assignedRoles.set([...assigned]);
     this.availableRoles.set([...available]);
+    this.selectedAvailable.set([]);
+    this.selectedAssigned.set([]);
+  }
+
+  /** Coche ou décoche une valeur dans une liste de sélection. */
+  protected toggle(list: WritableSignal<string[]>, value: string, checked: boolean): void {
+    list.update(l => (checked ? [...l, value] : l.filter(v => v !== value)));
+  }
+
+  /** Déplace les rôles cochés des disponibles vers les attribués. */
+  protected assignSelected(): void {
+    const items = this.availableRoles().filter(r => this.selectedAvailable().includes(r.value));
+    this.onRoleAssigned({ items });
+    this.selectedAvailable.set([]);
+  }
+
+  /** Déplace les rôles cochés des attribués vers les disponibles. */
+  protected removeSelected(): void {
+    const items = this.assignedRoles().filter(r => this.selectedAssigned().includes(r.value));
+    this.onRoleRemoved({ items });
+    this.selectedAssigned.set([]);
   }
 
   /**
    * Callback lors du déplacement d'un rôle vers la cible.
    *
-   * @param event Événement PrimeNG pickList
+   * @param event Rôles déplacés
    */
   protected onRoleAssigned(event: { items: RoleOption[] }): void {
     const current = this.assignedRoles();
@@ -185,7 +233,7 @@ export class UserManagementComponent {
   /**
    * Callback lors du retrait d'un rôle.
    *
-   * @param event Événement PrimeNG pickList
+   * @param event Rôles retirés
    */
   protected onRoleRemoved(event: { items: RoleOption[] }): void {
     const current = this.availableRoles();
@@ -199,6 +247,7 @@ export class UserManagementComponent {
   protected saveRoles(): void {
     // Ici, on enverrait l'appel API avec les rôles assignés
     console.info('Rôles à enregistrer pour', this.selectedUser(), ':', this.assignedRoles().map(r => r.value));
+    this.toasts.info('Rôles enregistrés (simulation, aucun appel API).');
   }
 
   /**

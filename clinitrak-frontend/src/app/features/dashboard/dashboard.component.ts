@@ -8,15 +8,11 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 import { RouterLink }    from '@angular/router';
-import { DatePipe, NgStyle } from '@angular/common';
-import { ButtonModule }   from 'primeng/button';
-import { BadgeModule }    from 'primeng/badge';
-import { TagModule }      from 'primeng/tag';
-import { TooltipModule }  from 'primeng/tooltip';
-import { RippleModule }   from 'primeng/ripple';
-import { SkeletonModule } from 'primeng/skeleton';
-import { AvatarModule }   from 'primeng/avatar';
-import { ChipModule }     from 'primeng/chip';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon, GdsIconName, GdsInput } from '@gilmotech/design-system';
+import { GdsKpi } from '@gilmotech/design-system/charts';
+import { GtAlert, GtPageHeader, GtSkeleton, GtTooltip } from '@gilmotech/design-system/app';
 
 import { currentUser, hasAnyRole } from '../../core/store/auth.store';
 import { SystemRole }               from '../../core/models/user.model';
@@ -43,20 +39,21 @@ import {
   selector:    'app-dashboard',
   standalone:  true,
   templateUrl: './dashboard.component.html',
-  styleUrl:    './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     DatePipe,
-    NgStyle,
+    FormsModule,
     RouterLink,
-    ButtonModule,
-    BadgeModule,
-    TagModule,
-    TooltipModule,
-    RippleModule,
-    SkeletonModule,
-    AvatarModule,
-    ChipModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsIcon,
+    GdsInput,
+    GdsKpi,
+    GtAlert,
+    GtPageHeader,
+    GtSkeleton,
+    GtTooltip,
   ],
 })
 export class DashboardComponent implements OnInit, OnDestroy {
@@ -314,36 +311,44 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Classe CSS de priorité pour les badges tâches.
+   * Classe de fond du point de priorité (jetons du thème).
    *
    * @param priority priorité de la tâche
-   * @returns nom de la classe CSS
+   * @returns classe Tailwind de fond
    */
   protected priorityClass(priority: string): string {
     switch (priority) {
-      case 'high':   return 'priority-high';
-      case 'medium': return 'priority-medium';
-      default:       return 'priority-low';
+      case 'high':   return 'bg-accent-red';
+      case 'medium': return 'bg-accent-amber';
+      default:       return 'bg-accent-green';
     }
   }
 
   /**
-   * Couleur du badge deadline selon l'urgence.
+   * Libellé textuel de la priorité (le sens ne repose pas sur la seule couleur).
+   *
+   * @param priority priorité de la tâche
+   * @returns libellé lisible
+   */
+  protected priorityLabel(priority: string): string {
+    switch (priority) {
+      case 'high':   return 'Priorité haute';
+      case 'medium': return 'Priorité moyenne';
+      default:       return 'Priorité basse';
+    }
+  }
+
+  /**
+   * Classe de couleur du texte d'échéance selon l'urgence.
    *
    * @param deadline date limite
-   * @returns classe CSS
+   * @returns classe Tailwind de texte
    */
   protected deadlineClass(deadline: Date): string {
     const d = this.daysUntil(deadline);
-    if (d < 0)  return 'deadline-overdue';
-    if (d <= 1) return 'deadline-critical';
-    if (d <= 3) return 'deadline-warning';
-    return 'deadline-ok';
-  }
-
-  /** Met à jour la query de recherche. */
-  protected onSearchInput(event: Event): void {
-    this.searchQuery.set((event.target as HTMLInputElement).value);
+    if (d <= 1) return 'text-danger font-medium';
+    if (d <= 3) return 'text-severity-moderate font-medium';
+    return 'text-ink-soft';
   }
 
   /** Ferme la recherche globale. */
@@ -352,27 +357,69 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.searchQuery.set('');
   }
 
+  /** Classes Tailwind (texte + fond doux) d'une teinte de module. */
+  protected toneClasses(tone: string): string {
+    const t = MODULE_TONES[tone] ?? MODULE_TONES['neutral'];
+    return `${t.text} ${t.bg}`;
+  }
+
+  /** Classe de texte d'une teinte de module. */
+  protected toneText(tone: string): string {
+    return (MODULE_TONES[tone] ?? MODULE_TONES['neutral']).text;
+  }
+
+  /** Classe de fond (aplat) d'une teinte de module, pour les pastilles de la timeline. */
+  protected toneSolid(tone: string): string {
+    return (MODULE_TONES[tone] ?? MODULE_TONES['neutral']).solid;
+  }
+
+  /** Convertit un nom d'icône du modèle en nom d'icône du design system. */
+  protected asIcon(name: string): GdsIconName {
+    return name as GdsIconName;
+  }
+
+  /** Variante de badge du design system pour la sévérité d'un badge de card. */
+  protected badgeVariant(severity: string): GdsBadgeVariant {
+    return severity === 'secondary' ? 'neutral' : (severity as GdsBadgeVariant);
+  }
+
   /**
-   * Retourne la couleur hex associée à une icône de module.
-   * Utilisé pour colorer l'icône dans le widget des tâches urgentes.
+   * Visuel (icône du design system + teinte) d'une icône de module fournie par les données.
+   * Les données du service portent des noms d'icônes historiques : ils sont traduits ici.
    *
-   * @param moduleIcon icône PrimeIcons du module
-   * @returns couleur hex
+   * @param legacyIcon nom d'icône historique (préfixe de l'ancienne bibliothèque d'icônes + nom)
+   * @returns icône et teinte
    */
-  protected getModuleColor(moduleIcon: string): string {
-    const map: Record<string, string> = {
-      'pi-book':        '#1565c0',
-      'pi-shield':      '#8b5cf6',
-      'pi-sitemap':     '#f59e0b',
-      'pi-box':         '#10b981',
-      'pi-globe':       '#06b6d4',
-      'pi-folder-open': '#64748b',
-      'pi-euro':        '#f97316',
-      'pi-cog':         '#ef4444',
-    };
-    return map[moduleIcon] ?? '#64748b';
+  protected moduleVisual(legacyIcon: string): { icon: GdsIconName; tone: string } {
+    return LEGACY_ICONS[legacyIcon.replace(/^pi-/, '')] ?? { icon: 'circle-dot', tone: 'neutral' };
   }
 }
+
+/** Teintes de module : texte, fond doux et aplat, exprimés en jetons du thème (clair et sombre). */
+const MODULE_TONES: Record<string, { text: string; bg: string; solid: string }> = {
+  blue:    { text: 'text-accent-blue',   bg: 'bg-accent-blue-soft',   solid: 'bg-accent-blue' },
+  indigo:  { text: 'text-accent-indigo', bg: 'bg-accent-indigo-soft', solid: 'bg-accent-indigo' },
+  amber:   { text: 'text-accent-amber',  bg: 'bg-accent-amber-soft',  solid: 'bg-accent-amber' },
+  green:   { text: 'text-accent-green',  bg: 'bg-accent-green-soft',  solid: 'bg-accent-green' },
+  red:     { text: 'text-accent-red',    bg: 'bg-accent-red-soft',    solid: 'bg-accent-red' },
+  brand:   { text: 'text-brand-600',     bg: 'bg-muted',              solid: 'bg-brand-600' },
+  neutral: { text: 'text-ink-soft',      bg: 'bg-muted',              solid: 'bg-ink-faint' },
+};
+
+/** Traduction des icônes historiques des données du service vers le registre du design system. */
+const LEGACY_ICONS: Record<string, { icon: GdsIconName; tone: string }> = {
+  'book':        { icon: 'book-open',    tone: 'blue' },
+  'shield':      { icon: 'file-check',   tone: 'indigo' },
+  'sitemap':     { icon: 'activity',     tone: 'amber' },
+  'box':         { icon: 'package',      tone: 'green' },
+  'globe':       { icon: 'external-link', tone: 'brand' },
+  'folder-open': { icon: 'file-text',    tone: 'neutral' },
+  'euro':        { icon: 'credit-card',  tone: 'amber' },
+  'cog':         { icon: 'settings',     tone: 'red' },
+  'users':       { icon: 'users',        tone: 'blue' },
+  'send':        { icon: 'arrow-right',  tone: 'blue' },
+  'file-edit':   { icon: 'pencil',       tone: 'red' },
+};
 
 // ─────────────────────────────────────────────────────────────
 // Définitions statiques des cards modules
@@ -388,15 +435,15 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     title:      'Études cliniques',
     subtitle:   'Gestion du portefeuille d\'études',
     route:      '/studies',
-    icon:       'pi-book',
-    color:      '#1565c0',
-    colorLight: '#1565c020',
+    icon:       'book-open',
+    color:      'blue',
+    colorLight: 'bg-accent-blue-soft',
     value:      '—',
     trend:      'Portefeuille actif',
     trendUp:    true,
     actions: [
-      { label: 'Nouvelle étude', icon: 'pi-plus',   route: '/studies/new' },
-      { label: 'Rechercher',     icon: 'pi-search', route: '/studies'     },
+      { label: 'Nouvelle étude', icon: 'plus',   route: '/studies/new' },
+      { label: 'Rechercher',     icon: 'search', route: '/studies'     },
     ],
   },
   {
@@ -404,9 +451,9 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     title:      'Comité d\'Éthique',
     subtitle:   'Soumissions et avis CE',
     route:      '/ethics',
-    icon:       'pi-shield',
-    color:      '#8b5cf6',
-    colorLight: '#8b5cf620',
+    icon:       'file-check',
+    color:      'indigo',
+    colorLight: 'bg-accent-indigo-soft',
     value:      '—',
     trend:      '4 dossiers en cours',
     trendUp:    true,
@@ -417,8 +464,8 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
       SystemRole.SUPER_ADMIN,
     ],
     actions: [
-      { label: 'Nouvelle soumission', icon: 'pi-plus',   route: '/ethics/new' },
-      { label: 'Calendrier CE',       icon: 'pi-calendar', route: '/ethics'     },
+      { label: 'Nouvelle soumission', icon: 'plus',   route: '/ethics/new' },
+      { label: 'Calendrier CE',       icon: 'calendar', route: '/ethics'     },
     ],
   },
   {
@@ -426,9 +473,9 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     title:      'CTC',
     subtitle:   'Centre de Thérapie Cellulaire',
     route:      '/ctc',
-    icon:       'pi-sitemap',
-    color:      '#f59e0b',
-    colorLight: '#f59e0b20',
+    icon:       'activity',
+    color:      'amber',
+    colorLight: 'bg-accent-amber-soft',
     value:      '—',
     trend:      '11 dossiers actifs',
     trendUp:    true,
@@ -441,8 +488,8 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
       SystemRole.SUPER_ADMIN,
     ],
     actions: [
-      { label: 'Nouveau dossier', icon: 'pi-plus',     route: '/ctc/new'  },
-      { label: 'Tableau de bord', icon: 'pi-chart-bar', route: '/ctc'      },
+      { label: 'Nouveau dossier', icon: 'plus',     route: '/ctc/new'  },
+      { label: 'Tableau de bord', icon: 'chart-column', route: '/ctc'      },
     ],
   },
   {
@@ -450,9 +497,9 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     title:      'Pharmacie',
     subtitle:   'Médicaments expérimentaux',
     route:      '/pharmacy',
-    icon:       'pi-box',
-    color:      '#10b981',
-    colorLight: '#10b98120',
+    icon:       'package',
+    color:      'green',
+    colorLight: 'bg-accent-green-soft',
     value:      '—',
     trend:      '7 dispensations / jour',
     trendUp:    true,
@@ -462,8 +509,8 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
       SystemRole.SUPER_ADMIN,
     ],
     actions: [
-      { label: 'Nouvelle dispensation', icon: 'pi-plus',      route: '/pharmacy/dispense' },
-      { label: 'Stock',                  icon: 'pi-warehouse', route: '/pharmacy'          },
+      { label: 'Nouvelle dispensation', icon: 'plus',      route: '/pharmacy/dispense' },
+      { label: 'Stock',                  icon: 'package-open', route: '/pharmacy'          },
     ],
   },
   {
@@ -471,15 +518,15 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     title:      'Échanges externes',
     subtitle:   'Portail partenaires et CRO',
     route:      '/exchange',
-    icon:       'pi-globe',
-    color:      '#06b6d4',
-    colorLight: '#06b6d420',
+    icon:       'external-link',
+    color:      'brand',
+    colorLight: 'bg-muted',
     value:      '—',
     trend:      'Demandes actives',
     trendUp:    true,
     actions: [
-      { label: 'Nouvelle demande', icon: 'pi-plus',      route: '/exchange/new' },
-      { label: 'Messagerie',       icon: 'pi-envelope', route: '/exchange'      },
+      { label: 'Nouvelle demande', icon: 'plus',      route: '/exchange/new' },
+      { label: 'Messagerie',       icon: 'message-square', route: '/exchange'      },
     ],
   },
   {
@@ -487,15 +534,15 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     title:      'Documents',
     subtitle:   'GED — archivage sécurisé',
     route:      '/documents',
-    icon:       'pi-folder-open',
-    color:      '#64748b',
-    colorLight: '#64748b20',
+    icon:       'file-text',
+    color:      'neutral',
+    colorLight: 'bg-muted',
     value:      '—',
     trend:      'MinIO chiffré',
     trendUp:    true,
     actions: [
-      { label: 'Déposer',     icon: 'pi-upload', route: '/documents/upload' },
-      { label: 'Rechercher',  icon: 'pi-search', route: '/documents'         },
+      { label: 'Déposer',     icon: 'upload', route: '/documents/upload' },
+      { label: 'Rechercher',  icon: 'search', route: '/documents'         },
     ],
   },
   {
@@ -503,9 +550,9 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     title:      'Facturation',
     subtitle:   'Facturation et conventions',
     route:      '/billing',
-    icon:       'pi-euro',
-    color:      '#f97316',
-    colorLight: '#f9731620',
+    icon:       'credit-card',
+    color:      'amber',
+    colorLight: 'bg-accent-amber-soft',
     value:      '—',
     trend:      'Gestion financière',
     trendUp:    true,
@@ -515,8 +562,8 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
       SystemRole.SUPER_ADMIN,
     ],
     actions: [
-      { label: 'Nouvelle facture',  icon: 'pi-plus',     route: '/billing/new' },
-      { label: 'Tableau de bord',   icon: 'pi-chart-bar', route: '/billing'     },
+      { label: 'Nouvelle facture',  icon: 'plus',     route: '/billing/new' },
+      { label: 'Tableau de bord',   icon: 'chart-column', route: '/billing'     },
     ],
   },
   {
@@ -524,9 +571,9 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     title:      'Administration',
     subtitle:   'Gestion des utilisateurs et tenant',
     route:      '/admin',
-    icon:       'pi-cog',
-    color:      '#ef4444',
-    colorLight: '#ef444420',
+    icon:       'settings',
+    color:      'red',
+    colorLight: 'bg-accent-red-soft',
     value:      '—',
     trend:      'Configuration système',
     trendUp:    true,
@@ -535,8 +582,8 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
       SystemRole.SUPER_ADMIN,
     ],
     actions: [
-      { label: 'Utilisateurs', icon: 'pi-users', route: '/admin/users'  },
-      { label: 'Audit logs',   icon: 'pi-list',  route: '/admin/audit'  },
+      { label: 'Utilisateurs', icon: 'users', route: '/admin/users'  },
+      { label: 'Audit logs',   icon: 'list',  route: '/admin/audit'  },
     ],
   },
 ];

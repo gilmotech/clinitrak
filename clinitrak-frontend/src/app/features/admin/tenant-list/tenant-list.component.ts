@@ -2,30 +2,39 @@ import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@ang
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { InputTextModule } from 'primeng/inputtext';
-import { DropdownModule } from 'primeng/dropdown';
-import { MultiSelectModule } from 'primeng/multiselect';
-import { CheckboxModule } from 'primeng/checkbox';
+import {
+  GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon, GdsInput, GdsModal, GdsMultiSelect, GdsSelect, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtPageHeader } from '@gilmotech/design-system/app';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { AdminService } from '../../../core/services/admin.service';
 import {
   AdminTenant,
   MODULE_OPTIONS,
   ModuleType,
   SUBSCRIPTION_OPTIONS,
-  SUBSCRIPTION_SEVERITY,
-  TENANT_STATUS_SEVERITY,
   TenantStatus,
   SubscriptionType,
 } from '../../../core/models/admin.model';
 
+/** Variante de badge par statut de tenant. */
+const STATUS_VARIANT: Record<TenantStatus, GdsBadgeVariant> = {
+  [TenantStatus.ACTIVE]:    'success',
+  [TenantStatus.INACTIVE]:  'neutral',
+  [TenantStatus.SUSPENDED]: 'danger',
+};
+
+/** Variante de badge par type d'abonnement. */
+const SUBSCRIPTION_VARIANT: Record<SubscriptionType, GdsBadgeVariant> = {
+  [SubscriptionType.BASIC]:        'neutral',
+  [SubscriptionType.PROFESSIONAL]: 'info',
+  [SubscriptionType.ENTERPRISE]:   'success',
+};
+
 /**
  * Liste et gestion des tenants de la plateforme CliniTrak.
  *
- * <p>Permet la création de nouveaux tenants via un dialog ReactiveForm
+ * <p>Permet la création de nouveaux tenants via une modale (ReactiveForm)
  * et l'accès à la configuration de chaque tenant.
  */
 @Component({
@@ -35,166 +44,142 @@ import {
     ReactiveFormsModule,
     SlicePipe,
     RouterLink,
-    TableModule,
-    TagModule,
-    ButtonModule,
-    DialogModule,
-    InputTextModule,
-    DropdownModule,
-    MultiSelectModule,
-    CheckboxModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsIcon,
+    GdsInput,
+    GdsModal,
+    GdsMultiSelect,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GtPageHeader,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="p-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex justify-between items-center mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900">Gestion des tenants</h1>
-          <p class="text-sm text-gray-500 mt-1">{{ tenants().length }} tenant(s) enregistré(s)</p>
-        </div>
-        <p-button
-          label="Nouveau tenant"
-          icon="pi pi-plus"
-          (onClick)="openCreateDialog()"
-        />
-      </div>
+      <gt-page-header heading="Gestion des tenants" [subtitle]="tenants().length + ' tenant(s) enregistré(s)'">
+        <gds-button (click)="openCreateDialog()">
+          <gds-icon gdsIconLeading name="plus" [size]="18" />
+          Nouveau tenant
+        </gds-button>
+      </gt-page-header>
 
       <!-- Tableau -->
-      <div class="bg-white rounded-xl shadow overflow-hidden">
-        <p-table
+      <gds-card variant="outlined" padding="p-0">
+        <gds-table
           [value]="tenants()"
+          [columns]="columns"
           [loading]="isLoading()"
-          [paginator]="true"
+          dataKey="id"
+          paginator
           [rows]="15"
-          styleClass="text-sm"
+          [rowsPerPageOptions]="[15, 30, 50]"
+          sortable
+          size="sm"
+          ariaLabel="Liste des tenants"
+          emptyMessage="Aucun tenant enregistré."
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
         >
-          <ng-template pTemplate="header">
-            <tr>
-              <th class="text-left">Nom</th>
-              <th class="text-left">Slug</th>
-              <th class="text-left">Domaine</th>
-              <th class="text-left">Abonnement</th>
-              <th class="text-left">Modules actifs</th>
-              <th class="text-left">Statut</th>
-              <th class="text-left">Créé le</th>
-              <th></th>
-            </tr>
+          <ng-template gdsCell="name" let-row="row">
+            <span class="font-semibold text-ink">{{ row.name }}</span>
           </ng-template>
-          <ng-template pTemplate="body" let-tenant>
-            <tr>
-              <td class="font-semibold text-gray-800">{{ tenant.name }}</td>
-              <td class="font-mono text-xs text-gray-500">{{ tenant.slug }}</td>
-              <td class="text-gray-600">{{ tenant.domain || '—' }}</td>
-              <td>
-                <p-tag
-                  [value]="tenant.subscriptionTypeLabel"
-                  [severity]="getSubscriptionSeverity(tenant.subscriptionType)"
-                />
-              </td>
-              <td>
-                <div class="flex flex-wrap gap-1">
-                  @for (mod of tenant.activeModules; track mod) {
-                    <p-tag [value]="mod" severity="info" styleClass="text-xs" />
-                  }
-                </div>
-              </td>
-              <td>
-                <p-tag
-                  [value]="tenant.statusLabel"
-                  [severity]="getStatusSeverity(tenant.status)"
-                />
-              </td>
-              <td class="text-gray-500 text-xs">{{ tenant.createdAt | slice:0:10 }}</td>
-              <td>
-                <a
-                  [routerLink]="['/admin/tenants', tenant.id, 'config']"
-                  pButton
-                  label="Configurer"
-                  icon="pi pi-cog"
-                  severity="secondary"
-                  size="small"
-                ></a>
-              </td>
-            </tr>
+          <ng-template gdsCell="slug" let-row="row">
+            <span class="font-mono text-xs text-ink-soft">{{ row.slug }}</span>
           </ng-template>
-          <ng-template pTemplate="emptymessage">
-            <tr>
-              <td colspan="8" class="text-center py-8 text-gray-400">
-                Aucun tenant enregistré.
-              </td>
-            </tr>
+          <ng-template gdsCell="domain" let-row="row">
+            <span class="text-ink-soft">{{ row.domain || '—' }}</span>
           </ng-template>
-        </p-table>
-      </div>
+          <ng-template gdsCell="subscriptionTypeLabel" let-row="row">
+            <gds-badge [variant]="getSubscriptionVariant(row.subscriptionType)">{{ row.subscriptionTypeLabel }}</gds-badge>
+          </ng-template>
+          <ng-template gdsCell="activeModules" let-row="row">
+            <div class="flex flex-wrap gap-1">
+              @for (mod of row.activeModules; track mod) {
+                <gds-badge variant="info" size="sm">{{ mod }}</gds-badge>
+              }
+            </div>
+          </ng-template>
+          <ng-template gdsCell="statusLabel" let-row="row">
+            <gds-badge [variant]="getStatusVariant(row.status)" dot>{{ row.statusLabel }}</gds-badge>
+          </ng-template>
+          <ng-template gdsCell="createdAt" let-row="row">
+            <span class="text-xs text-ink-soft">{{ row.createdAt | slice:0:10 }}</span>
+          </ng-template>
+          <ng-template gdsCell="actions" let-row="row">
+            <a [routerLink]="['/admin/tenants', row.id, 'config']" class="no-underline">
+              <gds-button size="sm" variant="secondary">
+                <gds-icon gdsIconLeading name="settings" [size]="16" />
+                Configurer
+              </gds-button>
+            </a>
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
-      <!-- Dialog création -->
-      <p-dialog
-        header="Créer un nouveau tenant"
-        [(visible)]="showDialog"
-        [modal]="true"
-        [style]="{ width: '560px' }"
-        [draggable]="false"
+      <!-- Modale création -->
+      <gds-modal
+        [open]="showDialog()"
+        heading="Créer un nouveau tenant"
+        size="md"
+        closeLabel="Fermer"
+        (dismiss)="closeDialog()"
       >
-        <form [formGroup]="createForm" (ngSubmit)="submitCreate()" class="space-y-4 pt-2">
-
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-gray-700">Nom *</label>
-            <input pInputText formControlName="name" placeholder="Clinique XYZ" class="w-full" />
-            @if (createForm.controls.name.dirty && createForm.controls.name.errors?.['required']) {
-              <small class="text-red-500">Obligatoire</small>
-            }
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-gray-700">Slug *</label>
-            <input pInputText formControlName="slug" placeholder="clinique-xyz" class="w-full" />
-            <small class="text-gray-400">Identifiant unique URL-friendly (minuscules, tirets)</small>
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-gray-700">Domaine</label>
-            <input pInputText formControlName="domain" placeholder="clinique-xyz.clinitrak.be" class="w-full" />
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-gray-700">Modules actifs</label>
-            <p-multiSelect
-              formControlName="activeModules"
-              [options]="moduleOptions"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Sélectionner les modules"
-              styleClass="w-full"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-gray-700">Type d'abonnement *</label>
-            <p-dropdown
-              formControlName="subscriptionType"
-              [options]="subscriptionOptions"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Sélectionner"
-              styleClass="w-full"
-            />
-          </div>
-
+        <form [formGroup]="createForm" (ngSubmit)="submitCreate()" class="flex flex-col gap-4">
+          <gds-input
+            label="Nom"
+            required
+            formControlName="name"
+            placeholder="Clinique XYZ"
+            [error]="createForm.controls.name.dirty && createForm.controls.name.errors?.['required'] ? 'Obligatoire' : ''"
+          />
+          <gds-input
+            label="Slug"
+            required
+            formControlName="slug"
+            placeholder="clinique-xyz"
+            hint="Identifiant unique URL-friendly (minuscules, tirets)"
+          />
+          <gds-input label="Domaine" formControlName="domain" placeholder="clinique-xyz.clinitrak.be" />
+          <gds-multi-select
+            label="Modules actifs"
+            formControlName="activeModules"
+            [options]="moduleOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner les modules"
+            selectAllLabel="Tout sélectionner"
+            selectedItemsLabel="{0} modules sélectionnés"
+            clearLabel="Tout effacer"
+          />
+          <gds-select
+            label="Type d'abonnement"
+            required
+            formControlName="subscriptionType"
+            [options]="subscriptionOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner"
+          />
         </form>
 
-        <ng-template pTemplate="footer">
-          <p-button label="Annuler" severity="secondary" (onClick)="showDialog = false" />
-          <p-button
-            label="Créer le tenant"
-            icon="pi pi-check"
-            [loading]="isSaving()"
-            [disabled]="createForm.invalid || isSaving()"
-            (onClick)="submitCreate()"
-          />
-        </ng-template>
-      </p-dialog>
+        <div gdsFooter class="flex justify-end gap-2">
+          <gds-button variant="ghost" (click)="closeDialog()">Annuler</gds-button>
+          <gds-button [loading]="isSaving()" [disabled]="createForm.invalid || isSaving()" (click)="submitCreate()">
+            <gds-icon gdsIconLeading name="check" [size]="18" />
+            Créer le tenant
+          </gds-button>
+        </div>
+      </gds-modal>
 
     </div>
   `,
@@ -203,6 +188,7 @@ export class TenantListComponent implements OnInit {
 
   private readonly adminService = inject(AdminService);
   private readonly fb = inject(FormBuilder);
+  private readonly toasts = inject(GdsToastService);
 
   /** Liste des tenants. */
   protected readonly tenants = signal<AdminTenant[]>([]);
@@ -213,11 +199,23 @@ export class TenantListComponent implements OnInit {
   /** Indique si la sauvegarde est en cours. */
   protected readonly isSaving = signal(false);
 
-  /** Contrôle la visibilité du dialog. */
-  protected showDialog = false;
+  /** Contrôle la visibilité de la modale de création. */
+  protected readonly showDialog = signal(false);
 
   protected readonly moduleOptions = MODULE_OPTIONS;
   protected readonly subscriptionOptions = SUBSCRIPTION_OPTIONS;
+
+  /** Colonnes du tableau des tenants. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'name', header: 'Nom', sortable: true },
+    { field: 'slug', header: 'Slug', sortable: true },
+    { field: 'domain', header: 'Domaine', sortable: true },
+    { field: 'subscriptionTypeLabel', header: 'Abonnement', sortable: true },
+    { field: 'activeModules', header: 'Modules actifs' },
+    { field: 'statusLabel', header: 'Statut', sortable: true },
+    { field: 'createdAt', header: 'Créé le', sortable: true },
+    { field: 'actions', header: '', align: 'end' },
+  ];
 
   protected readonly createForm = this.fb.group({
     name:             ['', Validators.required],
@@ -227,14 +225,14 @@ export class TenantListComponent implements OnInit {
     subscriptionType: ['', Validators.required],
   });
 
-  /** Sévérité PrimeNG selon le statut du tenant. */
-  protected getStatusSeverity(status: TenantStatus): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
-    return TENANT_STATUS_SEVERITY[status] ?? 'secondary';
+  /** Variante de badge selon le statut du tenant. */
+  protected getStatusVariant(status: TenantStatus): GdsBadgeVariant {
+    return STATUS_VARIANT[status] ?? 'neutral';
   }
 
-  /** Sévérité PrimeNG selon le type d'abonnement. */
-  protected getSubscriptionSeverity(sub: SubscriptionType): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
-    return SUBSCRIPTION_SEVERITY[sub] ?? 'secondary';
+  /** Variante de badge selon le type d'abonnement. */
+  protected getSubscriptionVariant(sub: SubscriptionType): GdsBadgeVariant {
+    return SUBSCRIPTION_VARIANT[sub] ?? 'neutral';
   }
 
   /** Charge les tenants au démarrage. */
@@ -250,14 +248,22 @@ export class TenantListComponent implements OnInit {
         this.tenants.set(data);
         this.isLoading.set(false);
       },
-      error: () => this.isLoading.set(false),
+      error: () => {
+        this.isLoading.set(false);
+        this.toasts.error('Impossible de charger la liste des tenants.');
+      },
     });
   }
 
   /** Ouvre le dialog de création et réinitialise le formulaire. */
   protected openCreateDialog(): void {
     this.createForm.reset({ activeModules: [], subscriptionType: '' });
-    this.showDialog = true;
+    this.showDialog.set(true);
+  }
+
+  /** Ferme la modale de création. */
+  protected closeDialog(): void {
+    this.showDialog.set(false);
   }
 
   /**
@@ -271,9 +277,13 @@ export class TenantListComponent implements OnInit {
       next: (tenant) => {
         this.tenants.update(list => [...list, tenant]);
         this.isSaving.set(false);
-        this.showDialog = false;
+        this.showDialog.set(false);
+        this.toasts.success('Tenant créé.');
       },
-      error: () => this.isSaving.set(false),
+      error: () => {
+        this.isSaving.set(false);
+        this.toasts.error('Impossible de créer le tenant.');
+      },
     });
   }
 }

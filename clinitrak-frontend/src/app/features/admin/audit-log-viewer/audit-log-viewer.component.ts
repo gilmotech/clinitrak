@@ -1,13 +1,12 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TableModule } from 'primeng/table';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { CalendarModule } from 'primeng/calendar';
-import { DropdownModule } from 'primeng/dropdown';
-import { CardModule } from 'primeng/card';
-import { TagModule } from 'primeng/tag';
+import {
+  GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon, GdsInput, GdsSelect, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtPageHeader } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { AdminService } from '../../../core/services/admin.service';
 import { AuditLog } from '../../../core/models/admin.model';
 
@@ -34,167 +33,150 @@ const ACTION_OPTIONS = [
   imports: [
     SlicePipe,
     FormsModule,
-    TableModule,
-    ButtonModule,
-    InputTextModule,
-    CalendarModule,
-    DropdownModule,
-    CardModule,
-    TagModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsDatePicker,
+    GdsIcon,
+    GdsInput,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GtPageHeader,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="p-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex justify-between items-center mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900">Journal d'audit</h1>
-          <p class="text-sm text-gray-500 mt-1">
-            {{ filteredLogs().length }} entrée(s) sur {{ logs().length }} au total
-          </p>
-        </div>
-        <div class="flex gap-2">
-          <p-button
-            label="Actualiser"
-            icon="pi pi-refresh"
-            severity="secondary"
-            [loading]="isLoading()"
-            (onClick)="loadLogs()"
-          />
-          <p-button
-            label="Exporter Excel"
-            icon="pi pi-file-excel"
-            severity="success"
-            [loading]="isExporting()"
-            (onClick)="exportLogs()"
-          />
-        </div>
-      </div>
+      <gt-page-header
+        heading="Journal d'audit"
+        [subtitle]="filteredLogs().length + ' entrée(s) sur ' + logs().length + ' au total'"
+      >
+        <gds-button variant="secondary" [loading]="isLoading()" (click)="loadLogs()">
+          <gds-icon gdsIconLeading name="refresh-cw" [size]="18" />
+          Actualiser
+        </gds-button>
+        <gds-button [loading]="isExporting()" (click)="exportLogs()">
+          <gds-icon gdsIconLeading name="table" [size]="18" />
+          Exporter Excel
+        </gds-button>
+      </gt-page-header>
 
       <!-- Filtres -->
-      <p-card styleClass="mb-4">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-medium text-gray-600">Tenant</label>
-            <input
-              pInputText
-              [(ngModel)]="filterTenantValue"
-              (ngModelChange)="filterTenant.set($event)"
-              placeholder="ID ou nom du tenant"
-              class="w-full text-sm"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-medium text-gray-600">Action</label>
-            <p-dropdown
-              [(ngModel)]="filterActionValue"
-              (ngModelChange)="filterAction.set($event)"
-              [options]="actionOptions"
-              optionLabel="label"
-              optionValue="value"
-              styleClass="w-full text-sm"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-medium text-gray-600">Du</label>
-            <p-calendar
-              [(ngModel)]="filterFromValue"
-              (ngModelChange)="filterFrom.set($event)"
-              dateFormat="dd/mm/yy"
-              placeholder="Date début"
-              styleClass="w-full text-sm"
-              [showClear]="true"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-medium text-gray-600">Au</label>
-            <p-calendar
-              [(ngModel)]="filterToValue"
-              (ngModelChange)="filterTo.set($event)"
-              dateFormat="dd/mm/yy"
-              placeholder="Date fin"
-              styleClass="w-full text-sm"
-              [showClear]="true"
-            />
-          </div>
-
-        </div>
-        <div class="mt-3 flex justify-end">
-          <p-button
-            label="Réinitialiser les filtres"
-            severity="secondary"
-            size="small"
-            icon="pi pi-times"
-            (onClick)="resetFilters()"
+      <gds-card variant="outlined">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <gds-input
+            label="Tenant"
+            placeholder="ID ou nom du tenant"
+            [(ngModel)]="filterTenantValue"
+            (ngModelChange)="filterTenant.set($event ?? '')"
+          />
+          <gds-select
+            label="Action"
+            [options]="actionOptions"
+            optionLabel="label"
+            optionValue="value"
+            [(ngModel)]="filterActionValue"
+            (ngModelChange)="filterAction.set($event ?? '')"
+          />
+          <gds-date-picker
+            label="Du"
+            locale="fr-BE"
+            placeholder="jj/mm/aaaa"
+            [(ngModel)]="filterFromValue"
+            (ngModelChange)="filterFrom.set($event)"
+            clearLabel="Effacer la date"
+            openCalendarLabel="Ouvrir le calendrier"
+            closeCalendarLabel="Fermer le calendrier"
+            panelLabel="Choisir une date"
+            calendarLabel="Calendrier"
+            previousLabel="Précédent"
+            nextLabel="Suivant"
+            todayActionLabel="Aujourd'hui"
+            clearActionLabel="Effacer"
+          />
+          <gds-date-picker
+            label="Au"
+            locale="fr-BE"
+            placeholder="jj/mm/aaaa"
+            [(ngModel)]="filterToValue"
+            (ngModelChange)="filterTo.set($event)"
+            clearLabel="Effacer la date"
+            openCalendarLabel="Ouvrir le calendrier"
+            closeCalendarLabel="Fermer le calendrier"
+            panelLabel="Choisir une date"
+            calendarLabel="Calendrier"
+            previousLabel="Précédent"
+            nextLabel="Suivant"
+            todayActionLabel="Aujourd'hui"
+            clearActionLabel="Effacer"
           />
         </div>
-      </p-card>
+        <div class="mt-3 flex justify-end">
+          <gds-button variant="secondary" size="sm" (click)="resetFilters()">
+            <gds-icon gdsIconLeading name="x" [size]="16" />
+            Réinitialiser les filtres
+          </gds-button>
+        </div>
+      </gds-card>
 
       <!-- Tableau -->
-      <div class="bg-white rounded-xl shadow overflow-hidden">
-        <p-table
+      <gds-card variant="outlined" padding="p-0">
+        <gds-table
           [value]="filteredLogs()"
+          [columns]="columns"
           [loading]="isLoading()"
-          [paginator]="true"
+          dataKey="id"
+          paginator
           [rows]="20"
           [rowsPerPageOptions]="[10, 20, 50, 100]"
-          styleClass="text-sm"
+          sortable
+          size="sm"
+          ariaLabel="Journal d'audit"
+          emptyMessage="Aucune entrée d'audit correspondant aux critères."
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
         >
-          <ng-template pTemplate="header">
-            <tr>
-              <th class="text-left">Timestamp</th>
-              <th class="text-left">Tenant</th>
-              <th class="text-left">Utilisateur</th>
-              <th class="text-left">Action</th>
-              <th class="text-left">Entité</th>
-              <th class="text-left">Ancienne valeur</th>
-              <th class="text-left">IP</th>
-            </tr>
+          <ng-template gdsCell="timestamp" let-row="row">
+            <span class="whitespace-nowrap text-xs text-ink-soft">{{ row.timestamp | slice:0:19 }}</span>
           </ng-template>
-          <ng-template pTemplate="body" let-log>
-            <tr>
-              <td class="text-gray-500 text-xs whitespace-nowrap">
-                {{ log.timestamp | slice:0:19 }}
-              </td>
-              <td class="font-mono text-xs text-gray-600">{{ log.tenantId | slice:0:8 }}…</td>
-              <td class="text-gray-700 text-xs font-mono">{{ log.userId | slice:0:8 }}…</td>
-              <td>
-                <p-tag
-                  [value]="log.action"
-                  [severity]="getActionSeverity(log.action)"
-                  styleClass="text-xs"
-                />
-              </td>
-              <td class="text-gray-600 text-xs">
-                @if (log.entityType) {
-                  {{ log.entityType }}
-                  @if (log.entityId) {
-                    <span class="text-gray-400"> #{{ log.entityId | slice:0:6 }}</span>
-                  }
-                } @else {
-                  <span class="text-gray-300">—</span>
+          <ng-template gdsCell="tenantId" let-row="row">
+            <span class="font-mono text-xs text-ink-soft">{{ row.tenantId | slice:0:8 }}…</span>
+          </ng-template>
+          <ng-template gdsCell="userId" let-row="row">
+            <span class="font-mono text-xs text-ink-soft">{{ row.userId | slice:0:8 }}…</span>
+          </ng-template>
+          <ng-template gdsCell="action" let-row="row">
+            <gds-badge [variant]="getActionVariant(row.action)" size="sm">{{ row.action }}</gds-badge>
+          </ng-template>
+          <ng-template gdsCell="entityType" let-row="row">
+            <span class="text-xs text-ink-soft">
+              @if (row.entityType) {
+                {{ row.entityType }}
+                @if (row.entityId) {
+                  <span class="text-ink-faint"> #{{ row.entityId | slice:0:6 }}</span>
                 }
-              </td>
-              <td class="text-gray-500 text-xs max-w-xs truncate" [title]="log.oldValue ?? ''">
-                {{ log.oldValue ? (log.oldValue | slice:0:50) + (log.oldValue.length > 50 ? '…' : '') : '—' }}
-              </td>
-              <td class="text-gray-400 text-xs font-mono">{{ log.ipAddress ?? '—' }}</td>
-            </tr>
+              } @else {
+                <span class="text-ink-faint">—</span>
+              }
+            </span>
           </ng-template>
-          <ng-template pTemplate="emptymessage">
-            <tr>
-              <td colspan="7" class="text-center py-8 text-gray-400">
-                Aucune entrée d'audit correspondant aux critères.
-              </td>
-            </tr>
+          <ng-template gdsCell="oldValue" let-row="row">
+            <span class="block max-w-xs truncate text-xs text-ink-soft" [title]="row.oldValue ?? ''">
+              {{ row.oldValue ? (row.oldValue | slice:0:50) + (row.oldValue.length > 50 ? '…' : '') : '—' }}
+            </span>
           </ng-template>
-        </p-table>
-      </div>
+          <ng-template gdsCell="ipAddress" let-row="row">
+            <span class="font-mono text-xs text-ink-faint">{{ row.ipAddress ?? '—' }}</span>
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
     </div>
   `,
@@ -202,6 +184,7 @@ const ACTION_OPTIONS = [
 export class AuditLogViewerComponent implements OnInit {
 
   private readonly adminService = inject(AdminService);
+  private readonly toasts = inject(GdsToastService);
 
   /** Toutes les entrées d'audit chargées. */
   protected readonly logs = signal<AuditLog[]>([]);
@@ -225,6 +208,17 @@ export class AuditLogViewerComponent implements OnInit {
   protected filterToValue: Date | null = null;
 
   protected readonly actionOptions = ACTION_OPTIONS;
+
+  /** Colonnes du tableau du journal d'audit. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'timestamp', header: 'Horodatage', sortable: true },
+    { field: 'tenantId', header: 'Tenant', sortable: true },
+    { field: 'userId', header: 'Utilisateur', sortable: true },
+    { field: 'action', header: 'Action', sortable: true },
+    { field: 'entityType', header: 'Entité', sortable: true },
+    { field: 'oldValue', header: 'Ancienne valeur' },
+    { field: 'ipAddress', header: 'IP', sortable: true },
+  ];
 
   /**
    * Logs filtrés selon les critères courants.
@@ -266,7 +260,10 @@ export class AuditLogViewerComponent implements OnInit {
         this.logs.set(data);
         this.isLoading.set(false);
       },
-      error: () => this.isLoading.set(false),
+      error: () => {
+        this.isLoading.set(false);
+        this.toasts.error('Impossible de charger le journal d\'audit.');
+      },
     });
   }
 
@@ -285,7 +282,10 @@ export class AuditLogViewerComponent implements OnInit {
         URL.revokeObjectURL(url);
         this.isExporting.set(false);
       },
-      error: () => this.isExporting.set(false),
+      error: () => {
+        this.isExporting.set(false);
+        this.toasts.error('Impossible d\'exporter le journal d\'audit.');
+      },
     });
   }
 
@@ -302,18 +302,18 @@ export class AuditLogViewerComponent implements OnInit {
   }
 
   /**
-   * Retourne la sévérité PrimeNG selon l'action d'audit.
+   * Retourne la variante de badge selon l'action d'audit.
    *
    * @param action Type d'action
    */
-  protected getActionSeverity(action: string): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
+  protected getActionVariant(action: string): GdsBadgeVariant {
     switch (action) {
       case 'CREATE': return 'success';
       case 'UPDATE': return 'info';
       case 'DELETE': return 'danger';
-      case 'LOGIN':  return 'secondary';
+      case 'LOGIN':  return 'neutral';
       case 'EXPORT': return 'warning';
-      default:       return 'secondary';
+      default:       return 'neutral';
     }
   }
 }

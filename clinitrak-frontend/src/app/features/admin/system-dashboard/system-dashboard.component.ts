@@ -1,109 +1,90 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SlicePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { KnobModule } from 'primeng/knob';
-import { ProgressBarModule } from 'primeng/progressbar';
-import { CardModule } from 'primeng/card';
-import { TagModule } from 'primeng/tag';
-import { ButtonModule } from 'primeng/button';
+import { GdsBadge, GdsButton, GdsCard, GdsIcon, GdsScore } from '@gilmotech/design-system';
+import { GtPageHeader, GtProgress, GtSpinner } from '@gilmotech/design-system/app';
 import { AdminService } from '../../../core/services/admin.service';
 import { SystemHealth } from '../../../core/models/admin.model';
 
 /**
  * Tableau de bord système de l'administration CliniTrak.
  *
- * <p>Affiche l'état de santé de chaque service via un knob global
- * et des cartes individuelles avec progress bar par service.
+ * <p>Affiche l'état de santé de chaque service via un score global
+ * et des cartes individuelles avec barre de progression par service.
  */
 @Component({
   selector: 'app-system-dashboard',
   standalone: true,
-  imports: [SlicePipe, FormsModule, KnobModule, ProgressBarModule, CardModule, TagModule, ButtonModule],
+  imports: [SlicePipe, GdsBadge, GdsButton, GdsCard, GdsIcon, GdsScore, GtPageHeader, GtProgress, GtSpinner],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="p-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- Titre -->
-      <div class="flex justify-between items-center mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900">Tableau de bord système</h1>
-          <p class="text-sm text-gray-500 mt-1">
-            @if (health()?.checkedAt) {
-              Dernière vérification : {{ health()!.checkedAt | slice:0:19 | slice:0:10 }}
-              à {{ health()!.checkedAt | slice:11:19 }}
-            } @else {
-              Chargement...
-            }
-          </p>
-        </div>
-        <p-button
-          label="Actualiser"
-          icon="pi pi-refresh"
-          severity="secondary"
-          [loading]="isLoading()"
-          (onClick)="loadHealth()"
-        />
-      </div>
+      <gt-page-header
+        heading="Tableau de bord système"
+        [subtitle]="health()?.checkedAt
+          ? 'Dernière vérification : ' + (health()!.checkedAt | slice:0:10) + ' à ' + (health()!.checkedAt | slice:11:19)
+          : 'Chargement…'"
+      >
+        <gds-button variant="secondary" [loading]="isLoading()" (click)="loadHealth()">
+          <gds-icon gdsIconLeading name="refresh-cw" [size]="18" />
+          Actualiser
+        </gds-button>
+      </gt-page-header>
 
       @if (isLoading() && !health()) {
-        <div class="text-center py-16 text-gray-400">
-          <i class="pi pi-spin pi-spinner text-4xl"></i>
-          <p class="mt-4">Vérification de l'état des services...</p>
+        <div class="flex flex-col items-center gap-3 py-16 text-ink-faint">
+          <gt-spinner [size]="40" label="Vérification de l'état des services" />
+          <p class="m-0">Vérification de l'état des services…</p>
         </div>
       } @else if (health()) {
 
         <!-- Score global -->
-        <div class="flex flex-col items-center mb-10">
-          <p class="text-sm font-medium text-gray-600 mb-4">État global du système</p>
-          <p-knob
-            [ngModel]="healthScore()"
-            [readonly]="true"
-            [size]="150"
-            [valueColor]="health()!.status === 'UP' ? '#10b981' : '#ef4444'"
-            rangeColor="#e5e7eb"
-            textColor="#111827"
-          />
-          <div class="mt-3">
-            <p-tag
-              [value]="health()!.status === 'UP' ? 'Tous les services opérationnels' : 'Dégradation détectée'"
-              [severity]="health()!.status === 'UP' ? 'success' : 'danger'"
+        <gds-card variant="outlined">
+          <div class="flex flex-col items-center gap-4">
+            <h2 class="m-0 text-lg font-semibold text-ink">État global du système</h2>
+            <gds-score
+              [value]="healthScore()"
+              size="lg"
+              label="Santé globale"
+              poorLabel="À améliorer"
+              fairLabel="Correct"
+              goodLabel="Bon"
+              valueTextTemplate="{value} sur 100, {tier}"
             />
+            <gds-badge [variant]="health()!.status === 'UP' ? 'success' : 'danger'" dot>
+              {{ health()!.status === 'UP' ? 'Tous les services opérationnels' : 'Dégradation détectée' }}
+            </gds-badge>
           </div>
-        </div>
+        </gds-card>
 
         <!-- Grille des services -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           @for (entry of serviceEntries(); track entry.name) {
-            <p-card>
-              <div class="flex items-center justify-between mb-3">
-                <h3 class="font-semibold text-gray-800 capitalize">{{ entry.name }}</h3>
-                <p-tag
-                  [value]="entry.status"
-                  [severity]="entry.status === 'UP' ? 'success' : 'danger'"
-                />
+            <gds-card variant="outlined">
+              <div class="mb-3 flex items-center justify-between gap-2">
+                <h3 class="m-0 text-base font-semibold capitalize text-ink">{{ entry.name }}</h3>
+                <gds-badge [variant]="entry.status === 'UP' ? 'success' : 'danger'" dot>{{ entry.status }}</gds-badge>
               </div>
-              <p-progressBar
-                [value]="entry.status === 'UP' ? 100 : 0"
-                [showValue]="false"
-                styleClass="h-2"
-                [color]="entry.status === 'UP' ? '#10b981' : '#ef4444'"
-              />
-              <p class="text-xs text-gray-400 mt-2">
+              <gt-progress [value]="entry.status === 'UP' ? 100 : 0" [label]="'Disponibilité du service ' + entry.name" />
+              <p class="m-0 mt-2 text-xs text-ink-faint">
                 @if (entry.status === 'UP') {
                   Service opérationnel
                 } @else {
                   Service indisponible
                 }
               </p>
-            </p-card>
+            </gds-card>
           }
         </div>
 
       } @else {
-        <div class="text-center py-16 text-gray-400">
-          <i class="pi pi-exclamation-triangle text-4xl block mb-4"></i>
-          <p>Impossible de récupérer l'état du système.</p>
-          <p-button label="Réessayer" icon="pi pi-refresh" (onClick)="loadHealth()" styleClass="mt-4" />
+        <div class="flex flex-col items-center gap-3 py-16 text-ink-faint">
+          <gds-icon name="triangle-alert" [size]="40" />
+          <p class="m-0">Impossible de récupérer l'état du système.</p>
+          <gds-button (click)="loadHealth()">
+            <gds-icon gdsIconLeading name="refresh-cw" [size]="18" />
+            Réessayer
+          </gds-button>
         </div>
       }
 

@@ -1,17 +1,12 @@
-import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TableModule, TableLazyLoadEvent } from 'primeng/table';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { DropdownModule } from 'primeng/dropdown';
-import { FileUploadModule, FileUploadEvent } from 'primeng/fileupload';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
-import { CardModule } from 'primeng/card';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { MessageService, ConfirmationService } from 'primeng/api';
+import {
+  GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon, GdsIconName, GdsInput, GdsModal, GdsSelect, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtConfirmDialog, GtPageHeader, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsFileDrop } from '@gilmotech/design-system/file-drop';
+import { GdsTable, GdsTableCell, GdsTableColumn, GdsTableLazyEvent } from '@gilmotech/design-system/table';
 import { catchError, throwError } from 'rxjs';
 import { DocumentService } from '../../../core/services/document.service';
 import { ExportService } from '../../../core/services/export.service';
@@ -22,7 +17,7 @@ import {
   DocumentUploadMetadata,
 } from '../../../core/models/document.model';
 
-/** Option de dropdown generique. */
+/** Option de liste déroulante générique. */
 interface SelectOption {
   label: string;
   value: string;
@@ -31,12 +26,12 @@ interface SelectOption {
 /**
  * Composant de liste et gestion des documents (GED CliniTrak).
  *
- * <p>Fonctionnalites :
+ * <p>Fonctionnalités :
  * <ul>
- *   <li>Upload de fichiers via p-fileUpload (drag & drop)</li>
- *   <li>Liste paginee avec filtres par type et module</li>
- *   <li>Telechargement via URL pre-signee MinIO</li>
- *   <li>Suppression avec confirmation</li>
+ *   <li>Dépôt de fichier via gds-file-drop dans une modale (glisser-déposer)</li>
+ *   <li>Liste paginée (serveur) avec filtres par type, module et recherche</li>
+ *   <li>Téléchargement via URL pré-signée MinIO</li>
+ *   <li>Suppression avec confirmation (gt-confirm-dialog)</li>
  *   <li>Export CSV</li>
  * </ul>
  */
@@ -44,308 +39,223 @@ interface SelectOption {
   selector: 'app-document-list',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     DatePipe,
-    TableModule,
-    ButtonModule,
-    InputTextModule,
-    DropdownModule,
-    FileUploadModule,
-    TagModule,
-    TooltipModule,
-    CardModule,
-    ProgressSpinnerModule,
-    ConfirmDialogModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsFileDrop,
+    GdsIcon,
+    GdsInput,
+    GdsModal,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GtConfirmDialog,
+    GtPageHeader,
+    GtTooltip,
   ],
-  providers: [MessageService, ConfirmationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tete de page -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-800">Documents</h1>
-          <p class="text-sm text-gray-500 mt-1">
-            Gestion electronique des documents de la recherche clinique
-          </p>
-        </div>
-        <p-button
-          label="Exporter CSV"
-          icon="pi pi-download"
-          [outlined]="true"
-          severity="secondary"
-          size="small"
-          (click)="onExportCsv()"
-          [disabled]="documents().length === 0"
-        />
-      </div>
-
-      <!-- Zone d'upload -->
-      <p-card styleClass="!shadow-sm">
-        <ng-template pTemplate="header">
-          <div class="px-5 pt-4 pb-0">
-            <h2 class="text-base font-semibold text-gray-700">
-              <i class="pi pi-upload mr-2 text-blue-500"></i>
-              Deposer un document
-            </h2>
-          </div>
-        </ng-template>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-          <!-- Type de document -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-gray-600">Type de document</label>
-            <p-dropdown
-              [options]="documentTypeOptions"
-              [(ngModel)]="uploadMetadata.documentType"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Selectionner un type"
-              styleClass="w-full"
-            />
-          </div>
-
-          <!-- Module -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-gray-600">Module</label>
-            <p-dropdown
-              [options]="moduleOptions"
-              [(ngModel)]="uploadMetadata.module"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Selectionner un module"
-              styleClass="w-full"
-            />
-          </div>
-
-          <!-- Description -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-gray-600">Description (optionnel)</label>
-            <input
-              pInputText
-              type="text"
-              [(ngModel)]="uploadMetadata.description"
-              placeholder="Description du document"
-              class="w-full"
-            />
-          </div>
-        </div>
-
-        <!-- Composant d'upload fichier -->
-        <p-fileUpload
-          mode="advanced"
-          [multiple]="false"
-          accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png"
-          [maxFileSize]="50000000"
-          chooseLabel="Choisir un fichier"
-          uploadLabel="Uploader"
-          cancelLabel="Annuler"
-          [auto]="false"
-          (onSelect)="onFileSelect($event)"
-          (onUpload)="onUploadSuccess($event)"
-          (onError)="onUploadError()"
-          styleClass="w-full"
-          [customUpload]="true"
-          (uploadHandler)="onCustomUpload($event)"
-        >
-          <ng-template pTemplate="empty">
-            <div class="flex flex-col items-center py-6 text-gray-400">
-              <i class="pi pi-cloud-upload text-4xl mb-2"></i>
-              <p class="text-sm">Glisser-deposer un fichier ici ou cliquer pour selectionner</p>
-              <p class="text-xs mt-1">PDF, Word, Excel, images — max 50 Mo</p>
-            </div>
-          </ng-template>
-        </p-fileUpload>
-      </p-card>
+      <gt-page-header heading="Documents" subtitle="Gestion électronique des documents de la recherche clinique">
+        <gds-button variant="secondary" [disabled]="documents().length === 0" (click)="onExportCsv()">
+          <gds-icon gdsIconLeading name="file-text" [size]="18" />
+          Exporter CSV
+        </gds-button>
+        <gds-button (click)="openUpload()">
+          <gds-icon gdsIconLeading name="upload" [size]="18" />
+          Déposer un document
+        </gds-button>
+      </gt-page-header>
 
       <!-- Filtres -->
-      <div class="flex flex-wrap gap-3 items-center">
-        <!-- Recherche -->
-        <span class="p-input-icon-left">
-          <i class="pi pi-search"></i>
-          <input
-            pInputText
-            type="text"
-            [(ngModel)]="searchQuery"
-            placeholder="Rechercher un document..."
-            class="w-64"
-            (input)="onSearch()"
-          />
-        </span>
-
-        <!-- Filtre par type -->
-        <p-dropdown
-          [options]="allTypeOptions"
+      <div class="flex flex-wrap items-end gap-3">
+        <gds-input
+          class="w-64"
+          label="Recherche"
+          type="search"
+          leadingIcon="search"
+          placeholder="Rechercher un document…"
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearch()"
+        />
+        <gds-select
+          class="min-w-[200px]"
+          label="Type"
+          [options]="documentTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Tous les types"
+          clearable
+          clearLabel="Effacer le filtre"
           [(ngModel)]="filterType"
+          (ngModelChange)="loadDocuments()"
+        />
+        <gds-select
+          class="min-w-[200px]"
+          label="Module"
+          [options]="moduleOptions"
           optionLabel="label"
           optionValue="value"
-          (onChange)="loadDocuments()"
-          styleClass="min-w-[180px]"
-        />
-
-        <!-- Filtre par module -->
-        <p-dropdown
-          [options]="allModuleOptions"
+          placeholder="Tous les modules"
+          clearable
+          clearLabel="Effacer le filtre"
           [(ngModel)]="filterModule"
-          optionLabel="label"
-          optionValue="value"
-          (onChange)="loadDocuments()"
-          styleClass="min-w-[160px]"
+          (ngModelChange)="loadDocuments()"
         />
-
-        <!-- Compteur -->
-        <span class="text-sm text-gray-500 ml-auto">
-          {{ totalRecords() }} document(s)
-        </span>
+        <span class="ml-auto text-sm text-ink-soft">{{ totalRecords() }} document(s)</span>
       </div>
 
       <!-- Tableau des documents -->
-      <p-table
-        [value]="documents()"
-        [loading]="isLoading()"
-        [paginator]="true"
-        [rows]="pageSize"
-        [totalRecords]="totalRecords()"
-        [lazy]="true"
-        (onLazyLoad)="onLazyLoad($event)"
-        [rowsPerPageOptions]="[10, 25, 50]"
-        dataKey="id"
-        styleClass="p-datatable-sm p-datatable-striped"
-        [tableStyle]="{ 'min-width': '60rem' }"
-        responsiveLayout="scroll"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th pSortableColumn="originalFileName" class="font-semibold">
-              Nom du fichier <p-sortIcon field="originalFileName" />
-            </th>
-            <th class="font-semibold">Type</th>
-            <th class="font-semibold">Module</th>
-            <th class="font-semibold text-center">Version</th>
-            <th class="font-semibold">Taille</th>
-            <th pSortableColumn="uploadedAt" class="font-semibold">
-              Date <p-sortIcon field="uploadedAt" />
-            </th>
-            <th class="font-semibold">Depose par</th>
-            <th class="font-semibold text-center">Actions</th>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="body" let-doc>
-          <tr>
-            <!-- Nom du fichier -->
-            <td>
-              <div class="flex items-center gap-2">
-                <i [class]="getFileIcon(doc.mimeType) + ' text-gray-400'"></i>
-                <span class="text-sm text-gray-800 font-medium truncate max-w-[200px]"
-                      [pTooltip]="doc.originalFileName">
+      <gds-card variant="outlined" padding="p-0 overflow-x-auto">
+        <gds-table
+          [value]="documents()"
+          [columns]="columns"
+          [loading]="isLoading()"
+          dataKey="id"
+          lazy
+          paginator
+          [rows]="pageSize"
+          [rowsPerPageOptions]="[10, 25, 50]"
+          [totalRecords]="totalRecords()"
+          [sortable]="false"
+          size="sm"
+          striped
+          ariaLabel="Liste des documents"
+          emptyMessage="Aucun document trouvé. Déposez votre premier document avec le bouton « Déposer un document »."
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+          (lazyLoad)="onLazyLoad($event)"
+        >
+          <ng-template gdsCell="originalFileName" let-doc="row">
+            <div class="flex items-center gap-2">
+              <gds-icon [name]="getFileIcon(doc.mimeType)" [size]="18" class="text-ink-faint" />
+              <div class="min-w-0">
+                <span class="block max-w-[180px] truncate text-sm font-medium text-ink" [gtTooltip]="doc.originalFileName">
                   {{ doc.originalFileName }}
                 </span>
+                @if (doc.description) {
+                  <span class="block text-xs text-ink-faint">{{ doc.description }}</span>
+                }
               </div>
-              @if (doc.description) {
-                <p class="text-xs text-gray-400 mt-0.5">{{ doc.description }}</p>
-              }
-            </td>
+            </div>
+          </ng-template>
 
-            <!-- Type -->
-            <td>
-              <p-tag
-                [value]="documentService.getDocumentTypeLabel(doc.documentType)"
-                severity="info"
-                styleClass="text-xs"
-              />
-            </td>
+          <ng-template gdsCell="documentType" let-doc="row">
+            <gds-badge variant="info">{{ documentService.getDocumentTypeLabel(doc.documentType) }}</gds-badge>
+          </ng-template>
 
-            <!-- Module -->
-            <td>
-              <p-tag
-                [value]="documentService.getModuleLabel(doc.module)"
-                [severity]="getModuleSeverity(doc.module)"
-                styleClass="text-xs"
-              />
-            </td>
+          <ng-template gdsCell="module" let-doc="row">
+            <gds-badge [variant]="getModuleVariant(doc.module)">{{ documentService.getModuleLabel(doc.module) }}</gds-badge>
+          </ng-template>
 
-            <!-- Version -->
-            <td class="text-center">
-              <span class="text-sm text-gray-600">v{{ doc.version }}</span>
-            </td>
+          <ng-template gdsCell="version" let-doc="row">
+            <span class="text-sm text-ink-soft">v{{ doc.version }}</span>
+          </ng-template>
 
-            <!-- Taille -->
-            <td>
-              <span class="text-sm text-gray-500">
-                {{ documentService.formatFileSize(doc.fileSize) }}
-              </span>
-            </td>
+          <ng-template gdsCell="fileSize" let-doc="row">
+            <span class="whitespace-nowrap text-sm text-ink-soft">{{ documentService.formatFileSize(doc.fileSize) }}</span>
+          </ng-template>
 
-            <!-- Date -->
-            <td>
-              <span class="text-sm text-gray-600">
-                {{ doc.uploadedAt | date:'dd/MM/yy HH:mm' }}
-              </span>
-            </td>
+          <ng-template gdsCell="uploadedAt" let-doc="row">
+            <span class="whitespace-nowrap text-sm text-ink-soft">{{ doc.uploadedAt | date:'dd/MM/yy HH:mm' }}</span>
+          </ng-template>
 
-            <!-- Depose par -->
-            <td>
-              <span class="text-sm text-gray-600">{{ doc.uploadedBy }}</span>
-            </td>
-
-            <!-- Actions -->
-            <td>
-              <div class="flex justify-center gap-1">
-                <p-button
-                  icon="pi pi-download"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="info"
-                  size="small"
-                  pTooltip="Telecharger"
-                  (click)="onDownload(doc)"
-                />
-                <p-button
-                  icon="pi pi-history"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="secondary"
-                  size="small"
-                  pTooltip="Historique des versions"
-                  (click)="onViewVersions(doc)"
-                />
-                <p-button
-                  icon="pi pi-trash"
-                  [text]="true"
-                  [rounded]="true"
-                  severity="danger"
-                  size="small"
-                  pTooltip="Supprimer"
-                  (click)="onDelete(doc)"
-                />
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-
-        <!-- Etat vide -->
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="8" class="text-center py-12 text-gray-400">
-              <i class="pi pi-folder-open text-4xl mb-3 block"></i>
-              <p class="text-sm">Aucun document trouve</p>
-              <p class="text-xs mt-1">Deposez votre premier document ci-dessus</p>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+          <ng-template gdsCell="actions" let-doc="row">
+            <div class="flex justify-end gap-0.5">
+              <gds-button variant="ghost" size="sm" iconOnly ariaLabel="Télécharger" gtTooltip="Télécharger" (click)="onDownload(doc)">
+                <gds-icon name="upload" [size]="18" />
+              </gds-button>
+              <gds-button variant="ghost" size="sm" iconOnly ariaLabel="Historique des versions" gtTooltip="Historique des versions" (click)="onViewVersions(doc)">
+                <gds-icon name="clock" [size]="18" />
+              </gds-button>
+              <gds-button variant="ghost" size="sm" iconOnly ariaLabel="Supprimer" gtTooltip="Supprimer" (click)="onDelete(doc)">
+                <gds-icon name="trash-2" [size]="18" class="text-danger" />
+              </gds-button>
+            </div>
+          </ng-template>
+        </gds-table>
+      </gds-card>
     </div>
+
+    <!-- Modale de dépôt -->
+    <gds-modal [open]="uploadOpen()" heading="Déposer un document" size="lg" closeLabel="Fermer" (dismiss)="closeUpload()">
+      <div class="flex flex-col gap-4">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <gds-select
+            label="Type de document"
+            [options]="documentTypeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner un type"
+            [(ngModel)]="uploadMetadata.documentType"
+          />
+          <gds-select
+            label="Module"
+            [options]="moduleOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sélectionner un module"
+            [(ngModel)]="uploadMetadata.module"
+          />
+        </div>
+        <gds-input
+          label="Description (optionnel)"
+          placeholder="Description du document"
+          [(ngModel)]="uploadMetadata.description"
+        />
+        <gds-file-drop
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png"
+          [maxSize]="50000000"
+          [loading]="isUploading()"
+          label="Glisser-déposer un fichier ici"
+          dropLabel="Déposer pour ajouter"
+          browseLabel="Choisir un fichier"
+          loadingLabel="Envoi en cours…"
+          hint="PDF, Word, Excel, images — max 50 Mo"
+          wrongTypeMessage="{name} : ce type de fichier n'est pas accepté."
+          tooLargeMessage="{name} : dépasse {max}."
+          (files)="onFileSelect($event)"
+        />
+        @if (selectedFile(); as file) {
+          <p class="m-0 flex items-center gap-2 text-sm text-ink">
+            <gds-icon name="file-check" [size]="18" class="text-success" />
+            <span class="font-medium">{{ file.name }}</span>
+            <span class="text-ink-faint">({{ documentService.formatFileSize(file.size) }})</span>
+          </p>
+        }
+      </div>
+      <div gdsFooter class="flex justify-end gap-2">
+        <gds-button variant="ghost" (click)="closeUpload()">Annuler</gds-button>
+        <gds-button [disabled]="!selectedFile()" [loading]="isUploading()" (click)="onUpload()">Déposer</gds-button>
+      </div>
+    </gds-modal>
+
+    <!-- Confirmation de suppression -->
+    <gt-confirm-dialog
+      [open]="documentToDelete() !== null"
+      heading="Confirmation de suppression"
+      [message]="'Supprimer définitivement « ' + (documentToDelete()?.originalFileName ?? '') + ' » ?'"
+      confirmLabel="Supprimer"
+      cancelLabel="Annuler"
+      (confirmed)="confirmDelete()"
+      (cancelled)="documentToDelete.set(null)"
+    />
   `,
 })
 export class DocumentListComponent implements OnInit {
 
   protected readonly documentService = inject(DocumentService);
   private readonly exportService = inject(ExportService);
-  private readonly messageService = inject(MessageService);
-  private readonly confirmationService = inject(ConfirmationService);
+  private readonly toasts = inject(GdsToastService);
 
   /** Liste des documents affiches. */
   protected readonly documents = signal<DocumentResponse[]>([]);
@@ -356,6 +266,30 @@ export class DocumentListComponent implements OnInit {
   /** Indicateur de chargement. */
   protected readonly isLoading = signal<boolean>(false);
 
+  /** Colonnes du tableau (cellules rendues par les gdsCell du gabarit). */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'originalFileName', header: 'Nom du fichier' },
+    { field: 'documentType', header: 'Type' },
+    { field: 'module', header: 'Module' },
+    { field: 'version', header: 'Version', align: 'center' },
+    { field: 'fileSize', header: 'Taille' },
+    { field: 'uploadedAt', header: 'Date' },
+    { field: 'uploadedBy', header: 'Déposé par' },
+    { field: 'actions', header: '', align: 'end' },
+  ];
+
+  /** Document en attente de confirmation de suppression (null = dialogue fermé). */
+  protected readonly documentToDelete = signal<DocumentResponse | null>(null);
+
+  /** Modale de dépôt ouverte. */
+  protected readonly uploadOpen = signal<boolean>(false);
+
+  /** Envoi du fichier en cours. */
+  protected readonly isUploading = signal<boolean>(false);
+
+  /** Fichier choisi pour le dépôt. */
+  protected readonly selectedFile = signal<File | null>(null);
+
   /** Taille de page par defaut. */
   protected readonly pageSize = 25;
 
@@ -363,10 +297,10 @@ export class DocumentListComponent implements OnInit {
   protected searchQuery = '';
 
   /** Filtre actif par type. */
-  protected filterType = '';
+  protected filterType: string | null = null;
 
   /** Filtre actif par module. */
-  protected filterModule = '';
+  protected filterModule: string | null = null;
 
   /** Metadonnees pour le prochain upload. */
   protected uploadMetadata: DocumentUploadMetadata = {
@@ -374,34 +308,25 @@ export class DocumentListComponent implements OnInit {
     module: DocumentModule.OTHER,
   };
 
-  /** Fichier selectionne pour upload. */
-  private selectedFile: File | null = null;
-
-  /** Options de dropdown pour les types de documents (filtre — inclut "Tous"). */
-  protected readonly allTypeOptions: SelectOption[] = [];
-
-  /** Options de dropdown pour les modules (filtre — inclut "Tous"). */
-  protected readonly allModuleOptions: SelectOption[] = [];
-
-  /** Options de dropdown pour les types de documents. */
+  /** Options de liste déroulante pour les types de documents. */
   protected readonly documentTypeOptions: SelectOption[] = [
     { label: 'Protocole',             value: DocumentType.PROTOCOL },
-    { label: 'Consentement eclaire',  value: DocumentType.INFORMED_CONSENT },
+    { label: 'Consentement éclairé',  value: DocumentType.INFORMED_CONSENT },
     { label: 'Soumission CE',         value: DocumentType.ETHICS_SUBMISSION },
-    { label: 'Decision CE',           value: DocumentType.ETHICS_DECISION },
+    { label: 'Décision CE',           value: DocumentType.ETHICS_DECISION },
     { label: 'CRF',                   value: DocumentType.CRF },
     { label: 'Brochure investigateur',value: DocumentType.INVESTIGATOR_BROCHURE },
-    { label: 'Reglementaire',         value: DocumentType.REGULATORY },
+    { label: 'Réglementaire',         value: DocumentType.REGULATORY },
     { label: 'Contrat',               value: DocumentType.CONTRACT },
     { label: 'Rapport',               value: DocumentType.REPORT },
     { label: 'Correspondance',        value: DocumentType.CORRESPONDENCE },
     { label: 'Autre',                 value: DocumentType.OTHER },
   ];
 
-  /** Options de dropdown pour les modules. */
+  /** Options de liste déroulante pour les modules. */
   protected readonly moduleOptions: SelectOption[] = [
-    { label: 'Etudes',       value: DocumentModule.STUDY },
-    { label: 'Ethique',      value: DocumentModule.ETHICS },
+    { label: 'Études',       value: DocumentModule.STUDY },
+    { label: 'Éthique',      value: DocumentModule.ETHICS },
     { label: 'CTC',          value: DocumentModule.CTC },
     { label: 'Pharmacie',    value: DocumentModule.PHARMACY },
     { label: 'Facturation',  value: DocumentModule.BILLING },
@@ -409,16 +334,8 @@ export class DocumentListComponent implements OnInit {
     { label: 'Autre',        value: DocumentModule.OTHER },
   ];
 
-  /** Initialise les options de filtre et charge les documents. */
+  /** Charge les documents au démarrage. */
   ngOnInit(): void {
-    (this.allTypeOptions as SelectOption[]).push(
-      { label: 'Tous les types', value: '' },
-      ...this.documentTypeOptions,
-    );
-    (this.allModuleOptions as SelectOption[]).push(
-      { label: 'Tous les modules', value: '' },
-      ...this.moduleOptions,
-    );
     this.loadDocuments();
   }
 
@@ -434,11 +351,7 @@ export class DocumentListComponent implements OnInit {
     }).pipe(
       catchError(err => {
         this.isLoading.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: err.error?.detail ?? 'Impossible de charger les documents',
-        });
+        this.toasts.error(err.error?.detail ?? 'Impossible de charger les documents');
         return throwError(() => err);
       })
     ).subscribe(pageResult => {
@@ -448,87 +361,67 @@ export class DocumentListComponent implements OnInit {
     });
   }
 
-  /** Gere l'evenement de chargement lazy de p-table. */
-  protected onLazyLoad(event: TableLazyLoadEvent): void {
-    const rows = event.rows ?? this.pageSize;
-    const page = Math.floor((event.first ?? 0) / rows);
+  /** Gère l'événement de chargement lazy de gds-table (pagination serveur). */
+  protected onLazyLoad(event: GdsTableLazyEvent): void {
+    const page = Math.floor(event.first / (event.rows || this.pageSize));
     this.loadDocuments(page);
   }
 
-  /** Declenche la recherche textuelle (debounce manuel via ngModel). */
+  /** Déclenche la recherche textuelle. */
   protected onSearch(): void {
     this.loadDocuments(0);
   }
 
-  /** Stocke le fichier selectionne pour l'upload personnalise. */
-  protected onFileSelect(event: { currentFiles: File[] }): void {
-    if (event.currentFiles.length > 0) {
-      this.selectedFile = event.currentFiles[0];
+  /** Ouvre la modale de dépôt avec un formulaire vierge. */
+  protected openUpload(): void {
+    this.resetUploadForm();
+    this.uploadOpen.set(true);
+  }
+
+  /** Ferme la modale de dépôt (sans effet pendant l'envoi). */
+  protected closeUpload(): void {
+    if (this.isUploading()) return;
+    this.uploadOpen.set(false);
+  }
+
+  /** Mémorise le fichier choisi pour le dépôt. */
+  protected onFileSelect(files: File[]): void {
+    if (files.length > 0) {
+      this.selectedFile.set(files[0]);
     }
   }
 
-  /** Gere l'upload personnalise (customUpload). */
-  protected onCustomUpload(event: { files: File[] }): void {
-    const file = event.files[0];
+  /** Dépose le fichier choisi avec ses métadonnées. */
+  protected onUpload(): void {
+    const file = this.selectedFile();
     if (!file) return;
 
     if (!this.uploadMetadata.documentType) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Champ requis',
-        detail: 'Veuillez selectionner un type de document avant d\'uploader',
-      });
+      this.toasts.info('Veuillez sélectionner un type de document avant de déposer le fichier');
       return;
     }
 
+    this.isUploading.set(true);
     this.documentService.uploadDocument(file, this.uploadMetadata).pipe(
       catchError(err => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erreur d\'upload',
-          detail: err.error?.detail ?? 'L\'upload du fichier a echoue',
-        });
+        this.isUploading.set(false);
+        this.toasts.error(err.error?.detail ?? 'Le dépôt du fichier a échoué');
         return throwError(() => err);
       })
     ).subscribe(doc => {
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Document uploade',
-        detail: `"${doc.originalFileName}" a ete depose avec succes`,
-      });
+      this.isUploading.set(false);
+      this.toasts.success(`« ${doc.originalFileName} » a été déposé avec succès`);
+      this.uploadOpen.set(false);
       this.loadDocuments(0);
       this.resetUploadForm();
     });
   }
 
-  /** Callback apres upload reussi (upload automatique). */
-  protected onUploadSuccess(event: FileUploadEvent): void {
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Document uploade',
-      detail: 'Le document a ete depose avec succes',
-    });
-    this.loadDocuments(0);
-  }
-
-  /** Callback en cas d'erreur d'upload. */
-  protected onUploadError(): void {
-    this.messageService.add({
-      severity: 'error',
-      summary: 'Erreur d\'upload',
-      detail: 'L\'upload du fichier a echoue. Verifiez la taille et le format du fichier.',
-    });
-  }
-
-  /** Declenche le telechargement d'un document. */
+  /** Déclenche le téléchargement d'un document. */
   protected onDownload(doc: DocumentResponse): void {
     this.documentService.downloadDocument(doc.id).pipe(
       catchError(err => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: err.error?.detail ?? 'Impossible de generer le lien de telechargement',
-        });
+        this.toasts.error(err.error?.detail ?? 'Impossible de générer le lien de téléchargement');
         return throwError(() => err);
       })
     ).subscribe(response => {
@@ -539,24 +432,19 @@ export class DocumentListComponent implements OnInit {
   /** Affiche l'historique des versions d'un document. */
   protected onViewVersions(doc: DocumentResponse): void {
     // TODO : ouvrir un dialog avec l'historique des versions
-    this.messageService.add({
-      severity: 'info',
-      summary: 'Versions',
-      detail: `Historique des versions de "${doc.originalFileName}" (a implementer)`,
-    });
+    this.toasts.info(`Historique des versions de « ${doc.originalFileName} » (à implémenter)`);
   }
 
   /** Demande de confirmation avant suppression. */
   protected onDelete(doc: DocumentResponse): void {
-    this.confirmationService.confirm({
-      message: `Supprimer definitivement "${doc.originalFileName}" ?`,
-      header: 'Confirmation de suppression',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Supprimer',
-      rejectLabel: 'Annuler',
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () => this.deleteDocument(doc),
-    });
+    this.documentToDelete.set(doc);
+  }
+
+  /** Supprime le document en attente de confirmation. */
+  protected confirmDelete(): void {
+    const doc = this.documentToDelete();
+    this.documentToDelete.set(null);
+    if (doc) this.deleteDocument(doc);
   }
 
   /** Exporte la liste courante en CSV. */
@@ -575,56 +463,43 @@ export class DocumentListComponent implements OnInit {
   }
 
   /**
-   * Retourne l'icone PrimeIcons correspondant au type MIME d'un fichier.
+   * Retourne l'icône du design system correspondant au type MIME d'un fichier.
    *
    * @param mimeType Type MIME du fichier
-   * @returns Classe CSS PrimeIcons
+   * @returns Nom d'icône du registre
    */
-  protected getFileIcon(mimeType: string): string {
-    if (mimeType.includes('pdf'))       return 'pi pi-file-pdf';
-    if (mimeType.includes('word'))      return 'pi pi-file-word';
-    if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) return 'pi pi-file-excel';
-    if (mimeType.includes('image'))     return 'pi pi-image';
-    if (mimeType.includes('text'))      return 'pi pi-file';
-    return 'pi pi-file';
+  protected getFileIcon(mimeType: string): GdsIconName {
+    return mimeType.includes('image') ? 'image' : 'file-text';
   }
 
   /**
-   * Retourne la severite PrimeNG correspondant a un module.
+   * Retourne la variante de badge correspondant à un module.
    *
    * @param module Module du document
-   * @returns Severite PrimeNG (pour p-tag)
+   * @returns Variante de gds-badge
    */
-  protected getModuleSeverity(module: DocumentModule): 'success' | 'info' | 'warning' | 'danger' | 'secondary' {
-    const severities: Record<DocumentModule, 'success' | 'info' | 'warning' | 'danger' | 'secondary'> = {
+  protected getModuleVariant(module: DocumentModule): GdsBadgeVariant {
+    const variants: Record<DocumentModule, GdsBadgeVariant> = {
       [DocumentModule.STUDY]:    'info',
       [DocumentModule.ETHICS]:   'warning',
       [DocumentModule.CTC]:      'success',
       [DocumentModule.PHARMACY]: 'danger',
-      [DocumentModule.BILLING]:  'secondary',
-      [DocumentModule.ADMIN]:    'secondary',
-      [DocumentModule.OTHER]:    'secondary',
+      [DocumentModule.BILLING]:  'neutral',
+      [DocumentModule.ADMIN]:    'neutral',
+      [DocumentModule.OTHER]:    'neutral',
     };
-    return severities[module] ?? 'secondary';
+    return variants[module] ?? 'neutral';
   }
 
   /** Supprime un document apres confirmation. */
   private deleteDocument(doc: DocumentResponse): void {
     this.documentService.deleteDocument(doc.id).pipe(
       catchError(err => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: err.error?.detail ?? 'Impossible de supprimer le document',
-        });
+        this.toasts.error(err.error?.detail ?? 'Impossible de supprimer le document');
         return throwError(() => err);
       })
     ).subscribe(() => {
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Document supprime',
-        detail: `"${doc.originalFileName}" a ete supprime`,
-      });
+      this.toasts.success(`« ${doc.originalFileName} » a été supprimé`);
       this.loadDocuments(0);
     });
   }
@@ -635,6 +510,6 @@ export class DocumentListComponent implements OnInit {
       documentType: DocumentType.OTHER,
       module: DocumentModule.OTHER,
     };
-    this.selectedFile = null;
+    this.selectedFile.set(null);
   }
 }
