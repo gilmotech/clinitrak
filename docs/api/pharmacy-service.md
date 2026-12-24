@@ -138,3 +138,36 @@ Rôles : `PHARMACIST`, `CTC_MANAGER`, `SUPER_ADMIN`.
 
 ### Limite connue — levée d'insu
 `approve` renvoie le premier code de randomisation chiffré des médicaments de l'**étude**, pas celui du **patient** : le modèle ne relie pas un patient à son bras. Tant que cette liaison n'existe pas, la valeur révélée ne doit pas être considérée comme le traitement réel du patient.
+
+
+---
+
+## Catalogue de médicaments et préparations
+
+Pour créer un médicament d'étude (ou composer une préparation) à partir d'une liste existante — ex. du NaCl 0,9 % — plutôt que de le ressaisir.
+
+| Méthode | Chemin | Rôles |
+|---|---|---|
+| GET | `/api/v1/pharmacy/catalog?q=&includeInactive=` | pharmacien, CTC, super-admin |
+| POST / PUT | `/api/v1/pharmacy/catalog[/{id}]` | pharmacien |
+| DELETE | `/api/v1/pharmacy/catalog/{id}` | pharmacien — **désactive** (jamais supprimé) |
+| POST | `/api/v1/pharmacy/catalog/import` (multipart `file`, CSV/XLSX) | pharmacien |
+| GET / POST | `/api/v1/pharmacy/drugs/{id}/components` | lecture comme ci-dessus ; ajout pharmacien |
+| DELETE | `/api/v1/pharmacy/drugs/{id}/components/{componentId}` | pharmacien |
+
+- **Création d'un médicament** (`POST /drugs`) : nouveau champ optionnel `catalogId`. Nom, DCI, dosage, forme, fabricant et conservation sont repris de l'entrée ; **ce qui est saisi prime**. Nom et forme restent obligatoires (saisis ou repris du catalogue), sinon 400. `DrugResponse.catalogId` indique l'origine.
+- **Préparation** : un médicament d'étude peut avoir des composants — une entrée du catalogue (diluant NaCl 0,9 %…) **ou** un autre médicament de la même étude — avec rôle (`ACTIVE`, `DILUENT`, `EXCIPIENT`, `OTHER`), quantité et unité. Un composant ne s'ajoute qu'une fois ; une entrée désactivée ne peut plus être ajoutée.
+- **Visibilité** : un tenant voit ses entrées et les entrées partagées (`shared: true`, lecture seule). Trois diluants partagés sont fournis (NaCl 0,9 %, glucose 5 %, eau PPI), `source = MANUAL` : ils ne viennent d'aucune base officielle.
+- **Import** : colonnes nom, DCI, code ATC, dosage, forme, fabricant, conservation, nature, identifiant source (optionnel). Une ligne met à jour l'entrée existante de même identifiant source, ou à défaut de même nom + dosage + forme.
+
+### Garder le catalogue à jour — source officielle
+
+Décision : viser une **source officielle**. Elle n'est **pas branchée** : aucune synchronisation n'existe aujourd'hui.
+
+Ce qui est prêt dans le schéma (`pharmacy_catalog`) : `source` (`MANUAL` / `IMPORT` / `OFFICIAL`), `source_id` (identifiant dans la source), `source_synced_at`, clé unique `(tenant, source, source_id)`. Une synchronisation écrirait des entrées `OFFICIAL` (partagées, `tenant_id` null) en upsert sur `source_id`, ce qui les protège des modifications manuelles ; les entrées retirées de la source seraient désactivées, pas supprimées.
+
+Reste à faire, à décider avec le métier :
+1. **Choisir la source** (base belge des médicaments, répertoire commenté, référentiel ATC/DCI…) et vérifier son accès (API ou fichier téléchargeable, authentification, licence de réutilisation). Je n'ai pas pu vérifier ces points depuis l'environnement de développement.
+2. **Écrire le connecteur** et le planifier (job dans `batch-service`, hebdomadaire par exemple).
+3. **Décider du périmètre** : tout le référentiel ou seulement les produits utilisés par le tenant.
+En attendant, l'import CSV/XLSX permet de recharger une extraction officielle à la main.

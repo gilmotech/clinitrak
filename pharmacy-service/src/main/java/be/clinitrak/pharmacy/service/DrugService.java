@@ -33,6 +33,7 @@ public class DrugService {
     private final EncryptionService encryptionService;
     private final StudyReferenceService studyReferenceService;
     private final CustomFields customFields;
+    private final CatalogService catalogService;
 
     /** Type d'objet des champs configurables de ce service. */
     public static final String OBJECT_TYPE = "DRUG";
@@ -85,15 +86,25 @@ public class DrugService {
     public DrugResponse create(DrugCreateRequest req, String tenantId) {
         studyReferenceService.requireKnownStudy(req.studyId(), tenantId);
         InvestigationalDrug drug = new InvestigationalDrug();
+        // Les champs saisis priment ; ceux laissés vides sont repris de l'entrée du catalogue choisie.
+        var catalogItem = req.catalogId() == null ? null : catalogService.requireUsable(req.catalogId(), tenantId);
+        String drugName = firstNonBlank(req.drugName(), catalogItem == null ? null : catalogItem.getName());
+        var form = req.form() != null ? req.form() : (catalogItem == null ? null : catalogItem.getForm());
+        if (drugName == null || form == null) {
+            throw new be.clinitrak.pharmacy.exception.PharmacyException(
+                "Nom et forme obligatoires (saisis ou repris d'une entrée du catalogue)",
+                org.springframework.http.HttpStatus.BAD_REQUEST);
+        }
+        drug.setCatalogId(req.catalogId());
         drug.setStudyId(req.studyId());
-        drug.setDrugName(req.drugName());
-        drug.setInn(req.inn());
-        drug.setDosage(req.dosage());
-        drug.setForm(req.form());
-        drug.setManufacturer(req.manufacturer());
+        drug.setDrugName(drugName);
+        drug.setInn(firstNonBlank(req.inn(), catalogItem == null ? null : catalogItem.getInn()));
+        drug.setDosage(firstNonBlank(req.dosage(), catalogItem == null ? null : catalogItem.getDosage()));
+        drug.setForm(form);
+        drug.setManufacturer(firstNonBlank(req.manufacturer(), catalogItem == null ? null : catalogItem.getManufacturer()));
         drug.setBatchNumber(req.batchNumber());
         drug.setExpiryDate(req.expiryDate());
-        drug.setStorageConditions(req.storageConditions());
+        drug.setStorageConditions(firstNonBlank(req.storageConditions(), catalogItem == null ? null : catalogItem.getStorageConditions()));
         drug.setCategory(req.category());
         drug.setRegulatoryStatus(DrugRegulatoryStatus.PENDING);
         if (req.randomizationCode() != null) {
@@ -101,8 +112,12 @@ public class DrugService {
         }
         drug.setTenantId(tenantId);
         drug.setCustomFields(new java.util.HashMap<>(customFields.write(OBJECT_TYPE, null, req.customFields())));
-        log.info("Création médicament : {} pour étude {} (tenant: {})", req.drugName(), req.studyId(), tenantId);
+        log.info("Création médicament : {} pour étude {} (tenant: {})", drugName, req.studyId(), tenantId);
         return toResponse(repository.save(drug));
+    }
+
+    private static String firstNonBlank(String a, String b) {
+        return a != null && !a.isBlank() ? a : (b != null && !b.isBlank() ? b : null);
     }
 
     /**

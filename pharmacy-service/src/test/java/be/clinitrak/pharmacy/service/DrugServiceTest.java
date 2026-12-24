@@ -48,6 +48,9 @@ class DrugServiceTest {
     @Mock
     private be.clinitrak.fields.CustomFields customFields;
 
+    @Mock
+    private CatalogService catalogService;
+
     @InjectMocks
     private DrugService drugService;
 

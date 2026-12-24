@@ -69,6 +69,10 @@ public class InvestigationalDrug extends BaseEntity {
     private DrugRegulatoryStatus regulatoryStatus;
 
     /** Code de randomisation chiffré en AES/ECB/PKCS5. */
+    /** Entrée du catalogue dont ce médicament est issu (null si saisi librement). */
+    @Column(name = "catalog_id")
+    private java.util.UUID catalogId;
+
     @Column(name = "randomization_code_encrypted")
     private String randomizationCodeEncrypted;
 

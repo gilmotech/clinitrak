@@ -47,8 +47,20 @@ public record DrugResponse(
     DrugRegulatoryStatus regulatoryStatus,
     String regulatoryStatusLabel,
     Map<String, Object> customFields,
-    LocalDateTime createdAt
+    LocalDateTime createdAt,
+    UUID catalogId
 ) {
+
+    /** Constructeur sans référence au catalogue. */
+    public DrugResponse(UUID id, String studyId, String drugName, String inn, String dosage, DrugForm form,
+                        String formLabel, String manufacturer, String batchNumber, LocalDate expiryDate,
+                        String storageConditions, DrugCategory category, String categoryLabel,
+                        DrugRegulatoryStatus regulatoryStatus, String regulatoryStatusLabel,
+                        Map<String, Object> customFields, LocalDateTime createdAt) {
+        this(id, studyId, drugName, inn, dosage, form, formLabel, manufacturer, batchNumber, expiryDate,
+            storageConditions, category, categoryLabel, regulatoryStatus, regulatoryStatusLabel, customFields,
+            createdAt, null);
+    }
 
     /**
      * @param values valeurs de champs configurables à exposer
@@ -57,6 +69,6 @@ public record DrugResponse(
     public DrugResponse withCustomFields(Map<String, Object> values) {
         return new DrugResponse(id, studyId, drugName, inn, dosage, form, formLabel, manufacturer, batchNumber,
             expiryDate, storageConditions, category, categoryLabel, regulatoryStatus, regulatoryStatusLabel,
-            values, createdAt);
+            values, createdAt, catalogId);
     }
 }

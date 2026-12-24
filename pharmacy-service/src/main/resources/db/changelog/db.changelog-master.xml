@@ -6,4 +6,5 @@
     <include file="V1__init_pharmacy.sql" relativeToChangelogFile="true"/>
     <include file="V2__study_references.sql" relativeToChangelogFile="true"/>
     <include file="V3__custom_fields.sql" relativeToChangelogFile="true"/>
+    <include file="V4__medication_catalog.sql" relativeToChangelogFile="true"/>
 </databaseChangeLog>

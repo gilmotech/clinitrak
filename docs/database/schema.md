@@ -918,3 +918,8 @@ Aucune clé étrangère vers les tables existantes : les autres tables référen
 
 - V5 : `ethics_reviews (tenant_id, ethics_number)` unique par tenant (la contrainte globale de V1 est supprimée) ; `correspondence_templates` unique sur `(tenant_id ou 0, template_code)`.
 - V6 : `committee_members`, `review_assignments` (unique `review_id, member_id`), `meeting_participants` (unique `meeting_id, member_id`), `review_documents` (unique `review_id, document_id`, référence vers document-service sans clé étrangère), colonne `meeting_agenda_items.review_id` (FK `ethics_reviews`).
+
+
+## pharmacy-service — V4
+
+`pharmacy_catalog` (catalogue ; `tenant_id` null = partagé ; `source`, `source_id`, `source_synced_at` ; unique partiel `(tenant, source, source_id)`), `pharmacy_drug_components` (composition d'une préparation ; exactement un de `catalog_id` / `source_drug_id`), colonne `pharmacy_drugs.catalog_id`.
