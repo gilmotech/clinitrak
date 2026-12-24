@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
+
 import { ButtonModule } from 'primeng/button';
 import { DropdownModule } from 'primeng/dropdown';
 import { TooltipModule } from 'primeng/tooltip';
@@ -31,14 +31,13 @@ interface TenantOption {
   selector: 'app-topbar',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     ButtonModule,
     DropdownModule,
     TooltipModule,
     FormsModule,
-    NotificationPanelComponent,
-  ],
+    NotificationPanelComponent
+],
   template: `
     <header class="tw-flex tw-items-center tw-justify-between tw-h-16 tw-px-6
                    tw-bg-white tw-border-b tw-border-gray-200 tw-shadow-sm tw-relative tw-z-40">

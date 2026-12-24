@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -44,7 +44,6 @@ import {
   selector: 'app-meeting-calendar',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     ButtonModule,
     CalendarModule,
@@ -53,8 +52,8 @@ import {
     FullCalendarModule,
     InputTextModule,
     InputTextareaModule,
-    ToastModule,
-  ],
+    ToastModule
+],
   providers: [MessageService],
   template: `
     <p-toast />

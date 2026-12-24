@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -27,7 +27,6 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
   selector: 'app-stock-receipt',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     ReactiveFormsModule,
     ButtonModule,
@@ -35,8 +34,8 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
     CardModule,
     DropdownModule,
     InputNumberModule,
-    InputTextModule,
-  ],
+    InputTextModule
+],
   template: `
     <div class="tw-space-y-6">
 

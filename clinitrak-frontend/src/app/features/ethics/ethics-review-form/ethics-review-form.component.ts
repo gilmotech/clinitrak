@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -37,7 +37,6 @@ import {
   selector: 'app-ethics-review-form',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     ButtonModule,
     CalendarModule,
@@ -46,8 +45,8 @@ import {
     InputTextModule,
     StepperModule,
     InputTextareaModule,
-    ToastModule,
-  ],
+    ToastModule
+],
   providers: [MessageService],
   template: `
     <p-toast />

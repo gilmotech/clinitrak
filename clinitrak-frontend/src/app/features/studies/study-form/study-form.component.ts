@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -47,7 +47,6 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
   selector: 'app-study-form',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     ButtonModule,
     CardModule,
@@ -60,8 +59,8 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
     StepperModule,
     TagModule,
     ToastModule,
-    StudyStatusBadgeComponent,
-  ],
+    StudyStatusBadgeComponent
+],
   providers: [MessageService],
   template: `
     <p-toast />
