@@ -1,0 +1,100 @@
+/** Modèles du module Facturation (billing-service). */
+
+/** Statuts d'une facture. */
+export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED';
+
+/** Ligne de facture renvoyée par l'API (montants calculés par le serveur). */
+export interface InvoiceLine {
+  position: number;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  vatRate: number;
+  lineExcl: number;
+  lineVat: number;
+}
+
+/** Facture renvoyée par l'API. */
+export interface Invoice {
+  id: string;
+  invoiceNumber: string | null;
+  status: InvoiceStatus;
+  customerName: string;
+  customerVat: string | null;
+  customerAddress: string | null;
+  studyId: string | null;
+  contractId: string | null;
+  currency: string;
+  issueDate: string | null;
+  dueDate: string | null;
+  paidAt: string | null;
+  overdue: boolean;
+  totalExclVat: number;
+  totalVat: number;
+  totalInclVat: number;
+  notes: string | null;
+  cancelReason: string | null;
+  lines: InvoiceLine[];
+}
+
+/** Ligne saisie (aucun montant calculé n'est envoyé). */
+export interface InvoiceLineRequest {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  vatRate: number;
+}
+
+/** Création ou remplacement d'un brouillon. */
+export interface InvoiceRequest {
+  customerName: string;
+  customerVat?: string | null;
+  customerAddress?: string | null;
+  studyId?: string | null;
+  contractId?: string | null;
+  currency?: string | null;
+  dueDate?: string | null;
+  notes?: string | null;
+  lines: InvoiceLineRequest[];
+}
+
+/** Génération d'une échéance depuis un contrat CTC. */
+export interface InvoiceFromContractRequest {
+  contractId: string;
+  installments: number;
+  customerName: string;
+  customerVat?: string | null;
+  customerAddress?: string | null;
+  vatRate: number;
+  dueDate?: string | null;
+}
+
+/** Page Spring Data. */
+export interface Page<T> {
+  content: T[];
+  totalElements: number;
+  number: number;
+  size: number;
+}
+
+/** Libellés français des statuts. */
+export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
+  DRAFT: 'Brouillon',
+  ISSUED: 'Émise',
+  PAID: 'Payée',
+  CANCELLED: 'Annulée',
+};
+
+/** Couleurs PrimeNG des statuts. */
+export const INVOICE_STATUS_SEVERITY: Record<InvoiceStatus, 'secondary' | 'info' | 'success' | 'danger'> = {
+  DRAFT: 'secondary',
+  ISSUED: 'info',
+  PAID: 'success',
+  CANCELLED: 'danger',
+};
+
+/** Options du filtre de statut. */
+export const INVOICE_STATUS_OPTIONS: { label: string; value: InvoiceStatus | null }[] = [
+  { label: 'Tous les statuts', value: null },
+  ...(Object.keys(INVOICE_STATUS_LABEL) as InvoiceStatus[]).map(s => ({ label: INVOICE_STATUS_LABEL[s], value: s })),
+];

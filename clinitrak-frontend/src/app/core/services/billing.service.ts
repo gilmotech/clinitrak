@@ -1,0 +1,90 @@
+import { inject, Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import {
+  Invoice,
+  InvoiceFromContractRequest,
+  InvoiceRequest,
+  InvoiceStatus,
+  Page,
+} from '../models/billing.model';
+
+/**
+ * Service Angular du module Facturation (billing-service via la gateway).
+ *
+ * <p>Les montants sont toujours calculés côté serveur : ce service n'envoie que des quantités, prix et taux.
+ */
+@Injectable({ providedIn: 'root' })
+export class BillingService {
+
+  private readonly http = inject(HttpClient);
+
+  /** URL de base des factures. */
+  private readonly API = `${environment.apiBaseUrl}/v1/billing/invoices`;
+
+  /**
+   * Recherche paginée des factures du tenant.
+   *
+   * @param page   numéro de page (à partir de 0)
+   * @param size   taille de page (100 maximum)
+   * @param status filtre de statut facultatif
+   * @param studyId filtre d'étude facultatif
+   * @returns la page de factures
+   */
+  search(page: number, size: number, status?: InvoiceStatus | null, studyId?: string | null): Observable<Page<Invoice>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (status) {
+      params = params.set('status', status);
+    }
+    if (studyId) {
+      params = params.set('studyId', studyId);
+    }
+    return this.http.get<Page<Invoice>>(this.API, { params });
+  }
+
+  /** @returns le nombre de factures émises en retard */
+  overdueCount(): Observable<{ overdue: number }> {
+    return this.http.get<{ overdue: number }>(`${this.API}/overdue-count`);
+  }
+
+  /** @param id identifiant @returns la facture */
+  get(id: string): Observable<Invoice> {
+    return this.http.get<Invoice>(`${this.API}/${id}`);
+  }
+
+  /** @param request contenu @returns le brouillon créé */
+  create(request: InvoiceRequest): Observable<Invoice> {
+    return this.http.post<Invoice>(this.API, request);
+  }
+
+  /** @param request contrat source et paramètres @returns le brouillon de l'échéance suivante */
+  createFromContract(request: InvoiceFromContractRequest): Observable<Invoice> {
+    return this.http.post<Invoice>(`${this.API}/from-contract`, request);
+  }
+
+  /** @param id brouillon @param request nouveau contenu @returns le brouillon mis à jour */
+  update(id: string, request: InvoiceRequest): Observable<Invoice> {
+    return this.http.put<Invoice>(`${this.API}/${id}`, request);
+  }
+
+  /** @param id brouillon à supprimer */
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.API}/${id}`);
+  }
+
+  /** @param id brouillon @param date date d'émission facultative (AAAA-MM-JJ) @returns la facture émise */
+  issue(id: string, date?: string): Observable<Invoice> {
+    return this.http.post<Invoice>(`${this.API}/${id}/issue`, date ? { date } : {});
+  }
+
+  /** @param id facture émise @param date date de paiement facultative @returns la facture payée */
+  pay(id: string, date?: string): Observable<Invoice> {
+    return this.http.post<Invoice>(`${this.API}/${id}/pay`, date ? { date } : {});
+  }
+
+  /** @param id facture @param reason motif obligatoire @returns la facture annulée */
+  cancel(id: string, reason: string): Observable<Invoice> {
+    return this.http.post<Invoice>(`${this.API}/${id}/cancel`, { reason });
+  }
+}

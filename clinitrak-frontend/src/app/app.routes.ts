@@ -89,7 +89,7 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/billing/billing.routes').then(m => m.BILLING_ROUTES),
         canActivate: [roleGuard],
-        data: { roles: [SystemRole.CTC_COFI, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
+        data: { roles: [SystemRole.CTC_COFI, SystemRole.CTC_PM, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
         title: 'CliniTrak — Facturation',
       },
 

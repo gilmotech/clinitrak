@@ -1,0 +1,228 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { TagModule } from 'primeng/tag';
+import { ConfirmationService } from 'primeng/api';
+import { BillingService } from '../../../core/services/billing.service';
+import {
+  INVOICE_STATUS_LABEL,
+  INVOICE_STATUS_SEVERITY,
+  Invoice,
+} from '../../../core/models/billing.model';
+
+/**
+ * Détail d'une facture et actions du cycle de vie : modifier/supprimer (brouillon), émettre, marquer payée,
+ * annuler (motif obligatoire). Les règles sont appliquées par le serveur ; les boutons n'en sont que le reflet.
+ */
+@Component({
+  selector: 'app-invoice-detail',
+  standalone: true,
+  imports: [
+    CommonModule, CurrencyPipe, DatePipe, FormsModule, RouterLink,
+    ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, TagModule,
+  ],
+  providers: [ConfirmationService],
+  template: `
+    <p-confirmDialog />
+    <div class="tw-space-y-6 tw-max-w-4xl">
+      <a routerLink="/billing" class="tw-text-sm tw-text-blue-600">← Retour à la liste</a>
+
+      @if (error()) {
+        <div class="tw-p-3 tw-rounded-lg tw-bg-red-50 tw-text-red-700 tw-text-sm">{{ error() }}</div>
+      }
+
+      @if (invoice(); as inv) {
+        <div class="tw-flex tw-items-start tw-justify-between tw-flex-wrap tw-gap-3">
+          <div>
+            <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">
+              {{ inv.invoiceNumber ? 'Facture ' + inv.invoiceNumber : 'Brouillon de facture' }}
+            </h2>
+            <div class="tw-mt-2 tw-flex tw-items-center tw-gap-2">
+              <p-tag [value]="statusLabel(inv)" [severity]="statusSeverity(inv)" />
+              @if (inv.overdue) {
+                <p-tag value="En retard" severity="danger" />
+              }
+            </div>
+          </div>
+          <div class="tw-flex tw-gap-2 tw-flex-wrap">
+            @if (inv.status === 'DRAFT') {
+              <p-button label="Modifier" icon="pi pi-pencil" severity="secondary" [outlined]="true"
+                        [routerLink]="['/billing', inv.id, 'edit']" />
+              <p-button label="Supprimer" icon="pi pi-trash" severity="danger" [outlined]="true"
+                        (onClick)="confirmDelete(inv)" />
+              <p-button label="Émettre" icon="pi pi-send" [loading]="busy()" (onClick)="confirmIssue(inv)" />
+            }
+            @if (inv.status === 'ISSUED') {
+              <p-button label="Marquer payée" icon="pi pi-check" severity="success" [loading]="busy()"
+                        (onClick)="pay(inv)" />
+            }
+            @if (inv.status === 'DRAFT' || inv.status === 'ISSUED') {
+              <p-button label="Annuler" icon="pi pi-times" severity="danger" [text]="true"
+                        (onClick)="cancelDialog.set(true)" />
+            }
+          </div>
+        </div>
+
+        <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4 tw-text-sm">
+          <div>
+            <p class="tw-text-gray-500">Client</p>
+            <p class="tw-font-medium">{{ inv.customerName }}</p>
+            @if (inv.customerVat) { <p>TVA : {{ inv.customerVat }}</p> }
+            @if (inv.customerAddress) { <p>{{ inv.customerAddress }}</p> }
+          </div>
+          <div class="tw-space-y-1">
+            <p><span class="tw-text-gray-500">Émission :</span> {{ inv.issueDate ? (inv.issueDate | date:'dd/MM/yyyy') : '—' }}</p>
+            <p><span class="tw-text-gray-500">Échéance :</span> {{ inv.dueDate ? (inv.dueDate | date:'dd/MM/yyyy') : '—' }}</p>
+            @if (inv.paidAt) { <p><span class="tw-text-gray-500">Payée le :</span> {{ inv.paidAt | date:'dd/MM/yyyy' }}</p> }
+            @if (inv.studyId) { <p><span class="tw-text-gray-500">Étude :</span> <span class="tw-font-mono">{{ inv.studyId }}</span></p> }
+            @if (inv.contractId) { <p><span class="tw-text-gray-500">Contrat :</span> <span class="tw-font-mono tw-text-xs">{{ inv.contractId }}</span></p> }
+          </div>
+          @if (inv.cancelReason) {
+            <div class="md:tw-col-span-2 tw-p-3 tw-rounded tw-bg-red-50 tw-text-red-700">
+              Motif d'annulation : {{ inv.cancelReason }}
+            </div>
+          }
+        </section>
+
+        <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-overflow-hidden">
+          <table class="tw-w-full tw-text-sm">
+            <thead class="tw-bg-gray-50 tw-text-gray-600">
+              <tr>
+                <th class="tw-text-left tw-p-3">Description</th>
+                <th class="tw-text-right tw-p-3">Qté</th>
+                <th class="tw-text-right tw-p-3">Prix unit.</th>
+                <th class="tw-text-right tw-p-3">TVA</th>
+                <th class="tw-text-right tw-p-3">HT</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of inv.lines; track l.position) {
+                <tr class="tw-border-t tw-border-gray-100">
+                  <td class="tw-p-3">{{ l.description }}</td>
+                  <td class="tw-p-3 tw-text-right">{{ l.quantity }}</td>
+                  <td class="tw-p-3 tw-text-right">{{ l.unitPrice | currency:inv.currency:'symbol':'1.2-2':'fr-BE' }}</td>
+                  <td class="tw-p-3 tw-text-right">{{ l.vatRate }} %</td>
+                  <td class="tw-p-3 tw-text-right">{{ l.lineExcl | currency:inv.currency:'symbol':'1.2-2':'fr-BE' }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot class="tw-border-t tw-border-gray-200">
+              <tr><td colspan="4" class="tw-p-2 tw-text-right tw-text-gray-500">Total HT</td>
+                  <td class="tw-p-2 tw-text-right">{{ inv.totalExclVat | currency:inv.currency:'symbol':'1.2-2':'fr-BE' }}</td></tr>
+              <tr><td colspan="4" class="tw-p-2 tw-text-right tw-text-gray-500">TVA</td>
+                  <td class="tw-p-2 tw-text-right">{{ inv.totalVat | currency:inv.currency:'symbol':'1.2-2':'fr-BE' }}</td></tr>
+              <tr><td colspan="4" class="tw-p-2 tw-text-right tw-font-semibold">Total TTC</td>
+                  <td class="tw-p-2 tw-text-right tw-font-semibold">{{ inv.totalInclVat | currency:inv.currency:'symbol':'1.2-2':'fr-BE' }}</td></tr>
+            </tfoot>
+          </table>
+        </section>
+
+        @if (inv.notes) {
+          <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-text-sm tw-whitespace-pre-line">{{ inv.notes }}</section>
+        }
+      }
+    </div>
+
+    <p-dialog header="Annuler la facture" [visible]="cancelDialog()" (visibleChange)="cancelDialog.set($event)"
+              [modal]="true" [style]="{ width: '30rem' }">
+      <div class="tw-space-y-3">
+        <label class="tw-text-sm tw-font-medium">Motif (obligatoire)</label>
+        <input pInputText [(ngModel)]="reason" maxlength="500" class="tw-w-full" />
+        <div class="tw-flex tw-justify-end tw-gap-2">
+          <p-button label="Retour" severity="secondary" [text]="true" (onClick)="cancelDialog.set(false)" />
+          <p-button label="Confirmer l'annulation" severity="danger" [disabled]="!reason.trim() || busy()"
+                    (onClick)="cancel()" />
+        </div>
+      </div>
+    </p-dialog>
+  `,
+})
+export class InvoiceDetailComponent implements OnInit {
+
+  private readonly billing = inject(BillingService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly confirm = inject(ConfirmationService);
+
+  readonly invoice = signal<Invoice | null>(null);
+  readonly error = signal<string | null>(null);
+  readonly busy = signal(false);
+  readonly cancelDialog = signal(false);
+  reason = '';
+
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id')!;
+    this.billing.get(id).subscribe({
+      next: inv => this.invoice.set(inv),
+      error: (e: HttpErrorResponse) => this.error.set(e.status === 404 ? 'Facture introuvable' : (e.error?.detail ?? 'Chargement impossible')),
+    });
+  }
+
+  statusLabel(inv: Invoice): string {
+    return INVOICE_STATUS_LABEL[inv.status];
+  }
+
+  statusSeverity(inv: Invoice) {
+    return INVOICE_STATUS_SEVERITY[inv.status];
+  }
+
+  /** Demande confirmation : l'émission attribue le numéro et fige la facture. */
+  confirmIssue(inv: Invoice): void {
+    this.confirm.confirm({
+      header: 'Émettre la facture',
+      message: 'Un numéro sera attribué et la facture ne sera plus modifiable. Continuer ?',
+      acceptLabel: 'Émettre',
+      rejectLabel: 'Retour',
+      accept: () => this.run(this.billing.issue(inv.id)),
+    });
+  }
+
+  /** Enregistre le paiement à la date du jour. */
+  pay(inv: Invoice): void {
+    this.run(this.billing.pay(inv.id));
+  }
+
+  /** Annule la facture avec le motif saisi. */
+  cancel(): void {
+    const inv = this.invoice();
+    if (inv && this.reason.trim()) {
+      this.run(this.billing.cancel(inv.id, this.reason.trim()), () => this.cancelDialog.set(false));
+    }
+  }
+
+  /** Demande confirmation puis supprime le brouillon. */
+  confirmDelete(inv: Invoice): void {
+    this.confirm.confirm({
+      header: 'Supprimer le brouillon',
+      message: 'Cette action est définitive. Continuer ?',
+      acceptLabel: 'Supprimer',
+      rejectLabel: 'Retour',
+      accept: () => this.billing.delete(inv.id).subscribe({
+        next: () => this.router.navigate(['/billing']),
+        error: (e: HttpErrorResponse) => this.error.set(e.error?.detail ?? 'Suppression impossible'),
+      }),
+    });
+  }
+
+  private run(call: import('rxjs').Observable<Invoice>, done?: () => void): void {
+    this.busy.set(true);
+    this.error.set(null);
+    call.subscribe({
+      next: inv => {
+        this.invoice.set(inv);
+        this.busy.set(false);
+        done?.();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.error.set(e.error?.detail ?? 'Action impossible');
+      },
+    });
+  }
+}

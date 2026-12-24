@@ -1,0 +1,231 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { DropdownModule } from 'primeng/dropdown';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { BillingService } from '../../../core/services/billing.service';
+import {
+  INVOICE_STATUS_LABEL,
+  INVOICE_STATUS_OPTIONS,
+  INVOICE_STATUS_SEVERITY,
+  Invoice,
+  InvoiceStatus,
+} from '../../../core/models/billing.model';
+
+/**
+ * Liste paginée des factures du tenant, avec filtre de statut, accès à la création et à la génération
+ * d'une échéance depuis un contrat CTC.
+ */
+@Component({
+  selector: 'app-invoice-list',
+  standalone: true,
+  imports: [
+    CommonModule, CurrencyPipe, DatePipe, FormsModule, ReactiveFormsModule, RouterLink,
+    ButtonModule, DialogModule, DropdownModule, InputNumberModule, InputTextModule, TableModule, TagModule,
+  ],
+  template: `
+    <div class="tw-space-y-6">
+      <div class="tw-flex tw-items-center tw-justify-between tw-flex-wrap tw-gap-3">
+        <div>
+          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Facturation</h2>
+          <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
+            {{ total() }} facture(s)
+            @if (overdue() > 0) {
+              <span class="tw-ml-2 tw-text-red-600 tw-font-semibold">· {{ overdue() }} en retard</span>
+            }
+          </p>
+        </div>
+        <div class="tw-flex tw-gap-2">
+          <p-button label="Depuis un contrat" icon="pi pi-file-import" severity="secondary" [outlined]="true"
+                    (onClick)="contractDialog.set(true)" />
+          <p-button label="Nouvelle facture" icon="pi pi-plus" routerLink="/billing/new" />
+        </div>
+      </div>
+
+      <div class="tw-flex tw-gap-3 tw-items-center">
+        <p-dropdown [options]="statusOptions" [ngModel]="status()" (ngModelChange)="onStatusChange($event)"
+                    optionLabel="label" optionValue="value" styleClass="tw-w-56" />
+      </div>
+
+      @if (error()) {
+        <div class="tw-p-3 tw-rounded-lg tw-bg-red-50 tw-text-red-700 tw-text-sm">{{ error() }}</div>
+      }
+
+      <p-table [value]="invoices()" [lazy]="true" [paginator]="true" [rows]="pageSize" [totalRecords]="total()"
+               [loading]="loading()" (onLazyLoad)="load($event)" dataKey="id" [rowHover]="true">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>N°</th><th>Client</th><th>Étude</th><th>Émission</th><th>Échéance</th>
+            <th class="tw-text-right">Total TTC</th><th>Statut</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-inv>
+          <tr class="tw-cursor-pointer" (click)="open(inv)">
+            <td class="tw-font-mono">{{ inv.invoiceNumber ?? '—' }}</td>
+            <td>{{ inv.customerName }}</td>
+            <td class="tw-font-mono tw-text-xs">{{ inv.studyId ?? '—' }}</td>
+            <td>{{ inv.issueDate ? (inv.issueDate | date:'dd/MM/yyyy') : '—' }}</td>
+            <td [class.tw-text-red-600]="inv.overdue">
+              {{ inv.dueDate ? (inv.dueDate | date:'dd/MM/yyyy') : '—' }}
+            </td>
+            <td class="tw-text-right">{{ inv.totalInclVat | currency:inv.currency:'symbol':'1.2-2':'fr-BE' }}</td>
+            <td><p-tag [value]="label(inv.status)" [severity]="severity(inv.status)" /></td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr><td colspan="7" class="tw-text-center tw-text-gray-400 tw-py-8">Aucune facture</td></tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <p-dialog header="Générer une échéance depuis un contrat CTC" [visible]="contractDialog()"
+              (visibleChange)="contractDialog.set($event)" [modal]="true" [style]="{ width: '34rem' }">
+      <form [formGroup]="contractForm" (ngSubmit)="generate()" class="tw-space-y-3">
+        <p class="tw-text-xs tw-text-gray-500">
+          Le montant du contrat (hors TVA) est étalé sur le nombre d'échéances choisi ; chaque génération crée le
+          brouillon de l'échéance suivante.
+        </p>
+        <div>
+          <label class="tw-text-sm tw-font-medium">Identifiant du contrat *</label>
+          <input pInputText formControlName="contractId" class="tw-w-full" placeholder="UUID du contrat" />
+        </div>
+        <div class="tw-grid tw-grid-cols-2 tw-gap-3">
+          <div>
+            <label class="tw-text-sm tw-font-medium">Nombre d'échéances *</label>
+            <p-inputNumber formControlName="installments" [min]="1" [max]="120" styleClass="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-text-sm tw-font-medium">TVA (%) *</label>
+            <p-inputNumber formControlName="vatRate" [min]="0" [max]="100" [minFractionDigits]="0"
+                           [maxFractionDigits]="2" styleClass="tw-w-full" />
+          </div>
+        </div>
+        <div>
+          <label class="tw-text-sm tw-font-medium">Client *</label>
+          <input pInputText formControlName="customerName" class="tw-w-full" />
+        </div>
+        <div>
+          <label class="tw-text-sm tw-font-medium">N° de TVA du client</label>
+          <input pInputText formControlName="customerVat" class="tw-w-full" />
+        </div>
+        @if (dialogError()) {
+          <div class="tw-p-2 tw-rounded tw-bg-red-50 tw-text-red-700 tw-text-sm">{{ dialogError() }}</div>
+        }
+        <div class="tw-flex tw-justify-end tw-gap-2 tw-pt-2">
+          <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="contractDialog.set(false)" />
+          <p-button label="Générer le brouillon" type="submit" [disabled]="contractForm.invalid || generating()"
+                    [loading]="generating()" />
+        </div>
+      </form>
+    </p-dialog>
+  `,
+})
+export class InvoiceListComponent implements OnInit {
+
+  private readonly billing = inject(BillingService);
+  private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
+
+  readonly pageSize = 20;
+  readonly statusOptions = INVOICE_STATUS_OPTIONS;
+
+  readonly invoices = signal<Invoice[]>([]);
+  readonly total = signal(0);
+  readonly overdue = signal(0);
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly status = signal<InvoiceStatus | null>(null);
+  readonly contractDialog = signal(false);
+  readonly generating = signal(false);
+  readonly dialogError = signal<string | null>(null);
+
+  private page = 0;
+
+  readonly contractForm = this.fb.nonNullable.group({
+    contractId: ['', [Validators.required, Validators.pattern(/^[0-9a-fA-F-]{36}$/)]],
+    installments: [1, [Validators.required, Validators.min(1), Validators.max(120)]],
+    vatRate: [21, [Validators.required, Validators.min(0), Validators.max(100)]],
+    customerName: ['', [Validators.required, Validators.maxLength(255)]],
+    customerVat: [''],
+  });
+
+  ngOnInit(): void {
+    this.billing.overdueCount().subscribe({ next: r => this.overdue.set(r.overdue), error: () => this.overdue.set(0) });
+  }
+
+  /** Chargement paginé déclenché par le tableau. */
+  load(event: TableLazyLoadEvent): void {
+    this.page = Math.floor((event.first ?? 0) / (event.rows ?? this.pageSize));
+    this.fetch();
+  }
+
+  /** Changement de filtre : retour à la première page. */
+  onStatusChange(value: InvoiceStatus | null): void {
+    this.status.set(value);
+    this.page = 0;
+    this.fetch();
+  }
+
+  /** Ouvre le détail d'une facture. */
+  open(inv: Invoice): void {
+    this.router.navigate(['/billing', inv.id]);
+  }
+
+  label(s: InvoiceStatus): string {
+    return INVOICE_STATUS_LABEL[s];
+  }
+
+  severity(s: InvoiceStatus) {
+    return INVOICE_STATUS_SEVERITY[s];
+  }
+
+  /** Génère le brouillon de l'échéance suivante puis l'ouvre. */
+  generate(): void {
+    if (this.contractForm.invalid) {
+      return;
+    }
+    const v = this.contractForm.getRawValue();
+    this.generating.set(true);
+    this.dialogError.set(null);
+    this.billing.createFromContract({
+      contractId: v.contractId.trim(),
+      installments: v.installments,
+      vatRate: v.vatRate,
+      customerName: v.customerName.trim(),
+      customerVat: v.customerVat.trim() || null,
+    }).subscribe({
+      next: inv => {
+        this.generating.set(false);
+        this.contractDialog.set(false);
+        this.router.navigate(['/billing', inv.id]);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.generating.set(false);
+        this.dialogError.set(e.error?.detail ?? 'Génération impossible');
+      },
+    });
+  }
+
+  private fetch(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.billing.search(this.page, this.pageSize, this.status()).subscribe({
+      next: p => {
+        this.invoices.set(p.content);
+        this.total.set(p.totalElements);
+        this.loading.set(false);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.loading.set(false);
+        this.error.set(e.status === 403 ? 'Accès refusé au module Facturation' : (e.error?.detail ?? 'Chargement impossible'));
+      },
+    });
+  }
+}

@@ -163,6 +163,7 @@ export class SidebarComponent {
       route: '/billing',
       roles: [
         SystemRole.CTC_COFI,
+        SystemRole.CTC_PM,
         SystemRole.ADMIN_TENANT,
         SystemRole.SUPER_ADMIN,
       ],

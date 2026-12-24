@@ -63,4 +63,4 @@ Corps : `{ contractId, installments (1–120), customerName, customerVat?, custo
 - Notes de crédit (aujourd'hui : annulation seulement), PDF de facture, envoi par e-mail, rappels de paiement.
 - Mentions légales belges (communication structurée, coordonnées du vendeur, régimes de TVA particuliers) : à cadrer avec la comptabilité.
 - Export comptable ; tests d'intégration sur PostgreSQL (non exécutés : pas de Docker) ; la migration `V1__init_billing.sql` n'a jamais tourné.
-- Frontend : module billing à écrire.
+- Frontend : écrans livrés (`clinitrak-frontend/src/app/features/billing`), jamais compilés ni exécutés ; pas de téléchargement PDF, pas de recherche par client.
