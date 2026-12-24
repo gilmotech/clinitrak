@@ -56,6 +56,7 @@ class DispensationServiceTest {
 
     private InvestigationalDrug buildDrug() {
         InvestigationalDrug drug = new InvestigationalDrug();
+        drug.setId(DRUG_ID);
         drug.setStudyId("study-001");
         drug.setDrugName("TestDrug-A");
         drug.setTenantId(TENANT_ID);
@@ -147,27 +148,15 @@ class DispensationServiceTest {
     @Test
     @DisplayName("createDispensation — doit respecter l'isolation multi-tenant")
     void createDispensation_tenantIsolation() {
-        // Given — stock appartient au TENANT_ID, pas OTHER_TENANT_ID
+        // Given — le médicament appartient à TENANT_ID, la dispensation est demandée pour OTHER_TENANT_ID
         InvestigationalDrug drug = buildDrug();
         when(drugRepo.findById(DRUG_ID)).thenReturn(Optional.of(drug));
-        // Pour OTHER_TENANT_ID, aucun stock AVAILABLE retourné
-        when(stockRepo.findByTenantIdAndStatusAndDeletedFalse(OTHER_TENANT_ID, StockStatus.AVAILABLE))
-            .thenReturn(List.of());
-        Dispensation savedDisp = new Dispensation();
-        when(dispensationRepo.save(any(Dispensation.class))).thenReturn(savedDisp);
-        when(mapper.toResponse(savedDisp)).thenReturn(mock(DispensationResponse.class));
 
-        // When — dispensation pour OTHER_TENANT_ID
-        // Le drug a TENANT_ID mais la dispensation utilise OTHER_TENANT_ID
-        // La vérification du tenant sur le drug lèvera une exception
-        // On teste simplement que le stockRepo est appelé avec OTHER_TENANT_ID
-        try {
-            dispensationService.create(buildRequest(5), OTHER_TENANT_ID);
-        } catch (Exception e) {
-            // Attendu : le drug appartient à TENANT_ID, pas OTHER_TENANT_ID
-        }
+        // When / Then — le médicament d'un autre tenant est introuvable
+        org.junit.jupiter.api.Assertions.assertThrows(
+            be.clinitrak.pharmacy.exception.PharmacyNotFoundException.class,
+            () -> dispensationService.create(buildRequest(5), OTHER_TENANT_ID));
 
-        // Then — le stockRepo a été appelé avec OTHER_TENANT_ID (isolation respectée)
         verify(stockRepo, never()).save(any(DrugStock.class));
     }
 

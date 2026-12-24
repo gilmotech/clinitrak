@@ -7,7 +7,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ## [Unreleased]
 
-*(Prochaines modifications en cours)*
+### Changed
+- chore(backend): migration Java 21 → 25 (LTS) ; Spring Boot 3.3.4 → 3.5.16, Spring Cloud 2023.0.3 → 2025.0.1
+- MapStruct 1.5.5 → 1.6.3, jjwt 0.12.5 → 0.12.7, springdoc 2.5.0 → 2.8.13, Testcontainers 1.20.1 → 1.21.3
+- Dockerfiles (maven:3.9.11-eclipse-temurin-25 / eclipse-temurin:25-jre-alpine), CI setup-java 25
+- Scripts de déploiement et unités systemd : JAVA_HOME=/home/claude-worker/tools/jdk-25 (le JDK 25 doit y être installé/lié sur le serveur)
+- test(backend): les tests @WebMvcTest démarrent à nouveau (MockBean TenantResolver, JpaMetamodelMappingContext, auditorProvider) ; stubs Mockito inutiles passés en lenient. filtres JWT mockés laissés passants ; DispensationServiceTest corrigé. Restent seuls en échec les tests Testcontainers (Docker requis)
+- Spring Boot 4 non traité (migration majeure à planifier séparément)
 
 ---
 

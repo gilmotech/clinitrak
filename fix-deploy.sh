@@ -31,7 +31,7 @@ set -euo pipefail
 # ── Configuration ─────────────────────────────────────────────────────────────
 BASE_DIR=/home/claude-worker/clinitrak
 OWNER=claude-worker
-JAVA_HOME=/home/claude-worker/tools/jdk-21.0.5+11
+JAVA_HOME=/home/claude-worker/tools/jdk-25
 MAVEN=/home/claude-worker/tools/apache-maven-3.9.6/bin/mvn
 JARS_DIR="${BASE_DIR}/jars"
 LOG_DIR=/var/log/clinitrak
@@ -132,7 +132,7 @@ write_service() {
     local name=$1 port=$2 db=$3 extra_opts=$4
     cat > "/etc/systemd/system/clinitrak-${name}.service" << UNIT
 [Unit]
-Description=CliniTrak ${name} (Spring Boot / Java 21)
+Description=CliniTrak ${name} (Spring Boot / Java 25)
 After=network.target postgresql.service redis.service minio.service
 
 [Service]

@@ -3,7 +3,7 @@
 # ============================================================
 
 # Stage 1 : Build Maven
-FROM maven:3.9.6-eclipse-temurin-21 AS builder
+FROM maven:3.9.11-eclipse-temurin-25 AS builder
 WORKDIR /build
 
 # Cache des dépendances Maven (layer séparé)
@@ -15,7 +15,7 @@ COPY src ./src
 RUN mvn package -DskipTests -q
 
 # Stage 2 : Image runtime légère
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM eclipse-temurin:25-jre-alpine AS runtime
 WORKDIR /app
 
 # Utilisateur non-root pour la sécurité

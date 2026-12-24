@@ -112,7 +112,7 @@ class StudyServiceTest {
         StudyResponse expectedResponse = buildMockStudyResponse(study);
 
         when(studyMapper.fromCreateRequest(request)).thenReturn(study);
-        when(studyRepository.existsByEthicsNumberAndTenantId(any(), eq(TENANT_ID))).thenReturn(false);
+        lenient().when(studyRepository.existsByEthicsNumberAndTenantId(any(), eq(TENANT_ID))).thenReturn(false);
         when(studyRepository.countByTenantIdAndYear(eq(TENANT_ID), anyInt())).thenReturn(0L);
         when(studyRepository.existsByStudyNumberAndTenantId(anyString(), eq(TENANT_ID))).thenReturn(false);
         when(studyRepository.save(any(ClinicalStudy.class))).thenReturn(study);

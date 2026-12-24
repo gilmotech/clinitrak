@@ -50,6 +50,15 @@ class StudyControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockBean(name = "auditorProvider")
+    private org.springframework.data.domain.AuditorAware<?> auditorProvider;
+
+    @MockBean
+    private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
+
+    @MockBean
+    private be.clinitrak.study.tenant.TenantResolver tenantResolver;
+
     @MockBean
     private StudyService studyService;
 
@@ -58,6 +67,15 @@ class StudyControllerTest {
 
     @MockBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    /** Les filtres JWT mockés doivent laisser passer la requête dans la chaîne. */
+    @org.junit.jupiter.api.BeforeEach
+    void passThroughMockedFilters() throws Exception {
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(jwtAuthenticationFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
 
     private ObjectMapper objectMapper;
     private static final UUID STUDY_ID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");

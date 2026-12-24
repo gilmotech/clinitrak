@@ -17,7 +17,7 @@ set -euo pipefail
 OWNER=claude-worker
 BASE_DIR=/home/claude-worker/clinitrak
 LOG_DIR=/var/log/clinitrak
-JAVA_HOME=/home/claude-worker/tools/jdk-21.0.5+11
+JAVA_HOME=/home/claude-worker/tools/jdk-25
 
 log_info() { echo "[INFO]  $*"; }
 log_ok()   { echo "[OK]    $*"; }
