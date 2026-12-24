@@ -76,13 +76,9 @@ public class WeeklyReportJob {
         return (StepContribution contribution, ChunkContext chunkContext) -> {
             log.info("[BATCH] Démarrage du rapport hebdomadaire des alertes de stock");
             int total = 0;
-            List<ServiceAuthClient.TenantInfo> tenants;
-            try {
-                tenants = serviceAuthClient.tenants();
-            } catch (Exception ex) {
-                log.error("[BATCH] Liste des tenants indisponible : {}", ex.getMessage());
-                return RepeatStatus.FINISHED;
-            }
+            // auth-service indisponible : l'exception fait échouer le job (visible dans l'historique), pas un faux succès
+            List<ServiceAuthClient.TenantInfo> tenants = serviceAuthClient.tenants();
+            int failedTenants = 0;
             for (ServiceAuthClient.TenantInfo tenant : tenants) {
                 if (!tenant.modules().contains(PHARMACY_MODULE)) {
                     continue;   // module non souscrit : rien à faire pour ce tenant
@@ -91,10 +87,14 @@ public class WeeklyReportJob {
                     total += reportForTenant(tenant);
                 } catch (Exception ex) {
                     // un tenant en erreur ne bloque pas les autres
+                    failedTenants++;
                     log.error("[BATCH] Rapport en échec pour le tenant {} : {}", tenant.slug(), ex.getMessage());
                 }
             }
             contribution.incrementWriteCount(total);
+            if (failedTenants > 0) {
+                throw new IllegalStateException(failedTenants + " tenant(s) en échec sur le rapport hebdomadaire");
+            }
             return RepeatStatus.FINISHED;
         };
     }

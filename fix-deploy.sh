@@ -263,6 +263,7 @@ write_service "batch" "8089" "clinitrak_batch" \
   -DBATCH_DB_NAME=clinitrak_batch \
   -DNOTIFICATION_SERVICE_URL=http://localhost:8090 \
   -DPHARMACY_SERVICE_URL=http://localhost:8085 \
+  -DETHICS_SERVICE_URL=http://localhost:8093 \
   -Dspring.main.allow-bean-definition-overriding=true"
 
 # admin-service — ADMIN_DB_NAME + DB_USERNAME

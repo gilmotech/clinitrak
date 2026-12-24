@@ -45,19 +45,20 @@ class WeeklyReportJobTest {
 
         // le job n'utilise ni JobRepository ni transaction pour son tasklet
         var job = new WeeklyReportJob(pharmacy, auth, notification, null, null);
-        var status = job.weeklyReportTasklet().execute(mock(StepContribution.class), null);
-
-        assertThat(status).isEqualTo(RepeatStatus.FINISHED);
+        // un tenant en erreur ne bloque pas les autres, mais le job échoue à la fin pour que ce soit visible
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> job.weeklyReportTasklet().execute(mock(StepContribution.class), null))
+            .hasMessageContaining("1 tenant(s)");
         verify(auth, never()).bearer(noPharmacy);
         verify(notification, times(1)).sendNotification(eq("Bearer tok"), any());
     }
 
     @Test
-    @DisplayName("auth-service indisponible : le job se termine sans envoi")
+    @DisplayName("auth-service indisponible : le job échoue (pas de faux succès) et n'envoie rien")
     void authDown() throws Exception {
         when(auth.tenants()).thenThrow(new IllegalStateException("down"));
         var job = new WeeklyReportJob(pharmacy, auth, notification, null, null);
-        assertThat(job.weeklyReportTasklet().execute(mock(StepContribution.class), null)).isEqualTo(RepeatStatus.FINISHED);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> job.weeklyReportTasklet().execute(mock(StepContribution.class), null))
+            .isInstanceOf(IllegalStateException.class);
         verify(notification, never()).sendNotification(any(), any());
     }
 }

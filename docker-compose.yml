@@ -437,6 +437,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
       NOTIFICATION_SERVICE_URL: http://clinitrak-notification:8090
       PHARMACY_SERVICE_URL: http://clinitrak-pharmacy:8085
+      ETHICS_SERVICE_URL: http://clinitrak-ethics:8083
     ports:
       - "8089:8089"
     depends_on:

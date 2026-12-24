@@ -42,6 +42,8 @@ clinitrak:
       url: ${AUTH_SERVICE_URL:http://localhost:8081}
     pharmacy-service:
       url: ${PHARMACY_SERVICE_URL:http://localhost:8085}
+    ethics-service:
+      url: ${ETHICS_SERVICE_URL:http://localhost:8093}
 
 feign:
   client:

@@ -73,37 +73,9 @@ public class MonthlyBillingJob {
     @Bean
     public Tasklet monthlyBillingTasklet() {
         return (StepContribution contribution, ChunkContext chunkContext) -> {
-            log.info("[BATCH] Démarrage du job de facturation mensuelle");
-
-            try {
-                String period = LocalDate.now().minusMonths(1)
-                        .format(DateTimeFormatter.ofPattern("MMMM yyyy"));
-
-                // Simulation : notification à l'équipe COFI pour validation
-                Map<String, Object> notificationRequest = new HashMap<>();
-                notificationRequest.put("recipientEmail", "cofi@hopital.be");
-                notificationRequest.put("recipientUserId", UUID.randomUUID().toString());
-                notificationRequest.put("type", "SYSTEM_ALERT");
-                notificationRequest.put("subject",
-                        String.format("[CliniTrak] Consolidation facturation %s — À valider", period));
-                notificationRequest.put("templateName", "system-alert");
-
-                Map<String, Object> templateVars = new HashMap<>();
-                templateVars.put("period", period);
-                templateVars.put("message",
-                        "La consolidation mensuelle de la facturation est disponible pour validation.");
-                notificationRequest.put("templateVars", templateVars);
-
-                // Maquette : sans jeton de service par tenant l'appel serait refusé ; le job reste désactivé (clinitrak.batch.jobs)
-                log.warn("[BATCH] Facturation mensuelle non implémentée par tenant : aucun envoi");
-                log.info("[BATCH] Notification de facturation mensuelle envoyée pour la période : {}", period);
-
-            } catch (Exception ex) {
-                log.error("[BATCH] Erreur lors de la facturation mensuelle : {}", ex.getMessage());
-            }
-
-            contribution.incrementWriteCount(1);
-            return RepeatStatus.FINISHED;
+            // billing-service n'existe pas encore : un faux envoi (adresse codée en dur) laissait croire que la
+            // facturation tournait. Le job échoue explicitement tant qu'il n'est pas implémenté.
+            throw new UnsupportedOperationException("Facturation mensuelle non implémentée (billing-service à développer)");
         };
     }
 }

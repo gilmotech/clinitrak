@@ -3,6 +3,7 @@ package be.clinitrak.ethics.service;
 import be.clinitrak.ethics.domain.entity.AnnualReport;
 import be.clinitrak.ethics.domain.enums.AnnualReportStatus;
 import be.clinitrak.ethics.domain.repository.AnnualReportRepository;
+import be.clinitrak.ethics.dto.AnnualReportReminder;
 import be.clinitrak.ethics.dto.AnnualReportResponse;
 import be.clinitrak.ethics.exception.EthicsException;
 import be.clinitrak.ethics.exception.EthicsNotFoundException;
@@ -26,7 +27,7 @@ import java.util.stream.Collectors;
  * Service métier pour la gestion des rapports annuels attendus par le Comité d'Éthique.
  *
  * <p>Des rappels automatiques sont envoyés à J-60, J-30 et J-0 (date dépassée)
- * via une tâche planifiée {@link #checkAndSendReminders()} s'exécutant chaque jour à 8h.
+ * via une tâche planifiée {@link #refreshOverdue()} (statut) et batch-service (envoi des rappels).
  */
 @Slf4j
 @Service
@@ -162,97 +163,90 @@ public class AnnualReportService {
         return toResponseWithDaysUntilDue(saved);
     }
 
+    /** Seuil de rappel « J-60 » : échéance dans 31 à 60 jours. */
+    public static final String THRESHOLD_60 = "J-60";
+    /** Seuil de rappel « J-30 » : échéance dans 0 à 30 jours. */
+    public static final String THRESHOLD_30 = "J-30";
+    /** Seuil de rappel « J-0 » : échéance dépassée. */
+    public static final String THRESHOLD_0 = "J-0";
+
     /**
-     * Vérifie les rapports annuels en attente et envoie les rappels appropriés.
+     * Passe en OVERDUE, pour tous les tenants, les rapports PENDING dont l'échéance est dépassée. Tâche
+     * quotidienne (8h) : elle ne touche qu'au statut, l'envoi des rappels est piloté par batch-service.
      *
-     * <p>Cette tâche s'exécute automatiquement chaque jour à 8h00.
-     * Pour chaque rapport PENDING, elle évalue si un rappel doit être envoyé
-     * selon les seuils J-60, J-30 et J-0. En production, les rappels seraient
-     * routés vers le notification-service.
-     *
-     * <p>Les rapports dépassant leur date d'échéance sont automatiquement
-     * mis en statut OVERDUE.
+     * @return nombre de rapports passés en retard
      */
     @Scheduled(cron = "0 0 8 * * ?")
     @Transactional
-    public void checkAndSendReminders() {
-        LocalDate today = LocalDate.now();
-        log.info("Vérification des rappels de rapports annuels — {}", today);
-
-        // Rappels J-60 : rapports dont l'échéance est dans 55 à 65 jours
-        List<AnnualReport> reports60 = annualReportRepository
-            .findByStatusAndDueDateBeforeAndReminderSent60False(
-                AnnualReportStatus.PENDING, today.plusDays(61)
-            );
-        for (AnnualReport report : reports60) {
-            long daysUntilDue = ChronoUnit.DAYS.between(today, report.getDueDate());
-            if (daysUntilDue >= 55) { // Fenêtre J-60 ± 5 jours
-                sendReminder(report, "J-60");
-                report.setReminderSent60(true);
-                report.setLastReminderDate(today);
-                annualReportRepository.save(report);
-            }
-        }
-
-        // Rappels J-30 : rapports dont l'échéance est dans 25 à 35 jours
-        List<AnnualReport> reports30 = annualReportRepository
-            .findByStatusAndDueDateBeforeAndReminderSent30False(
-                AnnualReportStatus.PENDING, today.plusDays(31)
-            );
-        for (AnnualReport report : reports30) {
-            long daysUntilDue = ChronoUnit.DAYS.between(today, report.getDueDate());
-            if (daysUntilDue >= 25) { // Fenêtre J-30 ± 5 jours
-                sendReminder(report, "J-30");
-                report.setReminderSent30(true);
-                report.setLastReminderDate(today);
-                annualReportRepository.save(report);
-            }
-        }
-
-        // Rapports en retard : passage en OVERDUE + rappel J-0
-        List<AnnualReport> overdueReports = annualReportRepository
-            .findByStatusAndReminderSent0False(AnnualReportStatus.OVERDUE);
-        // Également les PENDING dont la date est dépassée
-        List<AnnualReport> newlyOverdue = annualReportRepository
-            .findByStatusAndDueDateBeforeAndReminderSent60False( // tous PENDING dont date < today
-                AnnualReportStatus.PENDING, today
-            );
-
-        for (AnnualReport report : newlyOverdue) {
-            if (report.getDueDate().isBefore(today)) {
-                report.setStatus(AnnualReportStatus.OVERDUE);
-                annualReportRepository.save(report);
-                log.info("Rapport annuel {} passé en OVERDUE (étude: {}, échéance: {})",
-                    report.getId(), report.getStudyId(), report.getDueDate());
-            }
-        }
-
-        for (AnnualReport report : overdueReports) {
-            sendReminder(report, "J-0 (dépassement)");
-            report.setReminderSent0(true);
-            report.setLastReminderDate(today);
+    public int refreshOverdue() {
+        List<AnnualReport> late = annualReportRepository.findByStatusAndDueDateBeforeAndDeletedFalse(
+            AnnualReportStatus.PENDING, LocalDate.now());
+        for (AnnualReport report : late) {
+            report.setStatus(AnnualReportStatus.OVERDUE);
             annualReportRepository.save(report);
+            log.info("Rapport annuel {} passé en OVERDUE (étude: {}, échéance: {})",
+                report.getId(), report.getStudyId(), report.getDueDate());
         }
+        return late.size();
+    }
 
-        log.info("Vérification terminée — J-60: {}, J-30: {}, J-0: {}",
-            reports60.size(), reports30.size(), overdueReports.size());
+    /**
+     * Rappels à envoyer pour le tenant courant, sans rien modifier : J-60 (échéance dans 31 à 60 jours),
+     * J-30 (0 à 30 jours) et J-0 (en retard), chacun une seule fois. Robuste à une interruption : un rappel
+     * manqué est rattrapé dès que le rapport est dans la fenêtre suivante.
+     *
+     * @return rappels en attente d'envoi
+     */
+    @Transactional(readOnly = true)
+    public List<AnnualReportReminder> pendingReminders() {
+        UUID tenantId = resolveTenantId();
+        LocalDate today = LocalDate.now();
+        List<AnnualReportReminder> out = new java.util.ArrayList<>();
+        for (AnnualReport r : annualReportRepository.findOpenByTenant(tenantId)) {
+            long days = ChronoUnit.DAYS.between(today, r.getDueDate());
+            String threshold = null;
+            if (days < 0) {
+                threshold = r.isReminderSent0() ? null : THRESHOLD_0;
+            } else if (days <= 30) {
+                threshold = r.isReminderSent30() ? null : THRESHOLD_30;
+            } else if (days <= 60) {
+                threshold = r.isReminderSent60() ? null : THRESHOLD_60;
+            }
+            if (threshold != null) {
+                var info = studyReferenceService.findInfo(r.getStudyId());
+                out.add(new AnnualReportReminder(r.getId(), r.getStudyId(), info.map(i -> i.studyNumber()).orElse(null),
+                    info.map(i -> i.title()).orElse(null), r.getReportYear(), r.getDueDate(), days, threshold));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Enregistre qu'un rappel a été envoyé (appelé par batch-service après l'envoi réussi).
+     *
+     * @param reportId  rapport annuel
+     * @param threshold {@link #THRESHOLD_60}, {@link #THRESHOLD_30} ou {@link #THRESHOLD_0}
+     * @throws EthicsNotFoundException si le rapport n'existe pas pour ce tenant
+     * @throws EthicsException         400 si le seuil est inconnu
+     */
+    @Transactional
+    public void markReminderSent(UUID reportId, String threshold) {
+        AnnualReport report = annualReportRepository.findById(reportId)
+            .filter(r -> !r.isDeleted() && resolveTenantId().equals(r.getTenantId()))
+            .orElseThrow(() -> new EthicsNotFoundException("Rapport annuel", reportId));
+        switch (threshold) {
+            case THRESHOLD_60 -> report.setReminderSent60(true);
+            case THRESHOLD_30 -> report.setReminderSent30(true);
+            case THRESHOLD_0 -> report.setReminderSent0(true);
+            default -> throw new EthicsException("Seuil de rappel inconnu : " + threshold);
+        }
+        report.setLastReminderDate(LocalDate.now());
+        annualReportRepository.save(report);
     }
 
     // ----------------------------------------------------------------
     // Méthodes utilitaires privées
     // ----------------------------------------------------------------
-
-    /**
-     * Envoie un rappel pour un rapport annuel (log en dev, notification-service en production).
-     *
-     * @param report    rapport annuel concerné
-     * @param threshold seuil du rappel (ex: "J-60", "J-30", "J-0")
-     */
-    private void sendReminder(AnnualReport report, String threshold) {
-        log.info("RAPPEL {} — Rapport annuel {} pour étude {} (échéance: {}, tenant: {})",
-            threshold, report.getId(), report.getStudyId(), report.getDueDate(), report.getTenantId());
-        // TODO production : router vers notification-service via Feign
-    }
 
     /**
      * Convertit un rapport annuel en réponse en calculant le nombre de jours restants.

@@ -1,0 +1,44 @@
+# Batch Service
+
+Jobs planifiés (Spring Batch). **Tous désactivés par défaut** ; chacun s'active par variable d'environnement
+(`BATCH_JOB_NIGHTLY_REMINDER`, `BATCH_JOB_WEEKLY_REPORT`, `BATCH_JOB_MONTHLY_BILLING`). Les jobs travaillent
+**tenant par tenant** : liste des tenants et de leurs modules via auth-service, jeton de service par tenant
+(`SERVICE_CLIENT_SECRET`), destinataires par rôle via auth-service ; un tenant sans le module concerné est ignoré.
+Un tenant en erreur n'arrête pas les autres, mais le job se termine alors **en échec** (visible dans
+`GET /api/v1/batch/jobs/history`), de même si auth-service est indisponible.
+
+| Job | Cron | Module | Effet |
+|---|---|---|---|
+| `nightlyReminderJob` | 02:00 chaque nuit | `ETHICS` | Rappels de rapports annuels (J-60, J-30, échéance dépassée) aux secrétaires du comité (`ROLE_CE_SECRETARY`) |
+| `weeklyReportJob` | lundi 06:00 | `PHARMACY` | Alertes de stock aux pharmaciens (`ROLE_PHARMACIST`) |
+| `monthlyBillingJob` | 1er du mois 03:00 | `BILLING` | **Non implémenté** : échoue explicitement tant que billing-service n'existe pas |
+
+## Rappels de rapports annuels
+
+Batch ne décide de rien : ethics-service calcule les rappels et batch les envoie.
+1. `GET /api/v1/ethics/annual-reports/reminders` (jeton de service du tenant) → rappels non encore envoyés :
+   J-60 (échéance dans 31–60 jours), J-30 (0–30 jours), J-0 (dépassée), chacun une seule fois. Un rappel manqué
+   (service arrêté) est rattrapé dès que le rapport entre dans la fenêtre suivante.
+2. Envoi via notification-service (modèle `annual-report-due`).
+3. `POST /api/v1/ethics/annual-reports/{id}/reminders/{J-60|J-30|J-0}` : accusé d'envoi — **seulement si au moins
+   un destinataire a reçu le message** ; sinon le rappel sera retenté la nuit suivante et le job échoue (aussi
+   quand le tenant n'a aucun secrétaire).
+4. ethics-service passe lui-même en `OVERDUE`, chaque jour à 8 h et pour tous les tenants, les rapports `PENDING`
+   dont l'échéance est dépassée (`POST /annual-reports/check-due` le déclenche à la demande).
+
+Corrigé : l'ancien traitement n'envoyait rien (simple journal) et ne passait en retard que les rapports dont le
+rappel J-60 n'avait pas été marqué — donc presque jamais.
+
+## Configuration
+
+`ETHICS_SERVICE_URL` (ajouté aux compose et à `fix-deploy.sh`), `PHARMACY_SERVICE_URL`, `NOTIFICATION_SERVICE_URL`,
+`AUTH_SERVICE_URL`, `SERVICE_CLIENT_SECRET` (jeton de service ; le client `batch-service` doit être déclaré côté
+auth-service avec `ROLE_SERVICE_BATCH`).
+
+## Limites connues
+
+- Les destinataires sont les secrétaires du comité : les **investigateurs** des études ne sont pas prévenus
+  (leur e-mail n'est pas connu d'ethics-service). Décision métier à prendre.
+- `scripts/systemd/clinitrak-*.service` contient des ports périmés (ex. `PHARMACY_SERVICE_URL=...:8086`, le port
+  d'exchange) ; le déploiement de production passe par `fix-deploy.sh` qui est correct. À aligner (devops).
+- L'envoi réel dépend de notification-service et du SMTP : non vérifié ici (pas de Docker).

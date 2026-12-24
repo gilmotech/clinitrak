@@ -344,8 +344,10 @@ services:
       AUTH_SERVICE_URL: http://auth:8081
       NOTIFICATION_SERVICE_URL: http://notification:8090
       PHARMACY_SERVICE_URL: http://pharmacy:8085
+      ETHICS_SERVICE_URL: http://ethics:8093
       SERVICE_CLIENT_SECRET: ${BATCH_CLIENT_SECRET:-}
       BATCH_JOB_WEEKLY_REPORT: ${BATCH_JOB_WEEKLY_REPORT:-false}
+      BATCH_JOB_NIGHTLY_REMINDER: ${BATCH_JOB_NIGHTLY_REMINDER:-false}
     depends_on:
       postgres: { condition: service_healthy }
       auth: { condition: service_healthy }
