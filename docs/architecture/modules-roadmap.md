@@ -8,7 +8,7 @@ Catalogue et règles : [docs/api/modules.md](../api/modules.md).
 | 1 | Catalogue et droits par tenant | Tables `modules` / `tenant_modules`, sous-modules (`parent_code`), API, claim JWT `modules` | fait (auth-service) |
 | 2 | Contrôle au gateway | `ModuleAccessFilter` + règles `clinitrak.gateway.modules.rules` (chemin → module), 403 `module-not-licensed` ; header `X-User-Modules` propagé ; routes `/api/v1/modules/**` et `/api/v1/tenants/**` vers auth-service. EXCHANGE non appliqué (JWT externe sans claim) | fait (gateway) |
 | 3 | Découplage et intégration | ETHICS, PHARMACY (et CTC) sans dépendance Feign obligatoire vers study-service ; **règle d'intégration** (partage de l'étude) active seulement si les deux modules sont effectifs, **mode autonome** sinon (saisie manuelle / champs configurables) | référentiels d'études locaux faits (ethics `ethics_studies`, pharmacy `pharmacy_studies`, `StudyInfoResolver`, client mort retiré) — reste : lien Éthique ↔ Pharmacie quand les deux sont souscrits, champs configurables (chantier 5), batch → pharmacy |
-| 4 | Frontend et administration | Menu et routes pilotés par `/modules/me` ; écran d'activation par tenant | à faire |
+| 4 | Frontend et administration | Menu et routes pilotés par `/modules/me` ; écran d'activation par tenant | contrat API prêt (note de passation) ; frontend de cette branche = ancien, à faire sur la branche de refonte |
 | 5 | Champs configurables | `field_definitions` par tenant et type d'objet, valeurs en JSONB, champs système non supprimables, rôles par champ, drapeau RGPD, versionnage ; module partagé + formulaires dynamiques ; peut devenir une option payante (`tenant_modules.options`) | à faire |
 
 Les chantiers 3 et 5 sont liés : en mode autonome, les informations normalement reprises du module voisin (étude pour la
@@ -18,3 +18,19 @@ pharmacie ou l'éthique) se saisissent à la main ou via des champs configurable
 
 - **Authentification Microsoft Entra (SSO)** : mode de connexion supplémentaire d'auth-service, configurable par hôpital (tenant).
 - **datacollecte** : application de collecte de données à ajouter comme module vendable du catalogue (existante à intégrer ou à créer : à préciser).
+
+## Points ouverts découverts
+
+- **admin-service a sa propre table de tenants et son propre enum de modules** (`AdminTenant`, `ModuleType` : STUDIES,
+  DOCUMENTS…, sans sous-modules). Les tenants qu'il crée n'existent pas dans auth-service. Il faut un propriétaire
+  unique (auth-service recommandé) : décision à prendre avant l'écran d'administration.
+- **batch-service n'est pas tenant-aware** : jobs globaux, destinataire codé en dur, appel Feign vers
+  `/api/v1/pharmacy/medications/alerts` qui n'existe pas (la route réelle est `/api/v1/pharmacy/alerts`). À reprendre :
+  boucle sur les tenants ayant le module concerné.
+- **exchange-service** doit émettre une claim `modules` (ou le gateway doit interroger auth-service) avant d'appliquer
+  la règle EXCHANGE.
+- **Entra (SSO)** : nécessite `spring-security-oauth2-jose` (absent du dépôt Maven local) et des décisions : configuration
+  par hôpital (tenant Entra, client id), création automatique des comptes, correspondance groupes Entra → rôles.
+- **datacollecte** : application existante ou à créer à préciser avant d'ajouter le module au catalogue.
+- **Lien CTC ↔ Pharmacie / Éthique** : l'étude est partagée via study-service quand CTC est actif ; les données à
+  échanger au-delà (ex. avis éthique favorable requis avant dispensation) sont des règles métier à définir.
