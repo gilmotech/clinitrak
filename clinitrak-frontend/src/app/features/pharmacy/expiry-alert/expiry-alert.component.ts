@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BadgeModule } from 'primeng/badge';
@@ -29,6 +29,7 @@ import {
   selector: 'app-expiry-alert',
   standalone: true,
   imports: [CommonModule, DatePipe, RouterLink, BadgeModule, CardModule, TagModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-space-y-4">
 

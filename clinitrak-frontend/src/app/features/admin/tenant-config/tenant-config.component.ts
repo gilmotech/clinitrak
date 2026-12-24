@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
@@ -38,6 +38,7 @@ import {
     CardModule,
     MessagesModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-p-6 tw-max-w-5xl tw-mx-auto">
 

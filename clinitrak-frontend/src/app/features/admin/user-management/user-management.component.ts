@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { PickListModule } from 'primeng/picklist';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -45,6 +45,7 @@ const MOCK_USERS: AdminUser[] = [
   selector: 'app-user-management',
   standalone: true,
   imports: [PickListModule, TableModule, ButtonModule, TagModule, CardModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-p-6">
 

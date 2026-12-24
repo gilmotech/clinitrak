@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -44,6 +44,7 @@ import {
     MultiSelectModule,
     CheckboxModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-p-6">
 

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TableModule } from 'primeng/table';
@@ -32,6 +32,7 @@ interface StatusTimelineEntry {
   selector: 'app-request-tracking',
   standalone: true,
   imports: [SlicePipe, RouterLink, TableModule, TagModule, TimelineModule, ButtonModule, CardModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-min-h-screen tw-bg-gray-50 tw-p-6">
       <div class="tw-max-w-6xl tw-mx-auto">

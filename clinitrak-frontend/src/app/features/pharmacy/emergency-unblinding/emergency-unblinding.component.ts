@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -39,6 +39,7 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
     TagModule,
     InputTextareaModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-space-y-6">
 

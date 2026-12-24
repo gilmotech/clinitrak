@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -28,6 +28,7 @@ import { Notification } from '../../../core/models/notification.model';
     ProgressSpinnerModule,
     DatePipe,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <!-- Bouton cloche avec badge -->
     <div class="tw-relative">

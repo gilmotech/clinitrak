@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 
@@ -12,6 +12,7 @@ import { ButtonModule } from 'primeng/button';
   selector: 'app-forbidden',
   standalone: true,
   imports: [RouterLink, ButtonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-min-h-screen tw-bg-gray-50 tw-text-center tw-px-4">
       <div class="tw-bg-red-100 tw-rounded-full tw-w-20 tw-h-20 tw-flex tw-items-center tw-justify-center tw-mb-6">

@@ -5,6 +5,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { RouterLink }    from '@angular/router';
 import { DatePipe, NgStyle } from '@angular/common';
@@ -43,6 +44,7 @@ import {
   standalone:  true,
   templateUrl: './dashboard.component.html',
   styleUrl:    './dashboard.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     DatePipe,
     NgStyle,

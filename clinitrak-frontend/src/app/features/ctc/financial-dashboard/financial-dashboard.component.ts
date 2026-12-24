@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -54,6 +54,7 @@ const CURRENCY_OPTIONS = [
     TableModule,
     TagModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-space-y-6">
 

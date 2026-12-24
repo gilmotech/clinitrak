@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ButtonModule } from 'primeng/button';
@@ -38,6 +38,7 @@ interface TenantOption {
     FormsModule,
     NotificationPanelComponent
 ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <header class="tw-flex tw-items-center tw-justify-between tw-h-16 tw-px-6
                    tw-bg-white tw-border-b tw-border-gray-200 tw-shadow-sm tw-relative tw-z-40">

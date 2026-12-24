@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -20,6 +20,7 @@ import { PharmacyDashboard } from '../../../core/models/pharmacy.model';
   selector: 'app-pharmacy-dashboard',
   standalone: true,
   imports: [RouterLink, ButtonModule, CardModule, TagModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-space-y-6">
 

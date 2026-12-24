@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgClass } from '@angular/common';
 import { currentUser, hasAnyRole } from '../../core/store/auth.store';
@@ -27,6 +27,7 @@ interface NavItem {
   selector: 'app-sidebar',
   standalone: true,
   imports: [RouterLink, RouterLinkActive, NgClass],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <aside
       class="tw-flex tw-flex-col tw-bg-slate-900 tw-text-white tw-shadow-xl tw-transition-all tw-duration-300"

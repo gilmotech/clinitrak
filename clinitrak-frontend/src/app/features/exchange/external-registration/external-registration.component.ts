@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
@@ -28,6 +28,7 @@ import { EXTERNAL_ROLE_OPTIONS } from '../../../core/models/exchange.model';
     ButtonModule,
     MessagesModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-min-h-screen tw-bg-gradient-to-b tw-from-blue-50 tw-to-white tw-flex tw-items-center tw-justify-center tw-p-4">
       <div class="tw-w-full tw-max-w-lg">

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { fromEvent, Subscription } from 'rxjs';
 
 /**
@@ -13,6 +13,7 @@ import { fromEvent, Subscription } from 'rxjs';
 @Component({
   selector: 'app-offline-banner',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (!isOnline()) {
       <div

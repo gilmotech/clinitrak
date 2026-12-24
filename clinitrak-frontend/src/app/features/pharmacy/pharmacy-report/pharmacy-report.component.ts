@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -18,6 +18,7 @@ import { PharmacyService } from '../../../core/services/pharmacy.service';
   selector: 'app-pharmacy-report',
   standalone: true,
   imports: [RouterLink, ButtonModule, CardModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-max-w-2xl">
 

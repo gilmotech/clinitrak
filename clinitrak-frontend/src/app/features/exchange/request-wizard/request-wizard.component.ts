@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { StepsModule } from 'primeng/steps';
@@ -50,6 +50,7 @@ const STUDY_PHASE_OPTIONS = [
     ButtonModule,
     MessagesModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-min-h-screen tw-bg-gray-50 tw-p-6">
       <div class="tw-max-w-3xl tw-mx-auto">

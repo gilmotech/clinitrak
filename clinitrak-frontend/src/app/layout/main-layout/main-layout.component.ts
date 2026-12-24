@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -42,6 +42,7 @@ import { OfflineBannerComponent } from '../../shared/components/offline-banner/o
     MessageService,
     ConfirmationService,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <!-- Banniere de perte de connexion (position fixed, hors du flux) -->
     <app-offline-banner />

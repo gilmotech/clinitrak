@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -20,6 +20,7 @@ import { ExchangeMessage, SenderType } from '../../../core/models/exchange.model
   selector: 'app-messaging',
   standalone: true,
   imports: [FormsModule, SlicePipe, RouterLink, ButtonModule, InputTextareaModule, CardModule, TagModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-min-h-screen tw-bg-gray-50 tw-p-6">
       <div class="tw-max-w-3xl tw-mx-auto">

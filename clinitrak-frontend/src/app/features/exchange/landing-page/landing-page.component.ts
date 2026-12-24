@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
@@ -14,6 +14,7 @@ import { ButtonModule } from 'primeng/button';
   selector: 'app-landing-page',
   standalone: true,
   imports: [RouterLink, CardModule, ButtonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-min-h-screen tw-bg-gradient-to-b tw-from-blue-50 tw-to-white">
 

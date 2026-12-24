@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CardModule } from 'primeng/card';
 
 /**
@@ -11,6 +11,7 @@ import { CardModule } from 'primeng/card';
   selector: 'app-billing',
   standalone: true,
   imports: [CardModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-min-h-64 tw-text-center">
       <i class="pi pi-euro tw-text-5xl tw-text-gray-300 tw-mb-4"></i>

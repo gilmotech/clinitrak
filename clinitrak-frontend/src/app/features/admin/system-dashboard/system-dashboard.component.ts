@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { KnobModule } from 'primeng/knob';
@@ -19,6 +19,7 @@ import { SystemHealth } from '../../../core/models/admin.model';
   selector: 'app-system-dashboard',
   standalone: true,
   imports: [SlicePipe, FormsModule, KnobModule, ProgressBarModule, CardModule, TagModule, ButtonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="tw-p-6">
 

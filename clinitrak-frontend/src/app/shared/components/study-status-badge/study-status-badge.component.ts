@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { TagModule } from 'primeng/tag';
 import { StudyStatus } from '../../../core/models/study.model';
 
@@ -47,6 +47,7 @@ const STATUS_SEVERITY: Record<StudyStatus, 'success' | 'info' | 'warning' | 'dan
   selector: 'ct-study-status-badge',
   standalone: true,
   imports: [TagModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<p-tag [value]="label()" [severity]="severity()" />`,
 })
 export class StudyStatusBadgeComponent {
