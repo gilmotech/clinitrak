@@ -36,7 +36,7 @@ class AuthServiceModulesClaimTest {
         UUID tenantId = UUID.randomUUID();
         Tenant tenant = Tenant.builder().slug("saintluc").name("x").build();
         tenant.setId(tenantId);
-        User user = User.builder().email("a@b.be").tenantId(tenantId).roles(Set.of()).build();
+        User user = User.builder().email("a@b.be").tenantId(tenantId).roles(Set.of()).enabled(true).build();
         user.setId(UUID.randomUUID());
         RefreshToken stored = RefreshToken.builder().token("t").user(user).tenantId(tenantId)
             .expiresAt(Instant.now().plusSeconds(600)).build();

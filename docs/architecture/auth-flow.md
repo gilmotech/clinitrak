@@ -185,3 +185,20 @@ Après 5 tentatives échouées :
 - Les `AuditLog` tracent toutes les tentatives de login (succès et échecs)
 - Le secret JWT doit faire au moins 32 bytes (256 bits). Utiliser `openssl rand -base64 64`
 - En production, utiliser RS256 (asymétrique) à la place de HS256
+
+---
+
+## Règles de session (audit)
+
+- **Verrouillage** : après 5 échecs, le compte est verrouillé 30 minutes. Le compteur d'échecs était incrémenté dans la
+  même transaction que l'exception de refus, donc **annulé avec elle : le verrouillage ne se déclenchait jamais**
+  (force brute illimitée, en plus de la limitation de débit du gateway). `login` et `refresh` ne annulent plus la
+  transaction sur `AuthException`.
+- **Rotation du refresh token** : un jeton déjà tourné et présenté une seconde fois (vol probable) révoque désormais
+  **toutes** les sessions de l'utilisateur.
+- **Compte désactivé ou supprimé** : le refresh est refusé et les sessions sont révoquées (avant, un compte désactivé
+  gardait un accès renouvelable pendant 7 jours).
+
+Limites connues : l'adresse IP stockée avec le refresh token vient de `X-Forwarded-For` fourni par le client ; un
+utilisateur inconnu est refusé sans hachage de mot de passe (écart de temps de réponse mesurable) ; pas d'authentification
+à deux facteurs, pas de politique de complexité des mots de passe vérifiée ici.

@@ -70,7 +70,7 @@ public class AuthService {
      * @return paire access + refresh token avec informations utilisateur
      * @throws AuthException si les credentials sont invalides ou le compte verrouillé
      */
-    @Transactional
+    @Transactional(noRollbackFor = AuthException.class)   // le compteur d'échecs doit survivre à l'exception de refus
     public LoginResponse login(LoginRequest request, HttpServletRequest httpRequest) {
         String tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
@@ -156,13 +156,24 @@ public class AuthService {
      * @return nouveau couple de tokens
      * @throws AuthException si le refresh token est invalide, révoqué ou expiré
      */
-    @Transactional
+    @Transactional(noRollbackFor = AuthException.class)
     public LoginResponse refresh(RefreshTokenRequest request, HttpServletRequest httpRequest) {
         RefreshToken storedToken = refreshTokenRepository.findByToken(request.refreshToken())
             .orElseThrow(() -> new AuthException("Refresh token invalide"));
 
+        if (storedToken.isRevoked() && !storedToken.isExpired()) {
+            // Jeton déjà tourné présenté une seconde fois : vol probable, toute la famille de jetons est révoquée
+            refreshTokenRepository.revokeAllByUserId(storedToken.getUser().getId());
+            log.warn("Réutilisation d'un refresh token révoqué : sessions de l'utilisateur {} révoquées", storedToken.getUser().getId());
+            throw new AuthException("Refresh token expiré ou révoqué");
+        }
         if (!storedToken.isUsable()) {
             throw new AuthException("Refresh token expiré ou révoqué");
+        }
+        User owner = storedToken.getUser();
+        if (!owner.isEnabled() || owner.isDeleted()) {
+            refreshTokenRepository.revokeAllByUserId(owner.getId());
+            throw new AuthException("Compte désactivé");
         }
 
         // Rotation : révocation de l'ancien token
