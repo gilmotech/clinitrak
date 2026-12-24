@@ -13,14 +13,13 @@ import be.clinitrak.ethics.security.JwtAuthenticationFilter;
 import be.clinitrak.ethics.security.JwtService;
 import be.clinitrak.ethics.service.EthicsDashboardService;
 import be.clinitrak.ethics.service.EthicsReviewService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -47,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests de la couche contrôleur pour les APIs CE.
  *
  * <p>Utilise @WebMvcTest pour tester uniquement la couche MVC.
- * Les services sont mockés via @MockBean.
+ * Les services sont mockés via @MockitoBean.
  */
 @WebMvcTest({EthicsReviewController.class, EthicsDashboardController.class})
 @Import({SecurityConfig.class, GlobalExceptionHandler.class})
@@ -57,25 +56,25 @@ class EthicsReviewControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean(name = "auditorProvider")
+    @MockitoBean(name = "auditorProvider")
     private org.springframework.data.domain.AuditorAware<?> auditorProvider;
 
-    @MockBean
+    @MockitoBean
     private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
 
-    @MockBean
+    @MockitoBean
     private be.clinitrak.ethics.tenant.TenantResolver tenantResolver;
 
-    @MockBean
+    @MockitoBean
     private EthicsReviewService reviewService;
 
-    @MockBean
+    @MockitoBean
     private EthicsDashboardService dashboardService;
 
-    @MockBean
+    @MockitoBean
     private JwtService jwtService;
 
-    @MockBean
+    @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     /** Les filtres JWT mockés doivent laisser passer la requête dans la chaîne. */
@@ -94,8 +93,7 @@ class EthicsReviewControllerTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper = tools.jackson.databind.json.JsonMapper.builder().build();
     }
 
     @Test

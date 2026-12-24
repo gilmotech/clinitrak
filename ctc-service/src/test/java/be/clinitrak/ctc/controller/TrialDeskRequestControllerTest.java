@@ -10,14 +10,13 @@ import be.clinitrak.ctc.exception.GlobalExceptionHandler;
 import be.clinitrak.ctc.security.JwtAuthenticationFilter;
 import be.clinitrak.ctc.security.JwtService;
 import be.clinitrak.ctc.service.TrialDeskRequestService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -39,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests de la couche contrôleur pour les APIs desk CTC.
  *
  * <p>Utilise @WebMvcTest pour tester uniquement la couche MVC.
- * Les services sont mockés via @MockBean.
+ * Les services sont mockés via @MockitoBean.
  */
 @WebMvcTest(TrialDeskRequestController.class)
 @Import({SecurityConfig.class, GlobalExceptionHandler.class})
@@ -49,22 +48,25 @@ class TrialDeskRequestControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean(name = "auditorProvider")
+    @MockitoBean
+    private org.springframework.cache.CacheManager cacheManager;
+
+    @MockitoBean(name = "auditorProvider")
     private org.springframework.data.domain.AuditorAware<?> auditorProvider;
 
-    @MockBean
+    @MockitoBean
     private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
 
-    @MockBean
+    @MockitoBean
     private be.clinitrak.ctc.tenant.TenantResolver tenantResolver;
 
-    @MockBean
+    @MockitoBean
     private TrialDeskRequestService service;
 
-    @MockBean
+    @MockitoBean
     private JwtService jwtService;
 
-    @MockBean
+    @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     /** Les filtres JWT mockés doivent laisser passer la requête dans la chaîne. */
@@ -83,8 +85,7 @@ class TrialDeskRequestControllerTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper = tools.jackson.databind.json.JsonMapper.builder().build();
     }
 
     @Test

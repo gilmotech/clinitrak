@@ -5,7 +5,7 @@ import be.clinitrak.document.dto.DocumentResponse;
 import be.clinitrak.document.dto.DocumentUploadRequest;
 import be.clinitrak.document.dto.PdfGenerationRequest;
 import be.clinitrak.document.service.DocumentService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

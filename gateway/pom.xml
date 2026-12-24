@@ -18,7 +18,7 @@
         <!-- Spring Cloud Gateway (Reactor Netty, pas de spring-boot-starter-web) -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-gateway</artifactId>
+            <artifactId>spring-cloud-starter-gateway-server-webflux</artifactId>
         </dependency>
 
         <!-- Circuit Breaker Resilience4j -->

@@ -112,7 +112,7 @@ public class SystemAuditLogService {
         String tenantId, String userId, String action,
         LocalDateTime from, LocalDateTime to
     ) {
-        Specification<SystemAuditLog> spec = Specification.where(null);
+        Specification<SystemAuditLog> spec = Specification.unrestricted();
 
         if (tenantId != null && !tenantId.isBlank()) {
             spec = spec.and((root, query, cb) ->
