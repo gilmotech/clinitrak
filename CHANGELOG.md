@@ -23,8 +23,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - feat(exchange): `ExchangeModuleFilter` impose le module EXCHANGE (claim `modules` des jetons internes, annuaire d'auth-service par jeton de service pour les externes, fail closed)
 - feat(auth,admin,notification): invitation réelle des utilisateurs — table `invitations` (V4), lien à usage unique de 7 jours (hash SHA-256), email `USER_INVITED`, acceptation publique `POST /api/v1/auth/invitations/accept` ; admin-service délègue
 - feat(deploy): bundles docker compose par profils (`deploy/`), Dockerfile unique à contexte racine, `check-bundles.py`
+- feat(deploy): installateur, sauvegarde, restauration, mise à jour avec retour arrière, bundle de support (`deploy/*.sh`)
+- feat(auth): tenant fixe en installation locale (`X-Tenant-ID` facultatif, tenant étranger refusé) ; amorçage du premier SUPER_ADMIN par variables d'environnement
 
 ### Fixed
+- fix(auth,security): `POST /api/v1/auth/register` n'est plus public (n'importe qui pouvait créer un ROLE_SUPER_ADMIN) : réservé à SUPER_ADMIN/ADMIN_TENANT, scripts adaptés
 - fix(auth): `application.yml` — la clé `spring.jackson.serialization.write-dates-as-timestamps` n'existe plus avec Jackson 3 et empêchait le démarrage d'auth-service (Spring Boot 4)
 
 ### Changed

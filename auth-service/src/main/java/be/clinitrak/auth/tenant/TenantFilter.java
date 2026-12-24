@@ -25,6 +25,9 @@ import java.io.IOException;
  *   <li>Sous-domaine de l'Host (ex: {@code saintluc.clinitrak.be} → slug "saintluc")</li>
  * </ol>
  *
+ * <p>En mode ON_PREMISE, le tenant est celui de la licence : le header devient facultatif et un tenant
+ * différent est refusé par un 403 ProblemDetail (voir {@link TenantResolver#resolve}).
+ *
  * <p>Si le tenant n'est pas résolu ou n'est pas actif, la requête est rejetée avec 400.
  * Les endpoints publics (/api/v1/auth/**) nécessitent quand même un tenant valide.
  */
@@ -35,7 +38,6 @@ import java.io.IOException;
 public class TenantFilter extends OncePerRequestFilter {
 
     private static final String TENANT_HEADER = "X-Tenant-ID";
-    private static final String CLINITRAK_DOMAIN_SUFFIX = ".clinitrak.be";
 
     private final TenantRepository tenantRepository;
     private final TenantResolver tenantResolver;
@@ -48,7 +50,14 @@ public class TenantFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         try {
-            String tenantSlug = resolveSlug(request);
+            String tenantSlug;
+            try {
+                tenantSlug = tenantResolver.resolve(request.getHeader(TENANT_HEADER), request.getServerName());
+            } catch (TenantMismatchException e) {
+                log.warn("Tenant refusé : {}", e.getMessage());
+                writeForbidden(response, e.getMessage());
+                return;
+            }
 
             if (!StringUtils.hasText(tenantSlug)) {
                 log.debug("Aucun tenant résolu pour : {}", request.getRequestURI());
@@ -68,20 +77,13 @@ public class TenantFilter extends OncePerRequestFilter {
         }
     }
 
-    /**
-     * Résout le slug du tenant depuis la requête.
-     *
-     * @param request requête HTTP entrante
-     * @return slug du tenant ou null si non trouvé
-     */
-    private String resolveSlug(HttpServletRequest request) {
-        // 1. Header X-Tenant-ID (priorité maximale)
-        String headerValue = request.getHeader(TENANT_HEADER);
-        if (StringUtils.hasText(headerValue)) {
-            return headerValue.trim().toLowerCase();
-        }
-
-        // 2. Sous-domaine de l'Host
-        return tenantResolver.resolveFromHost(request.getServerName());
+    /** Écrit un ProblemDetail (RFC 7807) 403 ; le message ne contient aucune valeur fournie par le client. */
+    private void writeForbidden(HttpServletResponse response, String detail) throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType("application/problem+json");
+        response.setCharacterEncoding("UTF-8");
+        String escaped = detail.replace("\\", "\\\\").replace("\"", "\\\"");
+        response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Tenant non autorisé\","
+            + "\"status\":403,\"detail\":\"" + escaped + "\"}");
     }
 }

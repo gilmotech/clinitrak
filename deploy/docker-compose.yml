@@ -84,6 +84,10 @@ services:
       CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_1_CLIENTID: exchange-service
       CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_1_SECRETHASH: ${EXCHANGE_CLIENT_SECRET_HASH:-}
       NOTIFICATION_SERVICE_URL: http://notification:8090
+      # Premier SUPER_ADMIN (créé au démarrage s'il n'en existe aucun) : retirer le mot de passe du .env ensuite
+      CLINITRAK_BOOTSTRAP_ADMIN_EMAIL: ${CLINITRAK_BOOTSTRAP_ADMIN_EMAIL:-}
+      CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD: ${CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD:-}
+      CLINITRAK_BOOTSTRAP_TENANT_SLUG: ${CLINITRAK_BOOTSTRAP_TENANT_SLUG:-}
     volumes:
       - license:/app/license
     depends_on:

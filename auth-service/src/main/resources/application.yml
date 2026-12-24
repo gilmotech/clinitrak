@@ -72,6 +72,12 @@ clinitrak:
     public-key: ${CLINITRAK_LICENSE_PUBLIC_KEY:}
     grace-days: ${CLINITRAK_LICENSE_GRACE_DAYS:30}
     read-only-days: ${CLINITRAK_LICENSE_READ_ONLY_DAYS:60}
+  bootstrap:
+    # Amorçage du premier SUPER_ADMIN (aucun endpoint public) : actif si email ET mot de passe sont fournis
+    # et qu'aucun SUPER_ADMIN n'existe. Tenant : le tenant unique par défaut, sinon renseigner le slug.
+    admin-email: ${CLINITRAK_BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD:}
+    tenant-slug: ${CLINITRAK_BOOTSTRAP_TENANT_SLUG:}
   security:
     # Authentification de service à service : clients autorisés (hash BCrypt du secret, rôles).
     # Exemple : service-auth.clients[0].client-id=batch-service, .secret-hash=<bcrypt>, .roles[0]=ROLE_SERVICE_BATCH

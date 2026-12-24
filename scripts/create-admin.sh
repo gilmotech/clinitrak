@@ -5,7 +5,9 @@
 # Usage :
 #   bash /home/claude-worker/clinitrak/scripts/create-admin.sh
 #
-# Le script crée l'admin sur http://localhost:8081 (auth-service local).
+# POST /register n'étant plus public, le script soit appelle l'API avec CLINITRAK_ADMIN_TOKEN
+# (token d'un SUPER_ADMIN), soit indique les variables d'amorçage CLINITRAK_BOOTSTRAP_* à définir.
+# Cible : http://localhost:8081 (auth-service local).
 # L'auth-service doit être démarré avant de lancer ce script.
 # =============================================================================
 
@@ -77,11 +79,31 @@ fi
 echo ""
 echo "[INFO] Création du compte..."
 
-# ── Appel API register ────────────────────────────────────────────────────────
+# ── Création ──────────────────────────────────────────────────────────────────
+# POST /api/v1/auth/register n'est plus public : il exige un SUPER_ADMIN ou ADMIN_TENANT authentifié.
+#   - Avec CLINITRAK_ADMIN_TOKEN (access token d'un SUPER_ADMIN existant) : appel authentifié.
+#   - Sinon : premier administrateur = amorçage au démarrage de l'auth-service
+#     (CLINITRAK_BOOTSTRAP_ADMIN_EMAIL / CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD, voir ci-dessous).
+if [ -z "${CLINITRAK_ADMIN_TOKEN:-}" ]; then
+    echo ""
+    echo "[INFO] Aucun CLINITRAK_ADMIN_TOKEN : création par amorçage au démarrage."
+    echo "       Ajouter à l'environnement de l'auth-service (ex. .env.prod, hors git) :"
+    echo "         CLINITRAK_BOOTSTRAP_ADMIN_EMAIL=${EMAIL}"
+    echo "         CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD=<le mot de passe saisi>"
+    echo "         CLINITRAK_BOOTSTRAP_TENANT_SLUG=${TENANT}   (facultatif si un seul tenant)"
+    echo "       puis redémarrer : sudo systemctl restart clinitrak-auth"
+    echo "       Le compte n'est créé que si aucun SUPER_ADMIN n'existe ; retirer ensuite"
+    echo "       CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD de l'environnement."
+    exit 0
+fi
+
+echo ""
+echo "[INFO] Création du compte (appel authentifié)..."
 RESPONSE=$(curl -s -w "\n__HTTP_STATUS__%{http_code}" \
     -X POST "${AUTH_URL}/register" \
     -H "Content-Type: application/json" \
     -H "X-Tenant-ID: ${TENANT}" \
+    -H "Authorization: Bearer ${CLINITRAK_ADMIN_TOKEN}" \
     -d "{
       \"email\": \"${EMAIL}\",
       \"password\": \"${PASSWORD}\",

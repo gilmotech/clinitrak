@@ -46,4 +46,13 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE u.tenantId = :tenantId AND r.name = :role "
         + "AND u.enabled = true AND u.deleted = false")
     java.util.List<User> findActiveByTenantIdAndRole(@Param("tenantId") UUID tenantId, @Param("role") String role);
+
+    /**
+     * Indique si au moins un utilisateur non supprimé porte le rôle donné (tous tenants confondus).
+     *
+     * @param role nom du rôle (ex. ROLE_SUPER_ADMIN)
+     * @return true si un tel utilisateur existe
+     */
+    @Query("SELECT COUNT(u) > 0 FROM User u JOIN u.roles r WHERE r.name = :role AND u.deleted = false")
+    boolean existsByRoleName(@Param("role") String role);
 }

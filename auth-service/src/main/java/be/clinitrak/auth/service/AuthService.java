@@ -21,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -47,6 +49,8 @@ public class AuthService {
 
     private static final int REFRESH_TOKEN_DAYS = 7;
     private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final String ROLE_SUPER_ADMIN = "ROLE_SUPER_ADMIN";
+    private static final String ROLE_ADMIN_TENANT = "ROLE_ADMIN_TENANT";
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
@@ -218,20 +222,62 @@ public class AuthService {
     }
 
     /**
-     * Enregistre un nouvel utilisateur dans le tenant courant.
+     * Enregistre un nouvel utilisateur dans le tenant courant, pour le compte d'un administrateur authentifié.
+     *
+     * <p>Règles : {@code ROLE_SUPER_ADMIN} peut créer dans tout tenant et accorder tout rôle ;
+     * {@code ROLE_ADMIN_TENANT} ne crée que dans son propre tenant (celui de son jeton) et ne peut pas accorder
+     * {@code ROLE_SUPER_ADMIN}. Tout autre appelant (ou absence d'appelant) est refusé.
      *
      * @param request données d'inscription
+     * @param caller  administrateur authentifié (principal {@code email:tenantId})
      * @return l'utilisateur créé (sans mot de passe)
-     * @throws AuthException si l'email est déjà utilisé ou le rôle demandé est invalide
+     * @throws AccessDeniedException si l'appelant n'a pas le droit d'effectuer cette création
+     * @throws AuthException         si l'email est déjà utilisé ou le rôle demandé est invalide
      */
     @Transactional
-    public User register(RegisterRequest request) {
+    public User register(RegisterRequest request, Authentication caller) {
         String tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
             throw new AuthException("Tenant non résolu");
         }
+        authorizeRegistration(request.roleName(), UUID.fromString(tenantId), caller);
+        return createUser(request, UUID.fromString(tenantId));
+    }
 
-        UUID tenantUuid = UUID.fromString(tenantId);
+    private void authorizeRegistration(String requestedRole, UUID targetTenant, Authentication caller) {
+        if (caller == null || !caller.isAuthenticated()) {
+            throw new AccessDeniedException("Authentification requise");
+        }
+        boolean superAdmin = hasAuthority(caller, ROLE_SUPER_ADMIN);
+        boolean tenantAdmin = hasAuthority(caller, ROLE_ADMIN_TENANT);
+        if (!superAdmin && !tenantAdmin) {
+            throw new AccessDeniedException("Réservé à un administrateur");
+        }
+        if (superAdmin) {
+            return;
+        }
+        if (ROLE_SUPER_ADMIN.equals(requestedRole)) {
+            throw new AccessDeniedException("Seul un SUPER_ADMIN peut accorder ROLE_SUPER_ADMIN");
+        }
+        String name = caller.getName();
+        int sep = name == null ? -1 : name.lastIndexOf(':');
+        UUID callerTenant;
+        try {
+            callerTenant = sep < 0 ? null : UUID.fromString(name.substring(sep + 1));
+        } catch (IllegalArgumentException e) {
+            callerTenant = null;
+        }
+        if (!targetTenant.equals(callerTenant)) {
+            throw new AccessDeniedException("Un ADMIN_TENANT ne peut créer des utilisateurs que dans son tenant");
+        }
+    }
+
+    private static boolean hasAuthority(Authentication auth, String authority) {
+        return auth.getAuthorities().stream().anyMatch(a -> authority.equals(a.getAuthority()));
+    }
+
+    private User createUser(RegisterRequest request, UUID tenantUuid) {
+        String tenantId = tenantUuid.toString();
 
         if (userRepository.existsByEmailIgnoreCaseAndTenantId(request.email(), tenantUuid)) {
             throw new AuthException("Un compte existe déjà avec cet email dans ce tenant");
