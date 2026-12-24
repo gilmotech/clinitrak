@@ -21,6 +21,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - chore(batch): jobs planifiés désactivés par défaut (`clinitrak.batch.jobs.*`, variables `BATCH_JOB_*`) — ce sont des maquettes sans tenant ni destinataires réels ; audit des pré-requis du chantier 6 (voir `docs/architecture/chantier-6-deploiement-licence.md` §7)
 - feat(auth,batch,pharmacy,notification): authentification service à service par JWT de service (`/internal/v1/service-token`, clients BCrypt, 5 min, un tenant, rôles limités) ; rapport hebdomadaire du batch réel par tenant PHARMACY avec vrais destinataires
 - feat(exchange): `ExchangeModuleFilter` impose le module EXCHANGE (claim `modules` des jetons internes, annuaire d'auth-service par jeton de service pour les externes, fail closed)
+- feat(auth,admin,notification): invitation réelle des utilisateurs — table `invitations` (V4), lien à usage unique de 7 jours (hash SHA-256), email `USER_INVITED`, acceptation publique `POST /api/v1/auth/invitations/accept` ; admin-service délègue
 
 ### Fixed
 - fix(auth): `application.yml` — la clé `spring.jackson.serialization.write-dates-as-timestamps` n'existe plus avec Jackson 3 et empêchait le démarrage d'auth-service (Spring Boot 4)

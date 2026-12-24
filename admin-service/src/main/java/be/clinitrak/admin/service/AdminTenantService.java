@@ -148,9 +148,8 @@ public class AdminTenantService {
     /**
      * Simule l'invitation d'un utilisateur dans un tenant.
      *
-     * <p>Dans l'architecture finale, cette méthode délègue à l'auth-service
-     * via Feign pour créer le compte et envoyer le mail d'invitation.
-     * Ici, l'invitation est simulée et tracée dans le journal d'audit.
+     * <p>Délègue à auth-service : création d'un lien d'activation à usage unique envoyé par email ;
+     * le compte est créé quand l'invité choisit son mot de passe.
      *
      * @param tenantId UUID du tenant destinataire
      * @param request  DTO contenant les informations de l'invité
@@ -165,21 +164,21 @@ public class AdminTenantService {
             throw new AdminException("Impossible d'inviter un utilisateur dans un tenant suspendu.");
         }
 
-        String inviteDetails = String.format(
-            "{\"email\":\"%s\",\"firstName\":\"%s\",\"lastName\":\"%s\",\"role\":\"%s\",\"tenantSlug\":\"%s\"}",
-            request.email(), request.firstName(), request.lastName(), request.role(), tenant.getSlug()
-        );
-        logAudit("INVITE_USER", "User", request.email(), null, inviteDetails);
+        if (tenant.getAuthTenantId() == null) {
+            throw new AdminException("Ce tenant n'est pas rattaché à auth-service (authTenantId absent).");
+        }
+        AuthServiceClient.AuthInvitation invitation = authServiceClient.invite(
+            tenant.getAuthTenantId(), request.email(), request.firstName(), request.lastName(),
+            java.util.Set.of(request.role()));
 
-        log.info("Invitation simulée pour {} dans le tenant {}", request.email(), tenant.getSlug());
+        // Journal d'audit : aucune donnée secrète (le lien reste dans l'email)
+        logAudit("INVITE_USER", "User", request.email(), null,
+            String.format("{\"role\":\"%s\",\"tenantSlug\":\"%s\",\"emailSent\":%s}",
+                request.role(), tenant.getSlug(), invitation.emailSent()));
+        log.info("Invitation créée dans le tenant {} (email envoyé : {})", tenant.getSlug(), invitation.emailSent());
 
-        return new UserInviteResponse(
-            request.email(),
-            request.firstName(),
-            request.lastName(),
-            request.role(),
-            "INVITATION_SENT"
-        );
+        return new UserInviteResponse(request.email(), request.firstName(), request.lastName(), request.role(),
+            invitation.emailSent() ? "INVITATION_SENT" : "INVITATION_CREATED_EMAIL_FAILED");
     }
 
     /**

@@ -20,4 +20,7 @@
     <!-- V3 : Catalogue de modules vendables + droits par tenant -->
     <include file="V3__modules.sql" relativeToChangelogFile="true"/>
 
+    <!-- V4 : Invitations d'utilisateurs -->
+    <include file="V4__invitations.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

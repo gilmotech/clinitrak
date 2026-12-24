@@ -134,3 +134,22 @@ d'un tenant sans module `EXCHANGE`, sauf `/auth/**` et `/public/**` (inscription
 - Configuration : `SERVICE_CLIENT_SECRET`, `AUTH_SERVICE_URL`, `MODULE_ACCESS_ENABLED` ; déclarer le client
   `exchange-service` (hash BCrypt, **aucun rôle**) dans `clinitrak.security.service-auth.clients`.
 - Constat : inscription et connexion des externes ne sont pas rattachées à un tenant (email unique global).
+
+## Invitation d'utilisateurs
+
+Flux : un administrateur invite → lien à usage unique envoyé par email → l'invité choisit son mot de passe → le compte
+est créé. Le compte n'existe qu'à l'acceptation.
+
+| Méthode | Chemin | Accès | Description |
+|---|---|---|---|
+| POST | `/api/v1/tenants/{tenantId}/invitations` | SUPER_ADMIN (tout tenant) ou ADMIN_TENANT (son tenant) | `{email, firstName, lastName, roles[]}` → 201 `{id, email, roles, expiresAt, emailSent}`. Remplace (révoque) une invitation en cours du même email. Refus 400 : `ROLE_SUPER_ADMIN`, rôle inconnu, email déjà inscrit |
+| POST | `/api/v1/auth/invitations/accept` | public (le jeton fait foi) | `{token, password}` → 201 `{email}` ; 400 `Invitation invalide ou expirée` (message unique : inconnu, expiré, déjà utilisé, révoqué) |
+| POST | `/api/v1/admin/tenants/{id}/users/invite` | admin-service | Délègue à auth-service avec un seul rôle (`role`) ; statut `INVITATION_SENT` ou `INVITATION_CREATED_EMAIL_FAILED` |
+
+- Jeton : 32 octets aléatoires (Base64 URL), **jamais stocké ni journalisé** (SHA-256 en base, table `invitations`, V4),
+  validité 7 jours (`clinitrak.invitations.ttl-days`). Il n'est **jamais renvoyé par l'API** : il n'existe que dans l'email.
+- Email : notification-service (`USER_INVITED`, template `user-invited`) avec un jeton de service émis par auth-service
+  (rôle `ROLE_SERVICE_AUTH`, 5 min). Lien : `clinitrak.invitations.accept-url` (défaut
+  `http://localhost:4200/accept-invitation?token=…`) — **page à créer côté frontend** (appelle `/auth/invitations/accept`).
+- Un envoi échoué (`emailSent: false`) n'annule pas l'invitation : relancer l'invitation pour la renvoyer.
+- Sans SMTP (bundle minimal) il n'y a aucun moyen de recevoir le lien : prévoir un SMTP ou une procédure de repli.

@@ -45,7 +45,7 @@ public class NotificationController {
      */
     @PostMapping("/send")
     @Operation(summary = "Envoyer une notification", description = "Réservé aux services internes et SUPER_ADMIN")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN_TENANT', 'SERVICE_BATCH')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN_TENANT', 'SERVICE_BATCH', 'SERVICE_AUTH')")
     public ResponseEntity<NotificationResponse> send(@Valid @RequestBody SendNotificationRequest request) {
         NotificationResponse response = notificationService.send(request);
         log.info("Notification envoyée : type={}, recipient={}", request.type(), request.recipientUserId());

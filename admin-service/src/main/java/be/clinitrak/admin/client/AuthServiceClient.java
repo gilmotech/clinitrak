@@ -40,6 +40,13 @@ public class AuthServiceClient {
     private record CreateBody(String slug, String name, String domain, String contactEmail, Set<String> moduleCodes) {
     }
 
+    /** Invitation créée par auth-service (le lien n'est jamais renvoyé). */
+    public record AuthInvitation(UUID id, String email, List<String> roles, boolean emailSent) {
+    }
+
+    private record InviteBody(String email, String firstName, String lastName, Set<String> roles) {
+    }
+
     private final RestClient restClient;
 
     /**
@@ -79,6 +86,31 @@ public class AuthServiceClient {
      * @return tous les tenants d'auth-service avec leurs modules effectifs
      * @throws AdminException si auth-service est injoignable
      */
+    /**
+     * Crée une invitation dans auth-service (JWT de l'appelant transmis).
+     *
+     * @param authTenantId tenant d'auth-service
+     * @param email        invité
+     * @param firstName    prénom
+     * @param lastName     nom
+     * @param roles        rôles accordés
+     * @return invitation créée
+     * @throws AdminException si auth-service refuse ou est injoignable
+     */
+    public AuthInvitation invite(UUID authTenantId, String email, String firstName, String lastName, Set<String> roles) {
+        try {
+            return restClient.post().uri("/api/v1/tenants/{id}/invitations", authTenantId)
+                .headers(this::forwardAuthorization)
+                .body(new InviteBody(email, firstName, lastName, roles))
+                .retrieve().body(AuthInvitation.class);
+        } catch (RestClientResponseException e) {
+            throw new AdminException("auth-service a refusé l'invitation (" + e.getStatusCode().value()
+                + ") : " + e.getResponseBodyAsString());
+        } catch (Exception e) {
+            throw new AdminException("auth-service injoignable : " + e.getMessage());
+        }
+    }
+
     public List<AuthTenant> listTenants() {
         try {
             List<AuthTenant> result = restClient.get().uri("/api/v1/tenants")

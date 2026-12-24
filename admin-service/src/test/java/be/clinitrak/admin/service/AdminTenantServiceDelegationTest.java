@@ -14,6 +14,7 @@ import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -82,5 +83,33 @@ class AdminTenantServiceDelegationTest {
 
         when(auth.listTenants()).thenThrow(new AdminException("injoignable"));
         assertThat(service.listTenants().get(0).activeModules()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("invitation : déléguée à auth-service avec le rôle ; statut selon l'envoi de l'email")
+    void inviteDelegates() {
+        UUID authId = UUID.randomUUID();
+        AdminTenant t = new AdminTenant();
+        t.setId(UUID.randomUUID());
+        t.setSlug("hx-hx");
+        t.setName("HX");
+        t.setAuthTenantId(authId);
+        when(tenants.findById(t.getId())).thenReturn(Optional.of(t));
+        when(auth.invite(eq(authId), eq("a@h.be"), eq("A"), eq("B"), eq(Set.of("ROLE_PHARMACIST"))))
+            .thenReturn(new AuthServiceClient.AuthInvitation(UUID.randomUUID(), "a@h.be", List.of("ROLE_PHARMACIST"), false));
+
+        var r = service.inviteUser(t.getId(), new be.clinitrak.admin.dto.UserInviteRequest("a@h.be", "A", "B", "ROLE_PHARMACIST"));
+        assertThat(r.status()).isEqualTo("INVITATION_CREATED_EMAIL_FAILED");
+    }
+
+    @Test
+    @DisplayName("invitation : tenant sans lien auth-service refusé")
+    void inviteWithoutLink() {
+        AdminTenant t = new AdminTenant();
+        t.setId(UUID.randomUUID());
+        when(tenants.findById(t.getId())).thenReturn(Optional.of(t));
+        assertThatThrownBy(() -> service.inviteUser(t.getId(), new be.clinitrak.admin.dto.UserInviteRequest("a@h.be", "A", "B", "ROLE_PHARMACIST")))
+            .isInstanceOf(AdminException.class);
+        verify(auth, never()).invite(any(), any(), any(), any(), any());
     }
 }
