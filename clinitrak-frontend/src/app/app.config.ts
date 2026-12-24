@@ -1,4 +1,6 @@
-import { ApplicationConfig, inject, provideAppInitializer } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, inject, provideAppInitializer } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
 import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
@@ -7,6 +9,8 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { tenantInterceptor } from './core/interceptors/tenant.interceptor';
 import { provideGilmotech } from '@gilmotech/design-system/app';
 import { AuthService } from './core/services/auth.service';
+
+registerLocaleData(localeFr);
 
 /**
  * Configuration principale de l'application Angular 20.
@@ -30,6 +34,9 @@ export const appConfig: ApplicationConfig = {
 
     // Animations (encore requises par PrimeNG jusqu'à son retrait)
     provideAnimationsAsync(),
+
+    // Dates, nombres et devises en français (pipes date/number/currency)
+    { provide: LOCALE_ID, useValue: 'fr' },
 
     // Design system Gilmotech : textes en français, thème clair/sombre dès le premier écran
     provideGilmotech({ language: 'fr' }),

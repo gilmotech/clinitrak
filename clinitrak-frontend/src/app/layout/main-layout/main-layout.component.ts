@@ -6,9 +6,6 @@ import {
   GdsThemeToggle, GdsToastHost, GdsTopbar, GdsUserMenu, GdsIconName,
 } from '@gilmotech/design-system';
 import { GT_TEXTS } from '@gilmotech/design-system/app';
-import { ToastModule } from 'primeng/toast';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { MessageService, ConfirmationService } from 'primeng/api';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 import { NotificationPanelComponent } from '../../shared/components/notification-panel/notification-panel.component';
 import { currentUser, hasAnyRole } from '../../core/store/auth.store';
@@ -29,10 +26,7 @@ interface NavEntry {
  *
  * <p>Structure : barre supérieure (tenant switcher SUPER_ADMIN, notifications, thème clair/sombre,
  * menu du compte), sidebar filtrée par rôles, contenu routé et hôte de toasts.
- *
- * <p>{@link MessageService} et {@link ConfirmationService} PrimeNG restent fournis, avec leurs hôtes,
- * tant que des écrans non migrés les injectent (retrait au lot 6).
- */
+ * */
 @Component({
   selector: 'app-main-layout',
   standalone: true,
@@ -41,9 +35,7 @@ interface NavEntry {
     GdsShell, GdsTopbar, GdsSidebar, GdsNavGroup, GdsNavItem, GdsUserMenu, GdsMenuItem,
     GdsThemeToggle, GdsToastHost, GdsSelect, GdsIcon,
     OfflineBannerComponent, NotificationPanelComponent,
-    ToastModule, ConfirmDialogModule,
   ],
-  providers: [MessageService, ConfirmationService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-offline-banner />
@@ -93,9 +85,6 @@ interface NavEntry {
 
     <gds-toast-host [closeLabel]="texts.close" />
 
-    <!-- Hôtes PrimeNG transitoires (écrans non encore migrés) -->
-    <p-toast position="top-right" [breakpoints]="{ '768px': { width: '100%', right: '0', left: '0' } }" />
-    <p-confirmDialog [style]="{ width: '28rem' }" acceptLabel="Confirmer" rejectLabel="Annuler" acceptButtonStyleClass="p-button-danger" />
   `,
 })
 export class MainLayoutComponent {

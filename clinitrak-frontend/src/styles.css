@@ -4,9 +4,6 @@
 
 /* @import must come before any rules (including @tailwind expansions) */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-@import "primeicons/primeicons.css";
-@import "primeng/resources/themes/lara-light-blue/theme.css";
-@import "primeng/resources/primeng.css";
 
 /* Tailwind CSS 4 + design system Gilmotech */
 @import "tailwindcss";
@@ -23,13 +20,6 @@
 /* ============================================================
    Reset & Base
    ============================================================ */
-:root {
-  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  --primary-color: #2563eb;
-  --surface-ground: #f8fafc;
-  --border-radius: 8px;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -38,50 +28,11 @@ html, body {
   height: 100%;
   margin: 0;
   padding: 0;
-  font-family: var(--font-family);
+  font-family: var(--font-sans);
   background-color: var(--color-canvas);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-/* ============================================================
-   Surcharges PrimeNG (adaptation à la charte CliniTrak)
-   ============================================================ */
-
-/* Inputs PrimeNG */
-.p-inputtext {
-  border-radius: var(--border-radius) !important;
-  border-color: #d1d5db !important;
-  width: 100%;
-}
-
-.p-inputtext:focus {
-  border-color: var(--primary-color) !important;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2) !important;
-}
-
-/* Boutons PrimeNG */
-.p-button {
-  border-radius: var(--border-radius) !important;
-  font-weight: 500 !important;
-  padding: 0.625rem 1.25rem !important;
-}
-
-/* Cards PrimeNG */
-.p-card {
-  border-radius: 12px !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
-}
-
-.p-card .p-card-header {
-  font-weight: 600 !important;
-  color: #1e293b !important;
-}
-
-/* Messages PrimeNG */
-.p-message {
-  border-radius: var(--border-radius) !important;
 }
 
 /* ============================================================
@@ -106,18 +57,3 @@ html, body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-ink-faint);
 }
-
-/* Badge de statut médical */
-.ct-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.ct-badge-active   { background: #dcfce7; color: #166534; }
-.ct-badge-pending  { background: #fef9c3; color: #854d0e; }
-.ct-badge-closed   { background: #f1f5f9; color: #475569; }
-.ct-badge-rejected { background: #fee2e2; color: #991b1b; }

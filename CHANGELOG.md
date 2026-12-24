@@ -36,6 +36,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 - Formulaire et détail d'étude, avis éthique, réception de stock, dispensation, levée d'aveugle (modale persistante + case de confirmation), demande de statistiques, assistant de demande Exchange : `gds-input`, `gds-select`, `gds-date-picker`, `gds-modal`, indicateurs d'étapes Tailwind (pas de stepper dans le design system). Logique de formulaires inchangée.
 
+#### Lot 6 — Retrait de PrimeNG
+
+- Suppression de `primeng`, `primeflex`, `primeicons`, `@fullcalendar/*` et `chart.js` (plus aucune référence dans `src`), des surcharges PrimeNG de `styles.css` et des hôtes `p-toast` / `p-confirmDialog` du layout. `npm ci` fonctionne sans `--legacy-peer-deps`.
+- Locale `fr` enregistrée (pipes `date`, `number`, `currency` en français). Seuil d'alerte du bundle initial porté à 800 kB (design system inclus).
+
+#### Lot 7 — Tests
+
+- Karma (Chrome headless, `karma.conf.js`, `tsconfig.spec.json`) : store d'authentification, `roleGuard`, badge de statut d'étude.
+- Playwright : 102 parcours/écrans en thème clair et sombre (shell, connexion, dashboard, administration, documents, études, éthique, CTC, pharmacie, échanges), API mockée. Lancer : `npm run e2e` (démarre `ng serve` sur le port 4300).
+
 ---
 
 ## [0.10.0] — 2026-05-17

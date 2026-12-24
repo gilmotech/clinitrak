@@ -30,7 +30,7 @@
             "polyfills": [
               "zone.js"
             ],
-            "tsConfig": "tsconfig.json",
+            "tsConfig": "tsconfig.app.json",
             "assets": [],
             "styles": [
               "src/styles.css"
@@ -42,7 +42,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "800kB",
                   "maximumError": "1MB"
                 },
                 {
@@ -87,7 +87,8 @@
               "zone.js",
               "zone.js/testing"
             ],
-            "tsConfig": "tsconfig.json",
+            "tsConfig": "tsconfig.spec.json",
+            "karmaConfig": "karma.conf.js",
             "assets": [],
             "styles": [
               "src/styles.css"
