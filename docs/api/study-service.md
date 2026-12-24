@@ -709,3 +709,31 @@ Exemple : `ST-2026-00001`
 - `NNNNN` : séquence sur 5 chiffres, unique par tenant et par année
 - Généré automatiquement si non fourni à la création
 - Unique par tenant (contrainte DB)
+
+---
+
+## Règles (audit)
+
+- **Statuts d'une étude** (`PATCH /{id}/status`, `POST /{id}/statuses`) : n'importe quel statut pouvait être posé.
+  Règles par défaut, **à valider par le métier** : `DRAFT` → `SUBMITTED` ou `WITHDRAWN` ; `SUBMITTED` → `APPROVED`,
+  `DRAFT` (retour pour corrections) ou `WITHDRAWN` ; `APPROVED` → `ONGOING` ou `WITHDRAWN` ; `ONGOING` → `SUSPENDED`
+  ou `CLOSED` ; `SUSPENDED` → `ONGOING` ou `CLOSED` ; `CLOSED` et `WITHDRAWN` sont finaux. Autre transition → **409**.
+- **Droits** : changement de statut, contacts et soumissions (écriture) étaient ouverts à tout utilisateur
+  authentifié, y compris `ROLE_EXTERNAL` ; ils sont réservés à `CTC_PM`, `CTC_CRA`, `ADMIN_TENANT`, `SUPER_ADMIN`.
+  Les patients (lecture et écriture) s'y ajoutent `INVESTIGATOR`. La lecture des études reste ouverte (les autres
+  services la consomment).
+- **Patients** : nouveau `PATCH /{id}/patients/{patientId}/status` (`SCREENED` → `ENROLLED` ou `SCREEN_FAILED` ;
+  `ENROLLED` → `ONGOING` ou `WITHDRAWN` ; `ONGOING` → `COMPLETED` ou `WITHDRAWN` ; finaux : `COMPLETED`, `WITHDRAWN`,
+  `SCREEN_FAILED`, 409 sinon) — jusqu'ici un patient ne pouvait plus être modifié du tout. Dates d'inclusion/de sortie
+  posées automatiquement. Plus d'ajout de patient dans une étude `CLOSED` ou `WITHDRAWN` (409).
+- **Inclusion** (`currentEnrollment`) : comptait tous les patients, y compris pré-sélectionnés et en échec de
+  sélection ; elle compte maintenant les patients inclus (`ENROLLED`, `ONGOING`, `COMPLETED`, `WITHDRAWN`).
+- **Numéro éthique** : l'unicité n'était vérifiée qu'à la création ; elle l'est aussi à la modification (409).
+- **Historique des statuts** (`GET /{id}/statuses`) renvoyait l'entité JPA avec l'étude liée (chargement paresseux,
+  risque d'erreur ou de fuite) ; l'étude est exclue, `studyId` est exposé.
+
+### Limites connues
+
+- Pas de modification (hors statut) ni de suppression de patient ; pas de contrôle de l'effectif cible (`targetEnrollment`).
+- Pas de lien automatique entre le statut de l'étude et l'avis éthique (règle à définir, voir la feuille de route).
+- Numérotation `ST-AAAA-NNNNN` par comptage : deux créations simultanées peuvent entrer en concurrence (boucle de rattrapage, pas de séquence).

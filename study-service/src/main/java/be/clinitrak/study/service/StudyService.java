@@ -136,6 +136,12 @@ public class StudyService {
         UUID tenantId = resolveTenantId();
         ClinicalStudy study = findStudyOrThrow(studyId, tenantId);
 
+        if (request.ethicsNumber() != null && !request.ethicsNumber().isBlank()
+            && !request.ethicsNumber().equals(study.getEthicsNumber())
+            && studyRepository.existsByEthicsNumberAndTenantId(request.ethicsNumber(), tenantId)) {
+            throw new StudyException("Un numéro éthique identique existe déjà : " + request.ethicsNumber(),
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
         studyMapper.updateFromRequest(request, study);
         if (request.customFields() != null) {
             study.setCustomFields(new java.util.HashMap<>(
@@ -162,6 +168,11 @@ public class StudyService {
         ClinicalStudy study = findStudyOrThrow(studyId, tenantId);
 
         StudyStatus previousStatus = study.getCurrentStatus();
+        if (!STUDY_TRANSITIONS.getOrDefault(previousStatus, java.util.Set.of()).contains(request.status())) {
+            throw new StudyException("Transition de statut interdite : " + previousStatus + " → " + request.status()
+                + " (autorisées : " + STUDY_TRANSITIONS.getOrDefault(previousStatus, java.util.Set.of()) + ")",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
         study.setCurrentStatus(request.status());
 
         // Mise à jour de la date d'approbation si applicable
@@ -367,6 +378,10 @@ public class StudyService {
             throw new StudyException("Le code patient '" + request.patientCode() + "' existe déjà dans cette étude");
         }
 
+        if (study.getCurrentStatus() == StudyStatus.CLOSED || study.getCurrentStatus() == StudyStatus.WITHDRAWN) {
+            throw new StudyException("Étude " + study.getCurrentStatus() + " : plus d'ajout de patient",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
         Patient patient = studyMapper.fromPatientRequest(request);
         patient.setStudy(study);
         patient.setTenantId(tenantId);
@@ -378,13 +393,55 @@ public class StudyService {
         Patient saved = patientRepository.save(patient);
 
         // Met à jour le compteur d'inclusion de l'étude
-        long patientCount = patientRepository.countByStudyIdAndTenantId(studyId, tenantId);
-        study.setCurrentEnrollment((int) patientCount);
-        studyRepository.save(study);
+        long patientCount = refreshEnrollment(study, tenantId);
 
         log.debug("Patient {} ajouté à l'étude {} (total: {})",
             request.patientCode(), study.getStudyNumber(), patientCount);
         return studyMapper.toPatientResponse(saved);
+    }
+
+    /**
+     * Change le statut d'un patient (règles : {@code PATIENT_TRANSITIONS}) ; l'inclusion de l'étude est recalculée.
+     * Une inclusion renseigne {@code inclusionDate} (aujourd'hui si absente), une sortie {@code exclusionDate}.
+     *
+     * @param studyId   étude
+     * @param patientId patient
+     * @param status    nouveau statut
+     * @return patient mis à jour
+     * @throws StudyException 409 si la transition est interdite
+     */
+    @Transactional
+    public PatientResponse updatePatientStatus(UUID studyId, UUID patientId, be.clinitrak.study.domain.enums.PatientStatus status) {
+        UUID tenantId = resolveTenantId();
+        ClinicalStudy study = findStudyOrThrow(studyId, tenantId);
+        Patient patient = patientRepository.findByIdAndStudyIdAndTenantId(patientId, studyId, tenantId)
+            .orElseThrow(() -> new StudyNotFoundException("Patient introuvable : " + patientId));
+        java.util.Set<be.clinitrak.study.domain.enums.PatientStatus> allowed =
+            PATIENT_TRANSITIONS.getOrDefault(patient.getStatus(), java.util.Set.of());
+        if (!allowed.contains(status)) {
+            throw new StudyException("Transition de statut patient interdite : " + patient.getStatus() + " → " + status
+                + (allowed.isEmpty() ? " (statut final)" : " (autorisées : " + allowed + ")"),
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
+        patient.setStatus(status);
+        if (status == be.clinitrak.study.domain.enums.PatientStatus.ENROLLED && patient.getInclusionDate() == null) {
+            patient.setInclusionDate(LocalDate.now());
+        }
+        if (status == be.clinitrak.study.domain.enums.PatientStatus.WITHDRAWN
+            || status == be.clinitrak.study.domain.enums.PatientStatus.SCREEN_FAILED) {
+            patient.setExclusionDate(LocalDate.now());
+        }
+        Patient saved = patientRepository.save(patient);
+        refreshEnrollment(study, tenantId);
+        log.info("Patient {} de l'étude {} : statut {} (tenant: {})", patientId, study.getStudyNumber(), status, tenantId);
+        return studyMapper.toPatientResponse(saved);
+    }
+
+    private long refreshEnrollment(ClinicalStudy study, UUID tenantId) {
+        long enrolled = patientRepository.countByStudyIdAndTenantIdAndStatusIn(study.getId(), tenantId, ENROLLED_STATUSES);
+        study.setCurrentEnrollment((int) enrolled);
+        studyRepository.save(study);
+        return enrolled;
     }
 
     // ----------------------------------------------------------------
@@ -460,6 +517,25 @@ public class StudyService {
      */
     /** Type d'objet des champs configurables de ce service. */
     public static final String OBJECT_TYPE = "STUDY";
+
+    /** Transitions de statut d'une étude (règles par défaut) ; CLOSED et WITHDRAWN sont finaux. */
+    static final Map<StudyStatus, java.util.Set<StudyStatus>> STUDY_TRANSITIONS = Map.of(
+        StudyStatus.DRAFT, java.util.Set.of(StudyStatus.SUBMITTED, StudyStatus.WITHDRAWN),
+        StudyStatus.SUBMITTED, java.util.Set.of(StudyStatus.APPROVED, StudyStatus.DRAFT, StudyStatus.WITHDRAWN),
+        StudyStatus.APPROVED, java.util.Set.of(StudyStatus.ONGOING, StudyStatus.WITHDRAWN),
+        StudyStatus.ONGOING, java.util.Set.of(StudyStatus.SUSPENDED, StudyStatus.CLOSED),
+        StudyStatus.SUSPENDED, java.util.Set.of(StudyStatus.ONGOING, StudyStatus.CLOSED));
+
+    /** Transitions de statut d'un patient ; COMPLETED, WITHDRAWN et SCREEN_FAILED sont finaux. */
+    static final Map<be.clinitrak.study.domain.enums.PatientStatus, java.util.Set<be.clinitrak.study.domain.enums.PatientStatus>> PATIENT_TRANSITIONS = Map.of(
+        be.clinitrak.study.domain.enums.PatientStatus.SCREENED, java.util.Set.of(be.clinitrak.study.domain.enums.PatientStatus.ENROLLED, be.clinitrak.study.domain.enums.PatientStatus.SCREEN_FAILED),
+        be.clinitrak.study.domain.enums.PatientStatus.ENROLLED, java.util.Set.of(be.clinitrak.study.domain.enums.PatientStatus.ONGOING, be.clinitrak.study.domain.enums.PatientStatus.WITHDRAWN),
+        be.clinitrak.study.domain.enums.PatientStatus.ONGOING, java.util.Set.of(be.clinitrak.study.domain.enums.PatientStatus.COMPLETED, be.clinitrak.study.domain.enums.PatientStatus.WITHDRAWN));
+
+    /** Statuts qui comptent dans l'inclusion : le patient a été inclus (ni pré-sélectionné, ni en échec de sélection). */
+    static final java.util.Set<be.clinitrak.study.domain.enums.PatientStatus> ENROLLED_STATUSES = java.util.Set.of(
+        be.clinitrak.study.domain.enums.PatientStatus.ENROLLED, be.clinitrak.study.domain.enums.PatientStatus.ONGOING,
+        be.clinitrak.study.domain.enums.PatientStatus.COMPLETED, be.clinitrak.study.domain.enums.PatientStatus.WITHDRAWN);
 
     /** Convertit l'étude en réponse en ne gardant que les champs configurables lisibles par l'appelant. */
     private StudyResponse toResponse(ClinicalStudy study) {

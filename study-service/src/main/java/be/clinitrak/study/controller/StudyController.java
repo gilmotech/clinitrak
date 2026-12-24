@@ -153,6 +153,7 @@ public class StudyController {
      * @return étude avec le nouveau statut
      */
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Changer le statut d'une étude", description = "Transition de statut avec traçabilité dans l'historique")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Statut mis à jour"),
@@ -215,6 +216,7 @@ public class StudyController {
      * @return 201 Created avec l'étude mise à jour
      */
     @PostMapping("/{id}/statuses")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Ajouter un statut", description = "Ajoute une transition de statut et met à jour le statut courant")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Statut ajouté"),
@@ -259,6 +261,7 @@ public class StudyController {
      * @return 201 Created avec le contact créé
      */
     @PostMapping("/{id}/contacts")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Ajouter un contact", description = "Ajoute un contact (investigateur, CRA, coordinateur) à l'étude")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Contact ajouté"),
@@ -282,6 +285,7 @@ public class StudyController {
      * @return 204 No Content
      */
     @DeleteMapping("/{id}/contacts/{contactId}")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Supprimer un contact", description = "Désactive un contact de l'étude (soft delete)")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Contact désactivé"),
@@ -327,6 +331,7 @@ public class StudyController {
      * @return 201 Created avec la soumission créée
      */
     @PostMapping("/{id}/submissions")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Ajouter une soumission", description = "Enregistre une soumission réglementaire (initiale, amendement, rapport)")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Soumission ajoutée"),
@@ -354,6 +359,7 @@ public class StudyController {
      * @return page de patients
      */
     @GetMapping("/{id}/patients")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_INVESTIGATOR','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Patients d'une étude", description = "Retourne les patients pseudonymisés (RGPD) avec pagination")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Patients retournés"),
@@ -376,6 +382,7 @@ public class StudyController {
      * @return 201 Created avec le patient créé
      */
     @PostMapping("/{id}/patients")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_INVESTIGATOR','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Ajouter un patient", description = "Enregistre un patient pseudonymisé (code RGPD, pas de données identifiantes)")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Patient ajouté"),
@@ -389,5 +396,24 @@ public class StudyController {
     ) {
         PatientResponse created = studyService.addPatient(id, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    /**
+     * Change le statut d'un patient (inclusion, sortie, fin) et recalcule l'inclusion de l'étude.
+     *
+     * @param id        étude
+     * @param patientId patient
+     * @param body      nouveau statut
+     * @return patient mis à jour
+     */
+    @PatchMapping("/{id}/patients/{patientId}/status")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_INVESTIGATOR','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Changer le statut d'un patient", description = "409 si la transition est interdite")
+    public ResponseEntity<PatientResponse> updatePatientStatus(
+        @PathVariable UUID id,
+        @PathVariable UUID patientId,
+        @Valid @RequestBody PatientStatusRequest body
+    ) {
+        return ResponseEntity.ok(studyService.updatePatientStatus(id, patientId, body.status()));
     }
 }
