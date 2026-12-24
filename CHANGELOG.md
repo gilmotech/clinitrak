@@ -11,6 +11,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - feat(auth): catalogue de modules vendables à deux niveaux (`CTC` = Clinical Trial Center, qui absorbe STUDY, avec sous-modules `CTC_PATIENTS/MONITORING/QUALITY/FINANCE/STATISTICS/TRIALDESK` ; `ETHICS`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING`) et droits par tenant — migration `V3__modules.sql` (`modules` avec `parent_code`, `tenant_modules`, saintluc = tout activé ; un sous-module exige son parent effectif), `ModuleEntitlementService`, API `/api/v1/modules`, `/api/v1/modules/me`, `/api/v1/tenants/{id}/modules[/{code}]` (PUT réservé SUPER_ADMIN), claim JWT `modules` recalculée au login et au refresh. Voir `docs/api/modules.md`
 - test(auth): 24 tests (service, contrôleur MockMvc, JwtService, refresh)
 
+- feat(gateway): contrôle d'accès aux modules vendables (`ModuleAccessFilter`, règles chemin → module, 403 `module-not-licensed`, header `X-User-Modules`), routes `/api/v1/modules/**` et `/api/v1/tenants/**` vers auth-service, 9 tests
+
 ### Fixed
 - fix(auth): `application.yml` — la clé `spring.jackson.serialization.write-dates-as-timestamps` n'existe plus avec Jackson 3 et empêchait le démarrage d'auth-service (Spring Boot 4)
 

@@ -21,6 +21,12 @@ spring:
                 redis-rate-limiter.requestedTokens: 1
                 key-resolver: "#{@ipKeyResolver}"
 
+        # Auth Service — modules vendables et droits par tenant
+        - id: auth-modules
+          uri: http://${AUTH_SERVICE_HOST:clinitrak-auth}:8081
+          predicates:
+            - Path=/api/v1/modules/**,/api/v1/tenants/**
+
         # Study Service
         - id: study-service
           uri: http://${STUDY_SERVICE_HOST:localhost}:${STUDY_SERVICE_PORT:8092}
@@ -109,6 +115,26 @@ spring:
       timeout: 2000ms
 
 clinitrak:
+  gateway:
+    modules:
+      enabled: ${MODULE_ACCESS_ENABLED:true}
+      # Première règle qui correspond s'applique : motifs précis avant motifs larges.
+      # Chemin sans règle = socle (auth, modules, tenants, admin, notifications, batch) : toujours accessible.
+      rules:
+        - { pattern: "/api/v1/studies/*/patients/**",   module: CTC_PATIENTS }
+        - { pattern: "/api/v1/studies/**",              module: CTC }
+        - { pattern: "/api/v1/ctc/monitoring-visits/**", module: CTC_MONITORING }
+        - { pattern: "/api/v1/ctc/quality-events/**",   module: CTC_QUALITY }
+        - { pattern: "/api/v1/ctc/financial-contracts/**", module: CTC_FINANCE }
+        - { pattern: "/api/v1/ctc/statistics-requests/**", module: CTC_STATISTICS }
+        - { pattern: "/api/v1/ctc/desk-requests/**",    module: CTC_TRIALDESK }
+        - { pattern: "/api/v1/ctc/**",                  module: CTC }
+        - { pattern: "/api/v1/ethics/**",               module: ETHICS }
+        - { pattern: "/api/v1/pharmacy/**",             module: PHARMACY }
+        - { pattern: "/api/v1/documents/**",            module: DOCUMENT }
+        - { pattern: "/api/v1/billing/**",              module: BILLING }
+        # EXCHANGE : non appliqué tant que exchange-service (JWT externe distinct, ADR-002) n'émet pas la claim modules
+        - { pattern: "/api/v1/exchange/**",             module: EXCHANGE, enforced: false }
   jwt:
     secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
 

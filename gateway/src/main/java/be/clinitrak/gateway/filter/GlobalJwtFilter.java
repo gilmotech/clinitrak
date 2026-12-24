@@ -103,6 +103,14 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
             String rolesStr = roles != null ? String.join(",", roles.stream()
                     .map(Object::toString).toList()) : "";
 
+            // Modules vendables actifs du tenant (claim absente = aucun module)
+            List<?> modulesClaim = claims.get("modules", List.class);
+            Set<String> modules = modulesClaim != null
+                    ? modulesClaim.stream().map(Object::toString).collect(java.util.stream.Collectors.toUnmodifiableSet())
+                    : Set.of();
+            exchange.getAttributes().put(ModuleAccessFilter.MODULES_ATTRIBUTE, modules);
+            String modulesStr = String.join(",", modules.stream().sorted().toList());
+
             // Propager les claims dans les headers vers les services aval
             ServerWebExchange mutatedExchange = exchange.mutate()
                     .request(r -> r.headers(headers -> {
@@ -110,6 +118,7 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
                         headers.set("X-User-Id", userId != null ? userId : "");
                         headers.set("X-User-Roles", rolesStr);
                         headers.set("X-Tenant-ID", tenantId != null ? tenantId : "");
+                        headers.set("X-User-Modules", modulesStr);
                     }))
                     .build();
 

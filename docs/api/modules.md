@@ -54,3 +54,12 @@ L'access token contient `"modules": ["CTC","CTC_QUALITY","ETHICS"]` : codes des 
 Calculée au login **et recalculée à chaque refresh** (rotation). Une désactivation n'est donc visible qu'au
 plus tard à l'expiration de l'access token en cours (15 min par défaut). **Claim absente (ancien token) = aucun
 droit** sur les modules vendables : `JwtService.extractModules(token)` renvoie une liste vide.
+
+## Contrôle au gateway
+
+`ModuleAccessFilter` (après `GlobalJwtFilter`) lit la claim `modules` et applique les règles de
+`clinitrak.gateway.modules.rules` (première correspondance, motifs précis d'abord). Module absent → `403`
+ProblemDetail `https://clinitrak.be/problems/module-not-licensed` avec la propriété `module`. Un chemin sans règle
+appartient au socle. Le header `X-User-Modules` (codes séparés par des virgules) est propagé aux services aval.
+Toute nouvelle route vendable doit recevoir une règle. `EXCHANGE` est déclaré mais `enforced: false` : les JWT
+externes (ADR-002) n'ont pas de claim `modules`. Interrupteur : `MODULE_ACCESS_ENABLED`.
