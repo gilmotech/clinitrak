@@ -20,4 +20,7 @@
     <!-- V3 : Référentiel d'études local (module vendable sans CTC) -->
     <include file="V3__study_references.sql" relativeToChangelogFile="true"/>
 
+    <!-- V4 : champs configurables -->
+    <include file="V4__custom_fields.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

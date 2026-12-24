@@ -23,6 +23,7 @@ public interface EthicsMapper {
      */
     @Mapping(target = "reviewTypeLabel",  expression = "java(mapReviewTypeLabel(review.getReviewType()))")
     @Mapping(target = "decisionLabel",    expression = "java(mapDecisionLabel(review.getDecision()))")
+    @Mapping(target = "customFields",   ignore = true)
     EthicsReviewResponse toResponse(EthicsReview review);
 
     /**
@@ -46,6 +47,7 @@ public interface EthicsMapper {
     @Mapping(target = "reviewDate",     ignore = true)
     @Mapping(target = "nextReviewDate", ignore = true)
     @Mapping(target = "reminderSent",   ignore = true)
+    @Mapping(target = "customFields",   ignore = true)
     EthicsReview fromCreateRequest(EthicsReviewCreateRequest request);
 
     /**

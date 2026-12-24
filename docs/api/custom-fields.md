@@ -1,8 +1,18 @@
 # Champs configurables (chantier 5)
 
 Bibliothèque partagée `custom-fields` (module Maven, auto-configuration Spring) embarquée par chaque service qui porte
-des objets personnalisables. **Aujourd'hui branchée sur : `STUDY` (study-service).** Ethics, pharmacy et ctc
-reprennent la même mécanique (voir « Brancher un nouvel objet »).
+des objets personnalisables. **Branchée sur :**
+
+| Type d'objet | Service | Entité | Chemin des définitions |
+|---|---|---|---|
+| `STUDY` | study-service | `ClinicalStudy` | `/api/v1/studies/field-definitions` |
+| `ETHICS_REVIEW` | ethics-service | `EthicsReview` | `/api/v1/ethics/field-definitions` |
+| `DRUG` | pharmacy-service | `InvestigationalDrug` | `/api/v1/pharmacy/field-definitions` |
+| `CTC_STUDY` | ctc-service | `SponsorCUSLStudy` | `/api/v1/ctc/field-definitions` |
+
+Valeurs modifiables après création : études (PUT) et dossiers CTC (nouveau `PUT /api/v1/ctc/sponsor-studies/{id}`,
+`ROLE_CTC_MANAGER`). Éthique et pharmacie : valeurs écrites **à la création seulement** (pas d'endpoint de mise à jour
+général). Chaque service a sa propre table `field_definitions` : un champ défini dans un service n'existe pas dans un autre.
 
 ## Principe
 

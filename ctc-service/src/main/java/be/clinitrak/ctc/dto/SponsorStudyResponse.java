@@ -5,6 +5,7 @@ import be.clinitrak.ctc.domain.enums.RegulatoryStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -19,6 +20,7 @@ import java.util.UUID;
  * @param milestones            jalons JSON libres
  * @param regulatoryStatus      statut réglementaire
  * @param regulatoryStatusLabel libellé français du statut réglementaire
+ * @param customFields         valeurs des champs configurables lisibles par l'utilisateur courant
  * @param createdAt             timestamp de création
  */
 public record SponsorStudyResponse(
@@ -31,5 +33,16 @@ public record SponsorStudyResponse(
     String milestones,
     RegulatoryStatus regulatoryStatus,
     String regulatoryStatusLabel,
+    Map<String, Object> customFields,
     LocalDateTime createdAt
-) {}
+) {
+
+    /**
+     * @param values valeurs de champs configurables à exposer
+     * @return une copie de la réponse avec ces valeurs
+     */
+    public SponsorStudyResponse withCustomFields(Map<String, Object> values) {
+        return new SponsorStudyResponse(id, studyId, projectManagerId, craIds, budgetTotal, budgetSpent, milestones,
+            regulatoryStatus, regulatoryStatusLabel, values, createdAt);
+    }
+}

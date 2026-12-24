@@ -5,9 +5,14 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Représente une étude clinique gérée par le CTC en tant que sponsor CUSL.
@@ -61,6 +66,11 @@ public class SponsorCUSLStudy extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "regulatory_status", nullable = false, length = 50)
     private RegulatoryStatus regulatoryStatus = RegulatoryStatus.IN_PREPARATION;
+
+    /** Valeurs des champs configurables du tenant (JSONB), voir module custom-fields. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_fields", columnDefinition = "jsonb", nullable = false)
+    private Map<String, Object> customFields = new HashMap<>();
 
     /** Identifiant du tenant (UUID sous forme de String). */
     @Column(name = "tenant_id", nullable = false, length = 255)

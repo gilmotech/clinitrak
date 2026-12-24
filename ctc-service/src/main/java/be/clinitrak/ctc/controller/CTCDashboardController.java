@@ -81,6 +81,23 @@ public class CTCDashboardController {
     }
 
     /**
+     * Met à jour une étude sponsor CUSL (dont ses champs configurables).
+     *
+     * @param id      identifiant de l'entrée sponsor
+     * @param request données de mise à jour
+     * @return 200 OK avec l'étude mise à jour
+     */
+    @PutMapping("/sponsor-studies/{id}")
+    @PreAuthorize("hasRole('ROLE_CTC_MANAGER')")
+    @Operation(summary = "Modifier une étude sponsor", description = "Met à jour le chef de projet, le budget et les champs configurables")
+    public ResponseEntity<SponsorStudyResponse> updateSponsorStudy(
+        @PathVariable java.util.UUID id,
+        @Valid @RequestBody SponsorStudyUpdateRequest request
+    ) {
+        return ResponseEntity.ok(sponsorStudyService.update(id, request, TenantContext.getTenantId()));
+    }
+
+    /**
      * Retourne tous les événements qualité du tenant courant.
      *
      * @return 200 OK avec la liste des événements qualité

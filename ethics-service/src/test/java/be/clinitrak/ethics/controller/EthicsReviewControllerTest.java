@@ -102,7 +102,7 @@ class EthicsReviewControllerTest {
     void createReview_shouldReturn201_withCreatedReview() throws Exception {
         // given
         EthicsReviewCreateRequest request = new EthicsReviewCreateRequest(
-            STUDY_ID, ReviewType.INITIAL, LocalDate.now(), "Dr. Dupont", null
+            STUDY_ID, ReviewType.INITIAL, LocalDate.now(), "Dr. Dupont", null, null
         );
         EthicsReviewResponse response = buildMockResponse();
         when(reviewService.createReview(any(EthicsReviewCreateRequest.class))).thenReturn(response);
@@ -236,6 +236,7 @@ class EthicsReviewControllerTest {
             null,
             "Dr. Dupont",
             false,
+            null,
             Instant.now(),
             Instant.now()
         );

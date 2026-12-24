@@ -45,10 +45,21 @@ class DrugServiceTest {
     @Mock
     private StudyReferenceService studyReferenceService;
 
+    @Mock
+    private be.clinitrak.fields.CustomFields customFields;
+
     @InjectMocks
     private DrugService drugService;
 
     private static final String TENANT_ID = "tenant-test-001";
+
+    @BeforeEach
+    void setUpCustomFields() {
+        // Par défaut : champs configurables transmis tels quels (validation testée dans custom-fields)
+        lenient().when(customFields.write(anyString(), any(), any()))
+            .thenAnswer(inv -> inv.getArgument(2) == null ? java.util.Map.of() : inv.getArgument(2));
+        lenient().when(customFields.read(anyString(), any())).thenAnswer(inv -> inv.getArgument(1));
+    }
     private static final UUID DRUG_ID = UUID.randomUUID();
 
     private DrugCreateRequest buildRequest(String randomizationCode) {
@@ -63,7 +74,8 @@ class DrugServiceTest {
             LocalDate.now().plusYears(2),
             "Conserver à température ambiante",
             DrugCategory.IMP,
-            randomizationCode
+            randomizationCode,
+            null
         );
     }
 
@@ -84,6 +96,7 @@ class DrugServiceTest {
             null, null, drug.getForm(), "Comprimé",
             null, null, null, null,
             drug.getCategory(), "IMP", DrugRegulatoryStatus.PENDING, "En attente",
+            null,
             null
         );
     }
@@ -125,6 +138,39 @@ class DrugServiceTest {
         ArgumentCaptor<InvestigationalDrug> captor = ArgumentCaptor.forClass(InvestigationalDrug.class);
         verify(repository).save(captor.capture());
         assertThat(captor.getValue().getRandomizationCodeEncrypted()).isEqualTo("ENCRYPTED_CODE");
+    }
+
+    @Test
+    @DisplayName("createDrug — les champs configurables soumis sont validés puis stockés")
+    void createDrug_shouldStoreValidatedCustomFields() {
+        DrugCreateRequest base = buildRequest(null);
+        DrugCreateRequest req = new DrugCreateRequest(base.studyId(), base.drugName(), base.inn(), base.dosage(),
+            base.form(), base.manufacturer(), base.batchNumber(), base.expiryDate(), base.storageConditions(),
+            base.category(), null, java.util.Map.of("budget", 10));
+        InvestigationalDrug saved = buildDrug();
+        when(repository.save(any(InvestigationalDrug.class))).thenReturn(saved);
+        when(mapper.toResponse(saved)).thenReturn(buildResponse(saved));
+
+        drugService.create(req, TENANT_ID);
+
+        verify(customFields).write("DRUG", null, java.util.Map.of("budget", 10));
+        ArgumentCaptor<InvestigationalDrug> captor = ArgumentCaptor.forClass(InvestigationalDrug.class);
+        verify(repository).save(captor.capture());
+        assertThat(captor.getValue().getCustomFields()).containsEntry("budget", 10);
+    }
+
+    @Test
+    @DisplayName("getById — n'expose que les champs configurables lisibles par l'utilisateur")
+    void getById_shouldExposeOnlyReadableCustomFields() {
+        InvestigationalDrug drug = buildDrug();
+        drug.setCustomFields(new java.util.HashMap<>(java.util.Map.of("budget", 10, "secret", "x")));
+        when(repository.findById(DRUG_ID)).thenReturn(java.util.Optional.of(drug));
+        when(mapper.toResponse(drug)).thenReturn(buildResponse(drug));
+        when(customFields.read("DRUG", drug.getCustomFields())).thenReturn(java.util.Map.of("budget", 10));
+
+        DrugResponse result = drugService.getById(DRUG_ID, TENANT_ID);
+
+        assertThat(result.customFields()).containsOnlyKeys("budget");
     }
 
     @Test

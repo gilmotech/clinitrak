@@ -109,7 +109,7 @@ class PharmacyDrugControllerTest {
             "study-001", "TestDrug-A", "testdrug", "100mg",
             DrugForm.TABLET, "TestPharma", "LOT-001",
             LocalDate.now().plusYears(2), "Conserver à température ambiante",
-            DrugCategory.IMP, null
+            DrugCategory.IMP, null, null
         );
         DrugResponse response = buildDrugResponse();
         when(drugService.create(any(DrugCreateRequest.class), any())).thenReturn(response);
@@ -196,6 +196,7 @@ class PharmacyDrugControllerTest {
             "IMP",
             DrugRegulatoryStatus.PENDING,
             "En attente",
+            null,
             null
         );
     }

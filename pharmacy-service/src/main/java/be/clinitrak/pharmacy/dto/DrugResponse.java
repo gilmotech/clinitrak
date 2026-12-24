@@ -6,6 +6,7 @@ import be.clinitrak.pharmacy.domain.enums.DrugRegulatoryStatus;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -26,6 +27,7 @@ import java.util.UUID;
  * @param categoryLabel         libellé français de la catégorie
  * @param regulatoryStatus      statut réglementaire (enum)
  * @param regulatoryStatusLabel libellé français du statut réglementaire
+ * @param customFields          valeurs des champs configurables lisibles par l'utilisateur courant
  * @param createdAt             date de création
  */
 public record DrugResponse(
@@ -44,5 +46,17 @@ public record DrugResponse(
     String categoryLabel,
     DrugRegulatoryStatus regulatoryStatus,
     String regulatoryStatusLabel,
+    Map<String, Object> customFields,
     LocalDateTime createdAt
-) {}
+) {
+
+    /**
+     * @param values valeurs de champs configurables à exposer
+     * @return une copie de la réponse avec ces valeurs
+     */
+    public DrugResponse withCustomFields(Map<String, Object> values) {
+        return new DrugResponse(id, studyId, drugName, inn, dosage, form, formLabel, manufacturer, batchNumber,
+            expiryDate, storageConditions, category, categoryLabel, regulatoryStatus, regulatoryStatusLabel,
+            values, createdAt);
+    }
+}

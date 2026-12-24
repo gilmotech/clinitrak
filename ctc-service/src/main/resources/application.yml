@@ -21,6 +21,9 @@ spring:
     enabled: true
 
 clinitrak:
+  fields:
+    base-path: /api/v1/ctc/field-definitions
+    object-types: CTC_STUDY
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}

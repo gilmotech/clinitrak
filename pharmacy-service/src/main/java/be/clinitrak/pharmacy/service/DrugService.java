@@ -1,5 +1,6 @@
 package be.clinitrak.pharmacy.service;
 
+import be.clinitrak.fields.CustomFields;
 import be.clinitrak.pharmacy.domain.entity.InvestigationalDrug;
 import be.clinitrak.pharmacy.domain.enums.DrugRegulatoryStatus;
 import be.clinitrak.pharmacy.domain.repository.InvestigationalDrugRepository;
@@ -31,6 +32,15 @@ public class DrugService {
     private final PharmacyMapper mapper;
     private final EncryptionService encryptionService;
     private final StudyReferenceService studyReferenceService;
+    private final CustomFields customFields;
+
+    /** Type d'objet des champs configurables de ce service. */
+    public static final String OBJECT_TYPE = "DRUG";
+
+    /** Convertit le médicament en réponse en ne gardant que les champs configurables lisibles par l'appelant. */
+    private DrugResponse toResponse(InvestigationalDrug drug) {
+        return mapper.toResponse(drug).withCustomFields(customFields.read(OBJECT_TYPE, drug.getCustomFields()));
+    }
 
     /**
      * Retourne tous les médicaments non supprimés du tenant.
@@ -42,7 +52,7 @@ public class DrugService {
     public List<DrugResponse> getAll(String tenantId) {
         return repository.findByTenantIdAndDeletedFalse(tenantId)
             .stream()
-            .map(mapper::toResponse)
+            .map(this::toResponse)
             .toList();
     }
 
@@ -59,7 +69,7 @@ public class DrugService {
         InvestigationalDrug drug = repository.findById(id)
             .filter(d -> d.getTenantId().equals(tenantId) && !d.isDeleted())
             .orElseThrow(() -> new PharmacyNotFoundException("Drug", id));
-        return mapper.toResponse(drug);
+        return toResponse(drug);
     }
 
     /**
@@ -90,8 +100,9 @@ public class DrugService {
             drug.setRandomizationCodeEncrypted(encryptionService.encrypt(req.randomizationCode()));
         }
         drug.setTenantId(tenantId);
+        drug.setCustomFields(new java.util.HashMap<>(customFields.write(OBJECT_TYPE, null, req.customFields())));
         log.info("Création médicament : {} pour étude {} (tenant: {})", req.drugName(), req.studyId(), tenantId);
-        return mapper.toResponse(repository.save(drug));
+        return toResponse(repository.save(drug));
     }
 
     /**

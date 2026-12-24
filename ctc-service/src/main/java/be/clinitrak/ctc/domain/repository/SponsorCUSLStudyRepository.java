@@ -26,6 +26,15 @@ public interface SponsorCUSLStudyRepository extends JpaRepository<SponsorCUSLStu
     List<SponsorCUSLStudy> findByTenantIdAndDeletedFalse(String tenantId);
 
     /**
+     * Retourne l'étude sponsor d'identifiant donné pour un tenant donné.
+     *
+     * @param id       identifiant de l'entrée sponsor
+     * @param tenantId identifiant du tenant
+     * @return optionnel de l'étude sponsor si elle existe
+     */
+    Optional<SponsorCUSLStudy> findByIdAndTenantIdAndDeletedFalse(UUID id, String tenantId);
+
+    /**
      * Retourne l'étude sponsor correspondant à un studyId pour un tenant donné.
      *
      * @param studyId  identifiant de l'étude (référence study-service, unique par tenant)

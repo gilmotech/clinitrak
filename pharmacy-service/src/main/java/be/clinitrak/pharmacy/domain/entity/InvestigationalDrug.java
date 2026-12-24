@@ -6,9 +6,13 @@ import be.clinitrak.pharmacy.domain.enums.DrugRegulatoryStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Médicament expérimental (IMP/NIMP/Placebo) utilisé dans les études cliniques.
@@ -71,4 +75,9 @@ public class InvestigationalDrug extends BaseEntity {
     /** Identifiant du tenant propriétaire de cet enregistrement. */
     @Column(nullable = false)
     private String tenantId;
+
+    /** Valeurs des champs configurables du tenant (JSONB), voir module custom-fields. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_fields", columnDefinition = "jsonb", nullable = false)
+    private Map<String, Object> customFields = new HashMap<>();
 }
