@@ -11,11 +11,12 @@ set -euo pipefail
 declare -A SERVICES=(
     [8080]="gateway"
     [8081]="auth"
-    [8082]="study"
-    [8084]="ethics"
-    [8085]="ctc"
-    [8086]="pharmacy"
-    [8087]="exchange"
+    [8092]="study"
+    [8093]="ethics"
+    [8084]="ctc"
+    [8085]="pharmacy"
+    [8086]="exchange"
+    [8087]="billing"
     [8088]="document"
     [8089]="batch"
     [8090]="notification"
@@ -23,7 +24,7 @@ declare -A SERVICES=(
 )
 
 # Ordre d'affichage (ports triés)
-PORTS_ORDER=(8080 8081 8082 8084 8085 8086 8087 8088 8089 8090 8091)
+PORTS_ORDER=(8080 8081 8092 8093 8084 8085 8086 8087 8088 8089 8090 8091)
 
 # ── Systemd services ───────────────────────────────────────────────────────────
 SYSTEMD_SERVICES=(
@@ -34,6 +35,7 @@ SYSTEMD_SERVICES=(
     clinitrak-ctc
     clinitrak-pharmacy
     clinitrak-exchange
+    clinitrak-billing
     clinitrak-document
     clinitrak-batch
     clinitrak-notification
