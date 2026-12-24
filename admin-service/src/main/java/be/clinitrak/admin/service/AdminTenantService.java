@@ -96,7 +96,7 @@ public class AdminTenantService {
 
         tenant = tenantRepository.save(tenant);
 
-        logAudit("CREATE_TENANT", "AdminTenant", tenant.getId().toString(), null, toJson(tenant));
+        logAudit("CREATE_TENANT", "AdminTenant", tenant.getId().toString(), null, toJson(tenant), String.valueOf(tenant.getAuthTenantId()));
 
         log.info("Tenant créé : slug={}, id={}", tenant.getSlug(), tenant.getId());
         return toResponse(tenant, Set.copyOf(authTenant.activeModules()));
@@ -127,19 +127,21 @@ public class AdminTenantService {
         AdminTenant tenant = findTenantOrThrow(tenantId);
         String oldConfig = tenant.getConfiguration();
 
+        validateConfig(request);
+        TenantConfiguration current = readConfiguration(oldConfig);
+        // mise à jour partielle : un champ absent conserve sa valeur actuelle (avant, il revenait à la valeur par défaut)
         TenantConfiguration config = new TenantConfiguration(
-            request.ceNumberFormat() != null ? request.ceNumberFormat() : "YYYY/NNNN",
-            request.timezone() != null ? request.timezone() : "Europe/Brussels",
-            request.defaultLanguage() != null ? request.defaultLanguage() : "fr",
-            request.maxUsers() != null ? request.maxUsers() : 50,
-            request.storageQuotaGb() != null ? request.storageQuotaGb() : 10,
-            Map.of()
+            request.ceNumberFormat() != null ? request.ceNumberFormat() : current.ceNumberFormat(),
+            request.timezone() != null ? request.timezone() : current.timezone(),
+            request.defaultLanguage() != null ? request.defaultLanguage() : current.defaultLanguage(),
+            request.maxUsers() != null ? request.maxUsers() : current.maxUsers(),
+            request.storageQuotaGb() != null ? request.storageQuotaGb() : current.storageQuotaGb(),
+            current.enabledFeatures() != null ? current.enabledFeatures() : Map.of()
         );
-
         tenant.setConfiguration(toJson(config));
         tenant = tenantRepository.save(tenant);
 
-        logAudit("UPDATE_CONFIG", "AdminTenant", tenantId.toString(), oldConfig, tenant.getConfiguration());
+        logAudit("UPDATE_CONFIG", "AdminTenant", tenantId.toString(), oldConfig, tenant.getConfiguration(), String.valueOf(tenant.getAuthTenantId()));
 
         log.info("Configuration mise à jour pour le tenant : id={}", tenantId);
         return toResponse(tenant, modulesOf(tenant));
@@ -174,7 +176,7 @@ public class AdminTenantService {
         // Journal d'audit : aucune donnée secrète (le lien reste dans l'email)
         logAudit("INVITE_USER", "User", request.email(), null,
             String.format("{\"role\":\"%s\",\"tenantSlug\":\"%s\",\"emailSent\":%s}",
-                request.role(), tenant.getSlug(), invitation.emailSent()));
+                request.role(), tenant.getSlug(), invitation.emailSent()), String.valueOf(tenant.getAuthTenantId()));
         log.info("Invitation créée dans le tenant {} (email envoyé : {})", tenant.getSlug(), invitation.emailSent());
 
         return new UserInviteResponse(request.email(), request.firstName(), request.lastName(), request.role(),
@@ -194,20 +196,16 @@ public class AdminTenantService {
     public TenantStatisticsResponse getTenantStatistics(UUID tenantId) {
         AdminTenant tenant = findTenantOrThrow(tenantId);
 
-        Set<String> modules = modulesOf(tenant);
-        Map<String, Long> moduleUsage = modules.stream()
-            .collect(Collectors.toMap(
-                module -> module.toLowerCase(),
-                module -> simulateModuleCount(module)
-            ));
-
+        // Aucun chiffre inventé : les compteurs (utilisateurs, études, usage par module) ne sont pas encore
+        // alimentés par les services propriétaires ; ils valent null tant que ce n'est pas branché.
         return new TenantStatisticsResponse(
             tenant.getId().toString(),
             tenant.getName(),
-            simulateUserCount(tenant),
-            simulateStudyCount(modules),
-            simulateActiveStudyCount(modules),
-            moduleUsage
+            null,
+            null,
+            null,
+            Map.of(),
+            new java.util.TreeSet<>(modulesOf(tenant))
         );
     }
 
@@ -264,9 +262,15 @@ public class AdminTenantService {
      */
     private void logAudit(String action, String entityType, String entityId,
                           String oldValue, String newValue) {
+        logAudit(action, entityType, entityId, oldValue, newValue, null);
+    }
+
+    private void logAudit(String action, String entityType, String entityId,
+                          String oldValue, String newValue, String tenantId) {
         try {
             SystemAuditLog log = new SystemAuditLog();
             log.setAction(action);
+            log.setTenantId(tenantId);
             log.setEntityType(entityType);
             log.setEntityId(entityId);
             log.setOldValue(oldValue);
@@ -280,7 +284,7 @@ public class AdminTenantService {
 
             auditLogRepository.save(log);
         } catch (Exception e) {
-            AdminTenantService.log.warn("Impossible d'enregistrer le log d'audit : {}", e.getMessage());
+            AdminTenantService.log.error("Journal d'audit non enregistré pour l'action {} : {}", action, e.getMessage());
         }
     }
 
@@ -305,56 +309,38 @@ public class AdminTenantService {
      * @param tenant tenant cible
      * @return nombre simulé d'utilisateurs
      */
-    private long simulateUserCount(AdminTenant tenant) {
-        return switch (tenant.getSubscriptionType()) {
-            case ENTERPRISE -> 42L;
-            case PROFESSIONAL -> 15L;
-            default -> 5L;
-        };
+    private void validateConfig(TenantConfigUpdateRequest r) {
+        if (r.timezone() != null) {
+            try {
+                java.time.ZoneId.of(r.timezone());
+            } catch (java.time.DateTimeException e) {
+                throw new AdminException("Fuseau horaire inconnu : " + r.timezone());
+            }
+        }
+        if (r.defaultLanguage() != null && !r.defaultLanguage().matches("[a-z]{2}")) {
+            throw new AdminException("Langue invalide (code à deux lettres, ex. fr) : " + r.defaultLanguage());
+        }
+        if (r.maxUsers() != null && r.maxUsers() < 1) {
+            throw new AdminException("maxUsers doit être supérieur à 0");
+        }
+        if (r.storageQuotaGb() != null && r.storageQuotaGb() < 1) {
+            throw new AdminException("storageQuotaGb doit être supérieur à 0");
+        }
     }
 
-    /**
-     * Simule un nombre total d'études pour un tenant (données mockées).
-     *
-     * @param modules modules effectifs du tenant
-     * @return nombre simulé d'études
-     */
-    private long simulateStudyCount(Set<String> modules) {
-        return modules.contains(STUDY_MODULE) ? 28L : 0L;
+    private TenantConfiguration readConfiguration(String json) {
+        TenantConfiguration defaults = new TenantConfiguration("YYYY/NNNN", "Europe/Brussels", "fr", 50, 10, Map.of());
+        if (json == null || json.isBlank()) {
+            return defaults;
+        }
+        try {
+            return objectMapper.readValue(json, TenantConfiguration.class);
+        } catch (Exception e) {
+            log.warn("Configuration de tenant illisible, valeurs par défaut utilisées : {}", e.getMessage());
+            return defaults;
+        }
     }
 
-    /**
-     * Simule un nombre d'études actives pour un tenant (données mockées).
-     *
-     * @param modules modules effectifs du tenant
-     * @return nombre simulé d'études actives
-     */
-    private long simulateActiveStudyCount(Set<String> modules) {
-        return modules.contains(STUDY_MODULE) ? 12L : 0L;
-    }
-
-    /**
-     * Simule un compteur d'entités pour un module donné (données mockées).
-     *
-     * @param module module à simuler
-     * @return nombre simulé d'entités dans ce module
-     */
-    private long simulateModuleCount(String module) {
-        return switch (module) {
-            case "CTC" -> 28L;
-            case "ETHICS" -> 14L;
-            case "PHARMACY" -> 156L;
-            case "EXCHANGE" -> 23L;
-            case "BILLING" -> 89L;
-            case "DOCUMENT" -> 312L;
-            default -> 7L;
-        };
-    }
-
-    /**
-     * Lit dans auth-service les modules effectifs de chaque tenant, indexés par identifiant auth-service.
-     * En cas d'indisponibilité d'auth-service, retourne une table vide (les modules s'affichent vides).
-     */
     private Map<UUID, Set<String>> fetchModulesByAuthTenant() {
         try {
             return authServiceClient.listTenants().stream().collect(Collectors.toMap(

@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -35,6 +36,7 @@ public class SystemAuditLogService {
 
     private final SystemAuditLogRepository auditLogRepository;
     private final EntityManager entityManager;
+    private final be.clinitrak.admin.config.HealthProperties healthProperties;
 
     /**
      * Recherche paginée des logs d'audit avec filtres optionnels.
@@ -63,37 +65,91 @@ public class SystemAuditLogService {
     }
 
     /**
-     * Vérifie la connectivité à la base de données et retourne le rapport de santé.
+     * Santé réelle de la plateforme : base de données locale puis {@code GET <service>/actuator/health} de chaque
+     * service configuré (en parallèle, 3 s maximum chacun). Un service injoignable ou qui ne répond pas {@code UP}
+     * est {@code DOWN} ; rien n'est déduit de la base locale.
      *
-     * <p>Tente une requête SQL simple pour valider la connexion. Les autres services
-     * (auth, study, etc.) sont reportés avec un statut indicatif basé sur la disponibilité
-     * de la base partagée.
-     *
-     * @return {@link SystemHealthResponse} avec le statut "UP" ou "DEGRADED"
+     * @return statut global ({@code UP} si tout est UP, sinon {@code DEGRADED}) et statut par service
      */
     public SystemHealthResponse getSystemHealth() {
         Map<String, String> services = new LinkedHashMap<>();
-        String overallStatus;
-
-        boolean dbOk = checkDatabaseConnectivity();
-        String dbStatus = dbOk ? "UP" : "DOWN";
-        services.put("database", dbStatus);
-
-        // Statuts indicatifs des services — dans l'architecture finale, ces
-        // statuts seront obtenus via les endpoints /actuator/health de chaque service.
-        services.put("auth-service", dbOk ? "UP" : "UNKNOWN");
-        services.put("study-service", dbOk ? "UP" : "UNKNOWN");
-        services.put("ethics-service", dbOk ? "UP" : "UNKNOWN");
-        services.put("ctc-service", dbOk ? "UP" : "UNKNOWN");
-        services.put("pharmacy-service", dbOk ? "UP" : "UNKNOWN");
-        services.put("exchange-service", dbOk ? "UP" : "UNKNOWN");
+        services.put("database", checkDatabaseConnectivity() ? "UP" : "DOWN");
         services.put("admin-service", "UP");
+        Map<String, java.util.concurrent.CompletableFuture<String>> checks = new LinkedHashMap<>();
+        healthProperties.getServices().forEach((name, url) ->
+            checks.put(name, java.util.concurrent.CompletableFuture.supplyAsync(() -> checkService(url))));
+        checks.forEach((name, future) -> services.put(name, future.join()));
+        String overall = services.values().stream().allMatch("UP"::equals) ? "UP" : "DEGRADED";
+        return new SystemHealthResponse(overall, services, LocalDateTime.now());
+    }
 
-        overallStatus = dbOk ? "UP" : "DEGRADED";
+    private String checkService(String baseUrl) {
+        try {
+            java.net.http.HttpClient http = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofSeconds(3)).build();
+            java.net.http.HttpResponse<String> response = http.send(
+                java.net.http.HttpRequest.newBuilder(java.net.URI.create(baseUrl.replaceAll("/+$", "") + "/actuator/health"))
+                    .timeout(java.time.Duration.ofSeconds(3)).GET().build(),
+                java.net.http.HttpResponse.BodyHandlers.ofString());
+            return response.statusCode() == 200 && response.body().replace(" ", "").contains("\"status\":\"UP\"") ? "UP" : "DOWN";
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "DOWN";
+        } catch (Exception e) {
+            return "DOWN";
+        }
+    }
 
-        log.debug("Health check : statut global={}", overallStatus);
+    /** Nombre maximal de lignes d'un export, pour borner la mémoire. */
+    public static final int EXPORT_MAX_ROWS = 50_000;
 
-        return new SystemHealthResponse(overallStatus, services, LocalDateTime.now());
+    /**
+     * Exporte le journal d'audit filtré au format Excel (plus récent d'abord, {@value #EXPORT_MAX_ROWS} lignes au
+     * plus). Les cellules commençant par {@code = + - @} sont préfixées pour ne pas être interprétées comme des formules.
+     *
+     * @param tenantId filtre tenant
+     * @param userId   filtre utilisateur
+     * @param action   filtre action
+     * @param from     début
+     * @param to       fin
+     * @return contenu du classeur .xlsx
+     */
+    public byte[] exportExcel(String tenantId, String userId, String action, LocalDateTime from, LocalDateTime to) {
+        Specification<SystemAuditLog> spec = buildSpecification(tenantId, userId, action, from, to);
+        List<SystemAuditLog> rows = auditLogRepository.findAll(spec,
+            org.springframework.data.domain.PageRequest.of(0, EXPORT_MAX_ROWS,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "timestamp"))).getContent();
+        try (org.apache.poi.xssf.usermodel.XSSFWorkbook wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            var sheet = wb.createSheet("Audit");
+            String[] headers = {"Date", "Tenant", "Utilisateur", "Action", "Type", "Entité", "Ancienne valeur", "Nouvelle valeur", "IP"};
+            var head = sheet.createRow(0);
+            for (int i = 0; i < headers.length; i++) {
+                head.createCell(i).setCellValue(headers[i]);
+            }
+            int r = 1;
+            for (SystemAuditLog l : rows) {
+                var row = sheet.createRow(r++);
+                String[] values = {String.valueOf(l.getTimestamp()), l.getTenantId(), l.getUserId(), l.getAction(),
+                    l.getEntityType(), l.getEntityId(), l.getOldValue(), l.getNewValue(), l.getIpAddress()};
+                for (int i = 0; i < values.length; i++) {
+                    row.createCell(i).setCellValue(safeCell(values[i]));
+                }
+            }
+            wb.write(out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Export Excel impossible", e);
+        }
+    }
+
+    /** Neutralise l'injection de formule (CSV/Excel injection) et borne la longueur d'une cellule. */
+    static String safeCell(String value) {
+        if (value == null) {
+            return "";
+        }
+        String v = value.length() > 32_000 ? value.substring(0, 32_000) : value;
+        return !v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0 ? "'" + v : v;
     }
 
     // ===== Méthodes privées =====

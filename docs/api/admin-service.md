@@ -261,9 +261,9 @@ endpoints `/actuator/health` de chaque micro-service.
   générale du projet.
 - Les `SystemAuditLog` sont en **insertion seule** (pas de UPDATE, pas de DELETE) pour
   garantir l'intégrité de la piste d'audit.
-- L'export Excel est généré à la volée en mémoire (streaming POI) sans stockage sur disque.
-- Le `SystemHealthService` effectue des appels HTTP synchrones vers les autres services ;
-  un timeout de 5 secondes par service est appliqué pour éviter les blocages.
+- L'export Excel est généré à la volée en mémoire (POI), sans stockage sur disque, limité à 50 000 lignes.
+- La santé système appelle réellement `GET <service>/actuator/health` de chaque service listé sous
+  `clinitrak.health.services` (en parallèle, 3 s maximum chacun) ; voir « Règles (audit) ».
 
 
 ---
@@ -276,3 +276,32 @@ endpoints `/actuator/health` de chaque micro-service.
 - `activeModules` des réponses vient d'auth-service (modules effectifs aujourd'hui) ; auth-service injoignable = liste vide.
 - `authTenantId` est l'identifiant à utiliser pour `/api/v1/tenants/{id}/modules` (activation, dates, options).
 - Variable : `AUTH_SERVICE_URL` (défaut `http://localhost:8081`).
+
+
+---
+
+## Règles (audit)
+
+- **Santé** (`GET /system/health`) : auparavant tous les services valaient `UP` dès que la base locale répondait, sans
+  les appeler (la doc décrivait un contrôle qui n'existait pas). Chaque service de `clinitrak.health.services` est
+  maintenant interrogé ; injoignable ou sans `status: UP` = `DOWN` ; statut global `UP` seulement si tout est `UP`,
+  sinon `DEGRADED`. Un service absent de la liste n'est pas contrôlé. Les URL se règlent par les variables
+  `*_SERVICE_URL` (ports de développement par défaut).
+- **Statistiques** (`GET /tenants/{id}/statistics`) : les chiffres étaient **inventés** (42 utilisateurs, 28 études,
+  156 dispensations…). Les compteurs valent maintenant `null` ; `activeModules` (réel, d'auth-service) est ajouté.
+  À brancher : utilisateurs (auth-service), études (study-service), usage par module.
+- **Export** (`GET /audit-logs/export`) : documenté mais absent, maintenant implémenté (mêmes filtres que la liste,
+  50 000 lignes, cellules `= + - @` neutralisées contre l'injection de formule).
+- **Configuration** (`PUT /tenants/{id}/configuration`) : mise à jour **partielle** (un champ absent garde sa valeur ;
+  avant il revenait au défaut, y compris `maxUsers`), valeurs validées (fuseau, langue à 2 lettres, quotas > 0 → 400).
+- **Journal d'audit** : le `tenantId` est maintenant renseigné (celui d'auth-service ; le filtre par tenant ne
+  trouvait rien), un échec d'écriture est journalisé en erreur ; pagination limitée à 100 par page.
+
+### Limites connues
+
+- `maxUsers` et `storageQuotaGb` sont enregistrés mais **appliqués nulle part**.
+- Suspendre un tenant (`TenantStatus.SUSPENDED`) n'empêche que les invitations : il n'y a pas d'endpoint de changement
+  de statut et auth-service ne refuse pas la connexion d'un tenant suspendu.
+- Création de tenant : si l'enregistrement local échoue après la création dans auth-service, le tenant reste orphelin
+  côté auth. Les tenants créés avant la délégation n'ont pas d'`authTenantId` (invitation impossible).
+- Journal d'audit en insertion seule par convention, rien ne l'empêche techniquement ; adresse IP jamais renseignée.
