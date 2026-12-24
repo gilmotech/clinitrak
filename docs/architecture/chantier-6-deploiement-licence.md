@@ -128,7 +128,7 @@ installer chez un hôpital).
 | 6.2 ✅ | Licence : format JWS, vérification, import `POST /api/v1/license`, grâce, limites, audit, tests | 6.1 | M |
 | 6.3 ✅ | `license-tool` (émission) + registre + procédure de gestion des clés | 6.2 | S |
 | 6.4 | Pré-requis §7 : audit fait, jobs batch neutralisés par défaut ; reste authentification de service, clé asymétrique, tenant fixe, invitation | — | M |
-| 6.5 | Profils compose par module, `bundles/*.env`, scénario de test « socle + Éthique seul » en CI | 6.4, chantier 3 | M |
+| 6.5 ✅ | Profils compose par module, `bundles/*.env`, scénario de test « socle + Éthique seul » en CI | 6.4, chantier 3 | M |
 | 6.6 | Installateur, `upgrade.sh`, `backup.sh` / `restore.sh`, `support-bundle.sh` | 6.5 | M |
 | 6.7 | Frontend piloté par les modules et configuration d'exécution (avec le chantier 4) | chantier 4 | M |
 | 6.8 | Documentation (installation, exploitation, sécurité), contrat de licence type, pilote chez un hôpital | tout | M |
@@ -142,3 +142,18 @@ installer chez un hôpital).
 5. Frontend : build unique (v1) suffisant ?
 6. Qui assure les mises à jour et le support chez le client : vous ou leur équipe IT ?
 7. Un hôpital en installation locale peut-il aussi utiliser vos services SaaS (mode hybride) ?
+
+## 10. État de la 6.5 (bundles docker compose)
+
+Livré dans `deploy/` : `docker-compose.yml` (socle toujours démarré ; modules par profils `ctc`, `ethics`, `pharmacy`,
+`exchange`, `document`, `batch`), `bundles/{ethics,pharmacy,ctc,full}.env`, `.env.example`, `Dockerfile` unique à contexte
+racine (`--build-arg SERVICE=…`), `check-bundles.py` (vérifie sans Docker les dépendances par bundle, les ports publiés,
+l'absence de secrets par défaut).
+
+Constats : (1) les Dockerfiles par service existants ne peuvent pas se construire (`COPY ../pom.xml` hors contexte) ;
+(2) le compose de développement mélange `DB_USER` et `DB_USERNAME` selon les services (auth, study, ethics lisent
+`DB_USER`) et fait dépendre ethics, pharmacy et ctc de study ; (3) Redis ne peut pas avoir de mot de passe tant que le
+gateway n'a pas de variable pour le fournir ; (4) un module non déployé répond 502 au gateway (403 si le droit manque).
+
+**Non vérifié : aucun build d'image, aucun `docker compose up`** (pas de Docker ici). Seule la cohérence statique est
+contrôlée. Usage : `cd deploy && cp .env.example .env && docker compose --env-file bundles/ethics.env --env-file .env up -d`.

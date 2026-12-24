@@ -1,0 +1,12 @@
+.git
+.claude
+**/target
+**/node_modules
+clinitrak-frontend
+docs
+*.md
+.env
+.env.*
+deploy/.env
+**/*.license
+**/private.key

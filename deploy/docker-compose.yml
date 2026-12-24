@@ -1,0 +1,365 @@
+# ============================================================
+# CliniTrak — déploiement par bundle (socle + modules achetés)
+# ============================================================
+# Socle (toujours démarré) : postgres, redis, auth, gateway, admin, notification.
+# Modules (profils)        : ctc (study+ctc), ethics, pharmacy, exchange, document (+minio), batch.
+#
+#   cd deploy && cp .env.example .env          # puis renseigner les secrets
+#   docker compose --env-file bundles/ethics.env --env-file .env up -d
+#
+# Seule la passerelle (8080) est publiée ; base, Redis et services restent sur le réseau interne.
+# Le module `billing` n'a pas encore de service. Validation sans Docker : python3 deploy/check-bundles.py
+# ============================================================
+name: clinitrak
+
+x-java-service: &java-service
+  restart: unless-stopped
+  networks: [clinitrak-net]
+  security_opt: ["no-new-privileges:true"]
+
+x-db: &db-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USERNAME: ${DB_USER:-clinitrak}
+  DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
+
+x-jwt: &jwt-env
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET requis}
+
+services:
+
+  # ----------------------------- SOCLE -----------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-clinitrak}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
+      POSTGRES_DB: clinitrak_auth
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../scripts/init-db.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-clinitrak} -d clinitrak_auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [clinitrak-net]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [clinitrak-net]
+
+  auth:
+    <<: *java-service
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/auth-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: auth-service } }
+    environment:
+      <<: [*jwt-env]
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: clinitrak_auth
+      DB_USER: ${DB_USER:-clinitrak}            # auth-service lit DB_USER (les autres DB_USERNAME)
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
+      REDIS_HOST: redis
+      CLINITRAK_ROOT_DOMAIN: ${CLINITRAK_ROOT_DOMAIN:-localhost}
+      CORS_ORIGIN_1: ${CORS_ORIGINS:-http://localhost:4200}
+      CLINITRAK_DEPLOYMENT_MODE: ${CLINITRAK_DEPLOYMENT_MODE:-SAAS}
+      CLINITRAK_LICENSE_FILE: /app/license/clinitrak.license
+      CLINITRAK_LICENSE_PUBLIC_KEY: ${CLINITRAK_LICENSE_PUBLIC_KEY:-}
+      # Clients de service (hash BCrypt, `$` doublés `$$` dans .env) — voir docs/api/modules.md
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_0_CLIENTID: batch-service
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_0_SECRETHASH: ${BATCH_CLIENT_SECRET_HASH:-}
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_0_ROLES_0: ROLE_SERVICE_BATCH
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_1_CLIENTID: exchange-service
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_1_SECRETHASH: ${EXCHANGE_CLIENT_SECRET_HASH:-}
+      NOTIFICATION_SERVICE_URL: http://notification:8090
+    volumes:
+      - license:/app/license
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  notification:
+    <<: *java-service
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/notification-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: notification-service } }
+    environment:
+      <<: [*db-env, *jwt-env]
+      NOTIFICATION_DB_NAME: clinitrak_notification
+      SMTP_HOST: ${SMTP_HOST:-mailhog}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8090/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  admin:
+    <<: *java-service
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/admin-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: admin-service } }
+    environment:
+      <<: [*db-env, *jwt-env]
+      ADMIN_DB_NAME: clinitrak_admin
+      AUTH_SERVICE_URL: http://auth:8081
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
+    depends_on:
+      postgres: { condition: service_healthy }
+      auth: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8091/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  gateway:
+    <<: *java-service
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/gateway:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: gateway } }
+    environment:
+      <<: [*jwt-env]
+      REDIS_HOST: redis
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
+      AUTH_SERVICE_HOST: auth
+      ADMIN_SERVICE_HOST: admin
+      NOTIFICATION_SERVICE_HOST: notification
+      # Services de modules : DNS résolu à l'appel ; un module absent répond 403/502, jamais un échec au démarrage
+      STUDY_SERVICE_HOST: study
+      STUDY_SERVICE_PORT: "8092"
+      ETHICS_SERVICE_HOST: ethics
+      ETHICS_SERVICE_PORT: "8093"
+      CTC_SERVICE_HOST: ctc
+      PHARMACY_SERVICE_HOST: pharmacy
+      EXCHANGE_SERVICE_HOST: exchange
+      DOCUMENT_SERVICE_HOST: document
+      BATCH_SERVICE_HOST: batch
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      auth: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ----------------------------- MODULES -----------------------------
+  study:
+    <<: *java-service
+    profiles: [ctc]
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/study-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: study-service } }
+    environment:
+      <<: [*jwt-env]
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: clinitrak_study
+      DB_USER: ${DB_USER:-clinitrak}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
+      SERVER_PORT: "8092"
+      CLINITRAK_ROOT_DOMAIN: ${CLINITRAK_ROOT_DOMAIN:-localhost}
+      CORS_ORIGIN_1: ${CORS_ORIGINS:-http://localhost:4200}
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8092/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  ctc:
+    <<: *java-service
+    profiles: [ctc]
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/ctc-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: ctc-service } }
+    environment:
+      <<: [*db-env, *jwt-env]
+      CTC_DB_NAME: clinitrak_ctc
+      STUDY_SERVICE_URL: http://study:8092
+    depends_on:
+      postgres: { condition: service_healthy }
+      study: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  ethics:
+    <<: *java-service
+    profiles: [ethics]
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/ethics-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: ethics-service } }
+    environment:
+      <<: [*jwt-env]
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: clinitrak_ethics
+      DB_USER: ${DB_USER:-clinitrak}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
+      SERVER_PORT: "8093"
+      CLINITRAK_ROOT_DOMAIN: ${CLINITRAK_ROOT_DOMAIN:-localhost}
+      CORS_ORIGIN_1: ${CORS_ORIGINS:-http://localhost:4200}
+      # Utilisé seulement si le module CTC est actif (mode intégré) ; sinon référentiel local d'études
+      STUDY_SERVICE_URL: http://study:8092
+      MAIL_HOST: ${SMTP_HOST:-mailhog}
+      MAIL_PORT: ${SMTP_PORT:-1025}
+      MAIL_USERNAME: ${SMTP_USERNAME:-}
+      MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8093/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  pharmacy:
+    <<: *java-service
+    profiles: [pharmacy]
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/pharmacy-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: pharmacy-service } }
+    environment:
+      <<: [*db-env, *jwt-env]
+      PHARMACY_DB_NAME: clinitrak_pharmacy
+      PHARMACY_ENCRYPTION_KEY: ${PHARMACY_ENCRYPTION_KEY:?PHARMACY_ENCRYPTION_KEY requis}
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8085/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  exchange:
+    <<: *java-service
+    profiles: [exchange]
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/exchange-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: exchange-service } }
+    environment:
+      <<: [*db-env, *jwt-env]
+      EXCHANGE_DB_NAME: clinitrak_exchange
+      EXCHANGE_JWT_SECRET: ${EXCHANGE_JWT_SECRET:?EXCHANGE_JWT_SECRET requis}
+      AUTH_SERVICE_URL: http://auth:8081
+      SERVICE_CLIENT_SECRET: ${EXCHANGE_CLIENT_SECRET:-}
+      ROOT_DOMAIN: ${CLINITRAK_ROOT_DOMAIN:-localhost}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
+    depends_on:
+      postgres: { condition: service_healthy }
+      auth: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8086/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  minio:
+    image: minio/minio:latest
+    profiles: [document]
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY requis}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY requis}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+    networks: [clinitrak-net]
+
+  document:
+    <<: *java-service
+    profiles: [document]
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/document-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: document-service } }
+    environment:
+      <<: [*db-env, *jwt-env]
+      DOCUMENT_DB_NAME: clinitrak_document
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY requis}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY requis}
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8088/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Jobs planifiés : le seul réel (rapport hebdomadaire des stocks) exige le module PHARMACY
+  batch:
+    <<: *java-service
+    profiles: [batch]
+    image: ${CLINITRAK_REGISTRY:-clinitrak}/batch-service:${CLINITRAK_VERSION:-latest}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { SERVICE: batch-service } }
+    environment:
+      <<: [*db-env, *jwt-env]
+      BATCH_DB_NAME: clinitrak_batch
+      AUTH_SERVICE_URL: http://auth:8081
+      NOTIFICATION_SERVICE_URL: http://notification:8090
+      PHARMACY_SERVICE_URL: http://pharmacy:8085
+      SERVICE_CLIENT_SECRET: ${BATCH_CLIENT_SECRET:-}
+      BATCH_JOB_WEEKLY_REPORT: ${BATCH_JOB_WEEKLY_REPORT:-false}
+    depends_on:
+      postgres: { condition: service_healthy }
+      auth: { condition: service_healthy }
+      notification: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8089/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Boîte mail de développement (hors production)
+  mailhog:
+    image: mailhog/mailhog:latest
+    profiles: [dev-mail]
+    restart: unless-stopped
+    networks: [clinitrak-net]
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  license:
+
+networks:
+  clinitrak-net:
+    name: clinitrak-network
