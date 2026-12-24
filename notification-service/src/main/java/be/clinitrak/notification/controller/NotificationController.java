@@ -1,6 +1,8 @@
 package be.clinitrak.notification.controller;
 
+import be.clinitrak.notification.config.CallerIdentity;
 import be.clinitrak.notification.dto.NotificationResponse;
+import be.clinitrak.notification.exception.NotificationException;
 import be.clinitrak.notification.dto.SendNotificationRequest;
 import be.clinitrak.notification.service.NotificationService;
 import be.clinitrak.notification.sse.SseEmitterRegistry;
@@ -46,9 +48,10 @@ public class NotificationController {
     @PostMapping("/send")
     @Operation(summary = "Envoyer une notification", description = "Réservé aux services internes et SUPER_ADMIN")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN_TENANT', 'SERVICE_BATCH', 'SERVICE_AUTH')")
-    public ResponseEntity<NotificationResponse> send(@Valid @RequestBody SendNotificationRequest request) {
-        NotificationResponse response = notificationService.send(request);
-        log.info("Notification envoyée : type={}, recipient={}", request.type(), request.recipientUserId());
+    public ResponseEntity<NotificationResponse> send(@Valid @RequestBody SendNotificationRequest request, Authentication auth) {
+        boolean superAdmin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN"));
+        String callerTenant = auth.getDetails() instanceof CallerIdentity id ? id.tenantId() : null;
+        NotificationResponse response = notificationService.send(request, callerTenant, superAdmin);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -72,7 +75,7 @@ public class NotificationController {
         // Dans cette implémentation, on attend l'UUID depuis un header X-User-Id positionné par le gateway
         UUID userId = extractUserIdFromAuth(auth);
         return ResponseEntity.ok(
-                notificationService.findMyNotifications(userId, PageRequest.of(page, size)));
+                notificationService.findMyNotifications(userId, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100))));
     }
 
     /**
@@ -132,23 +135,17 @@ public class NotificationController {
      */
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @Operation(summary = "Stream SSE", description = "Connexion Server-Sent Events pour les notifications temps réel")
-    public SseEmitter streamNotifications(
-            @Parameter(description = "Identifiant UUID de l'utilisateur")
-            @RequestParam UUID userId) {
+    public SseEmitter streamNotifications(Authentication auth) {
+        UUID userId = extractUserIdFromAuth(auth);
         log.info("Nouvelle connexion SSE demandée pour l'utilisateur {}", userId);
         return sseEmitterRegistry.register(userId);
     }
 
-    /**
-     * Extrait l'UUID utilisateur depuis l'authentification.
-     * Utilise le nom du principal (email) pour retrouver l'utilisateur.
-     * En production, le gateway injecte X-User-Id en header.
-     */
+    /** Identifiant de l'utilisateur : claim {@code userId} du JWT (jamais dérivé de l'e-mail ni lu dans la requête). */
     private UUID extractUserIdFromAuth(Authentication auth) {
-        // Le gateway injecte X-User-Id ; en direct sur le service, on utilise un UUID dérivé
-        // Cette méthode sera remplacée par l'injection via RequestAttribute dans un contexte gateway
-        String principal = auth.getName();
-        // Fallback : génération déterministe depuis l'email pour les tests
-        return UUID.nameUUIDFromBytes(principal.getBytes());
+        if (auth.getDetails() instanceof CallerIdentity id && id.userId() != null) {
+            return id.userId();
+        }
+        throw new NotificationException("Jeton sans identifiant utilisateur", HttpStatus.FORBIDDEN);
     }
 }

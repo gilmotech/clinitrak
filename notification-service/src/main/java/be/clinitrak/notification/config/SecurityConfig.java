@@ -27,6 +27,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -61,7 +62,6 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                        .requestMatchers("/api/v1/notifications/stream").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthFilter(JwtVerifierFactory.parser(jwtSecret, jwtPublicKey)), UsernamePasswordAuthenticationFilter.class)
                 .build();
@@ -101,6 +101,14 @@ public class SecurityConfig {
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(email, null, authorities);
+                String userClaim = claims.get("userId", String.class);
+                UUID userId = null;
+                try {
+                    userId = userClaim == null ? null : UUID.fromString(userClaim);
+                } catch (IllegalArgumentException ignored) {
+                    // claim illisible : traité comme absent
+                }
+                authentication.setDetails(new CallerIdentity(userId, claims.get("tenantId", String.class)));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
             } catch (JwtException ex) {

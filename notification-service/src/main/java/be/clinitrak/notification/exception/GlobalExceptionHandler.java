@@ -68,6 +68,32 @@ public class GlobalExceptionHandler {
      * @param ex exception non gérée
      * @return ProblemDetail 500
      */
+    @ExceptionHandler(NotificationException.class)
+    public ProblemDetail handleNotificationException(NotificationException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+        problem.setTitle("Erreur notification");
+        return problem;
+    }
+
+    /**
+     * Accès refusé (rôle insuffisant) : 403, et non 500.
+     *
+     * @param ex exception Spring Security
+     * @return ProblemDetail 403
+     */
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Accès refusé");
+        problem.setTitle("Accès refusé");
+        return problem;
+    }
+
+    /**
+     * Gère toutes les exceptions non prévues.
+     *
+     * @param ex exception non gérée
+     * @return ProblemDetail 500
+     */
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGenericException(Exception ex) {
         log.error("Erreur inattendue dans le notification-service : {}", ex.getMessage(), ex);
