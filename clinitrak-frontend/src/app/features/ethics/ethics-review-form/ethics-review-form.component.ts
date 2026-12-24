@@ -1,16 +1,11 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
-import { CardModule } from 'primeng/card';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputTextModule } from 'primeng/inputtext';
-import { StepperModule } from 'primeng/stepper';
-import { InputTextareaModule } from 'primeng/inputtextarea';
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import {
+  GdsButton, GdsCard, GdsIcon, GdsInput, GdsSelect, GdsTextarea, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtPageHeader, GtSpinner, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
 import { EthicsService } from '../../../core/services/ethics.service';
 import {
   REVIEW_DECISION_OPTIONS,
@@ -25,7 +20,7 @@ import {
  *
  * <p>Fonctionne en deux modes :
  * - Mode <strong>CRÉATION</strong> (route {@code /ethics/reviews/new}) : formulaire en 2 étapes
- *   via {@link StepperModule} pour saisir l'étude, le type et les détails.
+ *   via un indicateur d'étapes Tailwind (pas de stepper dans le design system) pour saisir l'étude, le type et les détails.
  * - Mode <strong>DÉCISION</strong> (route {@code /ethics/reviews/:id/decision}) : formulaire
  *   simplifié pour enregistrer la décision du comité sur un avis existant.
  *
@@ -38,299 +33,218 @@ import {
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    ButtonModule,
-    CalendarModule,
-    CardModule,
-    DropdownModule,
-    InputTextModule,
-    StepperModule,
-    InputTextareaModule,
-    ToastModule
-],
-  providers: [MessageService],
+    GdsButton,
+    GdsCard,
+    GdsDatePicker,
+    GdsIcon,
+    GdsInput,
+    GdsSelect,
+    GdsTextarea,
+    GtPageHeader,
+    GtSpinner,
+    GtTooltip,
+  ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <p-toast />
-
-    <div class="max-w-3xl mx-auto space-y-4">
+    <div class="max-w-3xl mx-auto flex flex-col gap-6">
 
       <!-- En-tête -->
       <div class="flex items-center gap-3">
-        <p-button
-          icon="pi pi-arrow-left"
-          severity="secondary"
-          [text]="true"
-          [rounded]="true"
-          (onClick)="router.navigate(['/ethics/reviews'])"
-          pTooltip="Retour à la liste"
-        />
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">
-            @if (isDecisionMode()) {
-              Décision CE — {{ existingReview()?.ethicsNumber }}
-            } @else {
-              Nouvel avis CE
-            }
-          </h2>
-          <p class="text-sm text-gray-500 mt-0.5">
-            @if (isDecisionMode()) {
-              Enregistrez la décision du comité d'éthique
-            } @else {
-              Soumettez une nouvelle demande au comité d'éthique
-            }
-          </p>
+        <gds-button
+          variant="ghost"
+          iconOnly
+          ariaLabel="Retour à la liste"
+          gtTooltip="Retour à la liste"
+          (click)="router.navigate(['/ethics/reviews'])"
+        >
+          <gds-icon name="chevron-left" [size]="20" />
+        </gds-button>
+        <div class="flex-1">
+          @if (isDecisionMode()) {
+            <gt-page-header
+              [heading]="'Décision CE — ' + (existingReview()?.ethicsNumber ?? '')"
+              subtitle="Enregistrez la décision du comité d'éthique"
+            />
+          } @else {
+            <gt-page-header
+              heading="Nouvel avis CE"
+              subtitle="Soumettez une nouvelle demande au comité d'éthique"
+            />
+          }
         </div>
       </div>
 
       <!-- ───── MODE DÉCISION ───── -->
       @if (isDecisionMode()) {
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
-          <div class="px-6 py-4 border-b border-gray-100">
-            <h3 class="font-semibold text-gray-800">Enregistrement de la décision</h3>
+        <gds-card variant="outlined" padding="p-0">
+          <div class="px-6 py-4 border-b border-border">
+            <h2 class="text-lg font-semibold text-ink">Enregistrement de la décision</h2>
           </div>
 
           @if (isLoadingReview()) {
             <div class="flex justify-center py-10">
-              <i class="pi pi-spin pi-spinner text-3xl text-blue-500"></i>
+              <gt-spinner />
             </div>
           }
 
           @if (!isLoadingReview() && decisionForm) {
-            <form [formGroup]="decisionForm" class="p-6 space-y-5">
+            <form [formGroup]="decisionForm" (ngSubmit)="onDecisionSubmit()" class="p-6 flex flex-col gap-5">
 
-              <!-- Décision -->
-              <div class="flex flex-col gap-1">
-                <label class="text-sm font-medium text-gray-700">
-                  Décision <span class="text-red-500">*</span>
-                </label>
-                <p-dropdown
-                  formControlName="decision"
-                  [options]="decisionOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  placeholder="Sélectionner la décision"
-                  styleClass="w-full"
-                />
-                @if (decisionForm.get('decision')?.invalid && decisionForm.get('decision')?.touched) {
-                  <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-                }
-              </div>
+              <gds-select
+                label="Décision"
+                required
+                formControlName="decision"
+                [options]="decisionOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Sélectionner la décision"
+                [error]="decisionForm.get('decision')?.invalid && decisionForm.get('decision')?.touched ? 'Ce champ est obligatoire.' : ''"
+              />
 
-              <!-- Date de décision -->
-              <div class="flex flex-col gap-1">
-                <label class="text-sm font-medium text-gray-700">
-                  Date de décision <span class="text-red-500">*</span>
-                </label>
-                <p-calendar
-                  formControlName="decisionDate"
-                  dateFormat="dd/mm/yy"
-                  [showIcon]="true"
-                  styleClass="w-full"
-                />
-                @if (decisionForm.get('decisionDate')?.invalid && decisionForm.get('decisionDate')?.touched) {
-                  <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-                }
-              </div>
+              <gds-date-picker
+                label="Date de décision"
+                [required]="true"
+                formControlName="decisionDate"
+                locale="fr-BE"
+                placeholder="JJ/MM/AAAA"
+                [error]="decisionForm.get('decisionDate')?.invalid && decisionForm.get('decisionDate')?.touched ? 'Ce champ est obligatoire.' : ''"
+              />
 
-              <!-- Date de revue -->
-              <div class="flex flex-col gap-1">
-                <label class="text-sm font-medium text-gray-700">Date de revue du comité</label>
-                <p-calendar
-                  formControlName="reviewDate"
-                  dateFormat="dd/mm/yy"
-                  [showIcon]="true"
-                  styleClass="w-full"
-                />
-              </div>
+              <gds-date-picker label="Date de revue du comité" formControlName="reviewDate" locale="fr-BE" placeholder="JJ/MM/AAAA" />
 
-              <!-- Prochaine revue -->
-              <div class="flex flex-col gap-1">
-                <label class="text-sm font-medium text-gray-700">Prochaine revue requise</label>
-                <p-calendar
-                  formControlName="nextReviewDate"
-                  dateFormat="dd/mm/yy"
-                  [showIcon]="true"
-                  styleClass="w-full"
-                />
-              </div>
+              <gds-date-picker label="Prochaine revue requise" formControlName="nextReviewDate" locale="fr-BE" placeholder="JJ/MM/AAAA" />
 
-              <!-- Commentaires -->
-              <div class="flex flex-col gap-1">
-                <label class="text-sm font-medium text-gray-700">Commentaires / conditions</label>
-                <textarea
-                  pTextarea
-                  formControlName="comments"
-                  rows="4"
-                  placeholder="Motivations, conditions d'approbation, informations complémentaires requises..."
-                  class="w-full"
-                ></textarea>
-              </div>
+              <gds-textarea
+                label="Commentaires / conditions"
+                formControlName="comments"
+                [rows]="4"
+                placeholder="Motivations, conditions d'approbation, informations complémentaires requises..."
+              />
 
               <div class="flex justify-end gap-2 pt-2">
-                <p-button
-                  label="Annuler"
-                  severity="secondary"
-                  (onClick)="router.navigate(['/ethics/reviews'])"
-                />
-                <p-button
-                  label="Enregistrer la décision"
-                  icon="pi pi-check"
-                  [loading]="isSubmitting()"
-                  [disabled]="decisionForm.invalid"
-                  (onClick)="onDecisionSubmit()"
-                />
+                <gds-button variant="ghost" (click)="router.navigate(['/ethics/reviews'])">Annuler</gds-button>
+                <gds-button [loading]="isSubmitting()" [disabled]="decisionForm.invalid || isSubmitting()" (click)="onDecisionSubmit()">
+                  <gds-icon gdsIconLeading name="check" [size]="18" />
+                  Enregistrer la décision
+                </gds-button>
               </div>
 
             </form>
           }
-        </div>
+        </gds-card>
       }
 
-      <!-- ───── MODE CRÉATION (Stepper 2 étapes) ───── -->
+      <!-- ───── MODE CRÉATION (2 étapes) ───── -->
       @if (!isDecisionMode()) {
-        <p-stepper [activeStep]="activeStep()">
+
+        <!-- Indicateur d'étapes -->
+        <ol class="flex items-center gap-3 list-none p-0 m-0" aria-label="Étapes du formulaire">
+          @for (label of stepLabels; track label; let i = $index) {
+            <li class="flex items-center gap-3" [attr.aria-current]="activeStep() === i ? 'step' : null">
+              <span
+                class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold shrink-0"
+                [class]="activeStep() >= i ? 'bg-brand-600 text-white' : 'bg-muted text-ink-soft border border-border'"
+              >
+                @if (activeStep() > i) {
+                  <gds-icon name="check" [size]="16" />
+                } @else {
+                  {{ i + 1 }}
+                }
+              </span>
+              <span class="text-sm" [class]="activeStep() === i ? 'font-semibold text-ink' : 'text-ink-soft'">{{ label }}</span>
+              @if (i < stepLabels.length - 1) {
+                <span class="w-10 border-t border-border" aria-hidden="true"></span>
+              }
+            </li>
+          }
+        </ol>
+
+        <form [formGroup]="createForm" (ngSubmit)="onCreateSubmit()">
 
           <!-- Étape 1 : Identification de l'étude -->
-          <p-stepperPanel header="Identification de l'étude">
-            <ng-template pTemplate="content">
-              <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+          <gds-card variant="outlined" padding="p-6" [class.hidden]="activeStep() !== 0">
+            <div class="flex flex-col gap-5">
+              <gds-input
+                label="Identifiant de l'étude (UUID)"
+                required
+                formControlName="studyId"
+                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                hint="Entrez l'UUID de l'étude clinique telle qu'elle apparaît dans le Study Service."
+                [error]="createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched ? 'L’identifiant de l’étude est obligatoire.' : ''"
+              />
 
-                <form [formGroup]="createForm" class="space-y-5">
+              <gds-select
+                label="Type d'avis"
+                required
+                formControlName="reviewType"
+                [options]="reviewTypeOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Sélectionner le type"
+                [error]="createForm.get('reviewType')?.invalid && createForm.get('reviewType')?.touched ? 'Ce champ est obligatoire.' : ''"
+              />
 
-                  <!-- Study ID -->
-                  <div class="flex flex-col gap-1">
-                    <label class="text-sm font-medium text-gray-700">
-                      Identifiant de l'étude (UUID) <span class="text-red-500">*</span>
-                    </label>
-                    <input
-                      pInputText
-                      formControlName="studyId"
-                      placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                      class="w-full font-mono"
-                    />
-                    @if (createForm.get('studyId')?.invalid && createForm.get('studyId')?.touched) {
-                      <span class="text-xs text-red-500">L'identifiant de l'étude est obligatoire.</span>
-                    }
-                    <p class="text-xs text-gray-400 mt-0.5">
-                      Entrez l'UUID de l'étude clinique telle qu'elle apparaît dans le Study Service.
-                    </p>
-                  </div>
+              <gds-input label="Rapporteur" formControlName="rapporteurName" placeholder="Nom du rapporteur désigné" />
 
-                  <!-- Type d'avis -->
-                  <div class="flex flex-col gap-1">
-                    <label class="text-sm font-medium text-gray-700">
-                      Type d'avis <span class="text-red-500">*</span>
-                    </label>
-                    <p-dropdown
-                      formControlName="reviewType"
-                      [options]="reviewTypeOptions"
-                      optionLabel="label"
-                      optionValue="value"
-                      placeholder="Sélectionner le type"
-                      styleClass="w-full"
-                    />
-                    @if (createForm.get('reviewType')?.invalid && createForm.get('reviewType')?.touched) {
-                      <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-                    }
-                  </div>
-
-                  <!-- Rapporteur -->
-                  <div class="flex flex-col gap-1">
-                    <label class="text-sm font-medium text-gray-700">Rapporteur</label>
-                    <input
-                      pInputText
-                      formControlName="rapporteurName"
-                      placeholder="Nom du rapporteur désigné"
-                      class="w-full"
-                    />
-                  </div>
-
-                </form>
-
-                <div class="flex justify-end pt-2">
-                  <p-button
-                    label="Suivant"
-                    icon="pi pi-arrow-right"
-                    iconPos="right"
-                    [disabled]="createForm.get('studyId')?.invalid || createForm.get('reviewType')?.invalid"
-                    (onClick)="goToStep(1)"
-                  />
-                </div>
+              <div class="flex justify-end pt-2">
+                <gds-button
+                  [disabled]="!!createForm.get('studyId')?.invalid || !!createForm.get('reviewType')?.invalid"
+                  (click)="goToStep(1)"
+                >
+                  Suivant
+                  <gds-icon gdsIconTrailing name="arrow-right" [size]="18" />
+                </gds-button>
               </div>
-            </ng-template>
-          </p-stepperPanel>
+            </div>
+          </gds-card>
 
           <!-- Étape 2 : Détails et commentaires -->
-          <p-stepperPanel header="Détails et commentaires">
-            <ng-template pTemplate="content">
-              <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+          <gds-card variant="outlined" padding="p-6" [class.hidden]="activeStep() !== 1">
+            <div class="flex flex-col gap-5">
+              <gds-date-picker
+                label="Date de soumission"
+                [required]="true"
+                formControlName="submissionDate"
+                [max]="today"
+                locale="fr-BE"
+                placeholder="JJ/MM/AAAA"
+                [error]="createForm.get('submissionDate')?.invalid && createForm.get('submissionDate')?.touched ? 'Ce champ est obligatoire.' : ''"
+              />
 
-                <form [formGroup]="createForm" class="space-y-5">
+              <gds-textarea
+                label="Commentaires"
+                formControlName="comments"
+                [rows]="4"
+                placeholder="Informations complémentaires sur la soumission..."
+              />
 
-                  <!-- Date de soumission -->
-                  <div class="flex flex-col gap-1">
-                    <label class="text-sm font-medium text-gray-700">
-                      Date de soumission <span class="text-red-500">*</span>
-                    </label>
-                    <p-calendar
-                      formControlName="submissionDate"
-                      dateFormat="dd/mm/yy"
-                      [showIcon]="true"
-                      [maxDate]="today"
-                      styleClass="w-full"
-                    />
-                    @if (createForm.get('submissionDate')?.invalid && createForm.get('submissionDate')?.touched) {
-                      <span class="text-xs text-red-500">Ce champ est obligatoire.</span>
-                    }
-                  </div>
-
-                  <!-- Commentaires -->
-                  <div class="flex flex-col gap-1">
-                    <label class="text-sm font-medium text-gray-700">Commentaires</label>
-                    <textarea
-                      pTextarea
-                      formControlName="comments"
-                      rows="4"
-                      placeholder="Informations complémentaires sur la soumission..."
-                      class="w-full"
-                    ></textarea>
-                  </div>
-
-                  <!-- Récapitulatif -->
-                  <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-2">
-                    <p class="text-sm font-semibold text-blue-800">Récapitulatif</p>
-                    <div class="grid grid-cols-2 gap-2 text-sm">
-                      <div class="text-gray-600">ID Étude :</div>
-                      <div class="font-mono text-gray-800 text-xs">{{ createForm.get('studyId')?.value || '—' }}</div>
-                      <div class="text-gray-600">Type :</div>
-                      <div class="font-semibold text-gray-800">{{ getReviewTypeLabel(createForm.get('reviewType')?.value) }}</div>
-                      <div class="text-gray-600">Rapporteur :</div>
-                      <div class="text-gray-800">{{ createForm.get('rapporteurName')?.value || '—' }}</div>
-                    </div>
-                  </div>
-
-                </form>
-
-                <div class="flex justify-between pt-2">
-                  <p-button
-                    label="Précédent"
-                    icon="pi pi-arrow-left"
-                    severity="secondary"
-                    (onClick)="goToStep(0)"
-                  />
-                  <p-button
-                    label="Soumettre l'avis"
-                    icon="pi pi-check"
-                    [loading]="isSubmitting()"
-                    [disabled]="createForm.invalid"
-                    (onClick)="onCreateSubmit()"
-                  />
-                </div>
+              <!-- Récapitulatif -->
+              <div class="bg-brand-50 border border-border rounded-card p-4 flex flex-col gap-2">
+                <p class="text-sm font-semibold text-brand-700">Récapitulatif</p>
+                <dl class="grid grid-cols-2 gap-2 text-sm m-0">
+                  <dt class="text-ink-soft">ID Étude :</dt>
+                  <dd class="font-mono text-ink text-xs m-0">{{ createForm.get('studyId')?.value || '—' }}</dd>
+                  <dt class="text-ink-soft">Type :</dt>
+                  <dd class="font-semibold text-ink m-0">{{ getReviewTypeLabel(createForm.get('reviewType')?.value) }}</dd>
+                  <dt class="text-ink-soft">Rapporteur :</dt>
+                  <dd class="text-ink m-0">{{ createForm.get('rapporteurName')?.value || '—' }}</dd>
+                </dl>
               </div>
-            </ng-template>
-          </p-stepperPanel>
 
-        </p-stepper>
+              <div class="flex justify-between pt-2">
+                <gds-button variant="secondary" (click)="goToStep(0)">
+                  <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
+                  Précédent
+                </gds-button>
+                <gds-button [loading]="isSubmitting()" [disabled]="createForm.invalid || isSubmitting()" (click)="onCreateSubmit()">
+                  <gds-icon gdsIconLeading name="check" [size]="18" />
+                  Soumettre l'avis
+                </gds-button>
+              </div>
+            </div>
+          </gds-card>
+
+        </form>
       }
 
     </div>
@@ -342,9 +256,12 @@ export class EthicsReviewFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly ethicsService = inject(EthicsService);
   private readonly fb = inject(FormBuilder);
-  private readonly messageService = inject(MessageService);
+  private readonly toasts = inject(GdsToastService);
 
-  /** Options des dropdowns. */
+  /** Libellés des étapes du formulaire de création. */
+  protected readonly stepLabels = ["Identification de l'étude", 'Détails et commentaires'];
+
+  /** Options des sélecteurs. */
   protected readonly reviewTypeOptions = REVIEW_TYPE_OPTIONS;
   protected readonly decisionOptions = REVIEW_DECISION_OPTIONS;
 
@@ -357,7 +274,7 @@ export class EthicsReviewFormComponent implements OnInit {
     this.route.snapshot.url.map(s => s.path).join('/').includes('decision'),
   );
 
-  /** Étape active du stepper (0 ou 1). */
+  /** Étape active (0 ou 1). */
   protected readonly activeStep = signal(0);
   /** Indicateur de soumission en cours. */
   protected readonly isSubmitting = signal(false);
@@ -427,7 +344,7 @@ export class EthicsReviewFormComponent implements OnInit {
   }
 
   /**
-   * Navigue vers l'étape indiquée dans le stepper.
+   * Navigue vers l'étape indiquée.
    *
    * @param step numéro de l'étape cible (0 ou 1)
    */
@@ -457,13 +374,13 @@ export class EthicsReviewFormComponent implements OnInit {
     this.isSubmitting.set(true);
     this.ethicsService.createReview(request).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Avis CE soumis avec succès.' });
+        this.toasts.success('Avis CE soumis avec succès.');
         this.isSubmitting.set(false);
         setTimeout(() => this.router.navigate(['/ethics/reviews']), 1500);
       },
       error: (err) => {
         console.error('Erreur création avis CE', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de soumettre l\'avis CE.' });
+        this.toasts.error('Impossible de soumettre l\'avis CE.');
         this.isSubmitting.set(false);
       },
     });
@@ -494,13 +411,13 @@ export class EthicsReviewFormComponent implements OnInit {
     this.isSubmitting.set(true);
     this.ethicsService.updateDecision(id, request).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Décision enregistrée.' });
+        this.toasts.success('Décision enregistrée.');
         this.isSubmitting.set(false);
         setTimeout(() => this.router.navigate(['/ethics/reviews']), 1500);
       },
       error: (err) => {
         console.error('Erreur mise à jour décision', err);
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'enregistrer la décision.' });
+        this.toasts.error('Impossible d\'enregistrer la décision.');
         this.isSubmitting.set(false);
       },
     });
@@ -518,9 +435,9 @@ export class EthicsReviewFormComponent implements OnInit {
   }
 
   /**
-   * Formate un objet Date (issu de p-calendar) en chaîne ISO 8601 (yyyy-MM-dd).
+   * Formate un objet Date (issu de gds-date-picker) en chaîne ISO 8601 (yyyy-MM-dd).
    *
-   * @param date valeur issue du calendrier PrimeNG
+   * @param date valeur issue du sélecteur de date
    * @returns chaîne ISO 8601
    */
   private formatDate(date: Date | string): string {

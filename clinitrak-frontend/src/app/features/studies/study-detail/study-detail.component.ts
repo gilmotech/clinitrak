@@ -1,21 +1,14 @@
-import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { CheckboxModule } from 'primeng/checkbox';
-import { DialogModule } from 'primeng/dialog';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputTextareaModule } from 'primeng/inputtextarea';
-import { ProgressBarModule } from 'primeng/progressbar';
-import { TableModule } from 'primeng/table';
-import { TabViewModule } from 'primeng/tabview';
-import { TagModule } from 'primeng/tag';
-import { TimelineModule } from 'primeng/timeline';
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import {
+  GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsCheckbox, GdsIcon, GdsInput, GdsModal, GdsSelect,
+  GdsTab, GdsTabList, GdsTabPanel, GdsTabPanels, GdsTabs, GdsTextarea, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtPageHeader, GtProgress, GtSpinner, GtTooltip } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { StudyService } from '../../../core/services/study.service';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
@@ -40,14 +33,14 @@ import {
 } from '../../../core/models/study.model';
 import { StudyStatusBadgeComponent } from '../../../shared/components/study-status-badge/study-status-badge.component';
 
-/** Libellés des sévérités de soumission pour les tags PrimeNG. */
-const SUBMISSION_STATUS_SEVERITY: Record<string, 'success' | 'info' | 'warning' | 'danger' | 'secondary'> = {
+/** Variantes de badge des statuts de soumission. */
+const SUBMISSION_STATUS_SEVERITY: Record<string, GdsBadgeVariant> = {
   PENDING:      'warning',
   SUBMITTED:    'info',
   ACKNOWLEDGED: 'info',
   APPROVED:     'success',
   REJECTED:     'danger',
-  WITHDRAWN:    'secondary',
+  WITHDRAWN:    'neutral',
 };
 
 /** Libellés français des statuts de soumission. */
@@ -84,647 +77,548 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
   selector: 'app-study-detail',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
     FormsModule,
-    ButtonModule,
-    CardModule,
-    CheckboxModule,
-    DialogModule,
-    DropdownModule,
-    InputTextModule,
-    InputTextareaModule,
-    ProgressBarModule,
-    TableModule,
-    TabViewModule,
-    TagModule,
-    TimelineModule,
-    ToastModule,
+    GdsBadge,
+    GdsButton,
+    GdsCard,
+    GdsCheckbox,
+    GdsDatePicker,
+    GdsIcon,
+    GdsInput,
+    GdsModal,
+    GdsSelect,
+    GdsTab,
+    GdsTabList,
+    GdsTabPanel,
+    GdsTabPanels,
+    GdsTabs,
+    GdsTable,
+    GdsTableCell,
+    GdsTextarea,
+    GtPageHeader,
+    GtProgress,
+    GtSpinner,
+    GtTooltip,
     StudyStatusBadgeComponent,
   ],
-  providers: [MessageService],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <p-toast />
-
     @if (isLoading()) {
-      <div class="flex justify-center items-center min-h-64">
-        <i class="pi pi-spin pi-spinner text-5xl text-blue-500"></i>
+      <div class="flex min-h-64 items-center justify-center">
+        <gt-spinner [size]="40" />
       </div>
     }
 
     @if (!isLoading() && study()) {
-      <div class="space-y-4">
+      <div class="flex flex-col gap-6">
 
         <!-- En-tête -->
-        <div class="flex items-start justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-3 mb-1">
-              <h2 class="text-2xl font-bold text-gray-900">
-                {{ study()!.acronym ?? study()!.studyNumber }}
-              </h2>
-              <ct-study-status-badge [status]="study()!.currentStatus" />
-            </div>
-            <p class="text-gray-600 text-sm">{{ study()!.title }}</p>
-            <p class="text-xs text-gray-400 font-mono mt-1">{{ study()!.studyNumber }}</p>
-          </div>
-          <div class="flex gap-2 flex-shrink-0">
-            <p-button
-              label="Retour"
-              icon="pi pi-arrow-left"
-              severity="secondary"
-              (onClick)="goBack()"
-            />
-            @if (canEdit()) {
-              <p-button
-                label="Modifier"
-                icon="pi pi-pencil"
-                severity="info"
-                (onClick)="goToEdit()"
-              />
-            }
-          </div>
+        <gt-page-header [heading]="study()!.acronym ?? study()!.studyNumber" [subtitle]="study()!.title">
+          <gds-button variant="secondary" (click)="goBack()">
+            <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
+            Retour
+          </gds-button>
+          @if (canEdit()) {
+            <gds-button (click)="goToEdit()">
+              <gds-icon gdsIconLeading name="pencil" [size]="18" />
+              Modifier
+            </gds-button>
+          }
+        </gt-page-header>
+
+        <div class="-mt-3 flex items-center gap-3">
+          <ct-study-status-badge [status]="study()!.currentStatus" />
+          <span class="font-mono text-xs text-ink-faint">{{ study()!.studyNumber }}</span>
         </div>
 
         <!-- Onglets -->
-        <p-tabView [(activeIndex)]="activeTabIndex">
+        <gds-tabs [(value)]="activeTab">
+          <gds-tab-list ariaLabel="Sections de l'étude">
+            <gds-tab value="general">Général</gds-tab>
+            <gds-tab value="contacts" [count]="contacts().length">Contacts</gds-tab>
+            <gds-tab value="submissions" [count]="submissions().length">Soumissions</gds-tab>
+            <gds-tab value="patients" [count]="patients().length">Patients</gds-tab>
+            <gds-tab value="history">Historique</gds-tab>
+            <gds-tab value="documents">Documents</gds-tab>
+          </gds-tab-list>
 
-          <!-- ─── Onglet 1 : Général ─── -->
-          <p-tabPanel header="Général">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4">
+          <gds-tab-panels>
 
-              <!-- Numéros réglementaires -->
-              <p-card header="Numéros réglementaires" styleClass="border border-gray-100">
-                <div class="space-y-3">
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">N° Étude</span>
-                    <span class="font-mono text-sm font-medium">{{ study()!.studyNumber }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">N° Éthique</span>
-                    <span class="text-sm">{{ study()!.ethicsNumber ?? '—' }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">EudraCT</span>
-                    <span class="text-sm">{{ study()!.eudractNumber ?? '—' }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">CTIS</span>
-                    <span class="text-sm">{{ study()!.ctisNumber ?? '—' }}</span>
-                  </div>
-                </div>
-              </p-card>
+            <!-- ─── Onglet 1 : Général ─── -->
+            <gds-tab-panel value="general">
+              <div class="grid grid-cols-1 gap-6 pt-4 lg:grid-cols-2">
 
-              <!-- Classification -->
-              <p-card header="Classification" styleClass="border border-gray-100">
-                <div class="space-y-3">
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Type</span>
-                    <span class="text-sm font-medium">{{ study()!.studyTypeLabel }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Phase</span>
-                    <span class="text-sm">{{ study()!.phaseLabel }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Aire thérapeutique</span>
-                    <span class="text-sm">{{ study()!.therapeuticArea ?? '—' }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Sponsor CUSL</span>
-                    @if (study()!.isSponsorCusl) {
-                      <i class="pi pi-check-circle text-green-600"></i>
-                    } @else {
-                      <i class="pi pi-times-circle text-gray-400"></i>
-                    }
-                  </div>
-                </div>
-              </p-card>
-
-              <!-- Sponsor & Investigateur -->
-              <p-card header="Sponsor & Investigateur" styleClass="border border-gray-100">
-                <div class="space-y-3">
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Type sponsor</span>
-                    <span class="text-sm">{{ study()!.sponsorTypeLabel }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Sponsor</span>
-                    <span class="text-sm font-medium">{{ study()!.sponsor }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Investigateur principal</span>
-                    <span class="text-sm font-medium">{{ study()!.principalInvestigator }}</span>
-                  </div>
-                </div>
-              </p-card>
-
-              <!-- Dates -->
-              <p-card header="Dates clés" styleClass="border border-gray-100">
-                <div class="space-y-3">
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Date de début</span>
-                    <span class="text-sm">{{ study()!.startDate ? (study()!.startDate | date:'dd/MM/yyyy') : '—' }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Date de fin</span>
-                    <span class="text-sm">{{ study()!.endDate ? (study()!.endDate | date:'dd/MM/yyyy') : '—' }}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-sm text-gray-500">Date d'approbation</span>
-                    <span class="text-sm">{{ study()!.approvalDate ? (study()!.approvalDate | date:'dd/MM/yyyy') : '—' }}</span>
-                  </div>
-                </div>
-              </p-card>
-
-              <!-- Inclusion patients -->
-              <p-card header="Inclusion patients" styleClass="border border-gray-100 lg:col-span-2">
-                <div class="space-y-3">
-                  <div class="flex justify-between items-center">
-                    <span class="text-sm text-gray-500">Progression</span>
-                    <span class="text-sm font-medium">
-                      {{ study()!.currentEnrollment }}
-                      @if (study()!.targetEnrollment) {
-                        / {{ study()!.targetEnrollment }} patients
-                      }
-                    </span>
-                  </div>
-                  @if (study()!.targetEnrollment && study()!.targetEnrollment! > 0) {
-                    <p-progressBar
-                      [value]="enrollmentPercent()"
-                      [showValue]="true"
-                      styleClass="h-4"
-                    />
-                  }
-                </div>
-              </p-card>
-
-              <!-- Description -->
-              @if (study()!.description) {
-                <p-card header="Description" styleClass="border border-gray-100 lg:col-span-2">
-                  <p class="text-sm text-gray-700 whitespace-pre-wrap">{{ study()!.description }}</p>
-                </p-card>
-              }
-
-              <!-- Statut et transition -->
-              <p-card header="Statut de l'étude" styleClass="border border-gray-100 lg:col-span-2">
-                <div class="flex items-center gap-4">
-                  <ct-study-status-badge [status]="study()!.currentStatus" />
-                  <span class="text-sm text-gray-500">{{ study()!.currentStatusLabel }}</span>
-                  @if (canEdit()) {
-                    <p-button
-                      label="Modifier le statut"
-                      icon="pi pi-exchange"
-                      severity="warning"
-                      size="small"
-                      (onClick)="showStatusDialog.set(true)"
-                    />
-                  }
-                </div>
-              </p-card>
-
-            </div>
-          </p-tabPanel>
-
-          <!-- ─── Onglet 2 : Contacts ─── -->
-          <p-tabPanel header="Contacts">
-            <div class="pt-4 space-y-4">
-              @if (canEdit()) {
-                <div class="flex justify-end">
-                  <p-button
-                    label="Ajouter un contact"
-                    icon="pi pi-user-plus"
-                    (onClick)="showContactDialog.set(true)"
-                  />
-                </div>
-              }
-
-              <p-table [value]="contacts()" styleClass="border border-gray-200 rounded-lg">
-                <ng-template pTemplate="header">
-                  <tr>
-                    <th>Type</th>
-                    <th>Prénom</th>
-                    <th>Nom</th>
-                    <th>Email</th>
-                    <th>Téléphone</th>
-                    <th>Organisation</th>
-                    <th class="text-center">Principal</th>
-                    @if (canEdit()) {
-                      <th class="text-center">Actions</th>
-                    }
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="body" let-contact>
-                  <tr>
-                    <td><p-tag [value]="contact.contactTypeLabel" severity="info" /></td>
-                    <td>{{ contact.firstName }}</td>
-                    <td class="font-medium">{{ contact.lastName }}</td>
-                    <td>
-                      @if (contact.email) {
-                        <a [href]="'mailto:' + contact.email" class="text-blue-600 hover:underline">
-                          {{ contact.email }}
-                        </a>
-                      } @else { — }
-                    </td>
-                    <td>{{ contact.phone ?? '—' }}</td>
-                    <td>{{ contact.organization ?? '—' }}</td>
-                    <td class="text-center">
-                      @if (contact.isPrimary) {
-                        <i class="pi pi-star-fill text-yellow-500"></i>
-                      }
-                    </td>
-                    @if (canEdit()) {
-                      <td class="text-center">
-                        <p-button
-                          icon="pi pi-trash"
-                          severity="danger"
-                          size="small"
-                          [rounded]="true"
-                          [text]="true"
-                          (onClick)="removeContact(contact.id)"
-                        />
-                      </td>
-                    }
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="emptymessage">
-                  <tr>
-                    <td [colSpan]="canEdit() ? 8 : 7" class="text-center py-8 text-gray-500">
-                      Aucun contact enregistré.
-                    </td>
-                  </tr>
-                </ng-template>
-              </p-table>
-            </div>
-          </p-tabPanel>
-
-          <!-- ─── Onglet 3 : Soumissions ─── -->
-          <p-tabPanel header="Soumissions">
-            <div class="pt-4 space-y-4">
-              @if (canEdit()) {
-                <div class="flex justify-end">
-                  <p-button
-                    label="Ajouter une soumission"
-                    icon="pi pi-send"
-                    (onClick)="showSubmissionDialog.set(true)"
-                  />
-                </div>
-              }
-
-              <p-table
-                [value]="submissions()"
-                [paginator]="true"
-                [rows]="10"
-                styleClass="border border-gray-200 rounded-lg"
-              >
-                <ng-template pTemplate="header">
-                  <tr>
-                    <th>Type</th>
-                    <th>Date soumission</th>
-                    <th>Date limite</th>
-                    <th>Statut</th>
-                    <th>Soumis par</th>
-                    <th>Référence</th>
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="body" let-sub>
-                  <tr>
-                    <td class="text-sm">{{ sub.submissionType }}</td>
-                    <td class="text-sm">{{ sub.submissionDate | date:'dd/MM/yyyy' }}</td>
-                    <td class="text-sm">{{ sub.dueDate ? (sub.dueDate | date:'dd/MM/yyyy') : '—' }}</td>
-                    <td>
-                      <p-tag
-                        [value]="submissionStatusLabel(sub.status)"
-                        [severity]="submissionStatusSeverity(sub.status)"
-                      />
-                    </td>
-                    <td class="text-sm">{{ sub.submittedBy ?? '—' }}</td>
-                    <td class="text-sm font-mono">{{ sub.referenceNumber ?? '—' }}</td>
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="emptymessage">
-                  <tr>
-                    <td colspan="6" class="text-center py-8 text-gray-500">
-                      Aucune soumission enregistrée.
-                    </td>
-                  </tr>
-                </ng-template>
-              </p-table>
-            </div>
-          </p-tabPanel>
-
-          <!-- ─── Onglet 4 : Patients ─── -->
-          <p-tabPanel header="Patients">
-            <div class="pt-4 space-y-4">
-              @if (canEdit()) {
-                <div class="flex justify-end">
-                  <p-button
-                    label="Ajouter un patient"
-                    icon="pi pi-user-plus"
-                    (onClick)="showPatientDialog.set(true)"
-                  />
-                </div>
-              }
-
-              <p-table
-                [value]="patients()"
-                [paginator]="true"
-                [rows]="10"
-                styleClass="border border-gray-200 rounded-lg"
-              >
-                <ng-template pTemplate="header">
-                  <tr>
-                    <th>Code patient</th>
-                    <th>Site</th>
-                    <th>Date inclusion</th>
-                    <th>Statut</th>
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="body" let-patient>
-                  <tr>
-                    <td class="font-mono text-sm">{{ patient.patientCode }}</td>
-                    <td class="text-sm">{{ patient.siteCode ?? '—' }}</td>
-                    <td class="text-sm">
-                      {{ patient.inclusionDate ? (patient.inclusionDate | date:'dd/MM/yyyy') : '—' }}
-                    </td>
-                    <td>
-                      <p-tag [value]="patientStatusLabel(patient.status)" severity="info" />
-                    </td>
-                  </tr>
-                </ng-template>
-                <ng-template pTemplate="emptymessage">
-                  <tr>
-                    <td colspan="4" class="text-center py-8 text-gray-500">
-                      Aucun patient inscrit.
-                    </td>
-                  </tr>
-                </ng-template>
-              </p-table>
-
-              <p class="text-xs text-gray-400 text-center flex items-center justify-center gap-1">
-                <i class="pi pi-shield"></i>
-                Données pseudonymisées — conformité RGPD
-              </p>
-            </div>
-          </p-tabPanel>
-
-          <!-- ─── Onglet 5 : Historique ─── -->
-          <p-tabPanel header="Historique">
-            <div class="pt-4">
-              @if (statusHistory().length === 0) {
-                <p class="text-center text-gray-500 py-8">Aucun historique disponible.</p>
-              } @else {
-                <p-timeline [value]="statusHistory()" styleClass="max-w-2xl">
-                  <ng-template pTemplate="content" let-item>
-                    <div class="flex flex-col gap-1 pb-6">
-                      <div class="flex items-center gap-2">
-                        <ct-study-status-badge [status]="item.status" />
-                        <span class="text-sm text-gray-500">
-                          {{ item.statusDate | date:'dd/MM/yyyy' }}
-                        </span>
-                      </div>
-                      @if (item.comment) {
-                        <p class="text-sm text-gray-700 mt-1">{{ item.comment }}</p>
-                      }
-                      <p class="text-xs text-gray-400">Par {{ item.changedBy }}</p>
+                <gds-card variant="outlined" padding="p-5">
+                  <h2 class="mb-4 text-lg font-semibold text-ink">Numéros réglementaires</h2>
+                  <dl class="m-0 flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">N° étude</dt>
+                      <dd class="m-0 text-sm text-ink font-mono font-medium">{{ study()!.studyNumber }}</dd>
                     </div>
-                  </ng-template>
-                  <ng-template pTemplate="marker" let-item>
-                    <span class="w-4 h-4 rounded-full bg-blue-500 block"></span>
-                  </ng-template>
-                </p-timeline>
-              }
-            </div>
-          </p-tabPanel>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">N° éthique</dt>
+                      <dd class="m-0 text-sm text-ink">{{ study()!.ethicsNumber ?? '—' }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">EudraCT</dt>
+                      <dd class="m-0 text-sm text-ink">{{ study()!.eudractNumber ?? '—' }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">CTIS</dt>
+                      <dd class="m-0 text-sm text-ink">{{ study()!.ctisNumber ?? '—' }}</dd>
+                    </div>
+                  </dl>
+                </gds-card>
+                <gds-card variant="outlined" padding="p-5">
+                  <h2 class="mb-4 text-lg font-semibold text-ink">Classification</h2>
+                  <dl class="m-0 flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Type</dt>
+                      <dd class="m-0 text-sm text-ink font-medium">{{ study()!.studyTypeLabel }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Phase</dt>
+                      <dd class="m-0 text-sm text-ink">{{ study()!.phaseLabel }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Aire thérapeutique</dt>
+                      <dd class="m-0 text-sm text-ink">{{ study()!.therapeuticArea ?? '—' }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Sponsor CUSL</dt>
+                      <dd class="m-0">
+                        @if (study()!.isSponsorCusl) {
+                          <gds-icon name="check-circle" [size]="18" class="text-success" />
+                          <span class="sr-only">Oui</span>
+                        } @else {
+                          <gds-icon name="x" [size]="18" class="text-ink-faint" />
+                          <span class="sr-only">Non</span>
+                        }
+                      </dd>
+                    </div>
+                  </dl>
+                </gds-card>
+                <gds-card variant="outlined" padding="p-5">
+                  <h2 class="mb-4 text-lg font-semibold text-ink">Sponsor et investigateur</h2>
+                  <dl class="m-0 flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Type de sponsor</dt>
+                      <dd class="m-0 text-sm text-ink">{{ study()!.sponsorTypeLabel }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Sponsor</dt>
+                      <dd class="m-0 text-sm text-ink font-medium">{{ study()!.sponsor }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Investigateur principal</dt>
+                      <dd class="m-0 text-sm text-ink font-medium">{{ study()!.principalInvestigator }}</dd>
+                    </div>
+                  </dl>
+                </gds-card>
+                <gds-card variant="outlined" padding="p-5">
+                  <h2 class="mb-4 text-lg font-semibold text-ink">Dates clés</h2>
+                  <dl class="m-0 flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Date de début</dt>
+                      <dd class="m-0 text-sm text-ink">{{ study()!.startDate ? (study()!.startDate | date:'dd/MM/yyyy') : '—' }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Date de fin</dt>
+                      <dd class="m-0 text-sm text-ink">{{ study()!.endDate ? (study()!.endDate | date:'dd/MM/yyyy') : '—' }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <dt class="text-sm text-ink-faint">Date d'approbation</dt>
+                      <dd class="m-0 text-sm text-ink">{{ study()!.approvalDate ? (study()!.approvalDate | date:'dd/MM/yyyy') : '—' }}</dd>
+                    </div>
+                  </dl>
+                </gds-card>
 
-          <!-- ─── Onglet 6 : Documents ─── -->
-          <p-tabPanel header="Documents">
-            <div class="flex flex-col items-center justify-center py-16 gap-4 text-gray-400">
-              <i class="pi pi-folder-open text-6xl"></i>
-              <p class="text-lg font-medium">Module documents en développement</p>
-              <p class="text-sm">La gestion documentaire sera disponible dans une prochaine version.</p>
-            </div>
-          </p-tabPanel>
+                <!-- Inclusion patients -->
+                <gds-card variant="outlined" padding="p-5" class="lg:col-span-2">
+                  <h2 class="mb-4 text-lg font-semibold text-ink">Inclusion patients</h2>
+                  <div class="flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm text-ink-faint">Progression</span>
+                      <span class="text-sm font-medium text-ink">
+                        {{ study()!.currentEnrollment }}
+                        @if (study()!.targetEnrollment) {
+                          / {{ study()!.targetEnrollment }} patients
+                        }
+                      </span>
+                    </div>
+                    @if (study()!.targetEnrollment && study()!.targetEnrollment! > 0) {
+                      <gt-progress [value]="enrollmentPercent()" showValue label="Progression des inclusions" />
+                    }
+                  </div>
+                </gds-card>
 
-        </p-tabView>
+                <!-- Description -->
+                @if (study()!.description) {
+                  <gds-card variant="outlined" padding="p-5" class="lg:col-span-2">
+                    <h2 class="mb-4 text-lg font-semibold text-ink">Description</h2>
+                    <p class="m-0 whitespace-pre-wrap text-sm text-ink-soft">{{ study()!.description }}</p>
+                  </gds-card>
+                }
+
+                <!-- Statut et transition -->
+                <gds-card variant="outlined" padding="p-5" class="lg:col-span-2">
+                  <h2 class="mb-4 text-lg font-semibold text-ink">Statut de l'étude</h2>
+                  <div class="flex flex-wrap items-center gap-4">
+                    <ct-study-status-badge [status]="study()!.currentStatus" />
+                    <span class="text-sm text-ink-faint">{{ study()!.currentStatusLabel }}</span>
+                    @if (canEdit()) {
+                      <gds-button variant="secondary" size="sm" (click)="showStatusDialog.set(true)">
+                        <gds-icon gdsIconLeading name="refresh-cw" [size]="16" />
+                        Modifier le statut
+                      </gds-button>
+                    }
+                  </div>
+                </gds-card>
+
+              </div>
+            </gds-tab-panel>
+
+            <!-- ─── Onglet 2 : Contacts ─── -->
+            <gds-tab-panel value="contacts">
+              <div class="flex flex-col gap-4 pt-4">
+                @if (canEdit()) {
+                  <div class="flex justify-end">
+                    <gds-button (click)="showContactDialog.set(true)">
+                      <gds-icon gdsIconLeading name="user-plus" [size]="18" />
+                      Ajouter un contact
+                    </gds-button>
+                  </div>
+                }
+
+                <gds-card variant="outlined" padding="p-0 overflow-x-auto">
+                  <gds-table
+                    [value]="contacts()"
+                    [columns]="contactColumns()"
+                    dataKey="id"
+                    [sortable]="false"
+                    size="sm"
+                    striped
+                    ariaLabel="Contacts de l'étude"
+                    emptyMessage="Aucun contact enregistré."
+                  >
+                    <ng-template gdsCell="contactType" let-row="row">
+                      <gds-badge variant="info">{{ row.contactTypeLabel }}</gds-badge>
+                    </ng-template>
+                    <ng-template gdsCell="lastName" let-row="row">
+                      <span class="font-medium text-ink">{{ row.lastName }}</span>
+                    </ng-template>
+                    <ng-template gdsCell="email" let-row="row">
+                      @if (row.email) {
+                        <a [href]="'mailto:' + row.email" class="text-brand-700 hover:underline">{{ row.email }}</a>
+                      } @else { — }
+                    </ng-template>
+                    <ng-template gdsCell="phone" let-row="row">{{ row.phone ?? '—' }}</ng-template>
+                    <ng-template gdsCell="organization" let-row="row">{{ row.organization ?? '—' }}</ng-template>
+                    <ng-template gdsCell="isPrimary" let-row="row">
+                      @if (row.isPrimary) {
+                        <gds-icon name="star" [size]="18" class="text-warning" />
+                        <span class="sr-only">Contact principal</span>
+                      }
+                    </ng-template>
+                    <ng-template gdsCell="actions" let-row="row">
+                      <gds-button variant="ghost" size="sm" iconOnly ariaLabel="Supprimer le contact" gtTooltip="Supprimer" (click)="removeContact(row.id)">
+                        <gds-icon name="trash-2" [size]="18" class="text-danger" />
+                      </gds-button>
+                    </ng-template>
+                  </gds-table>
+                </gds-card>
+              </div>
+            </gds-tab-panel>
+
+            <!-- ─── Onglet 3 : Soumissions ─── -->
+            <gds-tab-panel value="submissions">
+              <div class="flex flex-col gap-4 pt-4">
+                @if (canEdit()) {
+                  <div class="flex justify-end">
+                    <gds-button (click)="showSubmissionDialog.set(true)">
+                      <gds-icon gdsIconLeading name="arrow-right" [size]="18" />
+                      Ajouter une soumission
+                    </gds-button>
+                  </div>
+                }
+
+                <gds-card variant="outlined" padding="p-0 overflow-x-auto">
+                  <gds-table
+                    [value]="submissions()"
+                    [columns]="submissionColumns"
+                    dataKey="id"
+                    paginator
+                    [rows]="10"
+                    [sortable]="false"
+                    size="sm"
+                    striped
+                    ariaLabel="Soumissions réglementaires"
+                    emptyMessage="Aucune soumission enregistrée."
+                    rowsPerPageLabel="Lignes par page"
+                    paginationLabel="Pagination"
+                    firstPageLabel="Première page"
+                    previousPageLabel="Page précédente"
+                    nextPageLabel="Page suivante"
+                    lastPageLabel="Dernière page"
+                    pageLinkLabel="Page {page}"
+                    currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+                  >
+                    <ng-template gdsCell="submissionType" let-row="row">{{ submissionTypeLabel(row.submissionType) }}</ng-template>
+                    <ng-template gdsCell="submissionDate" let-row="row">{{ row.submissionDate | date:'dd/MM/yyyy' }}</ng-template>
+                    <ng-template gdsCell="dueDate" let-row="row">{{ row.dueDate ? (row.dueDate | date:'dd/MM/yyyy') : '—' }}</ng-template>
+                    <ng-template gdsCell="status" let-row="row">
+                      <gds-badge [variant]="submissionStatusSeverity(row.status)">{{ submissionStatusLabel(row.status) }}</gds-badge>
+                    </ng-template>
+                    <ng-template gdsCell="submittedBy" let-row="row">{{ row.submittedBy ?? '—' }}</ng-template>
+                    <ng-template gdsCell="referenceNumber" let-row="row">
+                      <span class="font-mono">{{ row.referenceNumber ?? '—' }}</span>
+                    </ng-template>
+                  </gds-table>
+                </gds-card>
+              </div>
+            </gds-tab-panel>
+
+            <!-- ─── Onglet 4 : Patients ─── -->
+            <gds-tab-panel value="patients">
+              <div class="flex flex-col gap-4 pt-4">
+                @if (canEdit()) {
+                  <div class="flex justify-end">
+                    <gds-button (click)="showPatientDialog.set(true)">
+                      <gds-icon gdsIconLeading name="user-plus" [size]="18" />
+                      Ajouter un patient
+                    </gds-button>
+                  </div>
+                }
+
+                <gds-card variant="outlined" padding="p-0 overflow-x-auto">
+                  <gds-table
+                    [value]="patients()"
+                    [columns]="patientColumns"
+                    dataKey="id"
+                    paginator
+                    [rows]="10"
+                    [sortable]="false"
+                    size="sm"
+                    striped
+                    ariaLabel="Patients de l'étude"
+                    emptyMessage="Aucun patient inscrit."
+                    rowsPerPageLabel="Lignes par page"
+                    paginationLabel="Pagination"
+                    firstPageLabel="Première page"
+                    previousPageLabel="Page précédente"
+                    nextPageLabel="Page suivante"
+                    lastPageLabel="Dernière page"
+                    pageLinkLabel="Page {page}"
+                    currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+                  >
+                    <ng-template gdsCell="patientCode" let-row="row">
+                      <span class="font-mono">{{ row.patientCode }}</span>
+                    </ng-template>
+                    <ng-template gdsCell="siteCode" let-row="row">{{ row.siteCode ?? '—' }}</ng-template>
+                    <ng-template gdsCell="inclusionDate" let-row="row">
+                      {{ row.inclusionDate ? (row.inclusionDate | date:'dd/MM/yyyy') : '—' }}
+                    </ng-template>
+                    <ng-template gdsCell="status" let-row="row">
+                      <gds-badge variant="info">{{ patientStatusLabel(row.status) }}</gds-badge>
+                    </ng-template>
+                  </gds-table>
+                </gds-card>
+
+                <p class="m-0 flex items-center justify-center gap-1 text-center text-xs text-ink-faint">
+                  <gds-icon name="lock" [size]="14" />
+                  Données pseudonymisées — conformité RGPD
+                </p>
+              </div>
+            </gds-tab-panel>
+
+            <!-- ─── Onglet 5 : Historique ─── -->
+            <gds-tab-panel value="history">
+              <div class="pt-4">
+                @if (statusHistory().length === 0) {
+                  <p class="py-8 text-center text-ink-faint">Aucun historique disponible.</p>
+                } @else {
+                  <ol class="m-0 max-w-2xl list-none p-0">
+                    @for (item of statusHistory(); track item.id; let last = $last) {
+                      <li class="relative flex gap-4">
+                        <div class="flex flex-col items-center">
+                          <span class="mt-1.5 block size-3 shrink-0 rounded-full bg-brand-600"></span>
+                          @if (!last) {
+                            <span class="w-px grow bg-border"></span>
+                          }
+                        </div>
+                        <div class="flex flex-col gap-1 pb-6">
+                          <div class="flex items-center gap-2">
+                            <ct-study-status-badge [status]="item.status" />
+                            <span class="text-sm text-ink-faint">{{ item.statusDate | date:'dd/MM/yyyy' }}</span>
+                          </div>
+                          @if (item.comment) {
+                            <p class="m-0 mt-1 text-sm text-ink-soft">{{ item.comment }}</p>
+                          }
+                          <p class="m-0 text-xs text-ink-faint">Par {{ item.changedBy }}</p>
+                        </div>
+                      </li>
+                    }
+                  </ol>
+                }
+              </div>
+            </gds-tab-panel>
+
+            <!-- ─── Onglet 6 : Documents ─── -->
+            <gds-tab-panel value="documents">
+              <div class="flex flex-col items-center justify-center gap-3 py-16 text-ink-faint">
+                <gds-icon name="inbox" [size]="48" />
+                <p class="m-0 text-lg font-medium text-ink-soft">Module documents en développement</p>
+                <p class="m-0 text-sm">La gestion documentaire sera disponible dans une prochaine version.</p>
+              </div>
+            </gds-tab-panel>
+
+          </gds-tab-panels>
+        </gds-tabs>
       </div>
     }
 
     @if (!isLoading() && !study()) {
-      <div class="flex flex-col items-center justify-center py-16 gap-4 text-gray-400">
-        <i class="pi pi-exclamation-triangle text-6xl text-yellow-500"></i>
-        <p class="text-lg font-medium">Étude introuvable</p>
-        <p-button label="Retour à la liste" icon="pi pi-arrow-left" (onClick)="goBack()" />
+      <div class="flex flex-col items-center justify-center gap-4 py-16 text-ink-faint">
+        <gds-icon name="triangle-alert" [size]="48" class="text-warning" />
+        <p class="m-0 text-lg font-medium text-ink-soft">Étude introuvable</p>
+        <gds-button (click)="goBack()">
+          <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
+          Retour à la liste
+        </gds-button>
       </div>
     }
 
-    <!-- ─── Dialog : Changement de statut ─── -->
-    <p-dialog
-      header="Modifier le statut de l'étude"
-      [(visible)]="showStatusDialogVisible"
-      [modal]="true"
-      [style]="{width: '480px'}"
-      (onHide)="resetStatusForm()"
-    >
-      <div class="space-y-4 pt-2">
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium text-gray-700">Nouveau statut *</label>
-          <p-dropdown
-            [options]="studyStatusOptions"
-            [(ngModel)]="statusForm.status"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Sélectionner un statut"
-            styleClass="w-full"
+    <!-- ─── Dialogue : changement de statut ─── -->
+    <gds-modal [open]="showStatusDialog()" heading="Modifier le statut de l'étude" closeLabel="Fermer" (dismiss)="closeStatusDialog()">
+      <div class="flex flex-col gap-4">
+        <gds-select
+          label="Nouveau statut *"
+          [options]="studyStatusOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Sélectionner un statut"
+          [(ngModel)]="statusForm.status"
+        />
+        <gds-date-picker
+          label="Date de changement *"
+          locale="fr-BE"
+          placeholder="jj/mm/aaaa"
+          [ngModel]="toDate(statusForm.statusDate)"
+          (ngModelChange)="statusForm.statusDate = toIso($event)"
+        />
+        <gds-textarea label="Commentaire" [rows]="3" placeholder="Motif du changement…" [(ngModel)]="statusForm.comment" />
+      </div>
+      <div gdsFooter class="flex justify-end gap-2">
+        <gds-button variant="ghost" (click)="closeStatusDialog()">Annuler</gds-button>
+        <gds-button [disabled]="!statusForm.status || !statusForm.statusDate" (click)="submitStatusChange()">
+          <gds-icon gdsIconLeading name="check" [size]="18" />
+          Enregistrer
+        </gds-button>
+      </div>
+    </gds-modal>
+
+    <!-- ─── Dialogue : ajout de contact ─── -->
+    <gds-modal [open]="showContactDialog()" heading="Ajouter un contact" closeLabel="Fermer" (dismiss)="closeContactDialog()">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <gds-select
+          label="Type *"
+          [options]="contactTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Type de contact"
+          [(ngModel)]="contactForm.contactType"
+        />
+        <div class="flex items-end pb-2">
+          <gds-checkbox label="Contact principal" [(ngModel)]="contactForm.isPrimary" />
+        </div>
+        <gds-input label="Prénom" required [(ngModel)]="contactForm.firstName" />
+        <gds-input label="Nom" required [(ngModel)]="contactForm.lastName" />
+        <gds-input label="Email" type="email" [(ngModel)]="contactForm.email" />
+        <gds-input label="Téléphone" type="tel" [(ngModel)]="contactForm.phone" />
+        <gds-input class="sm:col-span-2" label="Organisation" [(ngModel)]="contactForm.organization" />
+      </div>
+      <div gdsFooter class="flex justify-end gap-2">
+        <gds-button variant="ghost" (click)="closeContactDialog()">Annuler</gds-button>
+        <gds-button [disabled]="!contactForm.contactType || !contactForm.firstName || !contactForm.lastName" (click)="submitContact()">
+          <gds-icon gdsIconLeading name="check" [size]="18" />
+          Ajouter
+        </gds-button>
+      </div>
+    </gds-modal>
+
+    <!-- ─── Dialogue : ajout de soumission ─── -->
+    <gds-modal [open]="showSubmissionDialog()" heading="Ajouter une soumission" closeLabel="Fermer" (dismiss)="closeSubmissionDialog()">
+      <div class="flex flex-col gap-4">
+        <gds-select
+          label="Type de soumission *"
+          [options]="submissionTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Type…"
+          [(ngModel)]="submissionForm.submissionType"
+        />
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <gds-date-picker
+            label="Date de soumission *"
+            locale="fr-BE"
+            placeholder="jj/mm/aaaa"
+            [ngModel]="toDate(submissionForm.submissionDate)"
+            (ngModelChange)="submissionForm.submissionDate = toIso($event)"
+          />
+          <gds-date-picker
+            label="Date limite"
+            locale="fr-BE"
+            placeholder="jj/mm/aaaa"
+            [ngModel]="toDate(submissionForm.dueDate)"
+            (ngModelChange)="submissionForm.dueDate = toIso($event)"
+          />
+          <gds-input label="Soumis par" [(ngModel)]="submissionForm.submittedBy" />
+          <gds-input label="N° de référence" [(ngModel)]="submissionForm.referenceNumber" />
+        </div>
+        <gds-textarea label="Commentaires" [rows]="3" [(ngModel)]="submissionForm.comments" />
+      </div>
+      <div gdsFooter class="flex justify-end gap-2">
+        <gds-button variant="ghost" (click)="closeSubmissionDialog()">Annuler</gds-button>
+        <gds-button [disabled]="!submissionForm.submissionType || !submissionForm.submissionDate" (click)="submitSubmission()">
+          <gds-icon gdsIconLeading name="check" [size]="18" />
+          Ajouter
+        </gds-button>
+      </div>
+    </gds-modal>
+
+    <!-- ─── Dialogue : ajout de patient ─── -->
+    <gds-modal [open]="showPatientDialog()" heading="Ajouter un patient" closeLabel="Fermer" (dismiss)="closePatientDialog()">
+      <div class="flex flex-col gap-4">
+        <gds-input label="Code patient (pseudonymisé)" required placeholder="Ex : P001" [(ngModel)]="patientForm.patientCode" />
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <gds-input label="Code site" [(ngModel)]="patientForm.siteCode" />
+          <gds-date-picker
+            label="Date d'inclusion"
+            locale="fr-BE"
+            placeholder="jj/mm/aaaa"
+            [ngModel]="toDate(patientForm.inclusionDate)"
+            (ngModelChange)="patientForm.inclusionDate = toIso($event)"
           />
         </div>
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium text-gray-700">Date de changement *</label>
-          <input pInputText type="date" [(ngModel)]="statusForm.statusDate" class="w-full" />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium text-gray-700">Commentaire</label>
-          <textarea pInputTextarea [(ngModel)]="statusForm.comment" rows="3" class="w-full"
-            placeholder="Motif du changement..."></textarea>
-        </div>
-      </div>
-      <ng-template pTemplate="footer">
-        <p-button label="Annuler" severity="secondary" (onClick)="showStatusDialog.set(false)" />
-        <p-button
-          label="Enregistrer"
-          icon="pi pi-check"
-          [disabled]="!statusForm.status || !statusForm.statusDate"
-          (onClick)="submitStatusChange()"
+        <gds-select
+          label="Statut"
+          [options]="patientStatusOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Statut patient"
+          [(ngModel)]="patientForm.status"
         />
-      </ng-template>
-    </p-dialog>
-
-    <!-- ─── Dialog : Ajout contact ─── -->
-    <p-dialog
-      header="Ajouter un contact"
-      [(visible)]="showContactDialogVisible"
-      [modal]="true"
-      [style]="{width: '520px'}"
-      (onHide)="resetContactForm()"
-    >
-      <div class="space-y-4 pt-2">
-        <div class="grid grid-cols-2 gap-4">
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Type *</label>
-            <p-dropdown
-              [options]="contactTypeOptions"
-              [(ngModel)]="contactForm.contactType"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Type de contact"
-              styleClass="w-full"
-            />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Contact principal</label>
-            <div class="flex items-center gap-2 pt-1">
-              <p-checkbox [(ngModel)]="contactForm.isPrimary" [binary]="true" inputId="isPrimary" />
-              <label for="isPrimary" class="text-sm cursor-pointer">Principal</label>
-            </div>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Prénom *</label>
-            <input pInputText [(ngModel)]="contactForm.firstName" class="w-full" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Nom *</label>
-            <input pInputText [(ngModel)]="contactForm.lastName" class="w-full" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Email</label>
-            <input pInputText type="email" [(ngModel)]="contactForm.email" class="w-full" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Téléphone</label>
-            <input pInputText [(ngModel)]="contactForm.phone" class="w-full" />
-          </div>
-          <div class="flex flex-col gap-1 col-span-2">
-            <label class="text-sm font-medium">Organisation</label>
-            <input pInputText [(ngModel)]="contactForm.organization" class="w-full" />
-          </div>
-        </div>
+        <gds-textarea label="Notes" [rows]="3" [(ngModel)]="patientForm.notes" />
       </div>
-      <ng-template pTemplate="footer">
-        <p-button label="Annuler" severity="secondary" (onClick)="showContactDialog.set(false)" />
-        <p-button
-          label="Ajouter"
-          icon="pi pi-check"
-          [disabled]="!contactForm.contactType || !contactForm.firstName || !contactForm.lastName"
-          (onClick)="submitContact()"
-        />
-      </ng-template>
-    </p-dialog>
-
-    <!-- ─── Dialog : Ajout soumission ─── -->
-    <p-dialog
-      header="Ajouter une soumission"
-      [(visible)]="showSubmissionDialogVisible"
-      [modal]="true"
-      [style]="{width: '520px'}"
-      (onHide)="resetSubmissionForm()"
-    >
-      <div class="space-y-4 pt-2">
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium">Type de soumission *</label>
-          <p-dropdown
-            [options]="submissionTypeOptions"
-            [(ngModel)]="submissionForm.submissionType"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Type..."
-            styleClass="w-full"
-          />
-        </div>
-        <div class="grid grid-cols-2 gap-4">
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Date de soumission *</label>
-            <input pInputText type="date" [(ngModel)]="submissionForm.submissionDate" class="w-full" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Date limite</label>
-            <input pInputText type="date" [(ngModel)]="submissionForm.dueDate" class="w-full" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-4">
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Soumis par</label>
-            <input pInputText [(ngModel)]="submissionForm.submittedBy" class="w-full" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">N° de référence</label>
-            <input pInputText [(ngModel)]="submissionForm.referenceNumber" class="w-full" />
-          </div>
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium">Commentaires</label>
-          <textarea pInputTextarea [(ngModel)]="submissionForm.comments" rows="3" class="w-full"></textarea>
-        </div>
+      <div gdsFooter class="flex justify-end gap-2">
+        <gds-button variant="ghost" (click)="closePatientDialog()">Annuler</gds-button>
+        <gds-button [disabled]="!patientForm.patientCode" (click)="submitPatient()">
+          <gds-icon gdsIconLeading name="check" [size]="18" />
+          Ajouter
+        </gds-button>
       </div>
-      <ng-template pTemplate="footer">
-        <p-button label="Annuler" severity="secondary" (onClick)="showSubmissionDialog.set(false)" />
-        <p-button
-          label="Ajouter"
-          icon="pi pi-check"
-          [disabled]="!submissionForm.submissionType || !submissionForm.submissionDate"
-          (onClick)="submitSubmission()"
-        />
-      </ng-template>
-    </p-dialog>
-
-    <!-- ─── Dialog : Ajout patient ─── -->
-    <p-dialog
-      header="Ajouter un patient"
-      [(visible)]="showPatientDialogVisible"
-      [modal]="true"
-      [style]="{width: '480px'}"
-      (onHide)="resetPatientForm()"
-    >
-      <div class="space-y-4 pt-2">
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium">Code patient (pseudonymisé) *</label>
-          <input pInputText [(ngModel)]="patientForm.patientCode" placeholder="Ex: P001" class="w-full" />
-        </div>
-        <div class="grid grid-cols-2 gap-4">
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Code site</label>
-            <input pInputText [(ngModel)]="patientForm.siteCode" class="w-full" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium">Date d'inclusion</label>
-            <input pInputText type="date" [(ngModel)]="patientForm.inclusionDate" class="w-full" />
-          </div>
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium">Statut</label>
-          <p-dropdown
-            [options]="patientStatusOptions"
-            [(ngModel)]="patientForm.status"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Statut patient"
-            styleClass="w-full"
-          />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="text-sm font-medium">Notes</label>
-          <textarea pInputTextarea [(ngModel)]="patientForm.notes" rows="3" class="w-full"></textarea>
-        </div>
-      </div>
-      <ng-template pTemplate="footer">
-        <p-button label="Annuler" severity="secondary" (onClick)="showPatientDialog.set(false)" />
-        <p-button
-          label="Ajouter"
-          icon="pi pi-check"
-          [disabled]="!patientForm.patientCode"
-          (onClick)="submitPatient()"
-        />
-      </ng-template>
-    </p-dialog>
+    </gds-modal>
   `,
 })
 export class StudyDetailComponent implements OnInit {
@@ -732,7 +626,7 @@ export class StudyDetailComponent implements OnInit {
   private readonly studyService   = inject(StudyService);
   private readonly route          = inject(ActivatedRoute);
   private readonly router         = inject(Router);
-  private readonly messageService = inject(MessageService);
+  private readonly toasts         = inject(GdsToastService);
 
   /** ID de l'étude extrait des paramètres de route. */
   private studyId!: string;
@@ -753,8 +647,8 @@ export class StudyDetailComponent implements OnInit {
   protected readonly study          = signal<StudyResponse | null>(null);
   /** Indicateur de chargement principal. */
   protected readonly isLoading      = signal(false);
-  /** Index de l'onglet actif (0-based). */
-  protected activeTabIndex          = 0;
+  /** Onglet actif. */
+  protected readonly activeTab      = signal<string>('general');
   /** Liste des contacts de l'étude. */
   protected readonly contacts       = signal<ContactResponse[]>([]);
   /** Liste des soumissions de l'étude. */
@@ -770,18 +664,36 @@ export class StudyDetailComponent implements OnInit {
   protected readonly showSubmissionDialog = signal(false);
   protected readonly showPatientDialog    = signal(false);
 
-  // ─── Bindings visibilité (deux-way avec p-dialog) ───────────
-  get showStatusDialogVisible()     { return this.showStatusDialog();     }
-  set showStatusDialogVisible(v: boolean) { this.showStatusDialog.set(v);     }
+  // ─── Colonnes des tableaux ──────────────────────────────────
+  /** Colonnes du tableau des contacts (colonne d'actions réservée aux éditeurs). */
+  protected readonly contactColumns = computed<GdsTableColumn[]>(() => [
+    { field: 'contactType', header: 'Type' },
+    { field: 'firstName', header: 'Prénom' },
+    { field: 'lastName', header: 'Nom' },
+    { field: 'email', header: 'Email' },
+    { field: 'phone', header: 'Téléphone' },
+    { field: 'organization', header: 'Organisation' },
+    { field: 'isPrimary', header: 'Principal', align: 'center' },
+    ...(this.canEdit() ? [{ field: 'actions', header: '', align: 'end' } as GdsTableColumn] : []),
+  ]);
 
-  get showContactDialogVisible()    { return this.showContactDialog();    }
-  set showContactDialogVisible(v: boolean) { this.showContactDialog.set(v);    }
+  /** Colonnes du tableau des soumissions. */
+  protected readonly submissionColumns: GdsTableColumn[] = [
+    { field: 'submissionType', header: 'Type' },
+    { field: 'submissionDate', header: 'Date soumission' },
+    { field: 'dueDate', header: 'Date limite' },
+    { field: 'status', header: 'Statut' },
+    { field: 'submittedBy', header: 'Soumis par' },
+    { field: 'referenceNumber', header: 'Référence' },
+  ];
 
-  get showSubmissionDialogVisible() { return this.showSubmissionDialog(); }
-  set showSubmissionDialogVisible(v: boolean) { this.showSubmissionDialog.set(v); }
-
-  get showPatientDialogVisible()    { return this.showPatientDialog();    }
-  set showPatientDialogVisible(v: boolean) { this.showPatientDialog.set(v);    }
+  /** Colonnes du tableau des patients. */
+  protected readonly patientColumns: GdsTableColumn[] = [
+    { field: 'patientCode', header: 'Code patient' },
+    { field: 'siteCode', header: 'Site' },
+    { field: 'inclusionDate', header: 'Date inclusion' },
+    { field: 'status', header: 'Statut' },
+  ];
 
   // ─── Formulaires de saisie ──────────────────────────────────
   protected statusForm:     Partial<StatusUpdateRequest>  = {};
@@ -817,11 +729,7 @@ export class StudyDetailComponent implements OnInit {
       if (history)          this.statusHistory.set(history);
     }).catch((err) => {
       console.error('Erreur chargement étude', err);
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Erreur',
-        detail: 'Impossible de charger les données de l\'étude.',
-      });
+      this.toasts.error('Impossible de charger les données de l\'étude.');
     }).finally(() => {
       this.isLoading.set(false);
     });
@@ -848,12 +756,43 @@ export class StudyDetailComponent implements OnInit {
   }
 
   /**
-   * Retourne la sévérité PrimeNG Tag pour un statut de soumission.
+   * Retourne la variante de badge pour un statut de soumission.
    *
    * @param status statut brut
    */
-  protected submissionStatusSeverity(status: string): 'success' | 'info' | 'warning' | 'danger' | 'secondary' {
-    return SUBMISSION_STATUS_SEVERITY[status] ?? 'secondary';
+  protected submissionStatusSeverity(status: string): GdsBadgeVariant {
+    return SUBMISSION_STATUS_SEVERITY[status] ?? 'neutral';
+  }
+
+  /**
+   * Retourne le libellé français du type de soumission.
+   *
+   * @param type type brut
+   */
+  protected submissionTypeLabel(type: string): string {
+    return SUBMISSION_TYPE_OPTIONS.find(o => o.value === type)?.label ?? type;
+  }
+
+  /**
+   * Convertit une date ISO yyyy-MM-dd (format de l'API) en Date locale pour gds-date-picker.
+   *
+   * @param iso chaîne ISO ou vide
+   */
+  protected toDate(iso: string | undefined | null): Date | null {
+    if (!iso) return null;
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, (m ?? 1) - 1, d ?? 1);
+  }
+
+  /**
+   * Convertit une Date du sélecteur en chaîne ISO yyyy-MM-dd (format envoyé à l'API).
+   *
+   * @param date date choisie ou null
+   */
+  protected toIso(date: Date | null): string | undefined {
+    if (!date) return undefined;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
   /**
@@ -877,16 +816,36 @@ export class StudyDetailComponent implements OnInit {
 
   // ─── Réinitialisation des formulaires ───────────────────────
 
+  protected closeStatusDialog(): void {
+    this.showStatusDialog.set(false);
+    this.resetStatusForm();
+  }
+
   protected resetStatusForm(): void {
     this.statusForm = {};
+  }
+
+  protected closeContactDialog(): void {
+    this.showContactDialog.set(false);
+    this.resetContactForm();
   }
 
   protected resetContactForm(): void {
     this.contactForm = { isPrimary: false };
   }
 
+  protected closeSubmissionDialog(): void {
+    this.showSubmissionDialog.set(false);
+    this.resetSubmissionForm();
+  }
+
   protected resetSubmissionForm(): void {
     this.submissionForm = {};
+  }
+
+  protected closePatientDialog(): void {
+    this.showPatientDialog.set(false);
+    this.resetPatientForm();
   }
 
   protected resetPatientForm(): void {
@@ -911,11 +870,11 @@ export class StudyDetailComponent implements OnInit {
       next: (updated) => {
         this.study.set(updated);
         this.studyService.getStatusHistory(this.studyId).subscribe(h => this.statusHistory.set(h));
-        this.showStatusDialog.set(false);
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Statut mis à jour.' });
+        this.closeStatusDialog();
+        this.toasts.success('Statut mis à jour.');
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de mettre à jour le statut.' });
+        this.toasts.error('Impossible de mettre à jour le statut.');
       },
     });
   }
@@ -939,11 +898,11 @@ export class StudyDetailComponent implements OnInit {
     this.studyService.addContact(this.studyId, request).subscribe({
       next: (contact) => {
         this.contacts.update(list => [...list, contact]);
-        this.showContactDialog.set(false);
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Contact ajouté.' });
+        this.closeContactDialog();
+        this.toasts.success('Contact ajouté.');
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter le contact.' });
+        this.toasts.error('Impossible d\'ajouter le contact.');
       },
     });
   }
@@ -957,10 +916,10 @@ export class StudyDetailComponent implements OnInit {
     this.studyService.removeContact(this.studyId, contactId).subscribe({
       next: () => {
         this.contacts.update(list => list.filter(c => c.id !== contactId));
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Contact supprimé.' });
+        this.toasts.success('Contact supprimé.');
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de supprimer le contact.' });
+        this.toasts.error('Impossible de supprimer le contact.');
       },
     });
   }
@@ -983,11 +942,11 @@ export class StudyDetailComponent implements OnInit {
     this.studyService.addSubmission(this.studyId, request).subscribe({
       next: (sub) => {
         this.submissions.update(list => [...list, sub]);
-        this.showSubmissionDialog.set(false);
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Soumission ajoutée.' });
+        this.closeSubmissionDialog();
+        this.toasts.success('Soumission ajoutée.');
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter la soumission.' });
+        this.toasts.error('Impossible d\'ajouter la soumission.');
       },
     });
   }
@@ -1009,11 +968,11 @@ export class StudyDetailComponent implements OnInit {
     this.studyService.addPatient(this.studyId, request).subscribe({
       next: (patient) => {
         this.patients.update(list => [...list, patient]);
-        this.showPatientDialog.set(false);
-        this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Patient ajouté.' });
+        this.closePatientDialog();
+        this.toasts.success('Patient ajouté.');
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter le patient.' });
+        this.toasts.error('Impossible d\'ajouter le patient.');
       },
     });
   }

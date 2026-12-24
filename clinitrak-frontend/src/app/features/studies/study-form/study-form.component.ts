@@ -1,19 +1,11 @@
 import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
-
-import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { CheckboxModule } from 'primeng/checkbox';
-import { CalendarModule } from 'primeng/calendar';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputTextareaModule } from 'primeng/inputtextarea';
-import { StepperModule } from 'primeng/stepper';
-import { TagModule } from 'primeng/tag';
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import {
+  GdsButton, GdsCard, GdsCheckbox, GdsIcon, GdsInput, GdsInputNumber, GdsSelect, GdsTextarea, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtPageHeader, GtSpinner } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
 import { StudyService } from '../../../core/services/study.service';
 import {
   STUDY_TYPE_OPTIONS,
@@ -25,12 +17,11 @@ import {
   StudyPhase,
   StudyResponse,
 } from '../../../core/models/study.model';
-import { StudyStatusBadgeComponent } from '../../../shared/components/study-status-badge/study-status-badge.component';
 
 /**
  * Composant formulaire de création et modification d'une étude clinique.
  *
- * <p>Utilise un {@code p-stepper} à 3 étapes :
+ * <p>Formulaire en 3 étapes (indicateur d'étapes Tailwind, sans équivalent dans le design system) :
  * <ol>
  *   <li>Identification — numéros réglementaires, type, sponsor</li>
  *   <li>Détails scientifiques — investigateur, phase, dates, enrollment</li>
@@ -48,392 +39,292 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    ButtonModule,
-    CardModule,
-    CheckboxModule,
-    CalendarModule,
-    DropdownModule,
-    InputNumberModule,
-    InputTextModule,
-    InputTextareaModule,
-    StepperModule,
-    TagModule,
-    ToastModule,
-    StudyStatusBadgeComponent
-],
-  providers: [MessageService],
+    GdsButton,
+    GdsCard,
+    GdsCheckbox,
+    GdsDatePicker,
+    GdsIcon,
+    GdsInput,
+    GdsInputNumber,
+    GdsSelect,
+    GdsTextarea,
+    GtPageHeader,
+    GtSpinner,
+  ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <p-toast />
+    <div class="mx-auto flex max-w-4xl flex-col gap-6">
 
-    <div class="max-w-4xl mx-auto space-y-4">
-
-      <!-- En-tête -->
-      <div class="flex items-center gap-3">
-        <p-button icon="pi pi-arrow-left" severity="secondary" [rounded]="true" [text]="true" (onClick)="goBack()" />
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">
-            {{ isEditMode() ? 'Modifier l\'étude' : 'Nouvelle étude clinique' }}
-          </h2>
-          @if (isEditMode() && studyData()) {
-            <p class="text-sm text-gray-500">{{ studyData()!.studyNumber }} — {{ studyData()!.title }}</p>
-          }
-        </div>
-      </div>
+      <gt-page-header
+        [heading]="isEditMode() ? 'Modifier l’étude' : 'Nouvelle étude clinique'"
+        [subtitle]="subtitle()"
+      >
+        <gds-button variant="secondary" (click)="goBack()">
+          <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
+          Retour
+        </gds-button>
+      </gt-page-header>
 
       @if (isLoadingStudy()) {
         <div class="flex justify-center py-16">
-          <i class="pi pi-spin pi-spinner text-5xl text-blue-500"></i>
+          <gt-spinner />
         </div>
       } @else {
-        <!-- Stepper -->
-        <p-stepper [linear]="true" [(activeStep)]="activeStepIndex">
 
-          <!-- ─── Étape 1 : Identification ─── -->
-          <p-stepperPanel header="Identification">
-            <ng-template pTemplate="content" let-prevCallback="prevCallback" let-nextCallback="nextCallback">
-              <div class="pt-4 space-y-6">
-                <p-card styleClass="border border-gray-100">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Informations générales</h3>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Indicateur d'étapes -->
+        <ol class="m-0 flex list-none gap-2 p-0" aria-label="Étapes du formulaire">
+          @for (step of steps; track step; let i = $index) {
+            <li
+              class="flex flex-1 items-center gap-2 rounded-control border px-3 py-2 text-sm"
+              [class]="i === activeStepIndex ? 'border-brand-600 bg-brand-50 text-brand-700 font-semibold' : 'border-border bg-surface text-ink-soft'"
+              [attr.aria-current]="i === activeStepIndex ? 'step' : null"
+            >
+              <span
+                class="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+                [class]="i === activeStepIndex ? 'bg-brand-600 text-white' : 'bg-muted text-ink-soft'"
+              >{{ i + 1 }}</span>
+              <span>{{ step }}</span>
+            </li>
+          }
+        </ol>
 
-                    <!-- Titre -->
-                    <div class="col-span-2 flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">
-                        Titre complet <span class="text-red-500">*</span>
-                      </label>
-                      <input
-                        pInputText
-                        formControlName="title"
-                        [formControl]="f['title']"
-                        placeholder="Titre officiel de l'étude..."
-                        [class.ng-dirty]="f['title'].dirty"
-                      />
-                      @if (f['title'].invalid && f['title'].dirty) {
-                        <small class="text-red-500">Le titre est obligatoire.</small>
-                      }
-                    </div>
-
-                    <!-- Acronyme -->
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">Acronyme</label>
-                      <input pInputText [formControl]="f['acronym']" placeholder="Ex: TRIAL-2025" />
-                    </div>
-
-                    <!-- Type d'étude -->
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">
-                        Type d'étude <span class="text-red-500">*</span>
-                      </label>
-                      <p-dropdown
-                        [options]="studyTypeOptions"
-                        [formControl]="f['studyType']"
-                        optionLabel="label"
-                        optionValue="value"
-                        placeholder="Sélectionner..."
-                        styleClass="w-full"
-                      />
-                      @if (f['studyType'].invalid && f['studyType'].dirty) {
-                        <small class="text-red-500">Le type d'étude est obligatoire.</small>
-                      }
-                    </div>
-
-                    <!-- Type sponsor -->
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">
-                        Type de sponsor <span class="text-red-500">*</span>
-                      </label>
-                      <p-dropdown
-                        [options]="sponsorTypeOptions"
-                        [formControl]="f['sponsorType']"
-                        optionLabel="label"
-                        optionValue="value"
-                        placeholder="Sélectionner..."
-                        styleClass="w-full"
-                      />
-                      @if (f['sponsorType'].invalid && f['sponsorType'].dirty) {
-                        <small class="text-red-500">Le type de sponsor est obligatoire.</small>
-                      }
-                    </div>
-
-                    <!-- Sponsor CUSL -->
-                    <div class="flex items-center gap-2 pt-4">
-                      <p-checkbox [formControl]="f['isSponsorCusl']" [binary]="true" inputId="isSponsorCusl" />
-                      <label for="isSponsorCusl" class="text-sm font-medium text-gray-700 cursor-pointer">
-                        Sponsor = CUSL (Cliniques Universitaires Saint-Luc)
-                      </label>
-                    </div>
-
-                  </div>
-                </p-card>
-
-                <p-card styleClass="border border-gray-100">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Numéros réglementaires</h3>
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">N° Éthique</label>
-                      <input pInputText [formControl]="f['ethicsNumber']" placeholder="Comité d'éthique..." />
-                    </div>
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">N° EudraCT</label>
-                      <input pInputText [formControl]="f['eudractNumber']" placeholder="EudraCT..." />
-                    </div>
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">N° CTIS</label>
-                      <input pInputText [formControl]="f['ctisNumber']" placeholder="CTIS..." />
-                    </div>
-                  </div>
-                </p-card>
-
-                <div class="flex justify-end">
-                  <p-button
-                    label="Suivant"
-                    icon="pi pi-arrow-right"
-                    iconPos="right"
-                    [disabled]="isStep1Invalid()"
-                    (onClick)="nextStep()"
+        <!-- ─── Étape 1 : Identification ─── -->
+        @if (activeStepIndex === 0) {
+          <div class="flex flex-col gap-6">
+            <gds-card variant="outlined" padding="p-5">
+              <h2 class="mb-4 text-lg font-semibold text-ink">Informations générales</h2>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <gds-input
+                  class="sm:col-span-2"
+                  label="Titre complet"
+                  required
+                  placeholder="Titre officiel de l'étude…"
+                  [formControl]="f['title']"
+                  [error]="f['title'].invalid && f['title'].dirty ? 'Le titre est obligatoire (3 caractères minimum).' : ''"
+                />
+                <gds-input label="Acronyme" placeholder="Ex : TRIAL-2025" [formControl]="f['acronym']" />
+                <gds-select
+                  label="Type d'étude *"
+                  [options]="studyTypeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Sélectionner…"
+                  [formControl]="f['studyType']"
+                  [error]="f['studyType'].invalid && f['studyType'].dirty ? 'Le type d’étude est obligatoire.' : ''"
+                />
+                <gds-select
+                  label="Type de sponsor *"
+                  [options]="sponsorTypeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Sélectionner…"
+                  [formControl]="f['sponsorType']"
+                  [error]="f['sponsorType'].invalid && f['sponsorType'].dirty ? 'Le type de sponsor est obligatoire.' : ''"
+                />
+                <div class="flex items-end pb-2">
+                  <gds-checkbox
+                    label="Sponsor = CUSL (Cliniques universitaires Saint-Luc)"
+                    [formControl]="f['isSponsorCusl']"
                   />
                 </div>
               </div>
-            </ng-template>
-          </p-stepperPanel>
+            </gds-card>
 
-          <!-- ─── Étape 2 : Détails scientifiques ─── -->
-          <p-stepperPanel header="Détails scientifiques">
-            <ng-template pTemplate="content" let-prevCallback="prevCallback" let-nextCallback="nextCallback">
-              <div class="pt-4 space-y-6">
-                <p-card styleClass="border border-gray-100">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Équipe & Science</h3>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">Sponsor</label>
-                      <input pInputText [formControl]="f['sponsor']" placeholder="Nom du sponsor..." />
-                    </div>
-
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">Investigateur principal</label>
-                      <input pInputText [formControl]="f['principalInvestigator']" placeholder="Dr. ..." />
-                    </div>
-
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">Aire thérapeutique</label>
-                      <input pInputText [formControl]="f['therapeuticArea']" placeholder="Oncologie, Cardiologie..." />
-                    </div>
-
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">Phase</label>
-                      <p-dropdown
-                        [options]="studyPhaseOptions"
-                        [formControl]="f['phase']"
-                        optionLabel="label"
-                        optionValue="value"
-                        placeholder="Sélectionner une phase"
-                        styleClass="w-full"
-                      />
-                    </div>
-
-                  </div>
-                </p-card>
-
-                <p-card styleClass="border border-gray-100">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Dates & Enrollment</h3>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">Date de début</label>
-                      <p-calendar
-                        [formControl]="f['startDate']"
-                        dateFormat="dd/mm/yy"
-                        placeholder="dd/mm/yyyy"
-                        [showIcon]="true"
-                        styleClass="w-full"
-                      />
-                    </div>
-
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">Date de fin prévue</label>
-                      <p-calendar
-                        [formControl]="f['endDate']"
-                        dateFormat="dd/mm/yy"
-                        placeholder="dd/mm/yyyy"
-                        [showIcon]="true"
-                        styleClass="w-full"
-                      />
-                    </div>
-
-                    <div class="flex flex-col gap-1">
-                      <label class="text-sm font-medium text-gray-700">Objectif d'inclusion</label>
-                      <p-inputNumber
-                        [formControl]="f['targetEnrollment']"
-                        [min]="0"
-                        placeholder="Nombre de patients"
-                        styleClass="w-full"
-                      />
-                    </div>
-
-                  </div>
-                </p-card>
-
-                <p-card styleClass="border border-gray-100">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Description</h3>
-                  <textarea
-                    pInputTextarea
-                    [formControl]="f['description']"
-                    rows="4"
-                    placeholder="Description de l'étude, objectifs, critères d'inclusion..."
-                    class="w-full"
-                  ></textarea>
-                </p-card>
-
-                <div class="flex justify-between">
-                  <p-button
-                    label="Précédent"
-                    icon="pi pi-arrow-left"
-                    severity="secondary"
-                    (onClick)="prevStep()"
-                  />
-                  <p-button
-                    label="Suivant"
-                    icon="pi pi-arrow-right"
-                    iconPos="right"
-                    (onClick)="nextStep()"
-                  />
-                </div>
+            <gds-card variant="outlined" padding="p-5">
+              <h2 class="mb-4 text-lg font-semibold text-ink">Numéros réglementaires</h2>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <gds-input label="N° éthique" placeholder="Comité d'éthique…" [formControl]="f['ethicsNumber']" />
+                <gds-input label="N° EudraCT" placeholder="EudraCT…" [formControl]="f['eudractNumber']" />
+                <gds-input label="N° CTIS" placeholder="CTIS…" [formControl]="f['ctisNumber']" />
               </div>
-            </ng-template>
-          </p-stepperPanel>
+            </gds-card>
 
-          <!-- ─── Étape 3 : Confirmation ─── -->
-          <p-stepperPanel header="Confirmation">
-            <ng-template pTemplate="content" let-prevCallback="prevCallback">
-              <div class="pt-4 space-y-6">
+            <div class="flex justify-end">
+              <gds-button [disabled]="isStep1Invalid()" (click)="nextStep()">
+                Suivant
+                <gds-icon gdsIconTrailing name="arrow-right" [size]="18" />
+              </gds-button>
+            </div>
+          </div>
+        }
 
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 flex gap-3">
-                  <i class="pi pi-info-circle text-blue-500 mt-0.5"></i>
-                  <p class="text-sm text-blue-700">
-                    Vérifiez les informations avant de
-                    {{ isEditMode() ? 'enregistrer les modifications' : 'créer l\'étude' }}.
-                  </p>
-                </div>
-
-                <!-- Récapitulatif -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-                  <p-card header="Identification" styleClass="border border-gray-100">
-                    <div class="space-y-3">
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Titre</span>
-                        <p class="text-sm font-medium mt-0.5">{{ studyForm.get('title')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Acronyme</span>
-                        <p class="text-sm mt-0.5">{{ studyForm.get('acronym')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Type d'étude</span>
-                        <p class="text-sm mt-0.5">{{ studyTypeLabel() }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Type de sponsor</span>
-                        <p class="text-sm mt-0.5">{{ sponsorTypeLabel() }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Sponsor CUSL</span>
-                        <p class="text-sm mt-0.5">
-                          {{ studyForm.get('isSponsorCusl')?.value ? 'Oui' : 'Non' }}
-                        </p>
-                      </div>
-                    </div>
-                  </p-card>
-
-                  <p-card header="Numéros réglementaires" styleClass="border border-gray-100">
-                    <div class="space-y-3">
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">N° Éthique</span>
-                        <p class="text-sm font-mono mt-0.5">{{ studyForm.get('ethicsNumber')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">EudraCT</span>
-                        <p class="text-sm font-mono mt-0.5">{{ studyForm.get('eudractNumber')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">CTIS</span>
-                        <p class="text-sm font-mono mt-0.5">{{ studyForm.get('ctisNumber')?.value || '—' }}</p>
-                      </div>
-                    </div>
-                  </p-card>
-
-                  <p-card header="Équipe & Science" styleClass="border border-gray-100">
-                    <div class="space-y-3">
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Sponsor</span>
-                        <p class="text-sm mt-0.5">{{ studyForm.get('sponsor')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Investigateur principal</span>
-                        <p class="text-sm mt-0.5">{{ studyForm.get('principalInvestigator')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Aire thérapeutique</span>
-                        <p class="text-sm mt-0.5">{{ studyForm.get('therapeuticArea')?.value || '—' }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Phase</span>
-                        <p class="text-sm mt-0.5">{{ phaseLabel() }}</p>
-                      </div>
-                    </div>
-                  </p-card>
-
-                  <p-card header="Dates & Enrollment" styleClass="border border-gray-100">
-                    <div class="space-y-3">
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Date de début</span>
-                        <p class="text-sm mt-0.5">{{ formatDateValue(studyForm.get('startDate')?.value) }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Date de fin</span>
-                        <p class="text-sm mt-0.5">{{ formatDateValue(studyForm.get('endDate')?.value) }}</p>
-                      </div>
-                      <div>
-                        <span class="text-xs text-gray-500 uppercase tracking-wide">Objectif inclusion</span>
-                        <p class="text-sm mt-0.5">
-                          {{ studyForm.get('targetEnrollment')?.value ?? '—' }} patients
-                        </p>
-                      </div>
-                    </div>
-                  </p-card>
-
-                  @if (studyForm.get('description')?.value) {
-                    <p-card header="Description" styleClass="border border-gray-100 lg:col-span-2">
-                      <p class="text-sm text-gray-700 whitespace-pre-wrap">
-                        {{ studyForm.get('description')?.value }}
-                      </p>
-                    </p-card>
-                  }
-                </div>
-
-                <div class="flex justify-between">
-                  <p-button
-                    label="Précédent"
-                    icon="pi pi-arrow-left"
-                    severity="secondary"
-                    (onClick)="prevStep()"
-                  />
-                  <p-button
-                    [label]="isEditMode() ? 'Enregistrer les modifications' : submitLabel"
-                    [icon]="isEditMode() ? 'pi pi-save' : 'pi pi-plus'"
-                    [loading]="isSubmitting()"
-                    [disabled]="studyForm.invalid"
-                    (onClick)="onSubmit()"
-                  />
-                </div>
-
+        <!-- ─── Étape 2 : Détails scientifiques ─── -->
+        @if (activeStepIndex === 1) {
+          <div class="flex flex-col gap-6">
+            <gds-card variant="outlined" padding="p-5">
+              <h2 class="mb-4 text-lg font-semibold text-ink">Équipe et science</h2>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <gds-input label="Sponsor" placeholder="Nom du sponsor…" [formControl]="f['sponsor']" />
+                <gds-input label="Investigateur principal" placeholder="Dr …" [formControl]="f['principalInvestigator']" />
+                <gds-input label="Aire thérapeutique" placeholder="Oncologie, cardiologie…" [formControl]="f['therapeuticArea']" />
+                <gds-select
+                  label="Phase"
+                  [options]="studyPhaseOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Sélectionner une phase"
+                  [formControl]="f['phase']"
+                />
               </div>
-            </ng-template>
-          </p-stepperPanel>
+            </gds-card>
 
-        </p-stepper>
+            <gds-card variant="outlined" padding="p-5">
+              <h2 class="mb-4 text-lg font-semibold text-ink">Dates et inclusions</h2>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <gds-date-picker label="Date de début" locale="fr-BE" placeholder="jj/mm/aaaa" [formControl]="f['startDate']" />
+                <gds-date-picker label="Date de fin prévue" locale="fr-BE" placeholder="jj/mm/aaaa" [formControl]="f['endDate']" />
+                <gds-input-number
+                  label="Objectif d'inclusion"
+                  [min]="0"
+                  placeholder="Nombre de patients"
+                  [formControl]="f['targetEnrollment']"
+                />
+              </div>
+            </gds-card>
+
+            <gds-card variant="outlined" padding="p-5">
+              <h2 class="mb-4 text-lg font-semibold text-ink">Description</h2>
+              <gds-textarea
+                ariaLabel="Description de l'étude"
+                [rows]="4"
+                placeholder="Description de l'étude, objectifs, critères d'inclusion…"
+                [formControl]="f['description']"
+              />
+            </gds-card>
+
+            <div class="flex justify-between">
+              <gds-button variant="secondary" (click)="prevStep()">
+                <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
+                Précédent
+              </gds-button>
+              <gds-button (click)="nextStep()">
+                Suivant
+                <gds-icon gdsIconTrailing name="arrow-right" [size]="18" />
+              </gds-button>
+            </div>
+          </div>
+        }
+
+        <!-- ─── Étape 3 : Confirmation ─── -->
+        @if (activeStepIndex === 2) {
+          <div class="flex flex-col gap-6">
+
+            <div class="flex gap-3 rounded-card border border-border bg-accent-blue-soft p-4">
+              <gds-icon name="info" [size]="18" class="mt-0.5 shrink-0 text-accent-blue" />
+              <p class="m-0 text-sm text-ink">
+                Vérifiez les informations avant de
+                {{ isEditMode() ? 'enregistrer les modifications' : 'créer l’étude' }}.
+              </p>
+            </div>
+
+            <!-- Récapitulatif -->
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+              <gds-card variant="outlined" padding="p-5">
+                <h2 class="mb-4 text-lg font-semibold text-ink">Identification</h2>
+                <dl class="m-0 flex flex-col gap-3">
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Titre</dt>
+                    <dd class="m-0 mt-0.5 text-sm font-medium text-ink">{{ studyForm.get('title')?.value || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Acronyme</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ studyForm.get('acronym')?.value || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Type d'étude</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ studyTypeLabel() }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Type de sponsor</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ sponsorTypeLabel() }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Sponsor CUSL</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ studyForm.get('isSponsorCusl')?.value ? 'Oui' : 'Non' }}</dd>
+                  </div>
+                </dl>
+              </gds-card>
+
+              <gds-card variant="outlined" padding="p-5">
+                <h2 class="mb-4 text-lg font-semibold text-ink">Numéros réglementaires</h2>
+                <dl class="m-0 flex flex-col gap-3">
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">N° éthique</dt>
+                    <dd class="m-0 mt-0.5 font-mono text-sm text-ink">{{ studyForm.get('ethicsNumber')?.value || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">EudraCT</dt>
+                    <dd class="m-0 mt-0.5 font-mono text-sm text-ink">{{ studyForm.get('eudractNumber')?.value || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">CTIS</dt>
+                    <dd class="m-0 mt-0.5 font-mono text-sm text-ink">{{ studyForm.get('ctisNumber')?.value || '—' }}</dd>
+                  </div>
+                </dl>
+              </gds-card>
+
+              <gds-card variant="outlined" padding="p-5">
+                <h2 class="mb-4 text-lg font-semibold text-ink">Équipe et science</h2>
+                <dl class="m-0 flex flex-col gap-3">
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Sponsor</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ studyForm.get('sponsor')?.value || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Investigateur principal</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ studyForm.get('principalInvestigator')?.value || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Aire thérapeutique</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ studyForm.get('therapeuticArea')?.value || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Phase</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ phaseLabel() }}</dd>
+                  </div>
+                </dl>
+              </gds-card>
+
+              <gds-card variant="outlined" padding="p-5">
+                <h2 class="mb-4 text-lg font-semibold text-ink">Dates et inclusions</h2>
+                <dl class="m-0 flex flex-col gap-3">
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Date de début</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ formatDateValue(studyForm.get('startDate')?.value) }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Date de fin</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ formatDateValue(studyForm.get('endDate')?.value) }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs uppercase tracking-wide text-ink-faint">Objectif d'inclusion</dt>
+                    <dd class="m-0 mt-0.5 text-sm text-ink">{{ studyForm.get('targetEnrollment')?.value ?? '—' }} patients</dd>
+                  </div>
+                </dl>
+              </gds-card>
+
+              @if (studyForm.get('description')?.value) {
+                <gds-card variant="outlined" padding="p-5" class="lg:col-span-2">
+                  <h2 class="mb-4 text-lg font-semibold text-ink">Description</h2>
+                  <p class="m-0 whitespace-pre-wrap text-sm text-ink-soft">{{ studyForm.get('description')?.value }}</p>
+                </gds-card>
+              }
+            </div>
+
+            <div class="flex justify-between">
+              <gds-button variant="secondary" (click)="prevStep()">
+                <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
+                Précédent
+              </gds-button>
+              <gds-button [loading]="isSubmitting()" [disabled]="studyForm.invalid" (click)="onSubmit()">
+                <gds-icon gdsIconLeading [name]="isEditMode() ? 'check' : 'plus'" [size]="18" />
+                {{ isEditMode() ? 'Enregistrer les modifications' : submitLabel }}
+              </gds-button>
+            </div>
+
+          </div>
+        }
       }
     </div>
   `,
@@ -444,7 +335,7 @@ export class StudyFormComponent implements OnInit {
   private readonly route          = inject(ActivatedRoute);
   private readonly router         = inject(Router);
   private readonly fb             = inject(FormBuilder);
-  private readonly messageService = inject(MessageService);
+  private readonly toasts         = inject(GdsToastService);
 
   // ─── Options de dropdowns ───────────────────────────────────
   protected readonly studyTypeOptions   = STUDY_TYPE_OPTIONS;
@@ -463,8 +354,10 @@ export class StudyFormComponent implements OnInit {
   protected readonly isLoadingStudy = signal(false);
   /** true pendant la soumission du formulaire. */
   protected readonly isSubmitting   = signal(false);
-  /** Index de l'étape active du stepper (0-based). */
+  /** Index de l'étape active de l'étape active (0-based). */
   protected activeStepIndex         = 0;
+  /** Libellés des étapes du formulaire. */
+  protected readonly steps = ['Identification', 'Détails scientifiques', 'Confirmation'];
 
   private studyId: string | null = null;
 
@@ -494,6 +387,12 @@ export class StudyFormComponent implements OnInit {
   protected get f(): { [key: string]: FormControl } {
     return this.studyForm.controls as { [key: string]: FormControl };
   }
+
+  /** Sous-titre de l'en-tête (numéro et titre de l'étude en modification). */
+  protected readonly subtitle = computed(() => {
+    const study = this.studyData();
+    return this.isEditMode() && study ? `${study.studyNumber} — ${study.title}` : '';
+  });
 
   // ─── Computed labels pour le récapitulatif ──────────────────
 
@@ -558,11 +457,7 @@ export class StudyFormComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erreur chargement étude', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: 'Impossible de charger les données de l\'étude.',
-        });
+        this.toasts.error('Impossible de charger les données de l\'étude.');
         this.isLoadingStudy.set(false);
       },
     });
@@ -577,14 +472,14 @@ export class StudyFormComponent implements OnInit {
     return this.f['title'].invalid || this.f['studyType'].invalid || this.f['sponsorType'].invalid;
   }
 
-  /** Passe à l'étape suivante du stepper. */
+  /** Passe à l'étape suivante. */
   protected nextStep(): void {
     if (this.activeStepIndex < 2) {
       this.activeStepIndex++;
     }
   }
 
-  /** Revient à l'étape précédente du stepper. */
+  /** Revient à l'étape précédente. */
   protected prevStep(): void {
     if (this.activeStepIndex > 0) {
       this.activeStepIndex--;
@@ -651,42 +546,26 @@ export class StudyFormComponent implements OnInit {
     if (this.isEditMode() && this.studyId) {
       this.studyService.updateStudy(this.studyId, request).subscribe({
         next: (study) => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Succès',
-            detail: 'Étude mise à jour avec succès.',
-          });
+          this.toasts.success('Étude mise à jour avec succès.');
           this.isSubmitting.set(false);
           this.router.navigate(['/studies', study.id]);
         },
         error: (err) => {
           console.error('Erreur mise à jour étude', err);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Erreur',
-            detail: 'Impossible de mettre à jour l\'étude.',
-          });
+          this.toasts.error('Impossible de mettre à jour l\'étude.');
           this.isSubmitting.set(false);
         },
       });
     } else {
       this.studyService.createStudy(request).subscribe({
         next: (study) => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Étude créée',
-            detail: `L'étude ${study.studyNumber} a été créée avec succès.`,
-          });
+          this.toasts.success(`L'étude ${study.studyNumber} a été créée avec succès.`);
           this.isSubmitting.set(false);
           this.router.navigate(['/studies', study.id]);
         },
         error: (err) => {
           console.error('Erreur création étude', err);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Erreur',
-            detail: 'Impossible de créer l\'étude.',
-          });
+          this.toasts.error('Impossible de créer l’étude.');
           this.isSubmitting.set(false);
         },
       });

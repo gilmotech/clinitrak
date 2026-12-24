@@ -1,12 +1,11 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { DialogModule } from 'primeng/dialog';
-import { InputTextModule } from 'primeng/inputtext';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { DatePipe, SlicePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import {
+  GdsButton, GdsCard, GdsCheckbox, GdsIcon, GdsInput, GdsModal, GdsTextarea, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtAlert, GtPageHeader } from '@gilmotech/design-system/app';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
 
@@ -17,7 +16,8 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
  * en deux étapes pour soumettre une nouvelle demande :
  * <ol>
  *   <li>Saisie des informations (étude, patient, demandeur, raison médicale)</li>
- *   <li>Confirmation avec avertissement de caractère irréversible</li>
+ *   <li>Confirmation avec avertissement de caractère irréversible (case à cocher
+ *       explicite, la modale étant persistante : ni le voile ni Échap ne la ferment)</li>
  * </ol>
  *
  * <p>Après soumission réussie, le traitement révélé est affiché si présent dans
@@ -29,227 +29,178 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
   selector: 'app-emergency-unblinding',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
-    ButtonModule,
-    CardModule,
-    DialogModule,
-    InputTextModule,
-    TableModule,
-    TagModule,
-    InputTextareaModule,
+    SlicePipe,
+    FormsModule,
+    GdsButton,
+    GdsCard,
+    GdsCheckbox,
+    GdsIcon,
+    GdsInput,
+    GdsModal,
+    GdsTable,
+    GdsTableCell,
+    GdsTextarea,
+    GtAlert,
+    GtPageHeader,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Levées d'aveugle d'urgence</h2>
-          <p class="text-sm text-red-600 mt-1 font-medium">
-            <i class="pi pi-exclamation-triangle mr-1"></i>
-            Actions irréversibles enregistrées dans l'audit réglementaire
-          </p>
-        </div>
-        <button
-          pButton
-          label="Nouvelle levée d'aveugle"
-          icon="pi pi-lock-open"
-          severity="danger"
-          (click)="openDialog()"
-        ></button>
-      </div>
+      <gt-page-header heading="Levées d'aveugle d'urgence" subtitle="Actions irréversibles enregistrées dans l'audit réglementaire">
+        <gds-button variant="danger" (click)="openDialog()">
+          <gds-icon gdsIconLeading name="lock" [size]="18" />
+          Nouvelle levée d'aveugle
+        </gds-button>
+      </gt-page-header>
+
+      <gt-alert variant="warning" heading="Geste critique">
+        Une levée d'aveugle ne peut pas être annulée : elle est tracée définitivement dans l'audit trail réglementaire.
+      </gt-alert>
 
       <!-- Traitement révélé (après soumission) -->
-      @if (revealedTreatment()) {
-        <div class="p-4 bg-blue-50 border border-blue-300 rounded-lg">
-          <div class="flex items-center gap-2 mb-1">
-            <i class="pi pi-info-circle text-blue-600"></i>
-            <span class="font-semibold text-blue-800">Traitement révélé</span>
-          </div>
-          <p class="text-blue-900 text-lg font-bold">{{ revealedTreatment() }}</p>
-        </div>
+      @if (revealedTreatment(); as treatment) {
+        <gt-alert variant="info" heading="Traitement révélé">
+          <span class="text-lg font-bold">{{ treatment }}</span>
+        </gt-alert>
       }
 
       <!-- Historique des levées -->
-      @if (isLoading()) {
-        <div class="flex justify-center py-12">
-          <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
+      <gds-card variant="outlined" padding="p-0">
+        <div class="px-5 pt-5 pb-3">
+          <h2 class="m-0 text-lg font-semibold text-ink">Historique des levées d'aveugle</h2>
         </div>
-      } @else {
-        <p-card styleClass="border border-gray-100">
-          <ng-template pTemplate="header">
-            <div class="px-4 pt-4">
-              <h3 class="font-semibold text-gray-800">Historique des levées d'aveugle</h3>
-            </div>
+        <gds-table
+          [value]="unblindingHistory()"
+          [columns]="columns"
+          [loading]="isLoading()"
+          dataKey="id"
+          paginator
+          [rows]="10"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          size="sm"
+          ariaLabel="Historique des levées d'aveugle"
+          emptyMessage="Aucune levée d'aveugle enregistrée."
+          rowsPerPageLabel="Lignes par page"
+          paginationLabel="Pagination"
+          firstPageLabel="Première page"
+          previousPageLabel="Page précédente"
+          nextPageLabel="Page suivante"
+          lastPageLabel="Dernière page"
+          pageLinkLabel="Page {page}"
+          currentPageReportTemplate="{first} – {last} sur {totalRecords}"
+        >
+          <ng-template gdsCell="studyId" let-row="row">
+            <span class="font-mono text-xs text-ink-soft">{{ row.studyId | slice:0:8 }}…</span>
           </ng-template>
-          <p-table
-            [value]="unblindingHistory()"
-            styleClass="text-sm"
-            [rows]="10"
-            [paginator]="true"
-          >
-            <ng-template pTemplate="header">
-              <tr class="bg-gray-50">
-                <th class="text-xs font-semibold text-gray-600">Étude</th>
-                <th class="text-xs font-semibold text-gray-600">Patient</th>
-                <th class="text-xs font-semibold text-gray-600">Demandeur</th>
-                <th class="text-xs font-semibold text-gray-600">Raison</th>
-                <th class="text-xs font-semibold text-gray-600">Date</th>
-                <th class="text-xs font-semibold text-gray-600">Traitement</th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-u>
-              <tr class="hover:bg-gray-50">
-                <td class="px-3 py-2 font-mono text-xs text-gray-500">
-                  {{ u.studyId | slice:0:8 }}…
-                </td>
-                <td class="px-3 py-2 font-semibold">{{ u.patientCode }}</td>
-                <td class="px-3 py-2 text-xs text-gray-600">{{ u.requestedBy }}</td>
-                <td class="px-3 py-2 text-xs text-gray-700 max-w-xs truncate">
-                  {{ u.reason }}
-                </td>
-                <td class="px-3 py-2 text-xs">{{ u.requestDate | date:'dd/MM/yyyy HH:mm' }}</td>
-                <td class="px-3 py-2">
-                  @if (u.treatment) {
-                    <span class="text-sm font-bold text-blue-700">{{ u.treatment }}</span>
-                  } @else {
-                    <span class="text-xs text-gray-400">—</span>
-                  }
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="6" class="py-10 text-center text-gray-400">
-                  <i class="pi pi-lock text-3xl block mb-2"></i>
-                  <p>Aucune levée d'aveugle enregistrée</p>
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </p-card>
-      }
+          <ng-template gdsCell="patientCode" let-row="row">
+            <span class="font-semibold text-ink">{{ row.patientCode }}</span>
+          </ng-template>
+          <ng-template gdsCell="requestedBy" let-row="row">
+            <span class="text-xs text-ink-soft">{{ row.requestedBy }}</span>
+          </ng-template>
+          <ng-template gdsCell="reason" let-row="row">
+            <span class="block max-w-xs truncate text-xs text-ink" [title]="row.reason">{{ row.reason }}</span>
+          </ng-template>
+          <ng-template gdsCell="requestDate" let-row="row">
+            <span class="text-xs">{{ row.requestDate | date:'dd/MM/yyyy HH:mm' }}</span>
+          </ng-template>
+          <ng-template gdsCell="treatment" let-row="row">
+            @if (row.treatment) {
+              <span class="text-sm font-bold text-brand-700">{{ row.treatment }}</span>
+            } @else {
+              <span class="text-xs text-ink-faint">—</span>
+            }
+          </ng-template>
+        </gds-table>
+      </gds-card>
 
     </div>
 
-    <!-- Dialog de demande de levée d'aveugle -->
-    <p-dialog
-      [(visible)]="showDialog"
-      [modal]="true"
-      [style]="{ width: '500px' }"
-      header="Levée d'aveugle d'urgence"
-      (onHide)="resetDialog()"
+    <!-- Modale de demande : persistante, la décision est ce que la page attend -->
+    <gds-modal
+      [open]="showDialog()"
+      heading="Levée d'aveugle d'urgence"
+      size="md"
+      persistent
+      closeLabel="Annuler la demande"
+      (dismiss)="closeDialog()"
     >
       @if (!showConfirmStep()) {
         <!-- Étape 1 : formulaire -->
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium mb-1">
-              ID Étude <span class="text-red-500">*</span>
-            </label>
-            <input
-              pInputText
-              [value]="studyId()"
-              (input)="studyId.set($any($event.target).value)"
-              class="w-full"
-              placeholder="UUID de l'étude"
-            />
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">
-              Code Patient <span class="text-red-500">*</span>
-            </label>
-            <input
-              pInputText
-              [value]="patientCode()"
-              (input)="patientCode.set($any($event.target).value)"
-              class="w-full"
-              placeholder="Ex : PAT-001"
-            />
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">
-              Demandeur <span class="text-red-500">*</span>
-            </label>
-            <input
-              pInputText
-              [value]="requestedBy()"
-              (input)="requestedBy.set($any($event.target).value)"
-              class="w-full"
-              placeholder="Nom du médecin responsable"
-            />
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">
-              Raison médicale <span class="text-red-500">*</span>
-            </label>
-            <textarea
-              pTextarea
-              rows="3"
-              [value]="reason()"
-              (input)="reason.set($any($event.target).value)"
-              class="w-full"
-              placeholder="Situation d'urgence médicale justifiant la levée…"
-            ></textarea>
-          </div>
-          <button
-            pButton
-            label="Suivant"
-            icon="pi pi-arrow-right"
-            iconPos="right"
-            [disabled]="!canProceed()"
-            (click)="showConfirmStep.set(true)"
-            class="w-full"
-          ></button>
+        <div class="flex flex-col gap-4">
+          <gds-input
+            label="ID Étude"
+            required
+            placeholder="UUID de l'étude"
+            [ngModel]="studyId()"
+            (ngModelChange)="studyId.set($event ?? '')"
+          />
+          <gds-input
+            label="Code patient"
+            required
+            placeholder="Ex : PAT-001"
+            [ngModel]="patientCode()"
+            (ngModelChange)="patientCode.set($event ?? '')"
+          />
+          <gds-input
+            label="Demandeur"
+            required
+            placeholder="Nom du médecin responsable"
+            [ngModel]="requestedBy()"
+            (ngModelChange)="requestedBy.set($event ?? '')"
+          />
+          <gds-textarea
+            label="Raison médicale"
+            required
+            [rows]="3"
+            placeholder="Situation d'urgence médicale justifiant la levée…"
+            [ngModel]="reason()"
+            (ngModelChange)="reason.set($event ?? '')"
+          />
         </div>
       } @else {
-        <!-- Étape 2 : confirmation sécurité -->
-        <div class="space-y-4">
-          <div class="p-4 bg-red-50 border border-red-300 rounded-lg">
-            <div class="flex items-center gap-2 mb-2">
-              <i class="pi pi-exclamation-triangle text-red-600 text-xl"></i>
-              <span class="font-bold text-red-700 uppercase tracking-wide">
-                ATTENTION — Action irréversible
-              </span>
-            </div>
-            <p class="text-sm text-red-700">
-              Cette levée d'aveugle pour le patient
-              <strong>{{ patientCode() }}</strong>
-              (étude <span class="font-mono text-xs">{{ studyId() | slice:0:8 }}…</span>)
-              sera enregistrée définitivement dans l'audit trail réglementaire.
-              Confirmez-vous cette action ?
-            </p>
-          </div>
+        <!-- Étape 2 : confirmation explicite -->
+        <div class="flex flex-col gap-4">
+          <gt-alert variant="danger" heading="Attention — action irréversible">
+            Cette levée d'aveugle pour le patient
+            <strong>{{ patientCode() }}</strong>
+            (étude <span class="font-mono text-xs">{{ studyId() | slice:0:8 }}…</span>)
+            sera enregistrée définitivement dans l'audit trail réglementaire.
+          </gt-alert>
 
           <!-- Récapitulatif -->
-          <div class="bg-gray-50 rounded p-3 text-sm space-y-1">
-            <p><span class="text-gray-500">Demandeur :</span> <strong>{{ requestedBy() }}</strong></p>
-            <p><span class="text-gray-500">Raison :</span> {{ reason() }}</p>
+          <div class="flex flex-col gap-1 rounded-control bg-muted p-3 text-sm text-ink">
+            <p class="m-0"><span class="text-ink-soft">Demandeur :&nbsp;</span><strong>{{ requestedBy() }}</strong></p>
+            <p class="m-0"><span class="text-ink-soft">Raison :</span> {{ reason() }}</p>
           </div>
 
-          <div class="flex gap-2">
-            <button
-              pButton
-              label="Retour"
-              severity="secondary"
-              (click)="showConfirmStep.set(false)"
-              class="flex-1"
-            ></button>
-            <button
-              pButton
-              label="Confirmer la levée"
-              severity="danger"
-              icon="pi pi-lock-open"
-              [loading]="isSubmitting()"
-              (click)="submit()"
-              class="flex-1"
-            ></button>
-          </div>
+          <gds-checkbox
+            label="Je confirme que cette levée d'aveugle est médicalement justifiée et irréversible."
+            [ngModel]="acknowledged()"
+            (ngModelChange)="acknowledged.set(!!$event)"
+          />
         </div>
       }
-    </p-dialog>
+      @if (!showConfirmStep()) {
+        <div gdsFooter class="flex justify-end gap-2">
+          <gds-button variant="ghost" (click)="closeDialog()">Annuler</gds-button>
+          <gds-button [disabled]="!canProceed()" (click)="showConfirmStep.set(true)">
+            Suivant
+            <gds-icon gdsIconTrailing name="arrow-right" [size]="18" />
+          </gds-button>
+        </div>
+      } @else {
+        <div gdsFooter class="flex justify-end gap-2">
+          <gds-button variant="ghost" (click)="showConfirmStep.set(false)">Retour</gds-button>
+          <gds-button variant="danger" [disabled]="!acknowledged()" [loading]="isSubmitting()" (click)="submit()">
+            <gds-icon gdsIconLeading name="lock" [size]="18" />
+            Confirmer la levée
+          </gds-button>
+        </div>
+      }
+    </gds-modal>
   `,
 })
 export class EmergencyUnblindingComponent implements OnInit {
@@ -262,8 +213,23 @@ export class EmergencyUnblindingComponent implements OnInit {
   /** Historique des levées d'aveugle. */
   protected readonly unblindingHistory = signal<EmergencyUnblinding[]>([]);
 
-  /** Visibilité du dialog. */
-  protected showDialog = false;
+  /** Visibilité de la modale. */
+  protected readonly showDialog = signal(false);
+
+  /** Case de confirmation explicite cochée (étape 2). */
+  protected readonly acknowledged = signal(false);
+
+  private readonly toast = inject(GdsToastService);
+
+  /** Colonnes du tableau d'historique. */
+  protected readonly columns: GdsTableColumn[] = [
+    { field: 'studyId',     header: 'Étude' },
+    { field: 'patientCode', header: 'Patient' },
+    { field: 'requestedBy', header: 'Demandeur' },
+    { field: 'reason',      header: 'Raison' },
+    { field: 'requestDate', header: 'Date' },
+    { field: 'treatment',   header: 'Traitement' },
+  ];
 
   /** Indicateur de l'étape de confirmation. */
   protected readonly showConfirmStep = signal(false);
@@ -313,17 +279,26 @@ export class EmergencyUnblindingComponent implements OnInit {
   }
 
   /**
-   * Ouvre le dialog de demande de levée d'aveugle.
+   * Ouvre la modale de demande de levée d'aveugle.
    */
   protected openDialog(): void {
-    this.showDialog = true;
+    this.showDialog.set(true);
   }
 
   /**
-   * Remet à zéro les champs du dialog.
+   * Ferme la modale sans rien envoyer et remet les champs à zéro.
+   */
+  protected closeDialog(): void {
+    this.showDialog.set(false);
+    this.resetDialog();
+  }
+
+  /**
+   * Remet à zéro les champs de la modale.
    */
   protected resetDialog(): void {
     this.showConfirmStep.set(false);
+    this.acknowledged.set(false);
     this.studyId.set('');
     this.patientCode.set('');
     this.requestedBy.set('');
@@ -337,7 +312,7 @@ export class EmergencyUnblindingComponent implements OnInit {
    * et ajoute la levée à l'historique local.
    */
   protected submit(): void {
-    if (!this.canProceed()) return;
+    if (!this.canProceed() || !this.acknowledged()) return;
     this.isSubmitting.set(true);
 
     const payload: Record<string, unknown> = {
@@ -350,15 +325,17 @@ export class EmergencyUnblindingComponent implements OnInit {
     this.pharmacyService.requestEmergencyUnblinding(payload).subscribe({
       next: result => {
         this.isSubmitting.set(false);
-        this.showDialog = false;
+        this.showDialog.set(false);
         if (result.treatment) {
           this.revealedTreatment.set(result.treatment);
         }
         this.unblindingHistory.update(list => [result, ...list]);
         this.resetDialog();
+        this.toast.success('Levée d\'aveugle enregistrée.');
       },
       error: err => {
         console.error('Erreur levée d\'aveugle', err);
+        this.toast.error('Impossible d\'enregistrer la levée d\'aveugle.');
         this.isSubmitting.set(false);
       },
     });

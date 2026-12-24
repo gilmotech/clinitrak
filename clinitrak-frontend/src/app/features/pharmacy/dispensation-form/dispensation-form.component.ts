@@ -1,23 +1,15 @@
-import {
-  Component,
-  inject,
-  OnInit,
-  signal,
-  ChangeDetectionStrategy
-} from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
-import { CardModule } from 'primeng/card';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { TableModule } from 'primeng/table';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import {
+  GdsButton, GdsCard, GdsIcon, GdsInput, GdsInputNumber, GdsSelect, GdsTextarea, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtAlert, GtPageHeader } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy.model';
 
@@ -34,234 +26,164 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
   selector: 'app-dispensation-form',
   standalone: true,
   imports: [
-    CommonModule,
     DatePipe,
     RouterLink,
     ReactiveFormsModule,
-    ButtonModule,
-    CalendarModule,
-    CardModule,
-    DropdownModule,
-    InputNumberModule,
-    InputTextModule,
-    TableModule,
-    InputTextareaModule,
+    GdsButton,
+    GdsCard,
+    GdsDatePicker,
+    GdsIcon,
+    GdsInput,
+    GdsInputNumber,
+    GdsSelect,
+    GdsTable,
+    GdsTableCell,
+    GdsTextarea,
+    GtAlert,
+    GtPageHeader,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Nouvelle dispensation</h2>
-          <p class="text-sm text-gray-500 mt-1">Enregistrement d'un acte de dispensation</p>
-        </div>
-        <a
-          routerLink="/pharmacy"
-          class="p-button p-button-secondary inline-flex items-center gap-2"
-        >
-          <i class="pi pi-arrow-left"></i>
-          <span>Retour</span>
+      <gt-page-header heading="Nouvelle dispensation" subtitle="Enregistrement d'un acte de dispensation">
+        <a routerLink="/pharmacy" class="no-underline">
+          <gds-button variant="secondary">
+            <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
+            Retour
+          </gds-button>
         </a>
-      </div>
+      </gt-page-header>
 
       <!-- Formulaire -->
-      <p-card styleClass="border border-gray-100">
-        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+      <gds-card variant="outlined" padding="p-5">
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4" novalidate>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <gds-input
+              label="Code patient"
+              required
+              formControlName="patientCode"
+              placeholder="Ex : PAT-001"
+              [error]="errorOf('patientCode')"
+            />
 
-            <!-- Code patient -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Code patient <span class="text-red-500">*</span>
-              </label>
-              <input
-                pInputText
-                formControlName="patientCode"
-                placeholder="Ex : PAT-001"
-                class="w-full"
-              />
-            </div>
+            <gds-input
+              label="ID Étude"
+              required
+              formControlName="studyId"
+              placeholder="UUID de l'étude"
+              [error]="errorOf('studyId')"
+            />
 
-            <!-- ID Étude -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                ID Étude <span class="text-red-500">*</span>
-              </label>
-              <input
-                pInputText
-                formControlName="studyId"
-                placeholder="UUID de l'étude"
-                class="w-full"
-              />
-            </div>
+            <gds-select
+              label="Médicament"
+              formControlName="drugId"
+              [options]="drugOptions()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Sélectionner un médicament"
+              filter
+              filterPlaceholder="Rechercher…"
+              emptyMessage="Aucun médicament"
+              [error]="errorOf('drugId')"
+            />
 
-            <!-- Médicament -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Médicament <span class="text-red-500">*</span>
-              </label>
-              <p-dropdown
-                formControlName="drugId"
-                [options]="drugOptions()"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Sélectionner un médicament"
-                [filter]="true"
-                filterPlaceholder="Rechercher…"
-                class="w-full"
-              />
-            </div>
+            <gds-input label="Numéro de visite" formControlName="visitNumber" placeholder="Ex : V3" />
 
-            <!-- Numéro de visite -->
-            <div>
-              <label class="block text-sm font-medium mb-1">Numéro de visite</label>
-              <input
-                pInputText
-                formControlName="visitNumber"
-                placeholder="Ex : V3"
-                class="w-full"
-              />
-            </div>
+            <gds-date-picker
+              label="Date de dispensation"
+              formControlName="dispensationDate"
+              locale="fr-FR"
+              placeholder="jj/mm/aaaa"
+              [max]="today"
+              [error]="errorOf('dispensationDate')"
+            />
 
-            <!-- Date de dispensation -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Date de dispensation <span class="text-red-500">*</span>
-              </label>
-              <p-calendar
-                formControlName="dispensationDate"
-                dateFormat="dd/mm/yy"
-                [showIcon]="true"
-                [maxDate]="today"
-                class="w-full"
-              />
-            </div>
+            <gds-input-number
+              label="Quantité"
+              required
+              formControlName="quantity"
+              [min]="1"
+              showButtons
+              [error]="errorOf('quantity')"
+            />
 
-            <!-- Quantité -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Quantité <span class="text-red-500">*</span>
-              </label>
-              <p-inputNumber
-                formControlName="quantity"
-                [min]="1"
-                [showButtons]="true"
-                class="w-full"
-              />
-            </div>
+            <gds-input
+              label="ID Pharmacien"
+              required
+              formControlName="pharmacistId"
+              placeholder="UUID du pharmacien"
+              [error]="errorOf('pharmacistId')"
+            />
 
-            <!-- ID Pharmacien -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                ID Pharmacien <span class="text-red-500">*</span>
-              </label>
-              <input
-                pInputText
-                formControlName="pharmacistId"
-                placeholder="UUID du pharmacien"
-                class="w-full"
-              />
-            </div>
-
-            <!-- ID Prescripteur -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                ID Prescripteur <span class="text-red-500">*</span>
-              </label>
-              <input
-                pInputText
-                formControlName="prescriberId"
-                placeholder="UUID du prescripteur"
-                class="w-full"
-              />
-            </div>
-
-          </div>
-
-          <!-- Prescription (référence) -->
-          <div>
-            <label class="block text-sm font-medium mb-1">Référence ordonnance</label>
-            <input
-              pInputText
-              formControlName="prescription"
-              placeholder="N° ordonnance ou référence"
-              class="w-full"
+            <gds-input
+              label="ID Prescripteur"
+              required
+              formControlName="prescriberId"
+              placeholder="UUID du prescripteur"
+              [error]="errorOf('prescriberId')"
             />
           </div>
 
-          <!-- Notes -->
-          <div>
-            <label class="block text-sm font-medium mb-1">Notes</label>
-            <textarea
-              pTextarea
-              formControlName="notes"
-              rows="3"
-              class="w-full"
-              placeholder="Observations, instructions particulières…"
-            ></textarea>
+          <gds-input
+            label="Référence ordonnance"
+            formControlName="prescription"
+            placeholder="N° ordonnance ou référence"
+          />
+
+          <gds-textarea
+            label="Notes"
+            formControlName="notes"
+            [rows]="3"
+            placeholder="Observations, instructions particulières…"
+          />
+
+          <div class="flex justify-end">
+            <gds-button type="submit" [disabled]="form.invalid || isSubmitting()" [loading]="isSubmitting()">
+              <gds-icon gdsIconLeading name="check" [size]="18" />
+              Enregistrer la dispensation
+            </gds-button>
           </div>
 
-          <!-- Bouton de soumission -->
-          <div class="flex justify-end pt-2">
-            <button
-              pButton
-              type="submit"
-              label="Enregistrer la dispensation"
-              icon="pi pi-check"
-              [disabled]="form.invalid || isSubmitting()"
-              [loading]="isSubmitting()"
-            ></button>
-          </div>
-
-          <!-- Message de succès -->
           @if (submitSuccess()) {
-            <div class="p-3 bg-green-50 border border-green-200 rounded flex items-center gap-2">
-              <i class="pi pi-check-circle text-green-600"></i>
-              <span class="text-sm text-green-700">Dispensation enregistrée avec succès.</span>
-            </div>
+            <gt-alert variant="success">Dispensation enregistrée avec succès.</gt-alert>
           }
 
         </form>
-      </p-card>
+      </gds-card>
 
       <!-- Historique patient -->
       @if (patientHistory().length > 0) {
-        <p-card styleClass="border border-blue-100">
-          <ng-template pTemplate="header">
-            <div class="px-4 pt-4">
-              <h3 class="font-semibold text-gray-800">
-                Dernières dispensations — {{ form.value.patientCode }}
-              </h3>
-              <p class="text-xs text-gray-500">5 dernières</p>
-            </div>
-          </ng-template>
-          <p-table
+        <gds-card variant="outlined" padding="p-0">
+          <div class="px-5 pt-5 pb-3">
+            <h2 class="m-0 text-lg font-semibold text-ink">
+              Dernières dispensations — {{ form.value.patientCode }}
+            </h2>
+            <p class="m-0 text-xs text-ink-soft">5 dernières</p>
+          </div>
+          <gds-table
             [value]="patientHistory()"
-            styleClass="text-sm"
+            [columns]="historyColumns"
+            dataKey="id"
+            size="sm"
+            ariaLabel="Dernières dispensations du patient"
+            emptyMessage="Aucune dispensation."
           >
-            <ng-template pTemplate="header">
-              <tr class="bg-gray-50">
-                <th class="text-xs font-semibold text-gray-600">Médicament</th>
-                <th class="text-xs font-semibold text-gray-600">Date</th>
-                <th class="text-xs font-semibold text-gray-600 text-right">Qté</th>
-                <th class="text-xs font-semibold text-gray-600">Visite</th>
-                <th class="text-xs font-semibold text-gray-600">Notes</th>
-              </tr>
+            <ng-template gdsCell="drugName" let-row="row">
+              <span class="font-medium text-ink">{{ row.drugName }}</span>
             </ng-template>
-            <ng-template pTemplate="body" let-d>
-              <tr class="hover:bg-gray-50">
-                <td class="px-3 py-2 font-medium">{{ d.drugName }}</td>
-                <td class="px-3 py-2 text-xs">{{ d.dispensationDate | date:'dd/MM/yyyy' }}</td>
-                <td class="px-3 py-2 text-right">{{ d.quantity }}</td>
-                <td class="px-3 py-2 text-xs text-gray-500">{{ d.visitNumber ?? '—' }}</td>
-                <td class="px-3 py-2 text-xs text-gray-500">{{ d.notes ?? '—' }}</td>
-              </tr>
+            <ng-template gdsCell="dispensationDate" let-row="row">
+              <span class="text-xs">{{ row.dispensationDate | date:'dd/MM/yyyy' }}</span>
             </ng-template>
-          </p-table>
-        </p-card>
+            <ng-template gdsCell="visitNumber" let-row="row">
+              <span class="text-xs text-ink-soft">{{ row.visitNumber ?? '—' }}</span>
+            </ng-template>
+            <ng-template gdsCell="notes" let-row="row">
+              <span class="text-xs text-ink-soft">{{ row.notes ?? '—' }}</span>
+            </ng-template>
+          </gds-table>
+        </gds-card>
       }
 
     </div>
@@ -271,6 +193,7 @@ export class DispensationFormComponent implements OnInit {
 
   private readonly pharmacyService = inject(PharmacyService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(GdsToastService);
 
   /** Formulaire de dispensation. */
   protected readonly form = this.fb.group({
@@ -300,6 +223,15 @@ export class DispensationFormComponent implements OnInit {
 
   /** Indicateur de succès après soumission. */
   protected readonly submitSuccess = signal(false);
+
+  /** Colonnes du tableau d'historique. */
+  protected readonly historyColumns: GdsTableColumn[] = [
+    { field: 'drugName',         header: 'Médicament' },
+    { field: 'dispensationDate', header: 'Date' },
+    { field: 'quantity',         header: 'Qté', align: 'end' },
+    { field: 'visitNumber',      header: 'Visite' },
+    { field: 'notes',            header: 'Notes' },
+  ];
 
   /** Date d'aujourd'hui pour la borne max du calendrier. */
   protected readonly today = new Date();
@@ -339,7 +271,10 @@ export class DispensationFormComponent implements OnInit {
           drugs.map(d => ({ label: `${d.drugName} (${d.formLabel})`, value: d.id })),
         );
       },
-      error: err => console.error('Erreur chargement médicaments', err),
+      error: err => {
+        console.error('Erreur chargement médicaments', err);
+        this.toast.error('Impossible de charger la liste des médicaments.');
+      },
     });
   }
 
@@ -353,6 +288,20 @@ export class DispensationFormComponent implements OnInit {
       next: list => this.patientHistory.set(list.slice(0, 5)),
       error: () => this.patientHistory.set([]),
     });
+  }
+
+  /**
+   * Message d'erreur d'un champ obligatoire (affiché une fois le champ touché).
+   *
+   * @param name nom du contrôle
+   * @returns message en français, ou chaîne vide
+   */
+  protected errorOf(
+    name: 'patientCode' | 'studyId' | 'drugId' | 'dispensationDate' | 'quantity' | 'pharmacistId' | 'prescriberId',
+  ): string {
+    const c = this.form.controls[name];
+    if (!c.touched || c.valid) return '';
+    return c.errors?.['min'] ? 'La quantité doit être au moins 1.' : 'Ce champ est obligatoire.';
   }
 
   /**
@@ -386,6 +335,7 @@ export class DispensationFormComponent implements OnInit {
       },
       error: err => {
         console.error('Erreur création dispensation', err);
+        this.toast.error('Impossible d\'enregistrer la dispensation.');
         this.isSubmitting.set(false);
       },
     });

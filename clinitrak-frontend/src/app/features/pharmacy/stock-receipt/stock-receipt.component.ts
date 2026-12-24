@@ -1,13 +1,12 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
-import { CardModule } from 'primeng/card';
-import { DropdownModule } from 'primeng/dropdown';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
+import {
+  GdsButton, GdsCard, GdsIcon, GdsInput, GdsInputNumber, GdsSelect, GdsToastService,
+} from '@gilmotech/design-system';
+import { GtAlert, GtPageHeader } from '@gilmotech/design-system/app';
+import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { GdsFileDrop, GdsFileRejection } from '@gilmotech/design-system/file-drop';
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import { InvestigationalDrug, StockImportResult } from '../../../core/models/pharmacy.model';
 
@@ -29,200 +28,173 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
   imports: [
     RouterLink,
     ReactiveFormsModule,
-    ButtonModule,
-    CalendarModule,
-    CardModule,
-    DropdownModule,
-    InputNumberModule,
-    InputTextModule
-],
+    GdsButton,
+    GdsCard,
+    GdsDatePicker,
+    GdsFileDrop,
+    GdsIcon,
+    GdsInput,
+    GdsInputNumber,
+    GdsSelect,
+    GtAlert,
+    GtPageHeader,
+  ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="space-y-6">
+    <div class="flex flex-col gap-6">
 
-      <!-- En-tête -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-900">Réception de stock</h2>
-          <p class="text-sm text-gray-500 mt-1">Enregistrement d'un lot de médicaments reçu</p>
-        </div>
-        <a
-          routerLink="/pharmacy/stocks"
-          class="p-button p-button-secondary inline-flex items-center gap-2"
-        >
-          <i class="pi pi-arrow-left"></i>
-          <span>Voir les stocks</span>
+      <gt-page-header heading="Réception de stock" subtitle="Enregistrement d'un lot de médicaments reçu">
+        <a routerLink="/pharmacy/stocks" class="no-underline">
+          <gds-button variant="secondary">
+            <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
+            Voir les stocks
+          </gds-button>
         </a>
-      </div>
+      </gt-page-header>
 
       <!-- Section 1 — Saisie manuelle -->
-      <p-card header="Saisie manuelle" styleClass="border border-gray-100">
-        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+      <gds-card variant="outlined" padding="p-5">
+        <h2 class="m-0 mb-4 text-lg font-semibold text-ink">Saisie manuelle</h2>
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4" novalidate>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <gds-select
+              label="Médicament"
+              formControlName="drugId"
+              [options]="drugOptions()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Sélectionner un médicament"
+              filter
+              filterPlaceholder="Rechercher…"
+              emptyMessage="Aucun médicament"
+              [error]="errorOf('drugId')"
+            />
 
-            <!-- Médicament -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Médicament <span class="text-red-500">*</span>
-              </label>
-              <p-dropdown
-                formControlName="drugId"
-                [options]="drugOptions()"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Sélectionner un médicament"
-                [filter]="true"
-                filterPlaceholder="Rechercher…"
-                class="w-full"
-              />
-            </div>
+            <gds-input
+              label="Numéro de lot"
+              required
+              formControlName="batchNumber"
+              placeholder="Ex : LOT-2026-001"
+              [error]="errorOf('batchNumber')"
+            />
 
-            <!-- Numéro de lot -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Numéro de lot <span class="text-red-500">*</span>
-              </label>
-              <input
-                pInputText
-                formControlName="batchNumber"
-                placeholder="Ex : LOT-2026-001"
-                class="w-full"
-              />
-            </div>
+            <gds-input-number
+              label="Quantité"
+              required
+              formControlName="quantity"
+              [min]="1"
+              showButtons
+              [error]="errorOf('quantity')"
+            />
 
-            <!-- Quantité -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Quantité <span class="text-red-500">*</span>
-              </label>
-              <p-inputNumber
-                formControlName="quantity"
-                [min]="1"
-                [showButtons]="true"
-                class="w-full"
-              />
-            </div>
+            <gds-input
+              label="Unité"
+              required
+              formControlName="unit"
+              placeholder="Ex : comprimés, mL, flacons"
+              [error]="errorOf('unit')"
+            />
 
-            <!-- Unité -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Unité <span class="text-red-500">*</span>
-              </label>
-              <input
-                pInputText
-                formControlName="unit"
-                placeholder="Ex : comprimés, mL, flacons"
-                class="w-full"
-              />
-            </div>
+            <gds-date-picker
+              label="Date de réception"
+              formControlName="receivedDate"
+              locale="fr-FR"
+              placeholder="jj/mm/aaaa"
+              [max]="today"
+              [error]="errorOf('receivedDate')"
+            />
 
-            <!-- Date de réception -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Date de réception <span class="text-red-500">*</span>
-              </label>
-              <p-calendar
-                formControlName="receivedDate"
-                dateFormat="dd/mm/yy"
-                [showIcon]="true"
-                [maxDate]="today"
-                class="w-full"
-              />
-            </div>
+            <gds-date-picker
+              label="Date de péremption"
+              formControlName="expiryDate"
+              locale="fr-FR"
+              placeholder="jj/mm/aaaa"
+              [error]="errorOf('expiryDate')"
+            />
 
-            <!-- Date de péremption -->
-            <div>
-              <label class="block text-sm font-medium mb-1">
-                Date de péremption <span class="text-red-500">*</span>
-              </label>
-              <p-calendar
-                formControlName="expiryDate"
-                dateFormat="dd/mm/yy"
-                [showIcon]="true"
-                class="w-full"
-              />
-            </div>
-
-            <!-- Emplacement -->
             <div class="md:col-span-2">
-              <label class="block text-sm font-medium mb-1">Emplacement</label>
-              <input
-                pInputText
+              <gds-input
+                label="Emplacement"
                 formControlName="location"
                 placeholder="Ex : Armoire A, Réfrigérateur 2"
-                class="w-full"
               />
             </div>
-
           </div>
 
-          <!-- Bouton -->
-          <div class="flex justify-end pt-2">
-            <button
-              pButton
-              type="submit"
-              label="Enregistrer la réception"
-              icon="pi pi-check"
-              [disabled]="form.invalid || isSubmitting()"
-              [loading]="isSubmitting()"
-            ></button>
+          <div class="flex justify-end">
+            <gds-button type="submit" [disabled]="form.invalid || isSubmitting()" [loading]="isSubmitting()">
+              <gds-icon gdsIconLeading name="check" [size]="18" />
+              Enregistrer la réception
+            </gds-button>
           </div>
 
-          <!-- Succès -->
           @if (submitSuccess()) {
-            <div class="p-3 bg-green-50 border border-green-200 rounded flex items-center gap-2">
-              <i class="pi pi-check-circle text-green-600"></i>
-              <span class="text-sm text-green-700">Stock enregistré avec succès.</span>
-            </div>
+            <gt-alert variant="success">Stock enregistré avec succès.</gt-alert>
           }
 
         </form>
-      </p-card>
+      </gds-card>
 
       <!-- Section 2 — Import fichier -->
-      <p-card header="Import CSV / XLSX" styleClass="border border-gray-100">
-        <div class="mt-2 p-4 border border-dashed border-gray-300 rounded-lg">
-          <p class="text-xs text-gray-500 mb-3">
-            Format attendu : <code class="font-mono bg-gray-100 px-1 rounded">
+      <gds-card variant="outlined" padding="p-5">
+        <h2 class="m-0 mb-4 text-lg font-semibold text-ink">Import CSV / XLSX</h2>
+        <div class="flex flex-col gap-3">
+          <p class="m-0 text-xs text-ink-soft">
+            Format attendu :
+            <code class="rounded-control bg-muted px-1 font-mono text-ink">
               drugId, quantity, unit, receivedDate (YYYY-MM-DD), expiryDate (YYYY-MM-DD), batchNumber, location
             </code>
           </p>
-          <input
-            type="file"
-            accept=".csv,.xlsx"
-            (change)="onFileSelected($event)"
-            class="block text-sm"
-          />
-          <button
-            pButton
-            label="Importer"
-            icon="pi pi-upload"
-            [disabled]="!selectedFile() || isImporting()"
-            [loading]="isImporting()"
-            (click)="importFile()"
-            class="mt-3"
-          ></button>
 
-          @if (importResult()) {
-            <div class="mt-3 p-3 bg-gray-50 rounded border border-gray-200">
-              <p class="text-sm text-green-600 font-medium">
-                <i class="pi pi-check-circle mr-1"></i>
-                {{ importResult()!.imported }} ligne(s) importée(s)
+          <gds-file-drop
+            accept=".csv,.xlsx"
+            icon="file-text"
+            label="Déposez votre fichier CSV ou XLSX ici"
+            dropLabel="Déposez pour ajouter"
+            browseLabel="Parcourir"
+            hint="Un seul fichier à la fois"
+            wrongTypeMessage="{name} : ce type de fichier n'est pas accepté."
+            tooLargeMessage="{name} : fichier plus grand que {max}."
+            tooManyMessage="{name} : {max} fichier(s) maximum à la fois."
+            [loading]="isImporting()"
+            (files)="onFilesSelected($event)"
+            (rejected)="onFilesRejected($event)"
+          />
+
+          @if (selectedFile(); as file) {
+            <p class="m-0 flex items-center gap-2 text-sm text-ink">
+              <gds-icon name="file-text" [size]="16" class="text-ink-soft" aria-hidden="true" />
+              {{ file.name }}
+            </p>
+          }
+
+          <div>
+            <gds-button [disabled]="!selectedFile() || isImporting()" [loading]="isImporting()" (click)="importFile()">
+              <gds-icon gdsIconLeading name="upload" [size]="18" />
+              Importer
+            </gds-button>
+          </div>
+
+          @if (importResult(); as result) {
+            <div class="rounded-control border border-border bg-muted p-3" role="status">
+              <p class="m-0 flex items-center gap-1 text-sm font-medium text-success">
+                <gds-icon name="check-circle" [size]="16" aria-hidden="true" />
+                {{ result.imported }} ligne(s) importée(s)
               </p>
-              @if (importResult()!.failed > 0) {
-                <p class="text-sm text-red-600 mt-1 font-medium">
-                  <i class="pi pi-times-circle mr-1"></i>
-                  {{ importResult()!.failed }} échec(s)
+              @if (result.failed > 0) {
+                <p class="m-0 mt-1 flex items-center gap-1 text-sm font-medium text-danger">
+                  <gds-icon name="x" [size]="16" aria-hidden="true" />
+                  {{ result.failed }} échec(s)
                 </p>
-                @for (err of importResult()!.errors; track err) {
-                  <p class="text-xs text-red-500 mt-0.5 pl-4">{{ err }}</p>
+                @for (err of result.errors; track err) {
+                  <p class="m-0 mt-0.5 pl-5 text-xs text-danger">{{ err }}</p>
                 }
               }
             </div>
           }
         </div>
-      </p-card>
+      </gds-card>
 
     </div>
   `,
@@ -231,6 +203,7 @@ export class StockReceiptComponent implements OnInit {
 
   private readonly pharmacyService = inject(PharmacyService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(GdsToastService);
 
   /** Formulaire de réception manuelle. */
   protected readonly form = this.fb.group({
@@ -280,7 +253,10 @@ export class StockReceiptComponent implements OnInit {
           drugs.map(d => ({ label: `${d.drugName} (${d.formLabel})`, value: d.id })),
         );
       },
-      error: err => console.error('Erreur chargement médicaments', err),
+      error: err => {
+        console.error('Erreur chargement médicaments', err);
+        this.toast.error('Impossible de charger la liste des médicaments.');
+      },
     });
   }
 
@@ -311,22 +287,43 @@ export class StockReceiptComponent implements OnInit {
       },
       error: err => {
         console.error('Erreur réception stock', err);
+        this.toast.error('Impossible d\'enregistrer la réception.');
         this.isSubmitting.set(false);
       },
     });
   }
 
   /**
-   * Capture le fichier sélectionné par l'utilisateur.
+   * Message d'erreur d'un champ du formulaire (affiché une fois le champ touché).
    *
-   * @param event événement change de l'input file natif
+   * @param name nom du contrôle
+   * @returns message en français, ou chaîne vide
    */
-  protected onFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files?.length) {
-      this.selectedFile.set(input.files[0]);
+  protected errorOf(name: 'drugId' | 'batchNumber' | 'quantity' | 'unit' | 'receivedDate' | 'expiryDate'): string {
+    const c = this.form.controls[name];
+    if (!c.touched || c.valid) return '';
+    return c.errors?.['min'] ? 'La quantité doit être au moins 1.' : 'Ce champ est obligatoire.';
+  }
+
+  /**
+   * Capture le fichier déposé ou choisi par l'utilisateur.
+   *
+   * @param files fichiers acceptés émis par la zone de dépôt
+   */
+  protected onFilesSelected(files: File[]): void {
+    if (files.length) {
+      this.selectedFile.set(files[0]);
       this.importResult.set(null);
     }
+  }
+
+  /**
+   * Signale les fichiers refusés (type, taille ou nombre).
+   *
+   * @param rejected fichiers refusés avec leur message
+   */
+  protected onFilesRejected(rejected: GdsFileRejection[]): void {
+    this.toast.error(rejected.map(r => r.message).join(' '));
   }
 
   /**
@@ -344,6 +341,7 @@ export class StockReceiptComponent implements OnInit {
       },
       error: err => {
         console.error('Erreur import CSV', err);
+        this.toast.error('Échec de l\'import du fichier.');
         this.isImporting.set(false);
       },
     });
