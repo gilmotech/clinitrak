@@ -68,6 +68,19 @@ class ExchangeAuthControllerTest {
     @MockBean
     private ExchangeJwtFilter exchangeJwtFilter;
 
+    /** Les filtres JWT mockés doivent laisser passer la requête dans la chaîne. */
+    @org.junit.jupiter.api.BeforeEach
+    void passThroughMockedFilters() throws Exception {
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(jwtAuthenticationFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(exchangeJwtFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
     @Test
     @DisplayName("POST /register → 201 Created")
     void register_shouldReturn201() throws Exception {
