@@ -23,6 +23,7 @@ import org.springframework.stereotype.Component;
 public class BatchScheduler {
 
     private final JobLauncher jobLauncher;
+    private final BatchJobsProperties jobsProperties;
 
     @Qualifier(NightlyReminderJob.JOB_NAME)
     private final Job nightlyReminderJob;
@@ -40,6 +41,10 @@ public class BatchScheduler {
     @Scheduled(cron = "0 0 2 * * *")
     public void runNightlyReminder() {
         log.info("[BATCH-SCHEDULER] Déclenchement du job de rappel nocturne");
+        if (!jobsProperties.nightlyReminder()) {
+            log.info("[BATCH-SCHEDULER] Job '{}' désactivé (clinitrak.batch.jobs)", NightlyReminderJob.JOB_NAME);
+            return;
+        }
         launchJob(nightlyReminderJob, NightlyReminderJob.JOB_NAME);
     }
 
@@ -50,6 +55,10 @@ public class BatchScheduler {
     @Scheduled(cron = "0 0 6 * * MON")
     public void runWeeklyReport() {
         log.info("[BATCH-SCHEDULER] Déclenchement du job de rapport hebdomadaire");
+        if (!jobsProperties.weeklyReport()) {
+            log.info("[BATCH-SCHEDULER] Job '{}' désactivé (clinitrak.batch.jobs)", WeeklyReportJob.JOB_NAME);
+            return;
+        }
         launchJob(weeklyReportJob, WeeklyReportJob.JOB_NAME);
     }
 
@@ -60,6 +69,10 @@ public class BatchScheduler {
     @Scheduled(cron = "0 0 3 1 * *")
     public void runMonthlyBilling() {
         log.info("[BATCH-SCHEDULER] Déclenchement du job de facturation mensuelle");
+        if (!jobsProperties.monthlyBilling()) {
+            log.info("[BATCH-SCHEDULER] Job '{}' désactivé (clinitrak.batch.jobs)", MonthlyBillingJob.JOB_NAME);
+            return;
+        }
         launchJob(monthlyBillingJob, MonthlyBillingJob.JOB_NAME);
     }
 

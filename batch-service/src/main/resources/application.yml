@@ -22,6 +22,12 @@ spring:
       enabled: false   # Désactive l'exécution automatique au démarrage
 
 clinitrak:
+  batch:
+    # Jobs planifiés désactivés par défaut : à activer selon les modules du déploiement
+    jobs:
+      nightly-reminder: ${BATCH_JOB_NIGHTLY_REMINDER:false}
+      weekly-report: ${BATCH_JOB_WEEKLY_REPORT:false}
+      monthly-billing: ${BATCH_JOB_MONTHLY_BILLING:false}
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
