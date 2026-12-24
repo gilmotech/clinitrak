@@ -7,10 +7,10 @@ Type=simple
 User=claude-worker
 Group=claude-worker
 
-Environment="JAVA_HOME=/home/claude-worker/tools/jdk-21.0.5+11"
-Environment="PATH=/home/claude-worker/tools/jdk-21.0.5+11/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="JAVA_HOME=/home/claude-worker/tools/jdk-25"
+Environment="PATH=/home/claude-worker/tools/jdk-25/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-ExecStart=/home/claude-worker/tools/jdk-21.0.5+11/bin/java \
+ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -XX:+UseContainerSupport \
   -XX:MaxRAMPercentage=20.0 \
   -XX:+UseG1GC \

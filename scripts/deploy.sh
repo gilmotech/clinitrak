@@ -24,7 +24,7 @@ set -euo pipefail
 # ── Configuration ─────────────────────────────────────────────────────────────
 BASE_DIR=/home/claude-worker/clinitrak
 OWNER=claude-worker
-JAVA_HOME=/home/claude-worker/tools/jdk-21.0.5+11
+JAVA_HOME=/home/claude-worker/tools/jdk-25
 MAVEN=/home/claude-worker/tools/apache-maven-3.9.6/bin/mvn
 JARS_DIR="${BASE_DIR}/jars"
 LOG_DIR=/var/log/clinitrak

@@ -6,7 +6,7 @@
 
 | Outil | Version min | Installation |
 |-------|------------|--------------|
-| Java JDK | 21 | https://adoptium.net |
+| Java JDK | 25 | https://adoptium.net |
 | Maven | 3.9.x | https://maven.apache.org |
 | Node.js | 20.x | https://nodejs.org |
 | Docker | 24.x | https://docker.com |

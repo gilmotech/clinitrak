@@ -7,7 +7,7 @@ refonte de l'application "Claire" des Cliniques Universitaires Saint-Luc (Bruxel
 
 - **Dossier racine** : `/home/claude-worker/clinitrak/`
 - **Démarré le** : 2026-05-09
-- **Stack** : Spring Boot 3.3.4 / Java 21 / Angular 20 / PostgreSQL 16 / Redis / MinIO
+- **Stack** : Spring Boot 3.5.x / Java 25 / Angular 20 / PostgreSQL 16 / Redis / MinIO
 
 ---
 
@@ -53,7 +53,7 @@ Lancer **séquentiellement** quand :
 
 ```
 clinitrak/
-├── pom.xml                    # Parent : Spring Boot 3.3.4, Java 21
+├── pom.xml                    # Parent : Spring Boot 3.5.x, Java 25
 ├── gateway/                   # Spring Cloud Gateway (port 8080)
 ├── auth-service/              # Auth JWT multi-tenant (port 8081) ← COMPLET
 ├── study-service/             # Gestion des études cliniques (port 8092) ← COMPLET
@@ -180,7 +180,7 @@ Ports production :
 ### Complété (2026-05-09 — Session 1)
 
 - [x] Structure Maven multi-modules (13 modules)
-- [x] Parent POM complet (Spring Boot 3.3.4, Java 21, toutes les dépendances)
+- [x] Parent POM complet (Spring Boot 3.5.x, Java 25, toutes les dépendances)
 - [x] **auth-service** complet :
   - Entités JPA : `Tenant`, `User`, `Role`, `Permission`, `RefreshToken`, `AuditLog`
   - Multi-tenant : `TenantContext`, `TenantFilter`, `TenantResolver`

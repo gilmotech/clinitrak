@@ -21,7 +21,7 @@ clinitrak.gilmotech.be    AAAA  2a02:c207:2293:6009::1
 
 ```
 /home/claude-worker/tools/
-├── jdk-21.0.5+11/          # Java 21 (JAVA_HOME)
+├── jdk-25/          # Java 25 (JAVA_HOME)
 └── apache-maven-3.9.6/     # Maven 3.9
 ```
 
@@ -321,7 +321,7 @@ pg_isready -h localhost -p 5433
 Les migrations s'exécutent automatiquement au démarrage. Pour vérifier manuellement :
 
 ```bash
-export JAVA_HOME=/home/claude-worker/tools/jdk-21.0.5+11
+export JAVA_HOME=/home/claude-worker/tools/jdk-25
 export PATH=$JAVA_HOME/bin:$PATH
 /home/claude-worker/tools/apache-maven-3.9.6/bin/mvn liquibase:status \
     -pl auth-service \
