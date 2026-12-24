@@ -137,6 +137,7 @@ clinitrak:
         - { pattern: "/api/v1/exchange/**",             module: EXCHANGE, enforced: false }
   jwt:
     secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
+    public-key: ${JWT_PUBLIC_KEY:}
 
 management:
   endpoints:

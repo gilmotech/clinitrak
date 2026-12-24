@@ -2,9 +2,7 @@ package be.clinitrak.gateway.filter;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.JwtParser;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -17,7 +15,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import javax.crypto.SecretKey;
 import java.util.List;
 import java.util.Set;
 
@@ -31,8 +28,29 @@ import java.util.Set;
 @Component
 public class GlobalJwtFilter implements GlobalFilter, Ordered {
 
-    @Value("${clinitrak.jwt.secret}")
+    @Value("${clinitrak.jwt.secret:}")
     private String jwtSecret;
+
+    /** Clé publique Ed25519 (X.509 DER Base64) ; si non vide, seule la signature EdDSA est acceptée. */
+    @Value("${clinitrak.jwt.public-key:}")
+    private String jwtPublicKey;
+
+    private volatile JwtParser parser;
+
+    /** Valide la configuration JWT au démarrage (clé publique illisible => IllegalStateException). */
+    @jakarta.annotation.PostConstruct
+    void init() {
+        parser();
+    }
+
+    private JwtParser parser() {
+        JwtParser p = parser;
+        if (p == null) {
+            p = JwtVerifierFactory.parser(jwtSecret, jwtPublicKey);
+            parser = p;
+        }
+        return p;
+    }
 
     /**
      * Chemins publics ne nécessitant pas de validation JWT.
@@ -88,10 +106,7 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
         String token = authHeader.substring(7);
 
         try {
-            SecretKey key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
-            Claims claims = Jwts.parser()
-                    .verifyWith(key)
-                    .build()
+            Claims claims = parser()
                     .parseSignedClaims(token)
                     .getPayload();
 

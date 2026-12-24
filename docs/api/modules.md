@@ -153,3 +153,26 @@ est créé. Le compte n'existe qu'à l'acceptation.
   `http://localhost:4200/accept-invitation?token=…`) — **page à créer côté frontend** (appelle `/auth/invitations/accept`).
 - Un envoi échoué (`emailSent: false`) n'annule pas l'invitation : relancer l'invitation pour la renvoyer.
 - Sans SMTP (bundle minimal) il n'y a aucun moyen de recevoir le lien : prévoir un SMTP ou une procédure de repli.
+
+## Signature asymétrique des JWT (clé privée uniquement dans auth-service)
+
+Jusqu'ici tous les services partageaient le secret HMAC `JWT_SECRET` : un service compromis pouvait forger n'importe quel
+jeton. Désormais **auth-service signe en EdDSA (Ed25519)** et les autres services ne détiennent que la **clé publique**.
+
+| Variable | Où | Format |
+|---|---|---|
+| `JWT_PRIVATE_KEY` | auth-service uniquement | PKCS#8 DER, Base64 |
+| `JWT_PUBLIC_KEY` | auth-service et tous les services qui valident (gateway, study, ethics, ctc, pharmacy, exchange, document, notification, batch, admin) | X.509 DER, Base64 |
+
+- Si `JWT_PUBLIC_KEY` est renseignée dans un service : vérification EdDSA **sans repli HMAC** (un jeton HS256 est refusé).
+  Si elle est vide : HMAC historique avec `JWT_SECRET` (compatibilité, développement). Une seule des deux clés côté
+  auth-service, ou une clé illisible, empêche le démarrage.
+- Exception : les jetons des utilisateurs **externes** d'exchange (`EXCHANGE_JWT_SECRET`, ADR-002) restent en HMAC, émis
+  et vérifiés par exchange-service seul.
+- `deploy/install.sh` génère la paire (openssl). Génération manuelle :
+  `openssl genpkey -algorithm ed25519 -outform DER | base64 -w0` (privée), puis
+  `openssl pkey -inform DER -pubout -outform DER | base64 -w0` (publique, depuis la même clé).
+- Migration d'un environnement existant : déployer d'abord les services avec `JWT_PUBLIC_KEY` vide (rien ne change),
+  puis renseigner la paire dans auth-service **et** la clé publique dans tous les autres en même temps ; les sessions
+  existantes sont invalidées (reconnexion).
+- Non vérifié : aucun démarrage réel ni appel de bout en bout avec un jeton émis par auth-service (unitaire seulement).
