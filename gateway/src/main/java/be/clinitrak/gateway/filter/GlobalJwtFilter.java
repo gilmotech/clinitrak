@@ -90,10 +90,23 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
 
-        // Laisser passer les endpoints publics
+        // Chemin ambigu (., .., //, ;, %2e, %2f) : les services le normalisent autrement que le gateway, ce qui
+        // permettrait de contourner les règles de modules (ex. /api/v1/ctc/./monitoring-visits). Refusé net.
+        if (isSuspiciousPath(exchange.getRequest().getURI().getRawPath())) {
+            log.warn("Chemin ambigu refusé : {}", path);
+            exchange.getResponse().setStatusCode(HttpStatus.BAD_REQUEST);
+            return exchange.getResponse().setComplete();
+        }
+
+        // Laisser passer les endpoints publics (en retirant les en-têtes d'identité qu'un client aurait forgés)
         if (isPublicPath(path)) {
             log.debug("Path public, pas de validation JWT : {}", path);
-            return chain.filter(exchange);
+            return chain.filter(exchange.mutate().request(r -> r.headers(h -> {
+                h.remove("X-User-Email");
+                h.remove("X-User-Id");
+                h.remove("X-User-Roles");
+                h.remove("X-User-Modules");
+            })).build());
         }
 
         // Vérifier le header Authorization
@@ -181,6 +194,30 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
      * @param path chemin de la requête
      * @return {@code true} si le chemin est public
      */
+    /**
+     * Vrai si le chemin brut contient une séquence que le gateway et les services interpréteraient différemment :
+     * {@code //}, segment {@code .} ou {@code ..}, {@code ;}, antislash, {@code %2e}, {@code %2f}, {@code %5c}, {@code %00}.
+     *
+     * @param rawPath chemin non décodé de la requête
+     * @return vrai si le chemin est ambigu
+     */
+    static boolean isSuspiciousPath(String rawPath) {
+        if (rawPath == null) {
+            return false;
+        }
+        String lower = rawPath.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains("//") || lower.contains(";") || lower.contains("\\")
+                || lower.contains("%2e") || lower.contains("%2f") || lower.contains("%5c") || lower.contains("%00")) {
+            return true;
+        }
+        for (String segment : lower.split("/")) {
+            if (segment.equals(".") || segment.equals("..")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private boolean isPublicPath(String path) {
         return PUBLIC_PATH_PREFIXES.stream().anyMatch(path::startsWith)
                 || path.equals("/api/v1/auth/login")

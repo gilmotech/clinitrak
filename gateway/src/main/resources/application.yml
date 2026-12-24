@@ -51,6 +51,19 @@ spring:
           predicates:
             - Path=/api/v1/pharmacy/**
 
+        # Exchange Service — comptes externes (inscription, connexion) : même limitation de débit que l'auth interne
+        - id: exchange-auth
+          uri: http://${EXCHANGE_SERVICE_HOST:clinitrak-exchange}:8086
+          predicates:
+            - Path=/api/v1/exchange/auth/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
+                redis-rate-limiter.requestedTokens: 1
+                key-resolver: "#{@ipKeyResolver}"
+
         # Exchange Service
         - id: exchange-service
           uri: http://${EXCHANGE_SERVICE_HOST:clinitrak-exchange}:8086
@@ -63,11 +76,13 @@ spring:
           predicates:
             - Path=/api/v1/documents/**
 
-        # Notification Service
+        # Notification Service — le flux SSE (/stream) reste ouvert : pas de délai de réponse sur cette route
         - id: notification-service
           uri: http://${NOTIFICATION_SERVICE_HOST:clinitrak-notification}:8090
           predicates:
             - Path=/api/v1/notifications/**
+          metadata:
+            response-timeout: -1
 
         # Batch Service
         - id: batch-service
@@ -149,10 +164,11 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,gateway
+        # metrics et gateway (liste des routes, hôtes internes) ne sont plus exposés par défaut
+        include: ${GATEWAY_ACTUATOR_EXPOSURE:health,info}
   endpoint:
     health:
-      show-details: always
+      show-details: never
 
 logging:
   level:
