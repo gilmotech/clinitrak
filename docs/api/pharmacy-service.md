@@ -124,3 +124,17 @@ Quand le module `CTC` n'est pas souscrit, les études du module Pharmacie se gè
 
 Sans `CTC`, créer un médicament ou une dispensation avec un `studyId` inconnu renvoie 404.
 Rôles : `PHARMACIST`, `CTC_MANAGER`, `SUPER_ADMIN`.
+
+
+---
+
+## Règles de stock, dispensation et levée d'insu
+
+- **Dispensation** (`POST /dispensations`) : le médicament doit être de l'étude indiquée (400). Les lots `AVAILABLE` non périmés sont consommés par péremption croissante (FEFO) ; un lot vidé passe `DISPENSED`. Si le total disponible est inférieur à la quantité : **409**, rien n'est décrémenté ni créé (avant, la dispensation était enregistrée même sans stock et la quantité plafonnée à 0). `quantity` doit être > 0. Les décrémentations concurrentes sont protégées par le `@Version` de l'entité.
+- **Réception / import** : le médicament doit appartenir au tenant courant (avant, `findById` sans tenant permettait de rattacher un lot au médicament d'un autre tenant) ; péremption postérieure à la réception ; étude cohérente avec le médicament ; quantité > 0.
+- **Statut d'un lot** (`PATCH /stocks/{id}/status`) : `DISPENSED`, `RETURNED`, `DESTROYED` sont définitifs (409) ; `DISPENSED` ne se pose pas à la main (400) ; un lot périmé ne peut pas passer `AVAILABLE` (409).
+- **Levée d'insu** : l'approbateur est l'utilisateur authentifié (le paramètre `approvedBy` est ignoré) ; une demande approuvée ne se ré-approuve pas (409).
+- **Tableau de bord** : `expiringIn30Days` ne compte plus les lots déjà périmés, dispensés, détruits ou retournés.
+
+### Limite connue — levée d'insu
+`approve` renvoie le premier code de randomisation chiffré des médicaments de l'**étude**, pas celui du **patient** : le modèle ne relie pas un patient à son bras. Tant que cette liaison n'existe pas, la valeur révélée ne doit pas être considérée comme le traitement réel du patient.

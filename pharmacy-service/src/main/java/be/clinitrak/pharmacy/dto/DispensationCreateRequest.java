@@ -29,7 +29,7 @@ public record DispensationCreateRequest(
     @NotNull LocalDate dispensationDate,
     @NotBlank String pharmacistId,
     @NotBlank String prescriberId,
-    @NotNull Integer quantity,
+    @NotNull @jakarta.validation.constraints.Positive Integer quantity,
     String prescription,
     String visitNumber,
     String notes

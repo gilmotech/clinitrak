@@ -80,15 +80,21 @@ public class EmergencyUnblindingService {
      * correspondante. L'approbateur est enregistré avec la date et l'heure.
      *
      * @param id         identifiant UUID de la levée d'insu
-     * @param approvedBy identifiant du pharmacien approbateur
+     * @param approvedBy identifiant du pharmacien approbateur (l'utilisateur authentifié, jamais une valeur client)
      * @param tenantId   identifiant du tenant
      * @return DTO avec le traitement révélé
      * @throws PharmacyNotFoundException si la demande n'existe pas
+     * @throws be.clinitrak.pharmacy.exception.PharmacyException 409 si la demande est déjà approuvée
      */
     public EmergencyUnblindingResponse approve(UUID id, String approvedBy, String tenantId) {
         EmergencyUnblinding u = repo.findById(id)
             .filter(e -> e.getTenantId().equals(tenantId) && !e.isDeleted())
             .orElseThrow(() -> new PharmacyNotFoundException("Unblinding not found"));
+        if (u.getApprovedBy() != null) {
+            throw new be.clinitrak.pharmacy.exception.PharmacyException(
+                "Levée d'insu déjà approuvée : l'approbation d'origine n'est pas modifiable",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
 
         // Déchiffrement du code de randomisation depuis les médicaments de l'étude
         List<InvestigationalDrug> drugs = drugRepo.findByStudyIdAndTenantIdAndDeletedFalse(u.getStudyId(), tenantId);

@@ -8,7 +8,9 @@ import be.clinitrak.pharmacy.domain.repository.InvestigationalDrugRepository;
 import be.clinitrak.pharmacy.dto.StockImportResult;
 import be.clinitrak.pharmacy.dto.StockReceiveRequest;
 import be.clinitrak.pharmacy.dto.StockResponse;
+import be.clinitrak.pharmacy.exception.PharmacyException;
 import be.clinitrak.pharmacy.exception.PharmacyNotFoundException;
+import org.springframework.http.HttpStatus;
 import be.clinitrak.pharmacy.mapper.PharmacyMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +45,17 @@ public class DrugStockService {
     private final InvestigationalDrugRepository drugRepo;
     private final PharmacyMapper mapper;
 
+    /** Statuts définitifs d'un lot : plus aucun changement possible. */
+    private static final java.util.Set<StockStatus> TERMINAL =
+        java.util.Set.of(StockStatus.DISPENSED, StockStatus.RETURNED, StockStatus.DESTROYED);
+
+    /** Médicament du tenant courant, jamais celui d'un autre tenant. */
+    private InvestigationalDrug findDrug(UUID drugId, String tenantId) {
+        return drugRepo.findById(drugId)
+            .filter(d -> tenantId.equals(d.getTenantId()) && !d.isDeleted())
+            .orElseThrow(() -> new PharmacyNotFoundException("Drug not found: " + drugId));
+    }
+
     /**
      * Retourne tous les stocks non supprimés du tenant.
      *
@@ -69,8 +82,13 @@ public class DrugStockService {
      * @throws PharmacyNotFoundException si le médicament n'existe pas
      */
     public StockResponse receiveStock(StockReceiveRequest req, String tenantId) {
-        InvestigationalDrug drug = drugRepo.findById(req.drugId())
-            .orElseThrow(() -> new PharmacyNotFoundException("Drug not found"));
+        InvestigationalDrug drug = findDrug(req.drugId(), tenantId);
+        if (drug.getStudyId() != null && req.studyId() != null && !drug.getStudyId().equals(req.studyId())) {
+            throw new PharmacyException("Le médicament n'appartient pas à l'étude " + req.studyId(), HttpStatus.BAD_REQUEST);
+        }
+        if (!req.expiryDate().isAfter(req.receivedDate())) {
+            throw new PharmacyException("La date de péremption doit être postérieure à la date de réception", HttpStatus.BAD_REQUEST);
+        }
         DrugStock stock = new DrugStock();
         stock.setDrug(drug);
         stock.setStudyId(req.studyId() != null ? req.studyId() : drug.getStudyId());
@@ -100,6 +118,20 @@ public class DrugStockService {
         DrugStock stock = stockRepo.findById(id)
             .filter(s -> s.getTenantId().equals(tenantId) && !s.isDeleted())
             .orElseThrow(() -> new PharmacyNotFoundException("DrugStock", id));
+        StockStatus current = stock.getStatus();
+        if (current != status) {
+            if (TERMINAL.contains(current)) {
+                throw new PharmacyException("Stock au statut final " + current + " : changement impossible", HttpStatus.CONFLICT);
+            }
+            if (status == StockStatus.DISPENSED) {
+                throw new PharmacyException("Le statut DISPENSED est posé par les dispensations, pas manuellement",
+                    HttpStatus.BAD_REQUEST);
+            }
+            if (status == StockStatus.AVAILABLE && stock.getExpiryDate() != null
+                && stock.getExpiryDate().isBefore(LocalDate.now())) {
+                throw new PharmacyException("Lot périmé : mise à disposition impossible", HttpStatus.CONFLICT);
+            }
+        }
         stock.setStatus(status);
         log.info("Mise à jour statut stock {} → {} (tenant: {})", id, status, tenantId);
         return mapper.toResponse(stockRepo.save(stock));
@@ -141,9 +173,13 @@ public class DrugStockService {
                     String location = getCellValue(row, 6);
 
                     UUID drugId = UUID.fromString(drugIdStr);
-                    InvestigationalDrug drug = drugRepo.findById(drugId).orElseThrow(
-                        () -> new PharmacyNotFoundException("Drug not found: " + drugIdStr)
-                    );
+                    if (quantity <= 0) {
+                        throw new IllegalArgumentException("quantité doit être positive");
+                    }
+                    if (!expiryDate.isAfter(receivedDate)) {
+                        throw new IllegalArgumentException("péremption antérieure ou égale à la réception");
+                    }
+                    InvestigationalDrug drug = findDrug(drugId, tenantId);
                     DrugStock stock = new DrugStock();
                     stock.setDrug(drug);
                     stock.setStudyId(drug.getStudyId());

@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -171,7 +172,7 @@ class DispensationServiceTest {
         InvestigationalDrug drug = buildDrug();
         when(drugRepo.findById(DRUG_ID)).thenReturn(Optional.of(drug));
         when(stockRepo.findByTenantIdAndStatusAndDeletedFalse(TENANT_ID, StockStatus.AVAILABLE))
-            .thenReturn(List.of());
+            .thenReturn(List.of(buildAvailableStock(drug, 50)));
         Dispensation savedDisp = new Dispensation();
         when(dispensationRepo.save(any(Dispensation.class))).thenReturn(savedDisp);
         when(mapper.toResponse(savedDisp)).thenReturn(mock(DispensationResponse.class));
@@ -189,5 +190,57 @@ class DispensationServiceTest {
         ArgumentCaptor<Dispensation> captor = ArgumentCaptor.forClass(Dispensation.class);
         verify(dispensationRepo).save(captor.capture());
         assertThat(captor.getValue().getDispensationDate()).isEqualTo(expectedDate);
+    }
+
+    @Test
+    @DisplayName("createDispensation — stock insuffisant : 409, rien n'est décrémenté ni créé")
+    void createDispensation_insufficientStock() {
+        InvestigationalDrug drug = buildDrug();
+        when(drugRepo.findById(DRUG_ID)).thenReturn(Optional.of(drug));
+        when(stockRepo.findByTenantIdAndStatusAndDeletedFalse(TENANT_ID, StockStatus.AVAILABLE))
+            .thenReturn(List.of(buildAvailableStock(drug, 3)));
+
+        assertThatThrownBy(() -> dispensationService.create(buildRequest(5), TENANT_ID))
+            .isInstanceOf(be.clinitrak.pharmacy.exception.PharmacyException.class)
+            .extracting(e -> ((be.clinitrak.pharmacy.exception.PharmacyException) e).getStatus())
+            .isEqualTo(org.springframework.http.HttpStatus.CONFLICT);
+        verify(stockRepo, never()).save(any(DrugStock.class));
+        verify(dispensationRepo, never()).save(any(Dispensation.class));
+    }
+
+    @Test
+    @DisplayName("createDispensation — consomme les lots par péremption croissante et ignore les lots périmés")
+    void createDispensation_fefoAcrossLots() {
+        InvestigationalDrug drug = buildDrug();
+        DrugStock late = buildAvailableStock(drug, 10);
+        late.setExpiryDate(LocalDate.now().plusMonths(6));
+        DrugStock early = buildAvailableStock(drug, 4);
+        early.setExpiryDate(LocalDate.now().plusDays(10));
+        DrugStock expired = buildAvailableStock(drug, 100);
+        expired.setExpiryDate(LocalDate.now().minusDays(1));
+        when(drugRepo.findById(DRUG_ID)).thenReturn(Optional.of(drug));
+        when(stockRepo.findByTenantIdAndStatusAndDeletedFalse(TENANT_ID, StockStatus.AVAILABLE))
+            .thenReturn(List.of(late, expired, early));
+        Dispensation savedDisp = new Dispensation();
+        when(dispensationRepo.save(any(Dispensation.class))).thenReturn(savedDisp);
+        when(mapper.toResponse(savedDisp)).thenReturn(mock(DispensationResponse.class));
+
+        dispensationService.create(buildRequest(6), TENANT_ID);
+
+        assertThat(early.getQuantity()).isZero();
+        assertThat(early.getStatus()).isEqualTo(StockStatus.DISPENSED);
+        assertThat(late.getQuantity()).isEqualTo(8);
+        assertThat(expired.getQuantity()).isEqualTo(100);
+    }
+
+    @Test
+    @DisplayName("createDispensation — médicament d'une autre étude : 400")
+    void createDispensation_drugOfOtherStudy() {
+        when(drugRepo.findById(DRUG_ID)).thenReturn(Optional.of(buildDrug()));
+        DispensationCreateRequest req = new DispensationCreateRequest(DRUG_ID, "autre-etude", "P", LocalDate.now(),
+            "ph", "pr", 1, null, null, null);
+        assertThatThrownBy(() -> dispensationService.create(req, TENANT_ID))
+            .isInstanceOf(be.clinitrak.pharmacy.exception.PharmacyException.class);
+        verify(stockRepo, never()).save(any(DrugStock.class));
     }
 }
