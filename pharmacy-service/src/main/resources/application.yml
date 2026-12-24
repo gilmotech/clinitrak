@@ -25,9 +25,6 @@ clinitrak:
   pharmacy:
     encryption-key: ${PHARMACY_ENCRYPTION_KEY:0123456789abcdef0123456789abcdef}
     low-stock-threshold: ${LOW_STOCK_THRESHOLD:10}
-  services:
-    study-service:
-      url: ${STUDY_SERVICE_URL:http://localhost:8092}
 
 management:
   endpoints:

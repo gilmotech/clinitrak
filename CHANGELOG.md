@@ -12,6 +12,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - test(auth): 24 tests (service, contrôleur MockMvc, JwtService, refresh)
 
 - feat(gateway): contrôle d'accès aux modules vendables (`ModuleAccessFilter`, règles chemin → module, 403 `module-not-licensed`, header `X-User-Modules`), routes `/api/v1/modules/**` et `/api/v1/tenants/**` vers auth-service, 9 tests
+- feat(ethics): découplage de study-service — `StudyInfoResolver` (mode intégré si le module CTC est dans la claim JWT `modules`, mode autonome avec `studyInfo` saisi à la main sinon, repli manuel si study-service est en panne), `ModuleContext`, 4 tests
+- refactor(pharmacy): suppression du `StudyServiceClient` Feign jamais utilisé et de sa configuration
 
 ### Fixed
 - fix(auth): `application.yml` — la clé `spring.jackson.serialization.write-dates-as-timestamps` n'existe plus avec Jackson 3 et empêchait le démarrage d'auth-service (Spring Boot 4)

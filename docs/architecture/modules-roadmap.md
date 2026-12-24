@@ -7,7 +7,7 @@ Catalogue et règles : [docs/api/modules.md](../api/modules.md).
 |---|---|---|---|
 | 1 | Catalogue et droits par tenant | Tables `modules` / `tenant_modules`, sous-modules (`parent_code`), API, claim JWT `modules` | fait (auth-service) |
 | 2 | Contrôle au gateway | `ModuleAccessFilter` + règles `clinitrak.gateway.modules.rules` (chemin → module), 403 `module-not-licensed` ; header `X-User-Modules` propagé ; routes `/api/v1/modules/**` et `/api/v1/tenants/**` vers auth-service. EXCHANGE non appliqué (JWT externe sans claim) | fait (gateway) |
-| 3 | Découplage et intégration | ETHICS, PHARMACY (et CTC) sans dépendance Feign obligatoire vers study-service ; **règle d'intégration** (partage de l'étude) active seulement si les deux modules sont effectifs, **mode autonome** sinon (saisie manuelle / champs configurables) | à faire |
+| 3 | Découplage et intégration | ETHICS, PHARMACY (et CTC) sans dépendance Feign obligatoire vers study-service ; **règle d'intégration** (partage de l'étude) active seulement si les deux modules sont effectifs, **mode autonome** sinon (saisie manuelle / champs configurables) | étape 1 faite (ethics : `StudyInfoResolver` ; pharmacy : client mort retiré) — reste : référentiel d'études local, intégration pharmacie ↔ éthique, passage aux champs configurables (chantier 5) |
 | 4 | Frontend et administration | Menu et routes pilotés par `/modules/me` ; écran d'activation par tenant | à faire |
 | 5 | Champs configurables | `field_definitions` par tenant et type d'objet, valeurs en JSONB, champs système non supprimables, rôles par champ, drapeau RGPD, versionnage ; module partagé + formulaires dynamiques ; peut devenir une option payante (`tenant_modules.options`) | à faire |
 

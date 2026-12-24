@@ -592,6 +592,13 @@ ouvrir `http://localhost:8025` dans le navigateur.
 }
 ```
 
+**Informations d'étude (module CTC facultatif)** : le corps accepte aussi `studyId` (UUID, obligatoire) et un bloc
+`studyInfo` `{ "title", "studyNumber", "acronym", "principalInvestigator", "sponsor" }`.
+- Module `CTC` actif pour le tenant (claim JWT `modules`) : les données viennent de study-service ; `studyInfo` ne sert
+  que de repli si study-service est injoignable.
+- Module `CTC` non souscrit : aucun appel inter-service ; `studyInfo` (au moins `title`) est **obligatoire**,
+  sinon erreur explicite.
+
 **Erreurs** : 400, 401, 403, 404 (review ou template introuvable), 500 (erreur génération PDF)
 
 ---
