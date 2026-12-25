@@ -18,6 +18,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class BillingSettingsService {
 
+    /** Rôles qu'on peut désigner comme destinataires de l'e-mail « brouillons créés » (la comptabilité). */
+    public static final java.util.Set<String> NOTIFIABLE_ROLES = java.util.Set.of("ROLE_CTC_COFI", "ROLE_CTC_PM", "ROLE_ADMIN_TENANT");
+
     private final BillingSettingsRepository settings;
 
     /** @return les paramètres du tenant, ou vide s'ils ne sont pas encore renseignés */
@@ -49,6 +52,12 @@ public class BillingSettingsService {
         s.setVatExemptionNote(blankToNull(r.vatExemptionNote()));
         s.setFooterNote(blankToNull(r.footerNote()));
         s.setStructuredCommunication(r.structuredCommunication());
+        String role = blankToNull(r.draftNotificationRole());
+        if (role != null && !NOTIFIABLE_ROLES.contains(role)) {
+            throw new be.clinitrak.billing.exception.BillingException("Rôle destinataire inconnu : " + role
+                + " (autorisés : " + String.join(", ", NOTIFIABLE_ROLES) + ")", org.springframework.http.HttpStatus.BAD_REQUEST);
+        }
+        s.setDraftNotificationRole(role);
         return BillingSettingsResponse.of(settings.save(s));
     }
 

@@ -21,7 +21,8 @@ class BillingDueJobTest {
     CtcClient ctc = mock(CtcClient.class);
     BillingClient billing = mock(BillingClient.class);
     ServiceAuthClient auth = mock(ServiceAuthClient.class);
-    BillingDueJob job = new BillingDueJob(ctc, billing, auth, null, null);
+    be.clinitrak.batch.feign.NotificationClient notif = mock(be.clinitrak.batch.feign.NotificationClient.class);
+    BillingDueJob job = new BillingDueJob(ctc, billing, notif, auth, null, null);
 
     @Test
     @DisplayName("seuls les tenants BILLING + CTC sont traités ; une panne n'arrête pas les autres mais fait échouer le job")
@@ -78,5 +79,62 @@ class BillingDueJobTest {
         when(auth.tenants()).thenThrow(new IllegalStateException("down"));
         assertThatThrownBy(() -> job.billingDueTasklet().execute(mock(StepContribution.class), null)).isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(billing);
+    }
+
+    // ── e-mail des brouillons créés ─────────────────────────────────────────
+
+    private final UUID tenantId = UUID.randomUUID();
+    private final ServiceAuthClient.TenantInfo tenant = new ServiceAuthClient.TenantInfo(tenantId, "t", List.of("BILLING", "CTC"));
+    private final List<Map<String, Object>> drafts = List.of(Map.of("customerName", "Promoteur SA", "totalInclVat", "1210.00", "currency", "EUR"));
+
+    @Test
+    @DisplayName("rôle configuré : un e-mail par utilisateur du rôle, avec le détail des brouillons")
+    void mailsConfiguredRole() {
+        when(billing.settings("Bearer tok")).thenReturn(Map.of("draftNotificationRole", "ROLE_CTC_COFI"));
+        UUID u1 = UUID.randomUUID(), u2 = UUID.randomUUID();
+        when(auth.recipients(tenantId, "ROLE_CTC_COFI")).thenReturn(List.of(
+            new ServiceAuthClient.Recipient(u1, "a@h.be"), new ServiceAuthClient.Recipient(u2, "b@h.be")));
+        org.assertj.core.api.Assertions.assertThat(job.notifyDrafts(tenant, "Bearer tok", drafts)).isTrue();
+        var captor = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(notif, times(2)).sendNotification(eq("Bearer tok"), captor.capture());
+        Map<?, ?> sent = captor.getAllValues().get(0);
+        org.assertj.core.api.Assertions.assertThat(sent.get("type")).isEqualTo("BILLING_DRAFTS_CREATED");
+        org.assertj.core.api.Assertions.assertThat(sent.get("templateName")).isEqualTo("billing-drafts-created");
+        org.assertj.core.api.Assertions.assertThat(((Map<?, ?>) sent.get("templateVars")).get("lines").toString()).contains("Promoteur SA — 1210.00 EUR TTC");
+    }
+
+    @Test
+    @DisplayName("aucun rôle configuré (défaut) ou paramètres absents : aucun e-mail, pas une erreur")
+    void noMailByDefault() {
+        when(billing.settings("Bearer tok")).thenReturn(null);
+        org.assertj.core.api.Assertions.assertThat(job.notifyDrafts(tenant, "Bearer tok", drafts)).isTrue();
+        when(billing.settings("Bearer tok")).thenReturn(Map.of("sellerName", "H"));
+        org.assertj.core.api.Assertions.assertThat(job.notifyDrafts(tenant, "Bearer tok", drafts)).isTrue();
+        verifyNoInteractions(notif);
+    }
+
+    @Test
+    @DisplayName("rôle configuré sans utilisateur, ou envoi impossible à tous : signalé (faux), sans exception")
+    void failuresReported() {
+        when(billing.settings("Bearer tok")).thenReturn(Map.of("draftNotificationRole", "ROLE_CTC_COFI"));
+        when(auth.recipients(tenantId, "ROLE_CTC_COFI")).thenReturn(List.of());
+        org.assertj.core.api.Assertions.assertThat(job.notifyDrafts(tenant, "Bearer tok", drafts)).isFalse();
+        when(auth.recipients(tenantId, "ROLE_CTC_COFI")).thenReturn(List.of(new ServiceAuthClient.Recipient(UUID.randomUUID(), "a@h.be")));
+        doThrow(new IllegalStateException("smtp")).when(notif).sendNotification(any(), any());
+        org.assertj.core.api.Assertions.assertThat(job.notifyDrafts(tenant, "Bearer tok", drafts)).isFalse();
+    }
+
+    @Test
+    @DisplayName("l'e-mail est limité à 20 lignes avec un résumé du reste")
+    void capsLines() {
+        when(billing.settings("Bearer tok")).thenReturn(Map.of("draftNotificationRole", "ROLE_CTC_COFI"));
+        when(auth.recipients(tenantId, "ROLE_CTC_COFI")).thenReturn(List.of(new ServiceAuthClient.Recipient(UUID.randomUUID(), "a@h.be")));
+        List<Map<String, Object>> many = java.util.Collections.nCopies(25, drafts.get(0));
+        job.notifyDrafts(tenant, "Bearer tok", many);
+        var captor = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(notif).sendNotification(eq("Bearer tok"), captor.capture());
+        Map<?, ?> vars = (Map<?, ?>) captor.getValue().get("templateVars");
+        org.assertj.core.api.Assertions.assertThat((List<?>) vars.get("lines")).hasSize(20);
+        org.assertj.core.api.Assertions.assertThat(vars.get("more")).isEqualTo("… et 5 autre(s).");
     }
 }

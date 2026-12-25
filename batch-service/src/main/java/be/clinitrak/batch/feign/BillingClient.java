@@ -20,6 +20,15 @@ public interface BillingClient {
      * @param contractId    contrat
      * @return les factures brouillon créées (liste éventuellement vide)
      */
+    /**
+     * Paramètres de facturation du tenant (destinataires de l'e-mail des brouillons).
+     *
+     * @param authorization en-tête {@code Bearer <jeton de service>}
+     * @return les paramètres, ou null s'ils ne sont pas renseignés (204)
+     */
+    @org.springframework.web.bind.annotation.GetMapping("/api/v1/billing/settings")
+    Map<String, Object> settings(@RequestHeader("Authorization") String authorization);
+
     @PostMapping("/api/v1/billing/invoices/from-contract/{contractId}/due")
     List<Map<String, Object>> generateDue(@RequestHeader("Authorization") String authorization,
                                           @PathVariable("contractId") UUID contractId);

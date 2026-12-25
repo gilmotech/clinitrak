@@ -5,7 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { BillingService } from '../../../core/services/billing.service';
-import { BillingSettings } from '../../../core/models/billing.model';
+import { BillingSettings, DRAFT_NOTIFICATION_ROLE_OPTIONS } from '../../../core/models/billing.model';
 
 /**
  * Paramètres du vendeur imprimés sur les PDF : identité, TVA, coordonnées bancaires, mentions.
@@ -65,6 +65,17 @@ import { BillingSettings } from '../../../core/models/billing.model';
           Imprimer une communication structurée belge (+++xxx/xxxx/xxxxx+++)
         </label>
       </section>
+
+      <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-3">
+        <h3 class="tw-font-semibold tw-text-gray-700">Avertissement par e-mail</h3>
+        <p class="tw-text-xs tw-text-gray-500">
+          Chaque nuit, les échéances de contrat arrivées à terme donnent des brouillons de facture (jamais émis automatiquement).
+          Choisissez qui est prévenu par e-mail quand des brouillons ont été créés ; sans choix, personne n'est prévenu.
+        </p>
+        <select formControlName="draftNotificationRole" class="tw-border tw-rounded tw-p-2 tw-w-full md:tw-w-1/2">
+          @for (o of notificationRoles; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+        </select>
+      </section>
       <div class="tw-flex tw-justify-end">
         <p-button label="Enregistrer" type="submit" icon="pi pi-save" [disabled]="form.invalid || saving()" [loading]="saving()" />
       </div>
@@ -90,7 +101,10 @@ export class BillingSettingsComponent implements OnInit {
     vatExemptionNote: [''],
     footerNote: [''],
     structuredCommunication: [false],
+    draftNotificationRole: [''],
   });
+
+  readonly notificationRoles = DRAFT_NOTIFICATION_ROLE_OPTIONS;
 
   ngOnInit(): void {
     this.billing.getSettings().subscribe({
@@ -100,7 +114,7 @@ export class BillingSettingsComponent implements OnInit {
             sellerName: s.sellerName, sellerAddress: s.sellerAddress, sellerVat: s.sellerVat,
             sellerIban: s.sellerIban ?? '', sellerBic: s.sellerBic ?? '', paymentTerms: s.paymentTerms ?? '',
             vatExemptionNote: s.vatExemptionNote ?? '', footerNote: s.footerNote ?? '',
-            structuredCommunication: s.structuredCommunication,
+            structuredCommunication: s.structuredCommunication, draftNotificationRole: s.draftNotificationRole ?? '',
           });
         }
       },
@@ -119,7 +133,7 @@ export class BillingSettingsComponent implements OnInit {
       sellerName: v.sellerName.trim(), sellerAddress: v.sellerAddress.trim(), sellerVat: v.sellerVat.trim(),
       sellerIban: nullable(v.sellerIban), sellerBic: nullable(v.sellerBic), paymentTerms: nullable(v.paymentTerms),
       vatExemptionNote: nullable(v.vatExemptionNote), footerNote: nullable(v.footerNote),
-      structuredCommunication: v.structuredCommunication,
+      structuredCommunication: v.structuredCommunication, draftNotificationRole: nullable(v.draftNotificationRole),
     };
     this.saving.set(true);
     this.billing.saveSettings(body).subscribe({

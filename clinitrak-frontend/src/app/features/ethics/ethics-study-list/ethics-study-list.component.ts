@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { canCreateInvoice } from '../../../core/store/auth.store';
 import { ButtonModule } from 'primeng/button';
 import { CalendarModule } from 'primeng/calendar';
 import { DialogModule } from 'primeng/dialog';
@@ -146,6 +147,10 @@ import {
                   pTooltip="Voir le détail"
                   [routerLink]="['/ethics/reviews', review.id, 'decision']"
                 />
+                @if (canBill()) {
+                  <a class="tw-text-xs tw-text-blue-600 tw-self-center tw-ml-1" routerLink="/billing/new"
+                     [queryParams]="{ studyId: review.studyId, description: 'Comité d’éthique — avis ' + review.ethicsNumber }">Facturer</a>
+                }
               </div>
             </td>
           </tr>
@@ -282,6 +287,9 @@ export class EthicsStudyListComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
+
+  /** Affiche le lien « Facturer » (module BILLING et rôle autorisé). */
+  protected readonly canBill = canCreateInvoice;
 
   /** Expose l'enum ReviewDecision au template. */
   protected readonly ReviewDecision = ReviewDecision;

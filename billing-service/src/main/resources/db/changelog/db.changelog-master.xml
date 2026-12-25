@@ -15,5 +15,7 @@
     <include file="classpath:db/changelog/V4__contract_installment.sql" relativeToChangelogFile="false"/>
     <!-- Origine des factures -->
     <include file="classpath:db/changelog/V5__invoice_origin.sql" relativeToChangelogFile="false"/>
+    <!-- Destinataires de l'e-mail des brouillons créés -->
+    <include file="classpath:db/changelog/V6__draft_notification.sql" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

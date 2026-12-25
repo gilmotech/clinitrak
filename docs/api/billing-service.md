@@ -40,7 +40,7 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
 | GET | `/contracts/{contractId}/installments` | Rangs des échéances d'un contrat déjà facturées (appelé par ctc-service pour un avenant ; CTC_MANAGER, COFI, PM, ADMIN_TENANT, SUPER_ADMIN) |
 | GET | `/exports` | Formats d'export comptable disponibles (`csv`, `json`) |
 | GET | `/exports/{format}?from=&to=` | Export des documents numérotés dont la date d'émission est dans la période (un an maximum), pièce jointe |
-| GET / PUT | `/api/v1/billing/settings` | Paramètres du vendeur : lecture rôles financiers (204 si absents), écriture ADMIN_TENANT/SUPER_ADMIN |
+| GET / PUT | `/api/v1/billing/settings` | Paramètres du vendeur : lecture rôles financiers et service batch (204 si absents), écriture ADMIN_TENANT/SUPER_ADMIN ; `draftNotificationRole` (V6, optionnel : CTC_COFI, CTC_PM, ADMIN_TENANT) désigne qui est prévenu par e-mail des brouillons créés par le job |
 
 ## Règles (à valider par le métier et la comptabilité)
 

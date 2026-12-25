@@ -21,7 +21,7 @@ public class BillingSettingsController {
 
     /** Paramètres courants ; 204 si non renseignés. */
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_CTC_COFI','ROLE_CTC_PM','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_CTC_COFI','ROLE_CTC_PM','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN','ROLE_SERVICE_BATCH')")
     public ResponseEntity<BillingSettingsResponse> get() {
         return service.get().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }

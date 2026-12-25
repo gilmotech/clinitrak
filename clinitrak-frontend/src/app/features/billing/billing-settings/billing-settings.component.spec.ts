@@ -10,6 +10,7 @@ import { BillingSettings } from '../../../core/models/billing.model';
 const SETTINGS: BillingSettings = {
   sellerName: 'CHU', sellerAddress: 'Rue 1', sellerVat: 'BE0123456789', sellerIban: null, sellerBic: null,
   paymentTerms: '30 jours', vatExemptionNote: null, footerNote: null, structuredCommunication: true,
+  draftNotificationRole: null,
 };
 
 describe('BillingSettingsComponent', () => {
@@ -58,5 +59,17 @@ describe('BillingSettingsComponent', () => {
     expect(c.message()).toBe('Réservé aux administrateurs');
     expect(c.isError()).toBeTrue();
     expect(c.saving()).toBeFalse();
+  });
+
+  it('e-mail des brouillons : aucun destinataire par défaut, rôle choisi envoyé, retour à « personne » = null', () => {
+    const c = setup(null);
+    expect(c.form.controls.draftNotificationRole.value).toBe('');
+    c.form.patchValue({ sellerName: 'CHU', sellerAddress: 'Rue 1', sellerVat: 'BE0123456789', draftNotificationRole: 'ROLE_CTC_COFI' });
+    billing.saveSettings.and.returnValue(of(SETTINGS));
+    c.save();
+    expect(billing.saveSettings.calls.mostRecent().args[0].draftNotificationRole).toBe('ROLE_CTC_COFI');
+    c.form.patchValue({ draftNotificationRole: '' });
+    c.save();
+    expect(billing.saveSettings.calls.mostRecent().args[0].draftNotificationRole).toBeNull();
   });
 });

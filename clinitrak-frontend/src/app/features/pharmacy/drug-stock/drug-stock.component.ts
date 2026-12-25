@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { canCreateInvoice } from '../../../core/store/auth.store';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -142,6 +143,10 @@ import {
                     pTooltip="Changer le statut"
                     (click)="openStatusDialog(stock)"
                   ></button>
+                  @if (canBill()) {
+                    <a class="tw-text-xs tw-text-blue-600 tw-ml-2" routerLink="/billing/new"
+                       [queryParams]="{ studyId: stock.studyId, description: 'Pharmacie — ' + stock.drugName }">Facturer</a>
+                  }
                 </td>
               </tr>
             </ng-template>
@@ -212,6 +217,9 @@ import {
 export class DrugStockComponent implements OnInit {
 
   private readonly pharmacyService = inject(PharmacyService);
+
+  /** Affiche le lien « Facturer » (module BILLING et rôle autorisé). */
+  protected readonly canBill = canCreateInvoice;
 
   /** Indicateur de chargement initial. */
   protected readonly isLoading = signal(false);

@@ -22,7 +22,12 @@ Remplace l'ancien `monthlyBillingJob` (jamais implémenté). Pour chaque tenant 
 - **Jamais d'émission automatique** : seuls des brouillons sont créés, à relire puis émettre par la comptabilité.
 - Idempotent (échéance déjà couverte = ignorée, index unique en base) : relancer le job est sans risque.
 - Un contrat ou un tenant en erreur n'arrête pas les autres, le job se termine en échec (visible dans l'historique).
-- Aucun e-mail n'est envoyé à la comptabilité (pas de modèle de notification) : les brouillons se repèrent dans la liste.
+- **E-mail configurable par le métier** : si des brouillons ont été créés pour un tenant, le job lit ses paramètres de facturation
+  (`GET /api/v1/billing/settings`, champ `draftNotificationRole`) et envoie un e-mail (notification-service, type `BILLING_DRAFTS_CREATED`,
+  modèle `billing-drafts-created`) à **chaque utilisateur actif du rôle choisi** : `ROLE_CTC_COFI`, `ROLE_CTC_PM` ou `ROLE_ADMIN_TENANT`
+  (liste des brouillons : client, montant TTC, 20 lignes maximum puis un résumé). **Par défaut aucun rôle : aucun e-mail.** Le choix se fait
+  dans l'écran « Paramètres » de la facturation. Rôle choisi sans utilisateur, ou envoi impossible à tous : le job échoue (visible), les
+  brouillons existent quand même. Une boîte partagée (compta@…) n'est pas gérée : notification-service exige un utilisateur destinataire.
 - Nouveaux réglages : `CTC_SERVICE_URL`, `BILLING_SERVICE_URL`, `BATCH_JOB_BILLING_DUE` (activé dans le bundle `full`). Le client
   de service `batch-service` doit avoir `ROLE_SERVICE_BATCH` (déjà requis par les autres jobs) ; ctc-service et billing-service
   l'acceptent sur ces deux endpoints.

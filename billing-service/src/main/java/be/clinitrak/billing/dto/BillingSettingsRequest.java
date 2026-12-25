@@ -16,5 +16,6 @@ public record BillingSettingsRequest(
     @Size(max = 500) String paymentTerms,
     @Size(max = 500) String vatExemptionNote,
     @Size(max = 500) String footerNote,
-    boolean structuredCommunication) {
+    boolean structuredCommunication,
+    @Size(max = 40) String draftNotificationRole) {
 }

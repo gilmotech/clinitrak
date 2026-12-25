@@ -92,7 +92,17 @@ export interface BillingSettings {
   vatExemptionNote: string | null;
   footerNote: string | null;
   structuredCommunication: boolean;
+  /** Rôle prévenu par e-mail quand le job quotidien crée des brouillons d'échéances ; null = aucun e-mail. */
+  draftNotificationRole: string | null;
 }
+
+/** Rôles désignables comme destinataires de l'e-mail « brouillons créés ». */
+export const DRAFT_NOTIFICATION_ROLE_OPTIONS = [
+  { value: '', label: 'Personne (aucun e-mail)' },
+  { value: 'ROLE_CTC_COFI', label: 'Comptabilité (CTC_COFI)' },
+  { value: 'ROLE_CTC_PM', label: 'Chefs de projet CTC (CTC_PM)' },
+  { value: 'ROLE_ADMIN_TENANT', label: 'Administrateurs de l\'établissement' },
+];
 
 /** Page Spring Data. */
 export interface Page<T> {

@@ -44,6 +44,10 @@ public class BillingSettings extends BaseEntity {
     private String footerNote;
 
     /** Imprime la communication structurée belge (+++xxx/xxxx/xxxxx+++) dérivée du numéro. */
+    /** Rôle des utilisateurs prévenus par e-mail quand des brouillons d'échéances sont créés ; null = aucun e-mail. */
+    @Column(name = "draft_notification_role", length = 40)
+    private String draftNotificationRole;
+
     @Column(name = "structured_communication", nullable = false)
     private boolean structuredCommunication;
 }
