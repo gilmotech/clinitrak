@@ -250,7 +250,7 @@ Les ids sont résolus par `CustomValuesService.search`, puis la requête est res
 
 **Description** : Créer une nouvelle étude clinique
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Request Body** :
 ```json
@@ -329,7 +329,7 @@ Les ids sont résolus par `CustomValuesService.search`, puis la requête est res
 
 **Description** : Modifier une étude existante (remplacement complet)
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Path Parameters** :
 | Param | Type | Description |
@@ -366,7 +366,7 @@ Les ids sont résolus par `CustomValuesService.search`, puis la requête est res
 **Description** : Changer le statut d'une étude. Les transitions autorisées sont :
 `DRAFT → SUBMITTED`, `SUBMITTED → APPROVED | WITHDRAWN`, `APPROVED → ONGOING | WITHDRAWN`, `ONGOING → SUSPENDED | CLOSED`, `SUSPENDED → ONGOING | CLOSED`
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CE_COORDINATOR`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CE_COORDINATOR`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Path Parameters** :
 | Param | Type | Description |
@@ -459,7 +459,7 @@ Les ids sont résolus par `CustomValuesService.search`, puis la requête est res
 
 **Description** : Ajouter un contact à une étude
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Request Body** :
 ```json
@@ -496,7 +496,7 @@ Les ids sont résolus par `CustomValuesService.search`, puis la requête est res
 
 **Description** : Supprimer un contact d'une étude
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Response 204** : No Content
 
@@ -533,7 +533,7 @@ Les ids sont résolus par `CustomValuesService.search`, puis la requête est res
 
 **Description** : Créer une nouvelle soumission pour une étude
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CE_COORDINATOR`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CE_COORDINATOR`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Request Body** :
 ```json
@@ -748,7 +748,7 @@ Exemple : `ST-2026-00001`
   `DRAFT` (retour pour corrections) ou `WITHDRAWN` ; `APPROVED` → `ONGOING` ou `WITHDRAWN` ; `ONGOING` → `SUSPENDED`
   ou `CLOSED` ; `SUSPENDED` → `ONGOING` ou `CLOSED` ; `CLOSED` et `WITHDRAWN` sont finaux. Autre transition → **409**.
 - **Droits** : changement de statut, contacts et soumissions (écriture) étaient ouverts à tout utilisateur
-  authentifié, y compris `ROLE_EXTERNAL` ; ils sont réservés à `CTC_PM`, `CTC_CRA`, `ADMIN_TENANT`, `SUPER_ADMIN`.
+  authentifié, y compris `ROLE_EXTERNAL` ; ils sont réservés à `CTC_PM`, `CTC_CRA`, `CTC_MANAGER`, `ADMIN_TENANT`, `SUPER_ADMIN`.
   Les patients (lecture et écriture) s'y ajoutent `INVESTIGATOR`. La lecture des études reste ouverte (les autres
   services la consomment).
 - **Patients** : nouveau `PATCH /{id}/patients/{patientId}/status` (`SCREENED` → `ENROLLED` ou `SCREEN_FAILED` ;

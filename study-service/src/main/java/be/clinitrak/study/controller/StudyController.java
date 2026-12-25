@@ -139,7 +139,7 @@ public class StudyController {
      * @return 201 Created avec l'étude créée
      */
     @PostMapping
-    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_CTC_MANAGER','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Créer une étude", description = "Crée une nouvelle étude clinique avec génération automatique du numéro")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Étude créée avec succès"),
@@ -160,7 +160,7 @@ public class StudyController {
      * @return étude mise à jour
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_CTC_MANAGER','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Mettre à jour une étude", description = "Mise à jour complète des informations d'une étude")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Étude mise à jour"),
@@ -183,7 +183,7 @@ public class StudyController {
      * @return étude avec le nouveau statut
      */
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_CTC_MANAGER','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Changer le statut d'une étude", description = "Transition de statut avec traçabilité dans l'historique")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Statut mis à jour"),
@@ -246,7 +246,7 @@ public class StudyController {
      * @return 201 Created avec l'étude mise à jour
      */
     @PostMapping("/{id}/statuses")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_CTC_MANAGER','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Ajouter un statut", description = "Ajoute une transition de statut et met à jour le statut courant")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Statut ajouté"),
@@ -291,7 +291,7 @@ public class StudyController {
      * @return 201 Created avec le contact créé
      */
     @PostMapping("/{id}/contacts")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_CTC_MANAGER','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Ajouter un contact", description = "Ajoute un contact (investigateur, CRA, coordinateur) à l'étude")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Contact ajouté"),
@@ -315,7 +315,7 @@ public class StudyController {
      * @return 204 No Content
      */
     @DeleteMapping("/{id}/contacts/{contactId}")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_CTC_MANAGER','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Supprimer un contact", description = "Désactive un contact de l'étude (soft delete)")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Contact désactivé"),
@@ -361,7 +361,7 @@ public class StudyController {
      * @return 201 Created avec la soumission créée
      */
     @PostMapping("/{id}/submissions")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_PM','ROLE_CTC_CRA','ROLE_CTC_MANAGER','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
     @Operation(summary = "Ajouter une soumission", description = "Enregistre une soumission réglementaire (initiale, amendement, rapport)")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Soumission ajoutée"),

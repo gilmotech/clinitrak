@@ -44,7 +44,7 @@ clinitrak:
       STUDY_CONTACT: study_contacts
       STUDY_SUBMISSION: submissions
     write-roles:
-      STUDY: "ROLE_CTC_PM,ROLE_CTC_CRA"
+      STUDY: "ROLE_CTC_PM,ROLE_CTC_CRA,ROLE_CTC_MANAGER"
       STUDY_CONTACT: "ROLE_STUDY_COORDINATOR,ROLE_CTC_MANAGER"
       STUDY_SUBMISSION: "ROLE_STUDY_COORDINATOR,ROLE_CTC_MANAGER"
     # Étude close ou retirée : non modifiable (voir StudyService, statuts finaux)

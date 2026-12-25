@@ -34,7 +34,7 @@ class CustomValuesConfigTest {
     void realConfigurationDeclaresMainObject() throws IOException {
         CustomValuesProperties p = load();
         assertThat(p.tables()).containsEntry("STUDY", "clinical_studies");
-        assertThat(p.writeRoles().get("STUDY").split(",")).contains("ROLE_CTC_PM", "ROLE_CTC_CRA");
+        assertThat(p.writeRoles().get("STUDY").split(",")).contains("ROLE_CTC_PM", "ROLE_CTC_CRA", "ROLE_CTC_MANAGER");
         assertThat(p.writeGuards().get("STUDY")).startsWith("current_status=").doesNotContain("CLOSED", "WITHDRAWN");
     }
 
