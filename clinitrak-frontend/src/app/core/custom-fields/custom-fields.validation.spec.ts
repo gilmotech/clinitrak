@@ -2,7 +2,7 @@ import { FieldDefinition } from './custom-fields.model';
 import { validateFieldValue } from './custom-fields.validation';
 
 const base: FieldDefinition = { id: '1', objectType: 'STUDY', fieldKey: 'k', label: 'K', type: 'TEXT', required: false, displayOrder: 0,
-  systemField: false, active: true, sensitive: false, version: 1 };
+  systemField: false, active: true, sensitive: false, printable: false, version: 1 };
 const d = (p: Partial<FieldDefinition>): FieldDefinition => ({ ...base, ...p });
 
 describe('validateFieldValue', () => {

@@ -28,6 +28,8 @@ export interface FieldDraft {
   active: boolean;
   /** Champ sensible (donnée de santé ou confidentielle) : lisible et modifiable par les administrateurs et les rôles listés seulement. */
   sensitive: boolean;
+  /** Champ imprimable (PDF et e-mails) ; exclusif de « sensible ». */
+  printable: boolean;
 }
 
 /** Clé de champ valide (identique au serveur). */
@@ -76,6 +78,7 @@ export const FIELD_KEY_PATTERN = /^[a-z][a-z0-9_]{1,49}$/;
             <span [class]="d.active ? '' : 'tw-text-gray-400'">
               <b>{{ d.label }}</b> <span class="tw-text-xs tw-text-gray-500">({{ typeLabel(d.type) }}{{ d.required ? ', obligatoire' : '' }}{{ d.active ? '' : ', désactivé' }}) — clé {{ d.fieldKey }}</span>
               @if (d.sensitive) { <span class="tw-ml-1 tw-text-xs tw-bg-red-100 tw-text-red-800 tw-rounded tw-px-1.5 tw-py-0.5">Sensible</span> }
+              @if (d.printable) { <span class="tw-ml-1 tw-text-xs tw-bg-blue-100 tw-text-blue-800 tw-rounded tw-px-1.5 tw-py-0.5">Imprimable</span> }
             </span>
             @if (canWrite()) {
               <span class="tw-flex tw-gap-1">
@@ -153,12 +156,20 @@ export const FIELD_KEY_PATTERN = /^[a-z][a-z0-9_]{1,49}$/;
           </fieldset>
           <div class="md:tw-col-span-2 tw-space-y-1">
             <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-font-medium">
-              <input id="cf-sensitive" type="checkbox" [(ngModel)]="d.sensitive" /> Champ sensible
+              <input id="cf-sensitive" type="checkbox" [ngModel]="d.sensitive" (ngModelChange)="setSensitive(d, $event)" /> Champ sensible
             </label>
             <p class="tw-text-xs tw-text-gray-600">
               Un champ sensible n’est visible et modifiable que par les administrateurs et par les rôles explicitement listés ; il n’est jamais
               exporté dans les envois automatiques.
             </p>
+            @if (printableSupported()) {
+              <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-font-medium">
+                <input id="cf-printable" type="checkbox" [ngModel]="d.printable" [disabled]="d.sensitive" (ngModelChange)="setPrintable(d, $event)" /> Imprimable (PDF et e-mails)
+              </label>
+              <p class="tw-text-xs tw-text-gray-600">
+                Le champ apparaît dans le bloc « Informations complémentaires » du PDF de facture et des e-mails concernés. Jamais pour un champ sensible.
+              </p>
+            }
             @if (sensitiveWithoutReaders(d)) {
               <p class="tw-text-xs tw-text-amber-800 tw-bg-amber-50 tw-rounded tw-p-2" role="alert">
                 Aucun rôle de lecture n’est coché : ce champ sensible sera limité aux administrateurs.
@@ -246,10 +257,28 @@ export class CustomFieldsAdminComponent implements OnInit {
     return d.sensitive && d.readRoles.length === 0;
   }
 
+  /** @returns vrai si le type d'objet sélectionné a un usage des champs imprimables (case proposée) */
+  printableSupported(): boolean {
+    return this.registry.find(this.selected())?.printable === true;
+  }
+
+  /** Coche ou décoche « sensible » ; un champ sensible ne peut pas être imprimable (règle serveur), « imprimable » est donc décoché. */
+  setSensitive(d: FieldDraft, value: boolean): void {
+    d.sensitive = value;
+    if (value) {
+      d.printable = false;
+    }
+  }
+
+  /** Coche ou décoche « imprimable » ; ignoré tant que le champ est sensible. */
+  setPrintable(d: FieldDraft, value: boolean): void {
+    d.printable = value && !d.sensitive;
+  }
+
   /** Démarre un champ vide. */
   newField(): void {
     this.draft.set({ fieldKey: '', label: '', helpText: '', type: 'TEXT', required: false, choicesText: '', minLength: null, maxLength: null,
-      min: null, max: null, pattern: '', displayOrder: (this.added().length + 1) * 10, readRoles: [], writeRoles: [], active: true, sensitive: false });
+      min: null, max: null, pattern: '', displayOrder: (this.added().length + 1) * 10, readRoles: [], writeRoles: [], active: true, sensitive: false, printable: false });
   }
 
   /** @param d champ à modifier */
@@ -258,7 +287,7 @@ export class CustomFieldsAdminComponent implements OnInit {
     this.draft.set({ id: d.id, fieldKey: d.fieldKey, label: d.label, helpText: d.helpText ?? '', type: d.type, required: d.required,
       choicesText: (d.choices ?? []).join('\n'), minLength: r.minLength ?? null, maxLength: r.maxLength ?? null, min: r.min ?? null, max: r.max ?? null,
       pattern: r.pattern ?? '', displayOrder: d.displayOrder, readRoles: [...(d.readRoles ?? [])], writeRoles: [...(d.writeRoles ?? [])],
-      active: d.active, sensitive: d.sensitive });
+      active: d.active, sensitive: d.sensitive, printable: d.printable });
   }
 
   /** @param list liste de rôles du brouillon @param role rôle à cocher ou décocher */
@@ -308,7 +337,8 @@ export class CustomFieldsAdminComponent implements OnInit {
     const rules = this.rules(d);
     const common = { label: d.label.trim(), helpText: d.helpText.trim() || null, required: d.required,
       choices: this.hasChoices(d) ? this.choices(d) : null, rules, displayOrder: d.displayOrder ?? 0,
-      readRoles: d.readRoles, writeRoles: d.writeRoles, sensitive: d.sensitive };
+      readRoles: d.readRoles, writeRoles: d.writeRoles, sensitive: d.sensitive,
+      printable: this.printableSupported() && d.printable && !d.sensitive };
     const objectType = this.selected();
     this.busy.set(true);
     const call = d.id

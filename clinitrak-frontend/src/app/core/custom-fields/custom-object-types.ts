@@ -21,6 +21,8 @@ export interface CustomObjectType {
    * liste vide ne veut pas dire « tous » : le champ reste invisible tant que le rôle n'est pas coché.
    */
   externalRoles?: string[];
+  /** Vrai si les champs de ce type peuvent être marqués « imprimables » (PDF, e-mails) : la case n'est proposée que pour eux. */
+  printable?: boolean;
 }
 
 /** Jeton multi-fournisseurs des types d'objets personnalisables. */

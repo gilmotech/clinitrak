@@ -9,7 +9,7 @@ import { SystemRole } from '../../../core/models/user.model';
 
 function def(p: Partial<FieldDefinition>): FieldDefinition {
   return { id: 'd1', objectType: 'STUDY', fieldKey: 'k', label: 'K', type: 'TEXT', required: false, displayOrder: 10,
-    systemField: false, active: true, sensitive: false, version: 1, ...p } as FieldDefinition;
+    systemField: false, active: true, sensitive: false, printable: false, version: 1, ...p } as FieldDefinition;
 }
 
 describe('CustomFieldsAdminComponent', () => {
@@ -32,7 +32,8 @@ describe('CustomFieldsAdminComponent', () => {
       providers: [{ provide: CustomFieldsApiService, useValue: api },
         provideCustomObjectTypes({ objectType: 'STUDY', title: 'Études', module: 'CTC', definitionsPath: '/x' },
           { objectType: 'DRUG', title: 'Médicaments', module: 'PHARMACY', definitionsPath: '/y' },
-          { objectType: 'OTHER', title: 'Autre', definitionsPath: '/z' })],
+          { objectType: 'OTHER', title: 'Autre', definitionsPath: '/z' },
+          { objectType: 'INVOICE', title: 'Factures', module: 'BILLING', definitionsPath: '/i', printable: true })],
     });
   });
 
@@ -134,6 +135,50 @@ describe('CustomFieldsAdminComponent', () => {
     expect(body.sensitive).toBeTrue();
     expect(body.readRoles).toEqual(['ROLE_CTC_PM']);
     expect((body as unknown as Record<string, unknown>)['fieldKey']).toBeUndefined();
+  });
+
+  it('imprimable : case proposée seulement pour un type qui l\'utilise', () => {
+    const c = create(['CTC', 'BILLING', 'CUSTOM_FIELDS']);
+    expect(c.printableSupported()).toBeFalse();
+    c.select('INVOICE');
+    expect(c.printableSupported()).toBeTrue();
+  });
+
+  it('imprimable : cocher sensible décoche imprimable et inversement impossible', () => {
+    const c = create(['CTC', 'BILLING', 'CUSTOM_FIELDS']);
+    c.select('INVOICE');
+    c.newField();
+    const d = c.draft() as FieldDraft;
+    c.setPrintable(d, true);
+    expect(d.printable).toBeTrue();
+    c.setSensitive(d, true);
+    expect(d.printable).toBeFalse();
+    c.setPrintable(d, true);
+    expect(d.printable).toBeFalse();
+  });
+
+  it('imprimable : envoyé à la création pour une facture, jamais pour un autre type', () => {
+    const c = create(['CTC', 'BILLING', 'CUSTOM_FIELDS']);
+    api.create.and.returnValue(of(def({})));
+    c.select('INVOICE');
+    c.newField();
+    Object.assign(c.draft() as FieldDraft, { label: 'Référence', fieldKey: 'reference', printable: true });
+    c.save();
+    expect(api.create.calls.mostRecent().args[0].printable).toBeTrue();
+    c.select('OTHER');
+    c.newField();
+    Object.assign(c.draft() as FieldDraft, { label: 'Autre', fieldKey: 'autre', printable: true });
+    c.save();
+    expect(api.create.calls.mostRecent().args[0].printable).toBeFalse();
+  });
+
+  it('liste : badge Imprimable', () => {
+    api.definitions.and.returnValue(of([def({ fieldKey: 'a', label: 'Réf', printable: true })]));
+    const payload = btoa(JSON.stringify({ modules: ['CUSTOM_FIELDS'] }));
+    setAuthenticated({ id: 'u', email: 'a@b.c', firstName: 'A', lastName: 'B', tenantId: 't', roles: [SystemRole.ADMIN_TENANT], displayName: 'A B' } as never, `h.${payload}.s`, 'r');
+    const f = TestBed.createComponent(CustomFieldsAdminComponent);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Imprimable');
   });
 
   it('erreur serveur : message affiché, brouillon conservé', () => {
