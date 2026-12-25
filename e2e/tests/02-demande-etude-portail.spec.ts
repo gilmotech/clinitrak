@@ -36,6 +36,7 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
       await page.locator('#organization').fill('Pharma E2E');
       await choose(page, page.locator('p-dropdown'), 'Firme pharmaceutique');
       await page.locator('#password').fill(portal.password);
+      await page.locator('#password').press('Tab');   // referme la jauge de robustesse PrimeNG qui recouvre le bouton
       await page.getByRole('button', { name: 'Créer mon compte' }).click();
       await expect(page.getByTestId('register-done')).toContainText('Un e-mail de vérification vous a été envoyé');
     });
