@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormsModule, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { CalendarModule } from 'primeng/calendar';
 import { CardModule } from 'primeng/card';
@@ -15,6 +16,7 @@ import {
   CONTRACT_STATUS_SEVERITY,
   CONTRACT_TYPE_OPTIONS,
   ContractStatus,
+  ContractInstallment,
   ContractType,
   Currency,
   FinancialContract,
@@ -44,6 +46,7 @@ const CURRENCY_OPTIONS = [
     CommonModule,
     DatePipe,
     ReactiveFormsModule,
+    FormsModule,
     ButtonModule,
     CalendarModule,
     CardModule,
@@ -174,6 +177,7 @@ const CURRENCY_OPTIONS = [
                 <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Montant</th>
                 <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Devise</th>
                 <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Statut</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Facturation</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-contract>
@@ -193,12 +197,102 @@ const CURRENCY_OPTIONS = [
                     [severity]="getContractStatusSeverity(contract)"
                   />
                 </td>
+                <td class="tw-px-3 tw-py-3 tw-text-xs">
+                  @if (contract.installments?.length) {
+                    <span class="tw-text-gray-600">{{ contract.installments.length }} échéance(s)</span>
+                  }
+                  <p-button
+                    [label]="contract.installments?.length ? (contract.status === 'DRAFT' ? 'Modifier' : 'Voir') : 'Plan'"
+                    icon="pi pi-calendar"
+                    severity="secondary"
+                    [text]="true"
+                    size="small"
+                    [disabled]="contract.status !== 'DRAFT' && !contract.installments?.length"
+                    (onClick)="openPlan(contract)"
+                  />
+                </td>
               </tr>
             </ng-template>
           </p-table>
         </div>
 
       }
+
+      <!-- Dialog : plan de facturation -->
+      <p-dialog
+        header="Plan de facturation"
+        [(visible)]="showPlanDialog"
+        [modal]="true"
+        [style]="{ width: '720px' }"
+        [draggable]="false"
+      >
+        @if (planContract(); as pc) {
+          <div class="tw-space-y-3 tw-pt-2">
+            <p class="tw-text-xs tw-text-gray-500">
+              Le montant du contrat ({{ pc.amount | number:'1.2-2' }}) est le total HT à étaler : la somme des échéances doit lui être égale.
+              Le plan n'est modifiable que tant que le contrat est en brouillon ; il sert à générer les brouillons de facture à chaque échéance.
+            </p>
+            <div class="tw-grid tw-grid-cols-3 tw-gap-3">
+              <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Client à facturer *</label>
+                <input class="tw-border tw-rounded tw-p-2" [disabled]="!planEditable()" [(ngModel)]="planCustomer" />
+              </div>
+              <div class="tw-flex tw-flex-col tw-gap-1">
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">TVA (%) *</label>
+                <input class="tw-border tw-rounded tw-p-2" type="number" min="0" max="100" [disabled]="!planEditable()" [(ngModel)]="planVatRate" />
+              </div>
+              <div class="tw-flex tw-flex-col tw-gap-1">
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° de TVA</label>
+                <input class="tw-border tw-rounded tw-p-2" [disabled]="!planEditable()" [(ngModel)]="planVat" />
+              </div>
+              <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Adresse</label>
+                <input class="tw-border tw-rounded tw-p-2" [disabled]="!planEditable()" [(ngModel)]="planAddress" />
+              </div>
+            </div>
+
+            <div class="tw-space-y-2">
+              @for (row of planRows(); track $index; let i = $index) {
+                <div class="tw-grid tw-grid-cols-12 tw-gap-2 tw-items-center">
+                  <input class="tw-col-span-5 tw-border tw-rounded tw-p-2" placeholder="Libellé" [disabled]="!planEditable()"
+                         [ngModel]="row.label" (ngModelChange)="updateRow(i, { label: $event })" />
+                  <input class="tw-col-span-3 tw-border tw-rounded tw-p-2" type="date" [disabled]="!planEditable()"
+                         [ngModel]="row.dueDate" (ngModelChange)="updateRow(i, { dueDate: $event })" />
+                  <input class="tw-col-span-3 tw-border tw-rounded tw-p-2" type="number" min="0.01" step="0.01" [disabled]="!planEditable()"
+                         [ngModel]="row.amount" (ngModelChange)="updateRow(i, { amount: +$event })" />
+                  @if (planEditable()) {
+                    <p-button class="tw-col-span-1" icon="pi pi-trash" severity="danger" [text]="true" (onClick)="removeRow(i)" />
+                  }
+                </div>
+              }
+              @if (planEditable()) {
+                <p-button label="Ajouter une échéance" icon="pi pi-plus" severity="secondary" [text]="true" (onClick)="addRow()" />
+              }
+            </div>
+
+            <div class="tw-flex tw-justify-between tw-text-sm">
+              <span>Total des échéances : <b>{{ planTotal() | number:'1.2-2' }}</b></span>
+              @if (planGap() !== 0) {
+                <span class="tw-text-red-600">Écart avec le contrat : {{ planGap() | number:'1.2-2' }}</span>
+              } @else {
+                <span class="tw-text-green-600">Somme conforme</span>
+              }
+            </div>
+            @if (planError()) {
+              <div class="tw-p-2 tw-rounded tw-bg-red-50 tw-text-red-700 tw-text-sm">{{ planError() }}</div>
+            }
+          </div>
+        }
+        <ng-template pTemplate="footer">
+          <div class="tw-flex tw-justify-end tw-gap-2">
+            <p-button label="Fermer" severity="secondary" (onClick)="showPlanDialog = false" />
+            @if (planEditable()) {
+              <p-button label="Enregistrer le plan" icon="pi pi-check" [loading]="isSubmitting()"
+                        [disabled]="!planValid()" (onClick)="savePlan()" />
+            }
+          </div>
+        </ng-template>
+      </p-dialog>
 
       <!-- Dialog : Nouveau contrat -->
       <p-dialog
@@ -315,6 +409,37 @@ export class FinancialDashboardComponent implements OnInit {
   /** Visibilité du dialog de création. */
   protected showCreateDialog = false;
 
+  // ── Plan de facturation ──
+  /** Visibilité du dialog de plan. */
+  protected showPlanDialog = false;
+  /** Contrat dont on édite le plan. */
+  protected readonly planContract = signal<FinancialContract | null>(null);
+  /** Échéances en cours d'édition. */
+  protected readonly planRows = signal<ContractInstallment[]>([]);
+  /** Message d'erreur du serveur. */
+  protected readonly planError = signal<string | null>(null);
+  protected planCustomer = '';
+  protected planVat = '';
+  protected planAddress = '';
+  protected planVatRate: number | null = 21;
+
+  /** Le plan n'est modifiable que sur un contrat en brouillon. */
+  protected readonly planEditable = computed(() => this.planContract()?.status === ContractStatus.DRAFT);
+
+  /** Somme des échéances saisies, arrondie au centime. */
+  protected readonly planTotal = computed(() =>
+    Math.round(this.planRows().reduce((s, r) => s + (Number(r.amount) || 0), 0) * 100) / 100);
+
+  /** Écart entre la somme des échéances et le montant du contrat (0 = conforme). */
+  protected readonly planGap = computed(() =>
+    Math.round((this.planTotal() - (this.planContract()?.amount ?? 0)) * 100) / 100);
+
+  /** Plan complet et cohérent, prêt à être envoyé. */
+  protected readonly planValid = computed(() =>
+    this.planCustomer.trim().length > 0 && this.planVatRate !== null && this.planVatRate >= 0 && this.planVatRate <= 100
+    && this.planRows().length > 0 && this.planRows().every(r => !!r.dueDate && Number(r.amount) >= 0.01)
+    && this.planGap() === 0);
+
   // Options de dropdowns
   protected readonly contractTypeOptions = CONTRACT_TYPE_OPTIONS;
   protected readonly currencyOptions = CURRENCY_OPTIONS;
@@ -416,6 +541,69 @@ export class FinancialDashboardComponent implements OnInit {
   protected openCreateDialog(): void {
     this.createForm.reset({ currency: Currency.EUR });
     this.showCreateDialog = true;
+  }
+
+  /**
+   * Ouvre le plan de facturation d'un contrat (modifiable en brouillon, lecture seule sinon).
+   *
+   * @param contract contrat
+   */
+  protected openPlan(contract: FinancialContract): void {
+    this.planContract.set(contract);
+    this.planCustomer = contract.billingCustomerName ?? '';
+    this.planVat = contract.billingCustomerVat ?? '';
+    this.planAddress = contract.billingCustomerAddress ?? '';
+    this.planVatRate = contract.billingVatRate ?? 21;
+    this.planRows.set(contract.installments?.length
+      ? contract.installments.map(i => ({ label: i.label ?? '', dueDate: i.dueDate, amount: i.amount }))
+      : [{ label: '', dueDate: '', amount: contract.amount }]);
+    this.planError.set(null);
+    this.showPlanDialog = true;
+  }
+
+  /** Ajoute une échéance vide. */
+  protected addRow(): void {
+    this.planRows.update(rows => [...rows, { label: '', dueDate: '', amount: 0 }]);
+  }
+
+  /** @param index rang de l'échéance à retirer */
+  protected removeRow(index: number): void {
+    this.planRows.update(rows => rows.filter((_, i) => i !== index));
+  }
+
+  /**
+   * @param index rang
+   * @param patch champs modifiés
+   */
+  protected updateRow(index: number, patch: Partial<ContractInstallment>): void {
+    this.planRows.update(rows => rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  }
+
+  /** Envoie le plan ; le serveur revérifie la somme et le statut du contrat. */
+  protected savePlan(): void {
+    const contract = this.planContract();
+    if (!contract || !this.planValid()) {
+      return;
+    }
+    this.isSubmitting.set(true);
+    this.planError.set(null);
+    this.ctcService.setBillingPlan(contract.id, {
+      customerName: this.planCustomer.trim(),
+      customerVat: this.planVat.trim() || undefined,
+      customerAddress: this.planAddress.trim() || undefined,
+      vatRate: this.planVatRate!,
+      installments: this.planRows().map(r => ({ label: r.label?.trim() || undefined, dueDate: r.dueDate, amount: r.amount })),
+    }).subscribe({
+      next: updated => {
+        this.contracts.update(list => list.map(c => (c.id === updated.id ? updated : c)));
+        this.isSubmitting.set(false);
+        this.showPlanDialog = false;
+      },
+      error: (e: HttpErrorResponse) => {
+        this.isSubmitting.set(false);
+        this.planError.set(e.error?.detail ?? 'Enregistrement impossible');
+      },
+    });
   }
 
   /**

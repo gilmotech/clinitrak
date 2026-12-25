@@ -175,6 +175,29 @@ export interface FinancialContract {
   status: ContractStatus;
   statusLabel: string;
   createdAt: string;
+  /** Plan de facturation (absent ou vide tant qu'il n'est pas saisi). */
+  billingCustomerName?: string;
+  billingCustomerVat?: string;
+  billingCustomerAddress?: string;
+  billingVatRate?: number;
+  installments?: ContractInstallment[];
+}
+
+/** Échéance datée d'un contrat. */
+export interface ContractInstallment {
+  position?: number;
+  label?: string;
+  dueDate: string;
+  amount: number;
+}
+
+/** Plan de facturation d'un contrat en brouillon (somme des échéances = montant du contrat). */
+export interface BillingPlanRequest {
+  customerName: string;
+  customerVat?: string;
+  customerAddress?: string;
+  vatRate: number;
+  installments: ContractInstallment[];
 }
 
 /** Demande d'analyse statistique. */

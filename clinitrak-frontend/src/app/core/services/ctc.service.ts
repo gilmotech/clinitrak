@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CTCDashboard,
+  BillingPlanRequest,
   FinancialContract,
   MonitoringVisit,
   Priority,
@@ -146,6 +147,17 @@ export class CtcService {
    */
   createFinancialContract(req: Partial<FinancialContract>): Observable<FinancialContract> {
     return this.http.post<FinancialContract>(`${this.API}/financial-contracts`, req);
+  }
+
+  /**
+   * Enregistre le plan de facturation d'un contrat en brouillon.
+   *
+   * @param id contrat
+   * @param plan client, TVA et échéances datées
+   * @returns contrat mis à jour
+   */
+  setBillingPlan(id: string, plan: BillingPlanRequest): Observable<FinancialContract> {
+    return this.http.put<FinancialContract>(`${this.API}/financial-contracts/${id}/billing-plan`, plan);
   }
 
   // ─────────────────────────────────────────────────────────────
