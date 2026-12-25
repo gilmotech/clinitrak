@@ -1,23 +1,26 @@
 # Plan global — champs ajustables sur tous les modules (v2)
 
-Statut (mis à jour au fil de l'avancement, dernière mise à jour : 2026-12-25) : **A, B et C livrés en grande partie ; D et E en cours.** Les décisions D1 à D9 n'ont pas reçu de réponse formelle : le travail suit les propositions par défaut (voir §5). Rien n'a tourné sur PostgreSQL (aucun Docker disponible) : migrations, SQL JSONB et tests d'intégration restent à exécuter.
+Statut (mis à jour au fil de l'avancement, dernière mise à jour : 2026-12-25) : **A, B, C et E livrés dans la limite de ce qui est testable sans base ; D livrée sauf ce qui n'existe pas.** Les décisions D1 à D9 n'ont pas reçu de réponse formelle : le travail suit les propositions par défaut (voir §5). **Rien n'a tourné sur PostgreSQL** (aucun Docker disponible) : migrations, SQL JSONB et tests d'intégration (écrits, désactivés sans Docker) restent à exécuter.
 
 ## 0. État d'avancement
 
 | Phase | Contenu | État |
 |---|---|---|
-| A | Registre, `app-dynamic-fields`, administration des champs, hub « Personnalisation », règle gateway générique, branchement étude + avis CE (création) | Livré |
-| A (reste) | Écrans de création médicament et dossier CTC ; migration livrée par la bibliothèque (au lieu de SQL copié) | Création en cours ; migration par la bibliothèque **non faite** (décision laissée : voir questions) |
-| B | Valeurs modifiables après création (avis CE, médicament, étude, dossier CTC via l'API `custom-values`) ; `sensitive` honoré (lecture, écriture, listes, envois automatiques) | Livré (SQL non exécuté) |
+| A | Registre, `app-dynamic-fields`, administration des champs, hub « Personnalisation », règle gateway générique, branchement étude + avis CE | Livré |
+| A | Écrans de création/édition du médicament et du dossier CTC | Livré (le médicament n'a pas d'édition des champs natifs : pas de `PUT` backend) |
+| A (reste) | Migration livrée par la bibliothèque au lieu de SQL copié par service | **Non fait** (question Q4) |
+| B | Valeurs modifiables après création (avis CE, médicament, étude, dossier CTC) par l'API `custom-values` ; `sensitive` honoré (lecture, écriture, listes, envois automatiques) | Livré, SQL non exécuté |
 | C1 | Facture (brouillon seulement), contrats financiers | Livré (API + saisie) |
-| C2 | Dispensation, stock | Livré (API + saisie) |
+| C2 | Dispensation, stock de médicaments | Livré (API + saisie) |
 | C3 | Réunion, rapport annuel, courrier, membre du comité (+ écran des membres) | Livré |
 | C4 | Documents | Livré (API + saisie) |
-| C5, C6 | Échange (portail externe), administration | **Reportés** (D1, D8) |
 | C (autres) | CTC : Trial Desk, visites, événements qualité, statistiques ; étude : contacts, soumissions | Livré |
-| D | API de recherche par champ ; exports de facture (colonnes `custom:<clé>`) ; exports Excel étude/avis/CTC/etc. ; écran des profils d'export ; filtre dans les listes | API et exports de facture livrés ; le reste en cours |
-| D (PDF, e-mails) | Variables dans PDF/e-mails | **Non fait par décision** (D5) |
-| E | Test de conformité réutilisable, tests Testcontainers (désactivés sans Docker), revue sécurité, procédure de désabonnement | En cours |
+| C5, C6 | Échange (portail externe), administration | **Reportés** (D1, D8) |
+| D | API de recherche par champ ; colonnes `custom:<clé>` dans les profils d'export de facture (API + écran) ; filtre dans la liste des documents (page chargée) | Livré |
+| D | Exports Excel/CSV étude, avis, CTC, pharmacie, documents | **N'existent pas** (inventaire fait) : les créer est une décision produit (Q1) |
+| D | Filtre sur toute la liste des études | Non fait : la liste filtre côté serveur (Q2) |
+| D | PDF et e-mails | Non fait par décision (D5) |
+| E | Test de conformité réutilisable (6 services), tests PostgreSQL Testcontainers (billing, study ; écrits, jamais exécutés), revue sécurité, limites de taille, checklist, procédure de désabonnement | Livré (hors exécution sur base) |
 
 ## 1. Point de départ réel
 
