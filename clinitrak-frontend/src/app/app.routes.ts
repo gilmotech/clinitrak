@@ -74,7 +74,7 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/ctc/ctc.routes').then(m => m.CTC_ROUTES),
         canActivate: [moduleGuard, roleGuard],
-        data: { module: ModuleCode.CTC, roles: [SystemRole.CTC_DESK, SystemRole.CTC_CRA, SystemRole.CTC_PM, SystemRole.CTC_COFI, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
+        data: { module: ModuleCode.CTC, roles: [SystemRole.CTC_DESK, SystemRole.CTC_CRA, SystemRole.CTC_PM, SystemRole.CTC_COFI, SystemRole.CTC_MANAGER, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
         title: 'CliniTrak — CTC',
       },
 

@@ -148,6 +148,7 @@ export class SidebarComponent {
         SystemRole.CTC_CRA,
         SystemRole.CTC_PM,
         SystemRole.CTC_COFI,
+        SystemRole.CTC_MANAGER,
         SystemRole.ADMIN_TENANT,
         SystemRole.SUPER_ADMIN,
       ],
