@@ -75,3 +75,11 @@ export interface FieldDefinitionUpdate {
 
 /** Valeurs saisies : clé du champ → valeur (null = supprimée à la mise à jour). */
 export type CustomFieldValues = Record<string, unknown>;
+
+/** Réponse de `GET <values-path>/{objectType}/search` : identifiants des objets dont le champ égale la valeur. */
+export interface CustomValuesSearchResult {
+  ids: string[];
+  page: number;
+  size: number;
+  hasMore: boolean;
+}

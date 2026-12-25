@@ -15,6 +15,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { catchError, throwError } from 'rxjs';
+import { CustomFieldFilterComponent, CustomFieldFilterResult } from '../../../shared/components/custom-field-filter/custom-field-filter.component';
 import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
@@ -63,6 +64,7 @@ interface SelectOption {
     ProgressSpinnerModule,
     ConfirmDialogModule,
     CustomValuesPanelComponent,
+    CustomFieldFilterComponent,
   ],
   providers: [MessageService, ConfirmationService],
   template: `
@@ -83,7 +85,7 @@ interface SelectOption {
           severity="secondary"
           size="small"
           (click)="onExportCsv()"
-          [disabled]="documents().length === 0"
+          [disabled]="visibleDocuments().length === 0"
         />
       </div>
 
@@ -200,15 +202,22 @@ interface SelectOption {
           styleClass="tw-min-w-[160px]"
         />
 
+        <!-- Filtre par champ personnalisé (appliqué aux lignes chargées) -->
+        <app-custom-field-filter objectType="DOCUMENT" (filtered)="onCustomFilter($event)" />
+
         <!-- Compteur -->
         <span class="tw-text-sm tw-text-gray-500 tw-ml-auto">
-          {{ totalRecords() }} document(s)
+          @if (customIds() !== null) {
+            {{ visibleDocuments().length }} document(s) de la page correspondant au filtre
+          } @else {
+            {{ totalRecords() }} document(s)
+          }
         </span>
       </div>
 
       <!-- Tableau des documents -->
       <p-table
-        [value]="documents()"
+        [value]="visibleDocuments()"
         [loading]="isLoading()"
         [paginator]="true"
         [rows]="pageSize"
@@ -389,6 +398,15 @@ export class DocumentListComponent implements OnInit {
   /** Liste des documents affiches. */
   protected readonly documents = signal<DocumentResponse[]>([]);
 
+  /** Ids retenus par le filtre de champ personnalisé ({@code null} = pas de filtre). */
+  protected readonly customIds = signal<Set<string> | null>(null);
+
+  /** Documents affichés : la page chargée, restreinte aux ids du filtre de champ personnalisé s'il est actif. */
+  protected readonly visibleDocuments = computed(() => {
+    const ids = this.customIds();
+    return ids ? this.documents().filter(d => ids.has(d.id)) : this.documents();
+  });
+
   /** Nombre total de documents (pour la pagination). */
   protected readonly totalRecords = signal<number>(0);
 
@@ -485,6 +503,11 @@ export class DocumentListComponent implements OnInit {
       this.totalRecords.set(pageResult.totalElements);
       this.isLoading.set(false);
     });
+  }
+
+  /** @param result ids retournés par le filtre de champ personnalisé, ou {@code null} s'il est retiré */
+  protected onCustomFilter(result: CustomFieldFilterResult | null): void {
+    this.customIds.set(result ? new Set(result.ids) : null);
   }
 
   /** Gere l'evenement de chargement lazy de p-table. */
@@ -600,7 +623,7 @@ export class DocumentListComponent implements OnInit {
 
   /** Exporte la liste courante en CSV. */
   protected onExportCsv(): void {
-    const data = this.documents().map(doc => ({
+    const data = this.visibleDocuments().map(doc => ({
       Fichier: doc.originalFileName,
       Type: this.documentService.getDocumentTypeLabel(doc.documentType),
       Module: this.documentService.getModuleLabel(doc.module),

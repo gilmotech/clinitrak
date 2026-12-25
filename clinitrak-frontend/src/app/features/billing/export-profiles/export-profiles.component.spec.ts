@@ -11,6 +11,7 @@ const CATALOGUE: ExportColumnInfo[] = [
   { code: 'number', label: 'Numéro', level: 'DOCUMENT', kind: 'TEXT' },
   { code: 'totalInclVat', label: 'Total TTC', level: 'DOCUMENT', kind: 'NUMBER' },
   { code: 'description', label: 'Description de la ligne', level: 'LINE', kind: 'TEXT' },
+  { code: 'custom:po_number', label: 'N° de commande', level: 'DOCUMENT', kind: 'TEXT' },
 ];
 
 describe('ExportProfilesComponent', () => {
@@ -36,7 +37,7 @@ describe('ExportProfilesComponent', () => {
   });
 
   it('charge le catalogue et la période par défaut (année civile)', () => {
-    expect(c.catalogue().length).toBe(3);
+    expect(c.catalogue().length).toBe(4);
     expect(c.from).toBe(`${new Date().getFullYear()}-01-01`);
   });
 
@@ -45,7 +46,7 @@ describe('ExportProfilesComponent', () => {
     c.add(CATALOGUE[0]);
     c.add(CATALOGUE[1]);
     expect(c.draft()!.columns.map(x => x.code)).toEqual(['number', 'totalInclVat']);
-    expect(c.available().map(x => x.code)).toEqual(['description']);
+    expect(c.available().map(x => x.code)).toEqual(['description', 'custom:po_number']);
     c.move(1, -1);
     expect(c.draft()!.columns.map(x => x.code)).toEqual(['totalInclVat', 'number']);
     c.removeColumn(0);
@@ -58,7 +59,7 @@ describe('ExportProfilesComponent', () => {
     c.add(CATALOGUE[2]);
     c.setGranularity('DOCUMENT');
     expect(c.draft()!.columns.map(x => x.code)).toEqual(['number']);
-    expect(c.available().map(x => x.code)).toEqual(['totalInclVat']);
+    expect(c.available().map(x => x.code)).toEqual(['totalInclVat', 'custom:po_number']);
   });
 
   it('profil invalide sans nom, sans colonne, ou avec deux séparateurs identiques', () => {
@@ -183,5 +184,17 @@ describe('ExportProfilesComponent', () => {
     c.destSigningSecret = ' un-secret-assez-long ';
     c.saveDestination();
     expect(billing.saveExportDestination.calls.mostRecent().args[1].signingSecret).toBe('un-secret-assez-long');
+  });
+
+  it('regroupe les champs personnalisés, les ajoute en granularité LINE ou DOCUMENT et affiche leur libellé', () => {
+    c.newProfile();
+    expect(c.availableCustom().map(x => x.code)).toEqual(['custom:po_number']);
+    expect(c.availableFixed().some(x => x.code.startsWith('custom:'))).toBeFalse();
+    c.add(CATALOGUE[3]);
+    expect(c.draft()!.columns).toEqual([{ code: 'custom:po_number', header: null }]);
+    expect(c.label('custom:po_number')).toBe('N° de commande');
+    c.setGranularity('DOCUMENT');
+    expect(c.draft()!.columns.map(x => x.code)).toEqual(['custom:po_number']);
+    expect(c.label('custom:retire')).toBe('retire');
   });
 });

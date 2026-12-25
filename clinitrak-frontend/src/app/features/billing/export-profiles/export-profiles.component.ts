@@ -23,6 +23,14 @@ export const DELIMITERS = [
  * Profils d'export comptable : le métier choisit et ordonne les colonnes, renomme les en-têtes, règle le format et les
  * séparateurs, sauvegarde le profil sous un nom, puis télécharge un export sur une période. Le serveur revalide tout.
  */
+/** Préfixe des codes de colonnes « champ personnalisé » (contrat du billing-service : {@code custom:<clé>}). */
+const CUSTOM_COLUMN_PREFIX = 'custom:';
+
+/** @param code code de colonne @returns vrai pour une colonne de champ personnalisé */
+function isCustomColumn(code: string): boolean {
+  return code.startsWith(CUSTOM_COLUMN_PREFIX) && code.length > CUSTOM_COLUMN_PREFIX.length;
+}
+
 @Component({
   selector: 'app-export-profiles',
   standalone: true,
@@ -104,11 +112,20 @@ export const DELIMITERS = [
             <div>
               <h4 class="tw-text-sm tw-font-semibold tw-mb-2">Colonnes disponibles</h4>
               <div class="tw-max-h-80 tw-overflow-auto tw-border tw-rounded tw-p-2 tw-space-y-1">
-                @for (c of available(); track c.code) {
+                @for (c of availableFixed(); track c.code) {
                   <div class="tw-flex tw-items-center tw-justify-between tw-text-sm">
                     <span>{{ c.label }} <span class="tw-text-xs tw-text-gray-400">{{ c.level === 'LINE' ? '(ligne)' : '' }}</span></span>
                     <p-button icon="pi pi-plus" size="small" [text]="true" (onClick)="add(c)" />
                   </div>
+                }
+                @if (availableCustom().length > 0) {
+                  <h5 class="tw-text-xs tw-font-semibold tw-uppercase tw-text-gray-500 tw-pt-2">Champs personnalisés</h5>
+                  @for (c of availableCustom(); track c.code) {
+                    <div class="tw-flex tw-items-center tw-justify-between tw-text-sm">
+                      <span>{{ c.label }}</span>
+                      <p-button icon="pi pi-plus" size="small" [text]="true" (onClick)="add(c)" />
+                    </div>
+                  }
                 }
               </div>
             </div>
@@ -347,6 +364,12 @@ export class ExportProfilesComponent implements OnInit {
     return this.catalogue().filter(c => !chosen.has(c.code) && (d.granularity === 'LINE' || c.level === 'DOCUMENT'));
   });
 
+  /** Colonnes fixes disponibles. */
+  readonly availableFixed = computed(() => this.available().filter(c => !isCustomColumn(c.code)));
+
+  /** Colonnes de champs personnalisés disponibles (code {@code custom:<clé>}, niveau document). */
+  readonly availableCustom = computed(() => this.available().filter(c => isCustomColumn(c.code)));
+
   ngOnInit(): void {
     const year = new Date().getFullYear();
     this.from = `${year}-01-01`;
@@ -393,7 +416,12 @@ export class ExportProfilesComponent implements OnInit {
 
   /** @param label libellé du catalogue pour un code */
   label(code: string): string {
-    return this.catalogue().find(c => c.code === code)?.label ?? code;
+    const known = this.catalogue().find(c => c.code === code)?.label;
+    if (known) {
+      return known;
+    }
+    // champ désactivé ou devenu illisible : on affiche la clé plutôt que le code technique
+    return isCustomColumn(code) ? code.substring(CUSTOM_COLUMN_PREFIX.length) : code;
   }
 
   /** @param c colonne à ajouter en fin de liste */
