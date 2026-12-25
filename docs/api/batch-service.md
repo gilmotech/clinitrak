@@ -12,7 +12,7 @@ Un tenant en erreur n'arrête pas les autres, mais le job se termine alors **en 
 | `nightlyReminderJob` | 02:00 chaque nuit | `ETHICS` | Rappels de rapports annuels (J-60, J-30, échéance dépassée) aux secrétaires du comité (`ROLE_CE_SECRETARY`) |
 | `weeklyReportJob` | lundi 06:00 | `PHARMACY` | Alertes de stock aux pharmaciens (`ROLE_PHARMACIST`) |
 | `billingDueJob` | chaque jour 04:00 | `BILLING` + `CTC` | Crée les **brouillons** des échéances de facturation dues (voir ci-dessous) |
-| `exportScheduleJob` | chaque jour 04:30 | `BILLING` | Exécute les **envois d'export planifiés** dus (`BATCH_JOB_EXPORT_SCHEDULE`, activé dans le bundle `full`) : par tenant, appelle `POST /api/v1/billing/export-schedules/run-due` avec le jeton de service ; billing décide de ce qui est dû (jamais deux envois réussis le même mois). Un tenant ou un envoi en échec n'arrête pas les autres mais fait échouer le job. Déclenchement manuel : `exportScheduleJob`. |
+| `exportScheduleJob` | chaque jour 04:30 | `BILLING` | Exécute les **envois d'export planifiés** dus (`BATCH_JOB_EXPORT_SCHEDULE`, activé dans le bundle `full`) : par tenant, appelle `POST /api/v1/billing/export-schedules/run-due` avec le jeton de service ; billing décide de ce qui est dû (jamais deux envois réussis le même mois). Un tenant ou un envoi en échec n'arrête pas les autres mais fait échouer le job, et prévient par e-mail (`BILLING_EXPORT_FAILED`, motif court) les utilisateurs du rôle comptable choisi dans les paramètres de facturation — le **même rôle** que pour les brouillons d'échéances ; sans rôle configuré, aucun e-mail. Déclenchement manuel : `exportScheduleJob`. |
 
 ## Échéances de facturation (`billingDueJob`)
 

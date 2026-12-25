@@ -112,13 +112,19 @@ public class ExportScheduleService {
                     s.setLastRunOn(today);
                     schedules.save(s);
                 }
-                out.add(new ScheduleRunResult(s.getId(), d.status(), d.error()));
+                out.add(new ScheduleRunResult(s.getId(), d.profileName(), d.destinationName(), d.status(), d.error()));
             } catch (RuntimeException e) {
                 log.error("Envoi planifié {} en échec : {}", s.getId(), e.getMessage());
-                out.add(new ScheduleRunResult(s.getId(), "FAILED", e.getMessage() == null ? "Erreur de configuration" : e.getMessage()));
+                out.add(new ScheduleRunResult(s.getId(), names(profiles.list().stream().collect(Collectors.toMap(ExportProfileResponse::id, ExportProfileResponse::name)), s.getProfileId()),
+                    names(destinations.list().stream().collect(Collectors.toMap(x -> x.id(), x -> x.name())), s.getDestinationId()),
+                    "FAILED", e.getMessage() == null ? "Erreur de configuration" : e.getMessage()));
             }
         }
         return out;
+    }
+
+    private static String names(Map<UUID, String> byId, UUID id) {
+        return byId.get(id);
     }
 
     private void requireTargets(ExportScheduleRequest r) {
