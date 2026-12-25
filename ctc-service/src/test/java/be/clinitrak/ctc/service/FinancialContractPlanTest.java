@@ -81,4 +81,21 @@ class FinancialContractPlanTest {
             .isInstanceOf(CtcException.class);
         assertThat(c.getAmount()).isEqualByComparingTo("1000.00");
     }
+
+    @Test
+    @DisplayName("Contrats facturables : actifs avec échéancier seulement")
+    void billable() {
+        FinancialContract withPlan = contract(ContractStatus.ACTIVE);
+        withPlan.setId(UUID.randomUUID());
+        withPlan.getInstallments().add(new be.clinitrak.ctc.domain.entity.ContractInstallment());
+        FinancialContract noPlan = new FinancialContract();
+        noPlan.setId(UUID.randomUUID());
+        noPlan.setStatus(ContractStatus.ACTIVE);
+        FinancialContract draft = new FinancialContract();
+        draft.setId(UUID.randomUUID());
+        draft.setStatus(ContractStatus.DRAFT);
+        draft.getInstallments().add(new be.clinitrak.ctc.domain.entity.ContractInstallment());
+        when(repo.findByTenantIdAndDeletedFalse("t1")).thenReturn(List.of(withPlan, noPlan, draft));
+        assertThat(service.getBillableContractIds("t1")).containsExactly(withPlan.getId());
+    }
 }

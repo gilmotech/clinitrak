@@ -1,6 +1,6 @@
 package be.clinitrak.batch.scheduler;
 
-import be.clinitrak.batch.job.MonthlyBillingJob;
+import be.clinitrak.batch.job.BillingDueJob;
 import be.clinitrak.batch.job.NightlyReminderJob;
 import be.clinitrak.batch.job.WeeklyReportJob;
 import lombok.RequiredArgsConstructor;
@@ -31,8 +31,8 @@ public class BatchScheduler {
     @Qualifier(WeeklyReportJob.JOB_NAME)
     private final Job weeklyReportJob;
 
-    @Qualifier(MonthlyBillingJob.JOB_NAME)
-    private final Job monthlyBillingJob;
+    @Qualifier(BillingDueJob.JOB_NAME)
+    private final Job billingDueJob;
 
     /**
      * Exécute le job de rappel nocturne chaque nuit à 2h00.
@@ -63,17 +63,16 @@ public class BatchScheduler {
     }
 
     /**
-     * Exécute le job de facturation mensuelle le 1er de chaque mois à 3h00.
-     * Consolide les activités facturables et notifie l'équipe COFI.
+     * Exécute chaque jour à 4h00 la génération des brouillons d'échéances de facturation dues.
      */
-    @Scheduled(cron = "0 0 3 1 * *")
-    public void runMonthlyBilling() {
-        log.info("[BATCH-SCHEDULER] Déclenchement du job de facturation mensuelle");
-        if (!jobsProperties.monthlyBilling()) {
-            log.info("[BATCH-SCHEDULER] Job '{}' désactivé (clinitrak.batch.jobs)", MonthlyBillingJob.JOB_NAME);
+    @Scheduled(cron = "0 0 4 * * *")
+    public void runBillingDue() {
+        log.info("[BATCH-SCHEDULER] Déclenchement du job des échéances de facturation");
+        if (!jobsProperties.billingDue()) {
+            log.info("[BATCH-SCHEDULER] Job '{}' désactivé (clinitrak.batch.jobs)", BillingDueJob.JOB_NAME);
             return;
         }
-        launchJob(monthlyBillingJob, MonthlyBillingJob.JOB_NAME);
+        launchJob(billingDueJob, BillingDueJob.JOB_NAME);
     }
 
     /**

@@ -33,6 +33,8 @@ ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -DNOTIFICATION_SERVICE_URL=http://localhost:8090 \
   -DPHARMACY_SERVICE_URL=http://localhost:8085 \
   -DETHICS_SERVICE_URL=http://localhost:8093 \
+  -DCTC_SERVICE_URL=http://localhost:8084 \
+  -DBILLING_SERVICE_URL=http://localhost:8087 \
   -Dspring.main.allow-bean-definition-overriding=true \
   -jar /home/claude-worker/clinitrak/jars/batch-service.jar
 

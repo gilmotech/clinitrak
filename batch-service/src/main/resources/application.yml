@@ -30,7 +30,7 @@ clinitrak:
     jobs:
       nightly-reminder: ${BATCH_JOB_NIGHTLY_REMINDER:false}
       weekly-report: ${BATCH_JOB_WEEKLY_REPORT:false}
-      monthly-billing: ${BATCH_JOB_MONTHLY_BILLING:false}
+      billing-due: ${BATCH_JOB_BILLING_DUE:false}
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
@@ -44,6 +44,10 @@ clinitrak:
       url: ${PHARMACY_SERVICE_URL:http://localhost:8085}
     ethics-service:
       url: ${ETHICS_SERVICE_URL:http://localhost:8093}
+    ctc-service:
+      url: ${CTC_SERVICE_URL:http://localhost:8084}
+    billing-service:
+      url: ${BILLING_SERVICE_URL:http://localhost:8087}
 
 feign:
   client:

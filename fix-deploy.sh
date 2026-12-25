@@ -265,6 +265,8 @@ write_service "batch" "8089" "clinitrak_batch" \
   -DNOTIFICATION_SERVICE_URL=http://localhost:8090 \
   -DPHARMACY_SERVICE_URL=http://localhost:8085 \
   -DETHICS_SERVICE_URL=http://localhost:8093 \
+  -DCTC_SERVICE_URL=http://localhost:8084 \
+  -DBILLING_SERVICE_URL=http://localhost:8087 \
   -Dspring.main.allow-bean-definition-overriding=true"
 
 # billing-service — BILLING_DB_NAME + DB_USERNAME ; appelle ctc-service (génération depuis contrat)

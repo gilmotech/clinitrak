@@ -53,10 +53,22 @@ public class FinancialContractController {
      * @return 201 Created avec le contrat créé
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN', 'ROLE_SERVICE_BATCH')")
     @Operation(summary = "Détail d'un contrat", description = "Lecture ouverte aux rôles financiers (utilisée par le billing-service)")
     public ResponseEntity<FinancialContractResponse> getById(@PathVariable java.util.UUID id) {
         return ResponseEntity.ok(service.getById(id, TenantContext.getTenantId()));
+    }
+
+    /**
+     * Contrats actifs à échéancier daté (génération automatique des échéances par le batch-service).
+     *
+     * @return 200 OK avec les identifiants
+     */
+    @GetMapping("/billable")
+    @PreAuthorize("hasAnyRole('ROLE_SERVICE_BATCH', 'ROLE_CTC_COFI', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Contrats facturables", description = "Contrats actifs ayant un échéancier daté (usage batch-service)")
+    public ResponseEntity<List<java.util.UUID>> billable() {
+        return ResponseEntity.ok(service.getBillableContractIds(TenantContext.getTenantId()));
     }
 
     @PostMapping

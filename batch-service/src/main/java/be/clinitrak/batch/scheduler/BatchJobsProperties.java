@@ -12,12 +12,12 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *
  * @param nightlyReminder rappel nocturne (nécessite ETHICS ou CTC)
  * @param weeklyReport    rapport hebdomadaire des alertes de stock (nécessite PHARMACY)
- * @param monthlyBilling  facturation mensuelle (nécessite BILLING)
+ * @param billingDue      génération quotidienne des brouillons d'échéances de facturation dues (nécessite BILLING et CTC)
  */
 @ConfigurationProperties(prefix = "clinitrak.batch.jobs")
 public record BatchJobsProperties(
     @DefaultValue("false") boolean nightlyReminder,
     @DefaultValue("false") boolean weeklyReport,
-    @DefaultValue("false") boolean monthlyBilling
+    @DefaultValue("false") boolean billingDue
 ) {
 }

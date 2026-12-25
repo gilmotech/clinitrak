@@ -469,6 +469,8 @@ services:
       NOTIFICATION_SERVICE_URL: http://clinitrak-notification:8090
       PHARMACY_SERVICE_URL: http://clinitrak-pharmacy:8085
       ETHICS_SERVICE_URL: http://clinitrak-ethics:8083
+      CTC_SERVICE_URL: http://clinitrak-ctc:8084
+      BILLING_SERVICE_URL: http://clinitrak-billing:8087
     ports:
       - "8089:8089"
     depends_on:

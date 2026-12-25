@@ -68,6 +68,7 @@ public class InvoiceController {
 
     /** Génère les brouillons des échéances dues du plan de facturation d'un contrat. */
     @PostMapping("/from-contract/{contractId}/due")
+    @PreAuthorize("hasAnyAuthority('ROLE_CTC_COFI','ROLE_CTC_PM','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN','ROLE_SERVICE_BATCH')")
     public ResponseEntity<List<InvoiceResponse>> dueFromContract(
         @PathVariable UUID contractId, @Valid @RequestBody(required = false) be.clinitrak.billing.dto.DueInstallmentsRequest request,
         Authentication auth) {

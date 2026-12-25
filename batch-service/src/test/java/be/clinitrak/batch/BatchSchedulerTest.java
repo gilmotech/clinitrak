@@ -2,7 +2,7 @@ package be.clinitrak.batch;
 
 import be.clinitrak.batch.job.NightlyReminderJob;
 import be.clinitrak.batch.job.WeeklyReportJob;
-import be.clinitrak.batch.job.MonthlyBillingJob;
+import be.clinitrak.batch.job.BillingDueJob;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.test.context.SpringBatchTest;
@@ -50,8 +50,8 @@ class BatchSchedulerTest {
     private Job weeklyReportJob;
 
     @Autowired
-    @Qualifier(MonthlyBillingJob.JOB_NAME)
-    private Job monthlyBillingJob;
+    @Qualifier(BillingDueJob.JOB_NAME)
+    private Job billingDueJob;
 
     /**
      * Vérifie que le job de rappel nocturne est correctement configuré.
@@ -72,11 +72,11 @@ class BatchSchedulerTest {
     }
 
     /**
-     * Vérifie que le job de facturation mensuelle est correctement configuré.
+     * Vérifie que le job des échéances de facturation est correctement configuré.
      */
     @Test
-    void monthlyBillingJobShouldBeConfigured() {
-        assertThat(monthlyBillingJob).isNotNull();
-        assertThat(monthlyBillingJob.getName()).isEqualTo(MonthlyBillingJob.JOB_NAME);
+    void billingDueJobShouldBeConfigured() {
+        assertThat(billingDueJob).isNotNull();
+        assertThat(billingDueJob.getName()).isEqualTo(BillingDueJob.JOB_NAME);
     }
 }

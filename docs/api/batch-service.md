@@ -1,7 +1,7 @@
 # Batch Service
 
 Jobs planifiés (Spring Batch). **Tous désactivés par défaut** ; chacun s'active par variable d'environnement
-(`BATCH_JOB_NIGHTLY_REMINDER`, `BATCH_JOB_WEEKLY_REPORT`, `BATCH_JOB_MONTHLY_BILLING`). Les jobs travaillent
+(`BATCH_JOB_NIGHTLY_REMINDER`, `BATCH_JOB_WEEKLY_REPORT`, `BATCH_JOB_BILLING_DUE`). Les jobs travaillent
 **tenant par tenant** : liste des tenants et de leurs modules via auth-service, jeton de service par tenant
 (`SERVICE_CLIENT_SECRET`), destinataires par rôle via auth-service ; un tenant sans le module concerné est ignoré.
 Un tenant en erreur n'arrête pas les autres, mais le job se termine alors **en échec** (visible dans
@@ -11,7 +11,21 @@ Un tenant en erreur n'arrête pas les autres, mais le job se termine alors **en 
 |---|---|---|---|
 | `nightlyReminderJob` | 02:00 chaque nuit | `ETHICS` | Rappels de rapports annuels (J-60, J-30, échéance dépassée) aux secrétaires du comité (`ROLE_CE_SECRETARY`) |
 | `weeklyReportJob` | lundi 06:00 | `PHARMACY` | Alertes de stock aux pharmaciens (`ROLE_PHARMACIST`) |
-| `monthlyBillingJob` | 1er du mois 03:00 | `BILLING` | **Non implémenté** : échoue explicitement tant que billing-service n'existe pas |
+| `billingDueJob` | chaque jour 04:00 | `BILLING` + `CTC` | Crée les **brouillons** des échéances de facturation dues (voir ci-dessous) |
+
+## Échéances de facturation (`billingDueJob`)
+
+Remplace l'ancien `monthlyBillingJob` (jamais implémenté). Pour chaque tenant qui a `BILLING` **et** `CTC` : jeton de service du tenant,
+`GET /api/v1/ctc/financial-contracts/billable` (contrats `ACTIVE` avec échéancier daté), puis pour chacun
+`POST /api/v1/billing/invoices/from-contract/{id}/due` qui crée les brouillons des échéances dues et pas encore facturées.
+
+- **Jamais d'émission automatique** : seuls des brouillons sont créés, à relire puis émettre par la comptabilité.
+- Idempotent (échéance déjà couverte = ignorée, index unique en base) : relancer le job est sans risque.
+- Un contrat ou un tenant en erreur n'arrête pas les autres, le job se termine en échec (visible dans l'historique).
+- Aucun e-mail n'est envoyé à la comptabilité (pas de modèle de notification) : les brouillons se repèrent dans la liste.
+- Nouveaux réglages : `CTC_SERVICE_URL`, `BILLING_SERVICE_URL`, `BATCH_JOB_BILLING_DUE` (activé dans le bundle `full`). Le client
+  de service `batch-service` doit avoir `ROLE_SERVICE_BATCH` (déjà requis par les autres jobs) ; ctc-service et billing-service
+  l'acceptent sur ces deux endpoints.
 
 ## Rappels de rapports annuels
 

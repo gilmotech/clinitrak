@@ -66,6 +66,20 @@ public class FinancialContractService {
     }
 
     /**
+     * Identifiants des contrats <b>actifs</b> du tenant qui ont un échéancier daté : ceux dont le billing-service doit
+     * générer les échéances dues (appelé par le batch).
+     *
+     * @param tenantId identifiant du tenant courant
+     * @return identifiants des contrats
+     */
+    public List<UUID> getBillableContractIds(String tenantId) {
+        return repository.findByTenantIdAndDeletedFalse(tenantId).stream()
+            .filter(c -> c.getStatus() == ContractStatus.ACTIVE && !c.getInstallments().isEmpty())
+            .map(FinancialContract::getId)
+            .toList();
+    }
+
+    /**
      * Crée un nouveau contrat financier avec statut DRAFT.
      *
      * <p>Si aucune devise n'est fournie, EUR est utilisée par défaut.
