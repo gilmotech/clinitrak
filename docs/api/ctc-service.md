@@ -106,6 +106,14 @@ Rôle: ROLE_CTC_MANAGER
 Body: { studyId, projectManagerId, budgetTotal }
 Réponse 201: SponsorStudyResponse
 
+#### GET /api/v1/ctc/sponsor-studies/export
+Rôles: ROLE_CTC_MANAGER, ROLE_SUPER_ADMIN (comme la liste)
+Export Excel (.xlsx, feuille « Dossiers CTC ») de tous les dossiers non supprimés du tenant, du plus récent au plus ancien.
+Réponse 200: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment; filename="dossiers-ctc.xlsx"`.
+Colonnes natives: Étude, Chef de projet, CRA (séparés par `; `), Budget total (EUR), Budget dépensé (EUR), Statut réglementaire (libellé), Créé le.
+Colonnes configurables (objectType `CTC_STUDY`): une par champ actif, non système, lisible par l'appelant, ordre `displayOrder`, en-tête = libellé ; un appel groupé `valuesFor` par tranche de 5000 ; cellule vide si absente ; listes jointes par `; ` ; formules neutralisées (`=`, `+`, `-`, `@` préfixés d'une apostrophe) ; champs sensibles non lisibles exclus ; aucune valeur journalisée.
+Erreurs: 400 au-delà de 10 000 dossiers, 401, 403
+
 ### Cycle de vie des sous-modules (modification, statut, suppression)
 
 Pour `monitoring-visits`, `financial-contracts`, `statistics-requests` et `quality-events` :

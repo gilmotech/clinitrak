@@ -26,6 +26,23 @@ public interface SponsorCUSLStudyRepository extends JpaRepository<SponsorCUSLStu
     List<SponsorCUSLStudy> findByTenantIdAndDeletedFalse(String tenantId);
 
     /**
+     * Compte les études non supprimées d'un tenant (plafond d'export).
+     *
+     * @param tenantId identifiant du tenant
+     * @return nombre d'études
+     */
+    long countByTenantIdAndDeletedFalse(String tenantId);
+
+    /**
+     * Retourne les études non supprimées d'un tenant dans l'ordre demandé (export).
+     *
+     * @param tenantId identifiant du tenant
+     * @param sort     tri
+     * @return études du tenant
+     */
+    List<SponsorCUSLStudy> findByTenantIdAndDeletedFalse(String tenantId, org.springframework.data.domain.Sort sort);
+
+    /**
      * Retourne l'étude sponsor d'identifiant donné pour un tenant donné.
      *
      * @param id       identifiant de l'entrée sponsor

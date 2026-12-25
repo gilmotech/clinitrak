@@ -89,6 +89,10 @@ Détail : `study-service.md`. SQL de recherche non exécuté sur PostgreSQL.
    `clinitrak.fields.base-path` et `clinitrak.fields.object-types`.
 5. Service métier : `customFields.write(TYPE, existant, soumis)` avant sauvegarde, `customFields.read(TYPE, stocké)` pour la réponse.
 
+## Exports Excel branchés (ethics, ctc)
+
+- `GET /api/v1/ethics/reviews/export` (objectType `ETHICS_REVIEW`) et `GET /api/v1/ctc/sponsor-studies/export` (objectType `CTC_STUDY`) : vrais classeurs .xlsx (Apache POI 5.2.5, `SXSSFWorkbook`), colonnes natives puis une colonne par champ actif, non système, lisible par l'appelant, selon le modèle billing (un `valuesFor` par tranche de 5000, formules neutralisées, listes jointes par `; `). Plafond 10 000 lignes (400 au-delà). Construction du classeur : `EthicsReviewWorkbook` et `SponsorStudyWorkbook` ; orchestration : `EthicsReviewExportService` et `SponsorStudyExportService`. Voir `ethics-service.md` et `ctc-service.md`. L'export des études (study-service) est traité à part.
+
 ## Limites connues / non vérifié
 
 - Migration et mapping JSONB jamais exécutés sur PostgreSQL (pas de Docker) ; tests unitaires seulement

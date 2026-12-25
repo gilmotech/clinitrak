@@ -310,6 +310,18 @@ ouvrir `http://localhost:8025` dans le navigateur.
 
 ---
 
+### 2 bis. GET /api/v1/ethics/reviews/export
+
+**Description** : export Excel (.xlsx, feuille « Avis CE ») de tous les avis non supprimés du tenant, du plus récent au plus ancien (même périmètre que la liste ci-dessus).
+**Accès** : ROLE_CE_SECRETARY, ROLE_CE_COORDINATOR, ROLE_ADMIN_TENANT, ROLE_SUPER_ADMIN
+**Réponse 200** : `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment; filename="avis-ce.xlsx"`.
+
+**Colonnes natives** : N° CE, Étude (identifiant), Type d'avis, Date de soumission, Date d'examen, Décision, Date de décision, Prochain examen, Rapporteur, Commentaires, Créé le.
+**Colonnes configurables** (objectType `ETHICS_REVIEW`) : une par champ actif, non système, lisible par l'appelant, dans l'ordre `displayOrder`, en-tête = libellé. Valeurs via un appel groupé `valuesFor` par tranche de 5000 ; cellule vide si absente ; listes jointes par `; ` ; booléens `Oui`/`Non` ; nombres numériques ; une chaîne commençant par `=`, `+`, `-`, `@` est préfixée d'une apostrophe (neutralisation des formules). Un champ sensible non lisible par l'appelant n'apparaît pas. Aucune valeur n'est journalisée.
+**Erreurs** : 400 au-delà de 10 000 avis (ou tenant non résolu), 401, 403
+
+---
+
 ### 3. GET /api/v1/ethics/reviews/{id}
 
 **Description** : Détail d'un avis CE par son identifiant.

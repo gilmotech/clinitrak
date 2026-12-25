@@ -31,6 +31,7 @@ public class CTCDashboardController {
 
     private final CTCDashboardService dashboardService;
     private final SponsorStudyService sponsorStudyService;
+    private final SponsorStudyExportService sponsorStudyExportService;
     private final QualityEventService qualityEventService;
     private final StudyTimelineService studyTimelineService;
 
@@ -60,6 +61,23 @@ public class CTCDashboardController {
     public ResponseEntity<List<SponsorStudyResponse>> getSponsorStudies() {
         String tenantId = TenantContext.getTenantId();
         return ResponseEntity.ok(sponsorStudyService.getAll(tenantId));
+    }
+
+    /**
+     * Exporte les dossiers CTC du tenant au format Excel (.xlsx), avec les champs configurables lisibles en colonnes.
+     *
+     * @return 200 OK avec le fichier, 400 au-delà de 10 000 dossiers
+     */
+    @GetMapping("/sponsor-studies/export")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Exporter les dossiers CTC (Excel)", description = "Classeur .xlsx : colonnes natives + une colonne par champ configurable lisible ; 10 000 lignes maximum")
+    public ResponseEntity<byte[]> exportSponsorStudies() {
+        byte[] file = sponsorStudyExportService.export(TenantContext.getTenantId());
+        return ResponseEntity.ok()
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"dossiers-ctc.xlsx\"")
+            .contentType(org.springframework.http.MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .body(file);
     }
 
     /**
