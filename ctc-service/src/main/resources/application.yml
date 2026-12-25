@@ -26,12 +26,14 @@ clinitrak:
     object-types: CTC_STUDY,CTC_CONTRACT,CTC_DESK_REQUEST,CTC_MONITORING_VISIT,CTC_QUALITY_EVENT,CTC_STATISTICS_REQUEST
     values-path: /api/v1/ctc/custom-values
     tables:
+      CTC_STUDY: ctc_sponsor_studies
       CTC_CONTRACT: ctc_financial_contracts
       CTC_DESK_REQUEST: ctc_desk_requests
       CTC_MONITORING_VISIT: ctc_monitoring_visits
       CTC_QUALITY_EVENT: ctc_quality_events
       CTC_STATISTICS_REQUEST: ctc_statistics_requests
     write-roles:
+      CTC_STUDY: "ROLE_CTC_MANAGER"
       CTC_CONTRACT: "ROLE_CTC_MANAGER,ROLE_CTC_PM,ROLE_CTC_COFI"
       CTC_DESK_REQUEST: "ROLE_CTC_MANAGER,ROLE_CTC_PM,ROLE_CTC_CRA"
       CTC_MONITORING_VISIT: "ROLE_CTC_MANAGER,ROLE_CTC_PM,ROLE_CTC_CRA"

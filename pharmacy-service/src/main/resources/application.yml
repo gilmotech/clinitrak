@@ -28,9 +28,11 @@ clinitrak:
     object-types: DRUG,DISPENSATION,DRUG_STOCK
     values-path: /api/v1/pharmacy/custom-values
     tables:
+      DRUG: pharmacy_drugs
       DISPENSATION: pharmacy_dispensations
       DRUG_STOCK: pharmacy_stocks
     write-roles:
+      DRUG: "ROLE_PHARMACIST"
       DISPENSATION: "ROLE_PHARMACIST"
       DRUG_STOCK: "ROLE_PHARMACIST"
   pharmacy:

@@ -11,8 +11,13 @@ des objets personnalisables. **Branchée sur :**
 | `CTC_STUDY` | ctc-service | `SponsorCUSLStudy` | `/api/v1/ctc/field-definitions` |
 
 Valeurs modifiables après création : études (PUT) et dossiers CTC (nouveau `PUT /api/v1/ctc/sponsor-studies/{id}`,
-`ROLE_CTC_MANAGER`). Éthique et pharmacie : valeurs écrites **à la création seulement** (pas d'endpoint de mise à jour
-général). Chaque service a sa propre table `field_definitions` : un champ défini dans un service n'existe pas dans un autre.
+`ROLE_CTC_MANAGER`). **Règle : ces quatre types sont aussi branchés sur l'API générique `custom-values`** (voir plus bas), ce qui
+rend leurs valeurs modifiables après création, y compris pour l'avis CE et le médicament (qui n'ont pas d'endpoint de mise à jour
+général) : `PUT <module>/custom-values/{ETHICS_REVIEW|DRUG|STUDY|CTC_STUDY}/{id}`.
+Rôles d'écriture (en plus d'`ADMIN_TENANT`/`SUPER_ADMIN`) et gardes d'état : `ETHICS_REVIEW` (`ethics_reviews`) CE_SECRETARY,
+CE_COORDINATOR, écriture seulement si `decision=PENDING|MORE_INFO_REQUESTED` (décision finale APPROVED/REJECTED/WITHDRAWN = verrouillé) ;
+`DRUG` (`pharmacy_drugs`) PHARMACIST, sans garde ; `STUDY` (`clinical_studies`) CTC_PM, CTC_CRA, écriture seulement si
+`current_status` n'est ni CLOSED ni WITHDRAWN ; `CTC_STUDY` (`ctc_sponsor_studies`) CTC_MANAGER, sans garde. Chaque service a sa propre table `field_definitions` : un champ défini dans un service n'existe pas dans un autre.
 
 ## Principe
 
@@ -81,7 +86,7 @@ Erreurs : 400 ProblemDetail listant les champs en cause **sans écho des valeurs
 - Migration et mapping JSONB jamais exécutés sur PostgreSQL (pas de Docker) ; tests unitaires seulement
   (validation, définitions, service d'étude).
 - Recherche par égalité exacte seulement (pas de tri, de plage ni de recherche partielle) ; pas de versionnage des *valeurs*. SQL de recherche jamais exécuté sur PostgreSQL.
-- Frontend : composant générique et administration livrés (voir ci-dessous) ; branchés sur le formulaire et la fiche d'étude et sur la création d'un avis CE. **Pas de formulaire existant** pour créer un médicament ni un dossier CTC (les modèles acceptent `customFields`, mais aucun écran ne les saisit), et pas d'écran de mise à jour de l'avis CE (le backend n'accepte les valeurs qu'à la création).
+- Frontend : composant générique et administration livrés (voir ci-dessous) ; branchés sur le formulaire et la fiche d'étude et sur la création d'un avis CE. **Pas de formulaire existant** pour créer un médicament ni un dossier CTC (les modèles acceptent `customFields`, mais aucun écran ne les saisit), et pas d'écran de mise à jour de l'avis CE (le backend l'autorise désormais via `custom-values`, écran à faire).
 - Le chemin des définitions dépend du module vendu : `/api/v1/studies/**` est protégé par CTC.
 
 ## Option payante `CUSTOM_FIELDS`
@@ -135,4 +140,9 @@ clinitrak:
 
 Endpoints : `GET /api/v1/<module>/custom-values/{objectType}/{id}` ; `PUT` avec `{ "customFields": { clé: valeur|null } }`. Le tenant est toujours celui du JWT (autre tenant, supprimé ou inconnu = 404), le nom de table vient de la configuration (validé au démarrage, jamais de la requête), la garde d'état refuse l'écriture (409) et l'UPDATE est conditionné à la garde, `updated_at` et le verrou de version sont incrémentés pour qu'une sauvegarde JPA obsolète échoue au lieu d'écraser. L'écriture exige l'option `CUSTOM_FIELDS` (passerelle).
 
-Objets branchés : facture (`INVOICE`, brouillon seulement), CTC (contrat, demande Trial Desk, visite de monitoring, événement qualité, demande de statistiques), pharmacie (dispensation, stock), éthique (réunion, rapport annuel, courrier, membre du comité), étude (contact, soumission), document. **Écran de saisie livré pour la facture seulement** ; les autres objets ont l'API, les définitions (administration) et le composant prêt à poser. Volontairement non branchés : patients (données de santé), levée d'aveugle, séquences, historiques.
+Objets branchés (API générique) : **objets principaux** avis CE (`ETHICS_REVIEW`), médicament (`DRUG`), étude (`STUDY`), dossier CTC (`CTC_STUDY`) ; facture (`INVOICE`, brouillon seulement), CTC (contrat, demande Trial Desk, visite de monitoring, événement qualité, demande de statistiques), pharmacie (dispensation, stock), éthique (réunion, rapport annuel, courrier, membre du comité), étude (contact, soumission), document. **Écran de saisie livré pour la facture seulement** ; les autres objets ont l'API, les définitions (administration) et le composant prêt à poser. Volontairement non branchés : patients (données de santé), levée d'aveugle, séquences, historiques.
+
+Tests de configuration : `CustomValuesConfigTest` dans ethics, pharmacy, study et ctc lit le vrai `application.yml` et construit
+`CustomValuesService` sans base. Les noms de colonnes (`decision`, `current_status`, `version`, `deleted`, `tenant_id`) ont été vérifiés
+sur les migrations ; le SQL généré n'a jamais été exécuté sur PostgreSQL. Deux écrivains sur un même objet : le PUT générique incrémente
+`version`, donc une sauvegarde JPA concurrente obsolète échoue (verrou optimiste) au lieu d'écraser.

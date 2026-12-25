@@ -40,11 +40,16 @@ clinitrak:
     object-types: STUDY,STUDY_CONTACT,STUDY_SUBMISSION
     values-path: /api/v1/studies/custom-values
     tables:
+      STUDY: clinical_studies
       STUDY_CONTACT: study_contacts
       STUDY_SUBMISSION: submissions
     write-roles:
+      STUDY: "ROLE_CTC_PM,ROLE_CTC_CRA"
       STUDY_CONTACT: "ROLE_STUDY_COORDINATOR,ROLE_CTC_MANAGER"
       STUDY_SUBMISSION: "ROLE_STUDY_COORDINATOR,ROLE_CTC_MANAGER"
+    # Étude close ou retirée : non modifiable (voir StudyService, statuts finaux)
+    write-guards:
+      STUDY: "current_status=DRAFT|SUBMITTED|APPROVED|ONGOING|SUSPENDED"
   cors:
     allowed-origins:
       - ${CORS_ORIGIN_1:http://localhost:4200}

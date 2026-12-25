@@ -7,6 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ## [Non publié] — Champs configurables JSON sur 15 objets
 
+- Objets principaux `ETHICS_REVIEW`, `DRUG`, `STUDY`, `CTC_STUDY` branchés sur `custom-values` (tables `ethics_reviews`, `pharmacy_drugs`, `clinical_studies`, `ctc_sponsor_studies` ; rôles d'écriture alignés sur les `@PreAuthorize`) : leurs valeurs sont modifiables après création. Gardes : avis CE `decision=PENDING|MORE_INFO_REQUESTED`, étude hors CLOSED/WITHDRAWN. Tests `CustomValuesConfigTest` (4 services). SQL non exécuté.
 - `custom-fields` : API générique `GET/PUT /api/v1/<module>/custom-values/{type}/{id}` pilotée par la configuration (`clinitrak.fields.tables`, `write-roles`, `write-guards`), sans code par objet ; tenant, garde d'état, verrou de version, rôles par champ.
 - Migrations `custom_fields` JSONB + index GIN : billing V10 (+ `field_definitions`), ctc V4, pharmacy V5, ethics V7, study V3, document V3 (+ `field_definitions`). **Jamais exécutées sur une vraie base.**
 - Passerelle : règle `/api/v1/*/custom-values/**` (écriture = option `CUSTOM_FIELDS`).

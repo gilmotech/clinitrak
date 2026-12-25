@@ -53,15 +53,20 @@ clinitrak:
     object-types: ETHICS_REVIEW,ETHICS_MEETING,ETHICS_ANNUAL_REPORT,ETHICS_CORRESPONDENCE,ETHICS_COMMITTEE_MEMBER
     values-path: /api/v1/ethics/custom-values
     tables:
+      ETHICS_REVIEW: ethics_reviews
       ETHICS_MEETING: meetings
       ETHICS_ANNUAL_REPORT: annual_reports
       ETHICS_CORRESPONDENCE: correspondence
       ETHICS_COMMITTEE_MEMBER: committee_members
     write-roles:
+      ETHICS_REVIEW: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
       ETHICS_MEETING: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
       ETHICS_ANNUAL_REPORT: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
       ETHICS_CORRESPONDENCE: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
       ETHICS_COMMITTEE_MEMBER: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
+    # Avis : plus de modification une fois la décision finale rendue (APPROVED, REJECTED, WITHDRAWN : voir EthicsReviewService.FINAL_DECISIONS)
+    write-guards:
+      ETHICS_REVIEW: "decision=PENDING|MORE_INFO_REQUESTED"
   cors:
     allowed-origins:
       - ${CORS_ORIGIN_1:http://localhost:4200}
