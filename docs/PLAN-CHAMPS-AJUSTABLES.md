@@ -1,6 +1,23 @@
 # Plan global — champs ajustables sur tous les modules (v2)
 
-Statut : **plan à valider**. **Phase A livrée en grande partie** (registre transposable, composant `app-dynamic-fields`, administration des champs, hub « Personnalisation », règle gateway générique ; branchée sur le formulaire/la fiche d'étude et la création d'un avis CE). Restent de la phase A : pas de formulaire existant pour créer un médicament ni un dossier CTC, et l'avis CE n'a pas d'écran de modification. Phases B à E non commencées.
+Statut (mis à jour au fil de l'avancement, dernière mise à jour : 2026-12-25) : **A, B et C livrés en grande partie ; D et E en cours.** Les décisions D1 à D9 n'ont pas reçu de réponse formelle : le travail suit les propositions par défaut (voir §5). Rien n'a tourné sur PostgreSQL (aucun Docker disponible) : migrations, SQL JSONB et tests d'intégration restent à exécuter.
+
+## 0. État d'avancement
+
+| Phase | Contenu | État |
+|---|---|---|
+| A | Registre, `app-dynamic-fields`, administration des champs, hub « Personnalisation », règle gateway générique, branchement étude + avis CE (création) | Livré |
+| A (reste) | Écrans de création médicament et dossier CTC ; migration livrée par la bibliothèque (au lieu de SQL copié) | Création en cours ; migration par la bibliothèque **non faite** (décision laissée : voir questions) |
+| B | Valeurs modifiables après création (avis CE, médicament, étude, dossier CTC via l'API `custom-values`) ; `sensitive` honoré (lecture, écriture, listes, envois automatiques) | Livré (SQL non exécuté) |
+| C1 | Facture (brouillon seulement), contrats financiers | Livré (API + saisie) |
+| C2 | Dispensation, stock | Livré (API + saisie) |
+| C3 | Réunion, rapport annuel, courrier, membre du comité (+ écran des membres) | Livré |
+| C4 | Documents | Livré (API + saisie) |
+| C5, C6 | Échange (portail externe), administration | **Reportés** (D1, D8) |
+| C (autres) | CTC : Trial Desk, visites, événements qualité, statistiques ; étude : contacts, soumissions | Livré |
+| D | API de recherche par champ ; exports de facture (colonnes `custom:<clé>`) ; exports Excel étude/avis/CTC/etc. ; écran des profils d'export ; filtre dans les listes | API et exports de facture livrés ; le reste en cours |
+| D (PDF, e-mails) | Variables dans PDF/e-mails | **Non fait par décision** (D5) |
+| E | Test de conformité réutilisable, tests Testcontainers (désactivés sans Docker), revue sécurité, procédure de désabonnement | En cours |
 
 ## 1. Point de départ réel
 
