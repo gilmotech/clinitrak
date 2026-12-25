@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+
+    <!-- Master d'exemple d'un service hôte : il inclut le changelog livré par la bibliothèque custom-fields -->
+    <include file="classpath:db/changelog/custom-fields/field_definitions.sql" relativeToChangelogFile="false"/>
+</databaseChangeLog>

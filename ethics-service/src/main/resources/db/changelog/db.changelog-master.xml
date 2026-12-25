@@ -21,6 +21,8 @@
     <include file="V3__study_references.sql" relativeToChangelogFile="true"/>
 
     <!-- V4 : champs configurables -->
+    <!-- Table field_definitions livrée par la bibliothèque custom-fields -->
+    <include file="classpath:db/changelog/custom-fields/field_definitions.sql" relativeToChangelogFile="false"/>
     <include file="V4__custom_fields.sql" relativeToChangelogFile="true"/>
 
     <!-- V5 : unicité par tenant (numéro CE, code de modèle) -->

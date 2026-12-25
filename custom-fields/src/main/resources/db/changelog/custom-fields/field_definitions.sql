@@ -1,9 +1,18 @@
+--liquibase formatted sql
+
 -- ============================================================
--- Champs configurables — table à ajouter au changelog Liquibase de CHAQUE service qui embarque `custom-fields`
--- (formatted SQL : copier avec l'en-tête `--liquibase formatted sql` et un `--changeset` propre au service).
--- Et, pour chaque type d'objet : ALTER TABLE <table> ADD COLUMN custom_fields JSONB NOT NULL DEFAULT '{}'::jsonb;
+-- Bibliothèque custom-fields : table des définitions de champs configurables.
+-- À inclure depuis le master Liquibase de chaque service qui embarque la bibliothèque :
+--   <include file="classpath:db/changelog/custom-fields/field_definitions.sql"/>
+-- Idempotent (IF NOT EXISTS) : sans effet sur une base où la table existe déjà.
+-- Par type d'objet, le service ajoute dans sa propre migration :
+--   ALTER TABLE <table> ADD COLUMN IF NOT EXISTS custom_fields JSONB NOT NULL DEFAULT '{}'::jsonb;
+--   CREATE INDEX IF NOT EXISTS idx_<table>_custom_fields ON <table> USING GIN (custom_fields);
+-- NE JAMAIS modifier un changeset publié : ajouter un nouveau changeset à la suite.
 -- ============================================================
-CREATE TABLE field_definitions (
+
+--changeset clinitrak:custom-fields-1-field-definitions
+CREATE TABLE IF NOT EXISTS field_definitions (
     id            UUID         NOT NULL DEFAULT gen_random_uuid(),
     tenant_id     VARCHAR(255) NOT NULL,
     object_type   VARCHAR(50)  NOT NULL,
@@ -28,4 +37,8 @@ CREATE TABLE field_definitions (
     CONSTRAINT chk_field_key_fmt CHECK (field_key ~ '^[a-z][a-z0-9_]{1,49}$'),
     CONSTRAINT chk_field_type CHECK (data_type IN ('TEXT','LONG_TEXT','NUMBER','DATE','BOOLEAN','SELECT','MULTI_SELECT'))
 );
-CREATE INDEX idx_field_definitions_lookup ON field_definitions (tenant_id, object_type);
+CREATE INDEX IF NOT EXISTS idx_field_definitions_lookup ON field_definitions (tenant_id, object_type);
+
+--changeset clinitrak:custom-fields-2-printable
+-- Champ « imprimable » (PDF, e-mails) : jamais pour un champ sensible (contrôlé par la bibliothèque).
+ALTER TABLE field_definitions ADD COLUMN IF NOT EXISTS printable BOOLEAN NOT NULL DEFAULT FALSE;

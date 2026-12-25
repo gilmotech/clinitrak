@@ -24,5 +24,7 @@
     <!-- Signature HMAC, tentatives, envois planifiés -->
     <include file="classpath:db/changelog/V9__export_signing_schedules.sql" relativeToChangelogFile="false"/>
 
+    <!-- Table field_definitions livrée par la bibliothèque custom-fields -->
+    <include file="classpath:db/changelog/custom-fields/field_definitions.sql" relativeToChangelogFile="false"/>
     <include file="classpath:db/changelog/V10__custom_fields.sql" relativeToChangelogFile="false"/>
 </databaseChangeLog>

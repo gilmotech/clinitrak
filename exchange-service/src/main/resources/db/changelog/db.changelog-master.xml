@@ -15,6 +15,8 @@
     <include file="V1__init_exchange.sql" relativeToChangelogFile="true"/>
 
     <!-- V2 : champs configurables (table des définitions + colonne JSONB sur les demandes) -->
+    <!-- Table field_definitions livrée par la bibliothèque custom-fields -->
+    <include file="classpath:db/changelog/custom-fields/field_definitions.sql" relativeToChangelogFile="false"/>
     <include file="V2__custom_fields.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
