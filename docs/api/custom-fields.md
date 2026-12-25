@@ -134,8 +134,8 @@ Tout est piloté par un **registre** : ni l'écran d'administration ni le compos
 
 Comportement : seuls les champs **ajoutés et actifs** sont affichés (les champs natifs gardent leur place dans le formulaire) ; la validation (obligatoire, longueurs, bornes, format, choix)
 reprend celle du serveur pour guider la saisie, **le serveur fait foi** ; un champ dont l'utilisateur n'a pas le droit d'écriture s'affiche en lecture seule ; une erreur de
-chargement n'empêche pas d'enregistrer l'objet. L'administration est en lecture seule sans l'option `CUSTOM_FIELDS` ou sans rôle administrateur ; le marquage « sensible » n'y est pas proposé
-(non pris en compte par les exports et l'audit) et une valeur existante est conservée.
+chargement n'empêche pas d'enregistrer l'objet. L'administration est en lecture seule sans l'option `CUSTOM_FIELDS` ou sans rôle administrateur ; le marquage « sensible » est proposé et honoré (lecture, écriture,
+listes, envois automatiques d'export) ; le drapeau « imprimable » (PDF et e-mails) est proposé pour les types qui l'utilisent (facture), jamais avec « sensible ».
 
 ## Champs imprimables (PDF, e-mails)
 

@@ -1,26 +1,21 @@
 # Plan global — champs ajustables sur tous les modules (v2)
 
-Statut (mis à jour au fil de l'avancement, dernière mise à jour : 2026-12-25) : **A, B, C et E livrés dans la limite de ce qui est testable sans base ; D livrée sauf ce qui n'existe pas.** Les décisions D1 à D9 n'ont pas reçu de réponse formelle : le travail suit les propositions par défaut (voir §5). **Rien n'a tourné sur PostgreSQL** (aucun Docker disponible) : migrations, SQL JSONB et tests d'intégration (écrits, désactivés sans Docker) restent à exécuter.
+Statut (mis à jour au fil de l'avancement, dernière mise à jour : 2026-12-25) : **tout ce qui est faisable sans base de données et sans nouvelle décision est livré.** Les décisions D1 à D9 sont validées (§1 quater). **Rien n'a tourné sur PostgreSQL** (aucun Docker disponible) : migrations, SQL JSONB et tests d'intégration (écrits, désactivés sans Docker) restent à exécuter avant toute mise en service.
 
 ## 0. État d'avancement
 
 | Phase | Contenu | État |
 |---|---|---|
-| A | Registre, `app-dynamic-fields`, administration des champs, hub « Personnalisation », règle gateway générique, branchement étude + avis CE | Livré |
-| A | Écrans de création/édition du médicament et du dossier CTC | Livré (le médicament n'a pas d'édition des champs natifs : pas de `PUT` backend) |
-| A (reste) | Migration livrée par la bibliothèque au lieu de SQL copié par service | **Non fait** (question Q4) |
-| B | Valeurs modifiables après création (avis CE, médicament, étude, dossier CTC) par l'API `custom-values` ; `sensitive` honoré (lecture, écriture, listes, envois automatiques) | Livré, SQL non exécuté |
-| C1 | Facture (brouillon seulement), contrats financiers | Livré (API + saisie) |
-| C2 | Dispensation, stock de médicaments | Livré (API + saisie) |
-| C3 | Réunion, rapport annuel, courrier, membre du comité (+ écran des membres) | Livré |
-| C4 | Documents | Livré (API + saisie) |
-| C (autres) | CTC : Trial Desk, visites, événements qualité, statistiques ; étude : contacts, soumissions | Livré |
-| C5, C6 | Échange (portail externe), administration | **Reportés** (D1, D8) |
-| D | API de recherche par champ ; colonnes `custom:<clé>` dans les profils d'export de facture (API + écran) ; filtre dans la liste des documents (page chargée) | Livré |
-| D | Exports Excel/CSV étude, avis, CTC, pharmacie, documents | **N'existent pas** (inventaire fait) : les créer est une décision produit (Q1) |
-| D | Filtre sur toute la liste des études | Non fait : la liste filtre côté serveur (Q2) |
-| D | PDF et e-mails | Non fait par décision (D5) |
-| E | Test de conformité réutilisable (6 services), tests PostgreSQL Testcontainers (billing, study ; écrits, jamais exécutés), revue sécurité, limites de taille, checklist, procédure de désabonnement | Livré (hors exécution sur base) |
+| A | Registre, `app-dynamic-fields`, administration des champs (dont drapeaux « sensible » et « imprimable »), hub « Personnalisation », règle gateway générique | Livré |
+| A | Création/édition du médicament et du dossier CTC ; migrations livrées par la bibliothèque | Livré (médicament : pas d'édition des champs natifs, pas de `PUT` backend) |
+| B | Valeurs modifiables après création par l'API `custom-values` (avis CE, médicament, étude, dossier CTC) ; `sensitive` honoré | Livré, SQL non exécuté |
+| C | Facture, contrats, dispensations, stock, réunions, rapports annuels, courriers, membres du comité (écran créé), Trial Desk, visites, qualité, statistiques, contacts et soumissions d'étude, documents, demandes d'échange (personnel + portail externe) | Livré (API + saisie). Demandes d'échange : pas d'écran du personnel pour les traiter |
+| D | Recherche par champ (API) ; filtre serveur dans la liste des études ; filtre dans la liste des documents (page chargée) ; colonnes `custom:<clé>` des profils d'export de facture (API + écran) ; exports Excel études, avis CE, dossiers CTC avec colonnes de champs (API + boutons) | Livré |
+| D | PDF de facture : bloc « Informations complémentaires » (champs « imprimables ») | Livré ; validation comptable non faite ; e-mails : aucun e-mail ne concerne une seule facture, rien ajouté |
+| E | Test de conformité réutilisable (7 services), tests PostgreSQL Testcontainers (billing, study ; jamais exécutés), revue sécurité, limites de taille, checklist, procédure de désabonnement | Livré hors exécution sur base |
+| Hors périmètre | Administration (utilisateurs, tenants) | Exclu (D1) |
+
+**À faire quand Docker est disponible** : `mvn test -pl billing-service,study-service -am -Dtest='*JdbcStoresIntegrationTest' -Dsurefire.failIfNoSpecifiedTests=false`, puis démarrage réel de chaque service (migrations Liquibase) et recette de bout en bout.
 
 ## 1. Point de départ réel
 
