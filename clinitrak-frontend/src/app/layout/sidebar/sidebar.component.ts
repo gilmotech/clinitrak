@@ -203,6 +203,15 @@ export class SidebarComponent {
       route: '/notifications',
     },
     {
+      label: 'Libellés',
+      icon: 'pi pi-tags',
+      route: '/admin/labels',
+      roles: [
+        SystemRole.ADMIN_TENANT,
+        SystemRole.SUPER_ADMIN,
+      ],
+    },
+    {
       label: 'Administration',
       icon: 'pi pi-cog',
       route: '/admin',

@@ -32,6 +32,12 @@ export const ADMIN_ROUTES: Routes = [
     title: 'CliniTrak — Gestion des utilisateurs',
   },
   {
+    path: 'labels',
+    loadComponent: () =>
+      import('./labels/labels-admin.component').then(m => m.LabelsAdminComponent),
+    title: 'CliniTrak — Libellés',
+  },
+  {
     path: 'audit',
     loadComponent: () =>
       import('./audit-log-viewer/audit-log-viewer.component').then(m => m.AuditLogViewerComponent),

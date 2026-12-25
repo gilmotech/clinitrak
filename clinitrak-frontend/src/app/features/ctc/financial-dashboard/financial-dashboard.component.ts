@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerCtcLabels } from '../../../core/labels/ctc.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormsModule, Validators } from '@angular/forms';
@@ -42,7 +44,7 @@ const CURRENCY_OPTIONS = [
 @Component({
   selector: 'app-financial-dashboard',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     ReactiveFormsModule,
@@ -171,13 +173,13 @@ const CURRENCY_OPTIONS = [
           >
             <ng-template pTemplate="header">
               <tr class="tw-bg-gray-50">
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Étude</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Type</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Date</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Montant</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Devise</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Statut</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Facturation</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.study' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.type' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.date' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.amount' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.currency' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.status' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.billing' | t }}</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-contract>
@@ -253,19 +255,19 @@ const CURRENCY_OPTIONS = [
             }
             <div class="tw-grid tw-grid-cols-3 tw-gap-3">
               <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Client à facturer *</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.customer' | t }} *</label>
                 <input class="tw-border tw-rounded tw-p-2" [disabled]="!planEditable()" [(ngModel)]="planCustomer" />
               </div>
               <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">TVA (%) *</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.vatRate' | t }} *</label>
                 <input class="tw-border tw-rounded tw-p-2" type="number" min="0" max="100" [disabled]="!planEditable()" [(ngModel)]="planVatRate" />
               </div>
               <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° de TVA</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.vatNumber' | t }}</label>
                 <input class="tw-border tw-rounded tw-p-2" [disabled]="!planEditable()" [(ngModel)]="planVat" />
               </div>
               <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Adresse</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.address' | t }}</label>
                 <input class="tw-border tw-rounded tw-p-2" [disabled]="!planEditable()" [(ngModel)]="planAddress" />
               </div>
             </div>
@@ -388,7 +390,7 @@ const CURRENCY_OPTIONS = [
           </div>
 
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Conditions de paiement</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.paymentTerms' | t }}</label>
             <input pInputText formControlName="paymentTerms" placeholder="Ex : 30 jours fin de mois" class="tw-w-full" />
           </div>
 
@@ -412,6 +414,9 @@ const CURRENCY_OPTIONS = [
   `,
 })
 export class FinancialDashboardComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerCtcLabels();
+
 
   private readonly ctcService = inject(CtcService);
   private readonly fb = inject(FormBuilder);

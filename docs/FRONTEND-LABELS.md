@@ -10,16 +10,19 @@ Les écrans n'écrivent plus les noms de champs en dur : ils demandent un libell
 <label>{{ 'billing.customer.name' | t }} *</label>
 ```
 
-## État (v1)
-- **Migré** : en-têtes et libellés de champs de la facture (liste, formulaire, détail, paramètres) et les statuts.
-- **Non migré** : phrases d'aide, messages d'erreur/succès, boutons, titres, écran des profils d'export, autres modules (CTC, pharmacie, éthique, études).
-- **Aucun réglage ni API** : `setOverrides` n'est appelé nulle part. Rien n'est stocké côté serveur.
+## Personnalisation par établissement (livrée)
+- **Stockage** : auth-service, table `tenant_labels` (V7) — une ligne par libellé redéfini ; pas de ligne = libellé par défaut.
+- **API** : `GET /api/v1/tenants/me/labels` (tout utilisateur connecté, pour afficher les écrans), `PUT` (ADMIN_TENANT / SUPER_ADMIN, **remplacement complet** ; map vide = tout rétablir). Validation : clé `module.objet.champ` (minuscule en tête, 2 à 5 segments), texte de 1 à 80 caractères sans caractère de contrôle, 500 libellés maximum. Le serveur ne connaît pas le catalogue des clés : une clé inconnue est stockée sans effet.
+- **Chargement** : après connexion et à la restauration de session (`LabelsApiService.load`), vidé à la déconnexion. Échec de chargement = libellés par défaut.
+- **Écran** : Administration → « Libellés » (`/admin/labels`, administrateurs) : texte par défaut, champ de saisie, « Enregistrer », « Tout rétablir ». Seules les valeurs renseignées et différentes du défaut sont envoyées.
+- Pas d'historique des modifications ni de journal d'audit dédié (l'audit générique des contrôleurs s'applique).
 
-## Pour la v2 (non fait)
-1. Stocker les libellés personnalisés par tenant (auth-service, qui possède déjà la configuration du tenant) et les charger après connexion → `setOverrides`.
-2. Écran d'administration de renommage (clé, défaut, libellé personnalisé).
-3. Champs ajoutables : réutiliser le module `custom-fields` (déjà utilisé par les études CTC) pour les objets de facturation ; il faut décider quels objets (facture, ligne, contrat) et comment les exporter (colonnes d'export, PDF).
-4. Migrer progressivement les autres écrans et modules, une clé par champ ; ne jamais renommer une clé existante.
-5. Langues : le même mécanisme peut porter une traduction (défaut par langue).
+## État
+- **Migré** : facturation (en-têtes et champs de la facture : liste, formulaire, détail, paramètres ; statuts) et CTC (tableau des contrats financiers, champs du plan de facturation).
+- **Non migré** : phrases d'aide, messages, boutons, titres, écran des profils d'export (termes de configuration plutôt que champs métier), autres modules (pharmacie, éthique, études, documents, admin).
+- **Pour migrer un module** : créer `core/labels/<module>.labels.ts` (dictionnaire + `register<Module>Labels()`), remplacer les textes par `{{ 'clé' | t }}`, l'enregistrer dans `LabelsAdminComponent` (il propose automatiquement ses clés), ajouter le titre dans `GROUP_TITLES`. Ne jamais renommer une clé existante.
 
-Limites à connaître : un libellé renommé n'affecte ni le PDF des factures, ni les e-mails, ni les colonnes d'export (côté serveur) ; les mentions légales ne doivent pas être rendues modifiables sans validation comptable.
+## Reste pour la v2 complète (non fait)
+1. Champs ajoutables : réutiliser `custom-fields` pour les objets de facturation (quels objets ? comment les exporter ?).
+2. Libellés par langue.
+3. Les libellés ne modifient ni le PDF des factures, ni les e-mails, ni les colonnes d'export (côté serveur). Les mentions légales ne doivent pas être modifiables sans validation comptable.

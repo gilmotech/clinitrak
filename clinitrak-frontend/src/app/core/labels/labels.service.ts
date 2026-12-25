@@ -27,6 +27,16 @@ export class LabelService {
     this.overrides.set({ ...dictionary });
   }
 
+  /** @returns les libellés par défaut connus (clé → texte), pour l'écran d'administration */
+  defaultEntries(): [string, string][] {
+    return Object.entries(this.defaults()).sort(([a], [b]) => a.localeCompare(b));
+  }
+
+  /** @returns les personnalisations en vigueur (clé → texte) */
+  currentOverrides(): LabelDictionary {
+    return this.overrides();
+  }
+
   /**
    * @param key clé du libellé
    * @returns le libellé du tenant, sinon le défaut, sinon la clé. Lit des signaux : appelé depuis un template ou un

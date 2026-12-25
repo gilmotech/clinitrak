@@ -25,5 +25,7 @@
     <include file="V5__module_custom_fields.sql" relativeToChangelogFile="true"/>
     <!-- V6 : rôles métier manquants -->
     <include file="V6__missing_business_roles.sql" relativeToChangelogFile="true"/>
+    <!-- V7 : libellés personnalisés par tenant -->
+    <include file="V7__tenant_labels.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap, catchError, throwError } from 'rxjs';
 import { environment } from '@env/environment';
 import { AuthTokens, LoginCredentials } from '../models/user.model';
+import { LabelsApiService } from '../labels/labels-api.service';
 import {
   clearAuthState,
   setAuthenticated,
@@ -27,6 +28,7 @@ export class AuthService {
 
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly labelsApi = inject(LabelsApiService);
 
   private readonly AUTH_URL = `${environment.apiBaseUrl}/v1/auth`;
   private readonly ACCESS_TOKEN_KEY  = 'ct_access_token';
@@ -44,6 +46,7 @@ export class AuthService {
       tap(response => {
         this.storeTokens(response.accessToken, response.refreshToken);
         setAuthenticated(response.user, response.accessToken, response.refreshToken);
+        this.labelsApi.load();
       }),
       catchError(err => {
         setAuthError(err.error?.detail ?? 'Identifiants invalides');
@@ -87,6 +90,7 @@ export class AuthService {
     }
     this.clearStoredTokens();
     clearAuthState();
+    this.labelsApi.clear();
     this.router.navigate(['/auth/login']);
   }
 
@@ -118,6 +122,7 @@ export class AuthService {
           token,
           this.getStoredRefreshToken() ?? ''
         );
+        this.labelsApi.load();
       } else {
         // Token expiré — tenter un refresh
         this.refreshToken().subscribe({ error: () => {} });
