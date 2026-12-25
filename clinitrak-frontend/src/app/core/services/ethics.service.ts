@@ -5,6 +5,8 @@ import { environment } from '../../../environments/environment';
 import {
   AgendaItemResponse,
   AnnualReportResponse,
+  CommitteeMemberRequest,
+  CommitteeMemberResponse,
   CorrespondenceGenerateRequest,
   CorrespondenceResponse,
   DecisionUpdateRequest,
@@ -278,5 +280,41 @@ export class EthicsService {
    */
   downloadPdf(id: string): Observable<Blob> {
     return this.http.get(`${this.API}/correspondence/${id}/pdf`, { responseType: 'blob' });
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // Membres du comité
+  // ─────────────────────────────────────────────────────────────
+
+  /**
+   * Liste les membres et experts du comité.
+   *
+   * @param includeInactive inclure les membres désactivés
+   * @returns membres
+   */
+  getCommitteeMembers(includeInactive = false): Observable<CommitteeMemberResponse[]> {
+    const params = new HttpParams().set('includeInactive', includeInactive);
+    return this.http.get<CommitteeMemberResponse[]>(`${this.API}/committee/members`, { params });
+  }
+
+  /**
+   * Ajoute un membre ou un expert (coordination).
+   *
+   * @param request données du membre
+   * @returns membre créé (avec son identifiant)
+   */
+  createCommitteeMember(request: CommitteeMemberRequest): Observable<CommitteeMemberResponse> {
+    return this.http.post<CommitteeMemberResponse>(`${this.API}/committee/members`, request);
+  }
+
+  /**
+   * Modifie un membre ou un expert (coordination).
+   *
+   * @param id identifiant du membre
+   * @param request nouvelles valeurs
+   * @returns membre modifié
+   */
+  updateCommitteeMember(id: string, request: CommitteeMemberRequest): Observable<CommitteeMemberResponse> {
+    return this.http.put<CommitteeMemberResponse>(`${this.API}/committee/members/${id}`, request);
   }
 }

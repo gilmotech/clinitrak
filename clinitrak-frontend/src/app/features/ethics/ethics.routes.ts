@@ -38,6 +38,11 @@ export const ETHICS_ROUTES: Routes = [
     title: 'CliniTrak — Détail réunion',
   },
   {
+    path: 'committee',
+    loadComponent: () => import('./committee-members/committee-members.component').then(m => m.CommitteeMembersComponent),
+    title: 'CliniTrak — Membres du comité',
+  },
+  {
     path: 'correspondence',
     loadComponent: () => import('./correspondence-generator/correspondence-generator.component').then(m => m.CorrespondenceGeneratorComponent),
     title: 'CliniTrak — Correspondances',

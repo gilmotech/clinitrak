@@ -53,6 +53,8 @@ import {
           <p-button label="Facturer" icon="pi pi-euro" severity="secondary" [outlined]="true"
                     routerLink="/billing/new" [queryParams]="{ description: 'Prestation comité d’éthique' }" />
         }
+        <p-button label="Membres du comité" icon="pi pi-users" severity="secondary" [outlined]="true"
+                  routerLink="/ethics/committee" />
         <p-button
           label="Nouvel avis CE"
           icon="pi pi-plus"

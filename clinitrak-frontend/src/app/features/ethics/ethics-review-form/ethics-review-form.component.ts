@@ -1,3 +1,5 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { canWriteEthics } from '../ethics.permissions';
 import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
 import { LabelPipe } from '../../../core/labels/labels.service';
 import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
@@ -39,7 +41,7 @@ import {
 @Component({
   selector: 'app-ethics-review-form',
   standalone: true,
-  imports: [DynamicFieldsComponent, LabelPipe, 
+  imports: [DynamicFieldsComponent, CustomValuesPanelComponent, LabelPipe, 
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,
@@ -185,6 +187,12 @@ import {
               </div>
 
             </form>
+          }
+
+          @if (existingReview(); as review) {
+            <div class="tw-px-6 tw-pb-6">
+              <app-custom-values-panel objectType="ETHICS_REVIEW" [objectId]="review.id" [editable]="canWrite()" />
+            </div>
           }
         </div>
       }
@@ -377,6 +385,9 @@ export class EthicsReviewFormComponent implements OnInit {
   protected readonly isLoadingReview = signal(false);
   /** Avis existant chargé en mode décision. */
   protected readonly existingReview = signal<EthicsReviewResponse | null>(null);
+
+  /** Vrai si l'utilisateur peut modifier les champs personnalisés de l'avis. */
+  protected readonly canWrite = canWriteEthics();
 
   /** Formulaire réactif pour le mode création. */
   protected createForm!: FormGroup;

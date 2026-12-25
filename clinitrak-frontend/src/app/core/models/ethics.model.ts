@@ -312,3 +312,34 @@ export const ANNUAL_REPORT_STATUS_SEVERITY: Record<string, PrimeNGSeverity> = {
   REVIEWED: 'success',
   WAIVED:   'secondary',
 };
+
+/** Rôle d'un membre dans le comité (miroir de l'énumération MemberRole du service). */
+export type CommitteeMemberRole = 'CHAIR' | 'MEMBER' | 'EXPERT';
+
+/** Options de rôle pour les listes déroulantes. */
+export const COMMITTEE_MEMBER_ROLE_OPTIONS: { label: string; value: CommitteeMemberRole }[] = [
+  { label: 'Président', value: 'CHAIR' },
+  { label: 'Membre', value: 'MEMBER' },
+  { label: 'Expert', value: 'EXPERT' },
+];
+
+/** Membre ou expert du comité (réponse de {@code /committee/members}). */
+export interface CommitteeMemberResponse {
+  id: string;
+  fullName: string;
+  email: string | null;
+  specialty: string | null;
+  memberRole: CommitteeMemberRole;
+  userId: string | null;
+  active: boolean;
+}
+
+/** Corps de création / modification d'un membre. */
+export interface CommitteeMemberRequest {
+  fullName: string;
+  email?: string | null;
+  specialty?: string | null;
+  memberRole: CommitteeMemberRole;
+  userId?: string | null;
+  active?: boolean;
+}
