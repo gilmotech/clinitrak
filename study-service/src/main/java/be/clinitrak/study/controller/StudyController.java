@@ -2,6 +2,7 @@ package be.clinitrak.study.controller;
 
 import be.clinitrak.study.domain.entity.StudyStatusHistory;
 import be.clinitrak.study.dto.*;
+import be.clinitrak.study.service.StudyExportService;
 import be.clinitrak.study.service.StudyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -14,7 +15,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -40,6 +44,7 @@ import java.util.UUID;
 public class StudyController {
 
     private final StudyService studyService;
+    private final StudyExportService studyExportService;
 
     // ----------------------------------------------------------------
     // Études cliniques — CRUD
@@ -65,6 +70,31 @@ public class StudyController {
     ) {
         Page<StudySummaryResponse> page = studyService.searchStudies(criteria, pageable);
         return ResponseEntity.ok(PageResponse.from(page));
+    }
+
+    /**
+     * Exporte les études correspondant aux critères de la liste au format Excel (.xlsx), avec une colonne par champ
+     * configurable lisible par l'appelant. Placé avant {@code /{id}}.
+     *
+     * @param criteria mêmes critères que la liste (dont {@code customKey}/{@code customValue})
+     * @return le fichier .xlsx en pièce jointe
+     */
+    @GetMapping("/export")
+    @Operation(summary = "Exporter les études (Excel)",
+        description = "Mêmes critères et droits que la liste ; 10 000 lignes au maximum")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Fichier .xlsx"),
+        @ApiResponse(responseCode = "400", description = "Critères invalides ou plus de 10 000 lignes"),
+        @ApiResponse(responseCode = "404", description = "Champ personnalisé inconnu ou illisible"),
+        @ApiResponse(responseCode = "401", description = "Non authentifié")
+    })
+    public ResponseEntity<byte[]> exportStudies(@ModelAttribute StudySearchCriteria criteria) {
+        byte[] content = studyExportService.export(criteria);
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .filename("etudes-" + java.time.LocalDate.now() + ".xlsx").build().toString())
+            .contentType(MediaType.parseMediaType(StudyExportService.XLSX_CONTENT_TYPE))
+            .body(content);
     }
 
     /**

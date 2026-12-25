@@ -7,6 +7,8 @@ import be.clinitrak.study.dto.*;
 import be.clinitrak.study.exception.StudyException;
 import be.clinitrak.study.exception.StudyNotFoundException;
 import be.clinitrak.fields.CustomFields;
+import be.clinitrak.fields.CustomValuesService;
+import be.clinitrak.fields.FieldException;
 import be.clinitrak.study.mapper.StudyMapper;
 import be.clinitrak.study.specification.ClinicalStudySpecification;
 import be.clinitrak.study.tenant.TenantContext;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +49,7 @@ public class StudyService {
     private final PatientRepository patientRepository;
     private final StudyMapper studyMapper;
     private final CustomFields customFields;
+    private final CustomValuesService customValues;
 
     // ----------------------------------------------------------------
     // Études cliniques
@@ -61,11 +65,53 @@ public class StudyService {
      */
     public Page<StudySummaryResponse> searchStudies(StudySearchCriteria criteria, Pageable pageable) {
         UUID tenantId = resolveTenantId();
-        log.debug("Recherche d'études pour le tenant {} avec critères : {}", tenantId, criteria);
+        log.debug("Recherche d'études pour le tenant {} (filtre champ configurable : {})", tenantId,
+            criteria.customKey() != null);
 
-        var spec = ClinicalStudySpecification.buildFrom(criteria, tenantId);
-        return studyRepository.findAll(spec, pageable)
+        return studyRepository.findAll(buildSpecification(criteria), pageable)
             .map(studyMapper::toSummary);
+    }
+
+    /**
+     * Construit la spécification de recherche, filtre par champ configurable compris (liste et export).
+     *
+     * @param criteria critères de recherche
+     * @return spécification prête pour le repository (tenant courant)
+     * @throws StudyException  400 si {@code customKey}/{@code customValue} sont incomplets ou si le filtre retient plus de
+     *                         {@value #MAX_CUSTOM_FILTER_IDS} études
+     * @throws FieldException  404 si la clé n'est pas un champ actif, non système et lisible par l'appelant
+     */
+    public Specification<ClinicalStudy> buildSpecification(StudySearchCriteria criteria) {
+        UUID tenantId = resolveTenantId();
+        return ClinicalStudySpecification.buildFrom(criteria, tenantId, customFilterIds(criteria));
+    }
+
+    /**
+     * Résout le filtre par champ configurable en identifiants (réutilise {@link CustomValuesService#search}, donc ses
+     * contrôles de droits ; la valeur n'est jamais journalisée).
+     */
+    private Set<UUID> customFilterIds(StudySearchCriteria criteria) {
+        boolean hasKey = org.springframework.util.StringUtils.hasText(criteria.customKey());
+        boolean hasValue = criteria.customValue() != null && !criteria.customValue().isEmpty();
+        if (!hasKey && !hasValue) {
+            return null;
+        }
+        if (hasKey != hasValue) {
+            throw new StudyException("Les paramètres customKey et customValue vont ensemble");
+        }
+        Set<UUID> ids = new LinkedHashSet<>();
+        int page = 0;
+        CustomValuesService.SearchResult result;
+        do {
+            result = customValues.search(OBJECT_TYPE, criteria.customKey().trim(), criteria.customValue(), page++,
+                CustomValuesService.MAX_PAGE_SIZE);
+            ids.addAll(result.ids());
+            if (ids.size() > MAX_CUSTOM_FILTER_IDS) {
+                throw new StudyException("Le filtre par champ personnalisé retient trop d'études (plus de "
+                    + MAX_CUSTOM_FILTER_IDS + ") : ajoutez un critère");
+            }
+        } while (result.hasMore());
+        return ids;
     }
 
     /**
@@ -517,6 +563,9 @@ public class StudyService {
      */
     /** Type d'objet des champs configurables de ce service. */
     public static final String OBJECT_TYPE = "STUDY";
+
+    /** Plafond d'études retenues par le filtre {@code customKey}/{@code customValue} (400 au-delà). */
+    public static final int MAX_CUSTOM_FILTER_IDS = 5000;
 
     /** Transitions de statut d'une étude (règles par défaut) ; CLOSED et WITHDRAWN sont finaux. */
     static final Map<StudyStatus, java.util.Set<StudyStatus>> STUDY_TRANSITIONS = Map.of(

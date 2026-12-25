@@ -27,6 +27,9 @@ import java.time.LocalDate;
  * @param startDateFrom    date de début minimale (incluse)
  * @param startDateTo      date de début maximale (incluse)
  * @param isSponsorCusl    si non null, filtre sur le flag CUSL
+ * @param customKey        clé d'un champ configurable actif, non système et lisible par l'appelant (avec {@code customValue})
+ * @param customValue      valeur exacte recherchée dans ce champ (comparaison textuelle) ; {@code customKey} et {@code customValue}
+ *                         vont ensemble, un seul des deux est refusé (400)
  */
 public record StudySearchCriteria(
     String ethicsNumber,
@@ -40,7 +43,9 @@ public record StudySearchCriteria(
     StudyPhase phase,
     LocalDate startDateFrom,
     LocalDate startDateTo,
-    Boolean isSponsorCusl
+    Boolean isSponsorCusl,
+    String customKey,
+    String customValue
 ) {
     /**
      * Constructeur compact pour validation des invariants.

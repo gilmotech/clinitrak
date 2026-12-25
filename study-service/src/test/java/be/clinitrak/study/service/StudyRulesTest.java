@@ -43,7 +43,8 @@ class StudyRulesTest {
     @BeforeEach
     void setUp() {
         service = new StudyService(studies, mock(StudyStatusHistoryRepository.class), mock(StudyContactRepository.class),
-            mock(SubmissionRepository.class), patients, mapper, mock(be.clinitrak.fields.CustomFields.class));
+            mock(SubmissionRepository.class), patients, mapper, mock(be.clinitrak.fields.CustomFields.class),
+            mock(be.clinitrak.fields.CustomValuesService.class));
         TenantContext.setTenantId(tenant.toString());
         var response = mock(be.clinitrak.study.dto.StudyResponse.class);
         lenient().when(response.withCustomFields(any())).thenReturn(response);

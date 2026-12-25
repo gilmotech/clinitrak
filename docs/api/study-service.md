@@ -176,6 +176,7 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 | 17 | PATCH | `/studies/{id}/patients/{patientId}/status` | Changer statut patient |
 | 18 | DELETE | `/studies/{id}/patients/{patientId}` | Retirer un patient |
 | 19 | GET | `/studies/statistics` | Statistiques globales |
+| 20 | GET | `/studies/export` | Export Excel (.xlsx) des études |
 
 ---
 
@@ -201,9 +202,15 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 | startDateFrom | date | Format ISO 8601 (YYYY-MM-DD) |
 | startDateTo | date | Format ISO 8601 |
 | isSponsorCusl | boolean | Études promoteur CUSL uniquement |
+| customKey | string | Clé d'un champ configurable (actif, non système, lisible par l'appelant) ; va avec `customValue` |
+| customValue | string | Valeur exacte (comparaison textuelle : `true`, `12.5`, `2026-03-01`) du champ `customKey` |
 | page | int | Numéro de page (défaut: 0) |
 | size | int | Taille de page (défaut: 20, max: 100) |
 | sort | string | Ex: `title,asc` ou `createdAt,desc` |
+
+**Filtre par champ configurable** : `customKey` et `customValue` s'ajoutent aux autres critères (ET). Un seul des deux = 400 ;
+clé inconnue, inactive, système ou illisible (rôle, champ `sensitive`) = 404 ; plus de 5000 études correspondantes = 400 (ajouter un critère).
+Les ids sont résolus par `CustomValuesService.search`, puis la requête est restreinte par `id IN (...)` : la pagination et le tri restent ceux de la liste.
 
 **Response 200** :
 ```json
@@ -643,6 +650,28 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 **Response 204** : No Content
 
 **Codes d'erreur** : 401, 403, 404, 422
+
+---
+
+### 20. GET /api/v1/studies/export
+
+**Description** : Export Excel (.xlsx, une feuille « Études ») des études qui correspondent aux critères de la liste.
+
+**Accès** : mêmes droits que `GET /api/v1/studies` (tout utilisateur authentifié, tenant courant).
+
+**Query Parameters** : mêmes critères que la liste (y compris `customKey` / `customValue`) ; `page`, `size` et `sort` sont ignorés (tri par numéro d'étude).
+
+**Colonnes** : N° étude, N° CE, EudraCT, CTIS, Titre, Acronyme, Type d'étude, Statut, Type de promoteur, Promoteur, Promoteur CUSL, Investigateur principal,
+Domaine thérapeutique, Phase, Date de début, Date de fin, Date d'approbation, Inclusions cibles, Inclusions actuelles ; puis **une colonne par champ configurable
+actif, non système et lisible par l'appelant** (ordre `displayOrder`, en-tête = libellé). Valeur absente = cellule vide ; listes jointes par `; ` ; un texte
+commençant par `=`, `+`, `-`, `@`, tabulation ou retour chariot est préfixé d'une apostrophe (neutralisation des formules). Un champ `sensitive` n'est exporté
+que pour les rôles qui peuvent le lire. Valeurs lues par un appel groupé `valuesFor` par tranche de 5000 études.
+
+**Response 200** : `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment; filename="etudes-AAAA-MM-JJ.xlsx"`.
+
+**Limite** : 10 000 lignes ; au-delà, 400 (ProblemDetail) avec le nombre de correspondances. Journalisation : nombre de lignes et de colonnes uniquement, jamais de valeur.
+
+**Codes d'erreur** : 400, 401, 404 (champ personnalisé inconnu ou illisible)
 
 ---
 

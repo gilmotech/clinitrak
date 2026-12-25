@@ -69,10 +69,15 @@ Erreurs : 400 ProblemDetail listant les champs en cause **sans écho des valeurs
   filtrée par les rôles de lecture de l'appelant (max 5000 ids). Usage : un seul appel par export avec les ids des lignes,
   puis une colonne par `customFields.definitions(type)` lisible ; ne pas l'appeler ligne par ligne. Branché : les **profils d'export comptable de billing**
   (colonnes `custom:<clé>`, voir `billing-service.md`) ; envois sortants (webhook/planifiés) sans champ `sensitive`. Inventaire des exports Excel/CSV
-  (audit phase D) : study, ethics, ctc, pharmacy et document-service n'en exposent **aucun** (pharmacy ne fait que des *imports* CSV/XLSX du
+  (audit phase D) : ethics, ctc, pharmacy et document-service n'en exposent **aucun** (study : voir ci-dessous) (pharmacy ne fait que des *imports* CSV/XLSX du
   catalogue et des stocks ; les PDF/courriers ne portent pas de champs configurables). Il n'y a donc rien à brancher ; le premier export
   Excel ajouté devra suivre le modèle billing (`InvoiceCustomColumns` : un `valuesFor` par tranche de 5000 ids, champs actifs, non système et
   lisibles, ordre `displayOrder`, listes jointes par `; `, formules neutralisées).
+
+**Études (study-service)** : `GET /api/v1/studies/export` produit un vrai .xlsx (Apache POI 5.2.5, comme pharmacy) : colonnes natives puis une colonne par champ actif,
+non système et lisible (modèle `InvoiceCustomColumns`), un `valuesFor` par tranche de 5000, plafond 10 000 lignes. Le **filtre par champ** `customKey`/`customValue`
+s'applique à la liste `GET /api/v1/studies` et à l'export : ids résolus par `CustomValuesService.search` (pages de 100, plafond 5000 ids, 400 au-delà) puis `id IN (...)`.
+Détail : `study-service.md`. SQL de recherche non exécuté sur PostgreSQL.
 
 ## Brancher un nouvel objet (ethics, pharmacy, ctc…)
 

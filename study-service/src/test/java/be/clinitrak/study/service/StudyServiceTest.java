@@ -65,6 +65,9 @@ class StudyServiceTest {
     @Mock
     private be.clinitrak.fields.CustomFields customFields;
 
+    @Mock
+    private be.clinitrak.fields.CustomValuesService customValues;
+
     @InjectMocks
     private StudyService studyService;
 
@@ -248,7 +251,7 @@ class StudyServiceTest {
     void searchStudies_shouldReturnPageOfSummaries() {
         // given
         StudySearchCriteria criteria = new StudySearchCriteria(
-            null, null, null, null, "onco", null, null, "Oncologie", null, null, null, null
+            null, null, null, null, "onco", null, null, "Oncologie", null, null, null, null, null, null
         );
         Pageable pageable = Pageable.ofSize(20);
 
@@ -270,6 +273,80 @@ class StudyServiceTest {
         assertThat(result).isNotNull();
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).studyNumber()).isEqualTo("ST-2026-00001");
+    }
+
+    @Test
+    @DisplayName("searchStudies — le filtre par champ configurable restreint aux ids trouvés (pages de 100 jointes)")
+    @SuppressWarnings("unchecked")
+    void searchStudies_customFilter_collectsAllPages() {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        when(customValues.search("STUDY", "bras", "A", 0, 100))
+            .thenReturn(new be.clinitrak.fields.CustomValuesService.SearchResult(List.of(a), 0, 100, true));
+        when(customValues.search("STUDY", "bras", "A", 1, 100))
+            .thenReturn(new be.clinitrak.fields.CustomValuesService.SearchResult(List.of(b), 1, 100, false));
+        Pageable pageable = Pageable.ofSize(20);
+        when(studyRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(new PageImpl<>(List.of()));
+
+        studyService.searchStudies(criteriaWithCustom("bras", "A"), pageable);
+
+        verify(customValues).search("STUDY", "bras", "A", 0, 100);
+        verify(customValues).search("STUDY", "bras", "A", 1, 100);
+        verify(studyRepository).findAll(any(Specification.class), eq(pageable));
+    }
+
+    @Test
+    @DisplayName("searchStudies — sans filtre personnalisé, aucune recherche de valeurs")
+    @SuppressWarnings("unchecked")
+    void searchStudies_noCustomFilter_doesNotCallCustomValues() {
+        Pageable pageable = Pageable.ofSize(20);
+        when(studyRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(new PageImpl<>(List.of()));
+
+        studyService.searchStudies(criteriaWithCustom(null, null), pageable);
+
+        verifyNoInteractions(customValues);
+    }
+
+    @Test
+    @DisplayName("searchStudies — customKey sans customValue (ou l'inverse) = 400")
+    void searchStudies_incompleteCustomFilter_isRejected() {
+        assertThatThrownBy(() -> studyService.searchStudies(criteriaWithCustom("bras", null), Pageable.ofSize(20)))
+            .isInstanceOf(StudyException.class)
+            .hasMessageContaining("customKey");
+        assertThatThrownBy(() -> studyService.searchStudies(criteriaWithCustom(null, "A"), Pageable.ofSize(20)))
+            .isInstanceOf(StudyException.class);
+        verifyNoInteractions(customValues);
+    }
+
+    @Test
+    @DisplayName("searchStudies — champ inconnu ou illisible : l'erreur 404 de la bibliothèque est propagée")
+    void searchStudies_unknownCustomKey_propagates404() {
+        when(customValues.search(eq("STUDY"), eq("secret"), any(), anyInt(), anyInt()))
+            .thenThrow(new be.clinitrak.fields.FieldException(org.springframework.http.HttpStatus.NOT_FOUND, "Champ inconnu"));
+
+        assertThatThrownBy(() -> studyService.searchStudies(criteriaWithCustom("secret", "x"), Pageable.ofSize(20)))
+            .isInstanceOf(be.clinitrak.fields.FieldException.class)
+            .extracting(e -> ((be.clinitrak.fields.FieldException) e).getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    @DisplayName("searchStudies — plus de 5000 études retenues par le filtre = 400")
+    void searchStudies_tooManyCustomMatches_isRejected() {
+        when(customValues.search(eq("STUDY"), eq("bras"), eq("A"), anyInt(), eq(100))).thenAnswer(inv -> {
+            List<UUID> ids = new java.util.ArrayList<>();
+            for (int i = 0; i < 100; i++) {
+                ids.add(UUID.randomUUID());
+            }
+            return new be.clinitrak.fields.CustomValuesService.SearchResult(ids, inv.getArgument(3), 100, true);
+        });
+
+        assertThatThrownBy(() -> studyService.searchStudies(criteriaWithCustom("bras", "A"), Pageable.ofSize(20)))
+            .isInstanceOf(StudyException.class)
+            .hasMessageContaining("5000");
+    }
+
+    private static StudySearchCriteria criteriaWithCustom(String key, String value) {
+        return new StudySearchCriteria(null, null, null, null, null, null, null, null, null, null, null, null, key, value);
     }
 
     // ----------------------------------------------------------------
