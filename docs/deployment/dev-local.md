@@ -194,19 +194,25 @@ Les comptes, mots de passe et URL de la recette sont dans `scripts/dev/.generate
   exposer cette pile sur un réseau partagé, ne pas la déployer.
 - `.env` et `scripts/dev/.generated/` sont ignorés par git (`.gitignore`, `scripts/dev/.gitignore`). Ne jamais committer `.env` ni `.env.prod`.
 
-## Écarts constatés dans `docker-compose.yml` (corrigés par la surcharge, à reprendre à la source)
+## Ce qui a été corrigé dans `docker-compose.yml`
 
-`docker-compose.dev.yml` ne modifie pas `docker-compose.yml` ; il contourne ces points :
+`docker compose up` fonctionne désormais sans la surcharge pour tout ce qui était un vrai défaut ; `docker-compose.dev.yml` ne garde que le propre au
+développement (ports liés à `127.0.0.1`, heap JVM plafonné, limite de débit d'auth relevée, journaux réduits) :
 
-1. **Build impossible** : les Dockerfiles par service font `COPY ../pom.xml` hors de leur contexte ; la surcharge utilise `deploy/Dockerfile` (contexte = racine).
-2. **Healthchecks `curl`** (auth, study, ethics) alors que l'image alpine n'a que `wget` : les services dépendants ne démarrent jamais.
-3. **Gateway** sans `REDIS_PASSWORD`, et routes study/ethics par défaut sur 8092/8093 alors que le compose les fait écouter sur 8082/8083.
-4. **auth** sans amorçage du SUPER_ADMIN ni clients de service (batch, exchange).
-5. **exchange, batch, admin** sans `AUTH_SERVICE_URL` (défaut `localhost`, inatteignable dans un conteneur) ; secrets de jetons de service absents.
-6. **billing** sans port publié ; **ctc** sans `BILLING_SERVICE_URL`.
-7. **redis** : `--requirepass` vide fait lire `--appendonly` comme mot de passe.
-8. **Ports** publiés sur toutes les interfaces avec des mots de passe de dev.
-9. `.env.example` : `JWT_SECRET`/`EXCHANGE_JWT_SECRET` ne sont pas du Base64 valide alors que tous les services les décodent en Base64.
+1. **Builds** : tous les services se construisent avec `deploy/Dockerfile` (contexte = racine, `--build-arg SERVICE=...`) ; les Dockerfiles par service faisaient `COPY ../pom.xml` hors contexte.
+   Ils restent dans le dépôt, de même que la matrice de `.github/workflows/docker-build.yml`, qui les utilise encore (non corrigée ici).
+2. **Healthchecks** en `wget` (l'image alpine n'a pas `curl`) pour auth, study, ethics et tous les autres ; MinIO : `mc ready` avec repli sur la sonde HTTP.
+3. **Gateway** : `REDIS_PASSWORD`, `STUDY_SERVICE_PORT=8082`, `ETHICS_SERVICE_PORT=8083`, `BILLING_SERVICE_HOST`. Les défauts de `application.yml` (8092/8093) restent ceux de la production bare-metal.
+4. **auth** : amorçage du SUPER_ADMIN (`CLINITRAK_BOOTSTRAP_*`), mode de déploiement et clé de licence (aucune clé requise en SaaS), volume `license`, URL de notification-service, clients de service batch et exchange.
+5. **exchange, batch, admin** : `AUTH_SERVICE_URL` et URL des autres services vers les noms de conteneurs ; `SERVICE_CLIENT_SECRET` pour exchange et batch.
+6. **billing** : port 8087 publié ; **ctc** : `BILLING_SERVICE_URL`.
+7. **Redis** : `--requirepass` n'est ajouté que si `REDIS_PASSWORD` est renseigné.
+8. **Secrets** : `JWT_SECRET` et `EXCHANGE_JWT_SECRET` ont partout un défaut en Base64 valide (les services les décodent en Base64) ; `.env.example` aussi, avec `MAIL_HOST=mailhog` ; mots de passe de base et noms d'utilisateur alignés (`DB_USER`, `DB_PASSWORD`).
+9. **Document-service** attend que MinIO soit sain (il crée le bucket `clinitrak-documents` au démarrage et ne réessaie pas).
+
+Reste hors de portée de la configuration : exchange-service n'envoie pas encore l'e-mail de vérification des comptes externes (`ExternalUserService` : `TODO`
+côté code). Tant que ce n'est pas branché, un compte du portail ne peut pas être vérifié ; le scénario « inscription du sponsor puis vérification dans MailHog »
+de la recette n'est donc pas réalisable par l'interface.
 
 ## Limites connues
 
