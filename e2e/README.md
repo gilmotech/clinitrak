@@ -24,8 +24,10 @@ scripts/dev/seed.sh      # tenant, modules, un compte par rôle -> scripts/dev/.
 ```bash
 cd e2e
 npm install
-npx playwright install chromium      # télécharge le navigateur (une seule fois)
 ```
+
+Le navigateur par défaut est **Google Chrome du système** (`/usr/bin/google-chrome`, canal `chrome`) : rien à télécharger.
+Pour utiliser le Chromium de Playwright à la place : `npx playwright install chromium` puis `E2E_BROWSER_CHANNEL=chromium`.
 
 ## Lancer
 
@@ -62,12 +64,13 @@ Priorité : variable d'environnement, puis `scripts/dev/.generated/dev-accounts.
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `BASE_URL` | `http://localhost:4200` | frontend Angular |
-| `API_URL` | `http://localhost:8080` | passerelle |
-| `MAILHOG_URL` | `http://localhost:8025` | API MailHog (`/api/v2/messages`) |
+| `API_URL` | `http://localhost:18080` | passerelle (`GATEWAY_PORT` de `.env`) |
+| `MAILHOG_URL` | `http://localhost:18025` | interface MailHog (`MAILHOG_UI_PORT`) ; l'API lue est `/api/v2/messages` |
 | `TENANT` | `saintluc` | en-tête `X-Tenant-ID` des appels API |
 | `DEV_PASSWORD` | `commonPassword` du JSON | mot de passe des comptes de développement |
 | `E2E_EMAIL_<RÔLE>` | `accounts.<rôle>.email` du JSON, sinon `<rôle>@dev.clinitrak.local` | e-mail d'un rôle |
 | `E2E_KEEP_STATE` | — | `1` : réutilise `.state/` de l'exécution précédente |
+| `E2E_BROWSER_CHANNEL` | `chrome` | canal du navigateur : `chrome` (Chrome système), `msedge`, ou `chromium` (Chromium de Playwright) |
 | `E2E_STRICT` | — | `1` : environnement absent = échec (CI) au lieu d'un test sauté |
 | `E2E_VERIFY_COMMAND` | — | commande shell qui force la vérification d'e-mail du sponsor, `{email}` remplacé (voir ci-dessous) |
 
@@ -78,9 +81,9 @@ contrôle de santé en `beforeAll`. Tout autre problème fait **échouer** le te
 
 ### Vérification d'e-mail du sponsor (portail externe)
 
-`ExternalUserService.register()` n'envoie pas encore le courriel de vérification (TODO dans le code) : sans lui, le compte
-ne peut pas se connecter, et le test A1 échoue en le disant. Pour dérouler la suite malgré tout (dérogation tracée dans le
-rapport), fournissez une commande qui marque le compte vérifié, par exemple :
+Le test A1 lit le courriel de vérification dans MailHog, en extrait le jeton et ouvre la page `/exchange/verify?token=...`
+du frontend. Si aucun courriel n'arrive (SMTP mal configuré), il échoue en le disant. **Repli facultatif** pour dérouler
+quand même la suite (dérogation tracée dans le rapport) : une commande qui marque le compte vérifié, par exemple :
 
 ```bash
 E2E_VERIFY_COMMAND="docker compose exec -T postgres psql -U clinitrak -d clinitrak_exchange -c \"UPDATE exchange_external_users SET verified_email = true WHERE email = '{email}'\"" \
@@ -91,7 +94,7 @@ E2E_VERIFY_COMMAND="docker compose exec -T postgres psql -U clinitrak -d clinitr
 
 ```
 e2e/
-  playwright.config.ts      un projet chromium, 1 worker, vidéo 'on', trace/capture sur échec, locale fr-BE
+  playwright.config.ts      un projet chromium (canal Chrome système), 1 worker, vidéo 'on', trace/capture sur échec, locale fr-BE
   global-setup.ts / -teardown.ts   état de l'exécution / désactivation des champs créés
   tests/                    un fichier par scénario (01 champs, 02 portail, 03 interne, 04 comité, 05 contrat, 06 facturation, 07 pharmacie)
   support/
@@ -123,6 +126,7 @@ e2e:
     - run: npm ci
       working-directory: e2e
     - run: npx playwright install --with-deps chromium
+    # puis E2E_BROWSER_CHANNEL=chromium dans l'environnement du job
       working-directory: e2e
     - run: npx playwright test
       working-directory: e2e

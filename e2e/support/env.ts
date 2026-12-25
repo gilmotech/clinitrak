@@ -89,8 +89,8 @@ const parsedAccounts = parseAccounts();
 /** Configuration résolue (lue une seule fois au chargement). */
 export const env = {
   baseUrl: (process.env['BASE_URL'] ?? str(flat, 'baseUrl', 'appUrl', 'frontendUrl') ?? 'http://localhost:4200').replace(/\/$/, ''),
-  apiUrl: (process.env['API_URL'] ?? str(flat, 'apiUrl', 'gatewayUrl') ?? 'http://localhost:8080').replace(/\/$/, ''),
-  mailhogUrl: (process.env['MAILHOG_URL'] ?? str(flat, 'mailhogUrl', 'mailUrl') ?? 'http://localhost:8025').replace(/\/$/, ''),
+  apiUrl: (process.env['API_URL'] ?? str(flat, 'apiUrl', 'gatewayUrl') ?? 'http://localhost:18080').replace(/\/$/, ''),
+  mailhogUrl: (process.env['MAILHOG_URL'] ?? str(flat, 'mailhogUrl', 'mailUrl') ?? 'http://localhost:18025').replace(/\/$/, ''),
   tenant: process.env['TENANT'] ?? str(nested(generated, 'tenant'), 'slug') ?? str(flat, 'tenant', 'tenantSlug') ?? 'saintluc',
   password,
   generatedFile: GENERATED,

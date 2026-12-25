@@ -1,17 +1,17 @@
 import { execSync } from 'child_process';
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import { api } from '../support/api';
 import { env } from '../support/env';
 import { changeStudyStatusViaUi, createStudyViaUi } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { verificationToken, waitForMail } from '../support/mailhog';
 import { loadState, need, runId, saveState, uniq } from '../support/state';
-import { choose, clearSession, loginAs } from '../support/ui';
+import { choose, clearSession, loginAs, openAs } from '../support/ui';
 
 /**
  * Scénario A — Demande d'étude par le portail externe, puis création de l'étude et soumission.
- * (Étape 2 de docs/RECETTE-FLUX.md.) Il n'existe pas d'écran du personnel pour traiter les demandes d'échange :
- * le traitement passe par l'API interne d'exchange-service (étape A3).
+ * (Étape 2A de docs/RECETTE-FLUX.md.) Le personnel (CTC_MANAGER) traite la demande par l'écran /exchange-requests ;
+ * l'API n'est utilisée que pour vérifier l'état obtenu.
  */
 requireEnvironment({ mail: true });
 
@@ -37,25 +37,24 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
       await choose(page, page.locator('p-dropdown'), 'Firme pharmaceutique');
       await page.locator('#password').fill(portal.password);
       await page.getByRole('button', { name: 'Créer mon compte' }).click();
-      await expect(page.getByText('Vérifiez votre email')).toBeVisible();
+      await expect(page.getByTestId('register-done')).toContainText('Un e-mail de vérification vous a été envoyé');
     });
 
-    await test.step('Lire le courriel de vérification dans MailHog et valider l\'adresse', async () => {
-      const mail = await waitForMail({ to: portal.email }, 20_000);
+    await test.step('Lire le courriel de vérification dans MailHog et ouvrir le lien /exchange/verify', async () => {
+      const mail = await waitForMail({ to: portal.email }, 30_000);
       if (mail) {
         const token = verificationToken(mail);
         expect(token, `Aucun jeton de vérification dans le courriel « ${mail.subject} » :\n${mail.body.slice(0, 800)}`).not.toBeNull();
-        const verified = (await api().verifyExternal(token!)) as { verifiedEmail: boolean };
-        expect(verified.verifiedEmail).toBe(true);
+        await page.goto(`/exchange/verify?token=${token}`);
+        await expect(page.getByTestId('verify-success')).toHaveText(/Adresse e-mail vérifiée/);
       } else if (env.verifyCommand) {
-        // Dérogation explicite : le courriel n'est pas envoyé par le backend, la vérification est forcée en base.
-        test.info().annotations.push({ type: 'dérogation', description: `Aucun courriel de vérification reçu ; vérification forcée par E2E_VERIFY_COMMAND` });
+        // Repli documenté : le courriel n'est pas arrivé, la vérification est forcée en base.
+        test.info().annotations.push({ type: 'dérogation', description: 'Aucun courriel de vérification reçu ; vérification forcée par E2E_VERIFY_COMMAND' });
         execSync(env.verifyCommand.replace('{email}', portal.email), { stdio: 'inherit' });
       } else {
         throw new Error(
-          `Aucun courriel de vérification pour ${portal.email} dans MailHog après 20 s. ` +
-          `ExternalUserService.register() ne l'envoie pas encore (TODO dans le code) : sans courriel, un compte externe ne peut pas être vérifié ` +
-          `ni se connecter. Pour dérouler la suite quand même, définissez E2E_VERIFY_COMMAND (voir README).`);
+          `Aucun courriel de vérification pour ${portal.email} dans MailHog (${env.mailhogUrl}) après 30 s. ` +
+          `Vérifiez exchange-service (hôte SMTP, URL du portail) ; repli possible : E2E_VERIFY_COMMAND (voir README).`);
       }
     });
 
@@ -116,47 +115,99 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
 
     await test.step('Suivi /exchange/tracking : la demande est listée avec son statut', async () => {
       await page.goto('/exchange/tracking');
+      await expect(page.getByTestId('tracking-error'), 'Le suivi affiche une erreur de chargement').toHaveCount(0);
       const row = page.getByRole('row', { name: new RegExp(title) });
-      await expect(row, 'La demande n\'apparaît pas dans « Mes demandes » (le frontend appelle GET /api/v1/exchange/requests/my, le backend expose GET /api/v1/exchange/requests)').toBeVisible();
+      await expect(row, 'La demande n\'apparaît pas dans la liste du suivi').toBeVisible();
       await row.click();
       await expect(page.getByText('Statut actuel')).toBeVisible();
     });
   });
 
-  test('A3 · le personnel traite la demande par l\'API interne (aucun écran) : UNDER_REVIEW puis ACCEPTED', async () => {
+  test('A3 · CTC_MANAGER traite la demande par l\'écran /exchange-requests : prise en charge, message, acceptation', async ({ page }) => {
     const portal = need(loadState().portal?.requestId ? loadState().portal : undefined, 'la demande du portail', `${PRODUCER} (A2)`);
     const id = portal.requestId!;
-    await test.step('CTC_MANAGER retrouve la demande dans GET /api/v1/exchange/internal/requests', async () => {
-      const all = await api().internalExchangeRequests('CTC_MANAGER');
-      expect(all.map(r => r.id), `La demande ${id} n'est pas dans la liste interne du tenant (rattachement de tenant ?)`).toContain(id);
+    const title = portal.requestTitle!;
+
+    await test.step('La liste du personnel montre la demande soumise et le compteur « À traiter »', async () => {
+      await loginAs(page, 'CTC_MANAGER');
+      await openAs(page, 'CTC_MANAGER', '/exchange-requests');
+      await expect(page.getByRole('heading', { name: "Demandes d'échange" })).toBeVisible();
+      await page.getByLabel('Recherche').fill(title);
+      await expect(page.getByRole('row', { name: new RegExp(title) })).toBeVisible();
+      expect(Number(await page.getByTestId('to-process-count').innerText())).toBeGreaterThanOrEqual(1);
     });
-    await test.step('PATCH …/status → UNDER_REVIEW puis ACCEPTED', async () => {
-      expect((await api().setExchangeStatus('CTC_MANAGER', id, 'UNDER_REVIEW')).status).toBe('UNDER_REVIEW');
-      expect((await api().setExchangeStatus('CTC_MANAGER', id, 'ACCEPTED')).status).toBe('ACCEPTED');
+
+    await test.step('Ouvrir le détail depuis la référence', async () => {
+      await page.getByRole('row', { name: new RegExp(title) }).getByRole('link', { name: /^DE-/ }).click();
+      await expect(page).toHaveURL(new RegExp(`/exchange-requests/${id}$`));
+      await expect(page.getByRole('heading', { name: title })).toBeVisible();
     });
+
+    await test.step('Prendre en charge (SUBMITTED vers UNDER_REVIEW)', async () => {
+      await processAction(page, 'Prendre en charge');
+      await expect.poll(async () => (await api().internalExchangeRequests('CTC_MANAGER')).find(r => r.id === id)?.status, { timeout: 15_000 }).toBe('UNDER_REVIEW');
+    });
+
+    await test.step('Écrire au demandeur dans la messagerie', async () => {
+      await page.locator('#xr-msg').fill('Bonjour, votre demande est prise en charge (recette E2E).');
+      await page.getByRole('button', { name: 'Envoyer' }).click();
+      await expect(page.getByTestId('messages')).toContainText('votre demande est prise en charge');
+    });
+
+    await test.step('Accepter (UNDER_REVIEW vers ACCEPTED)', async () => {
+      await processAction(page, 'Accepter');
+      await expect.poll(async () => (await api().internalExchangeRequests('CTC_MANAGER')).find(r => r.id === id)?.status, { timeout: 15_000 }).toBe('ACCEPTED');
+      await expect(page.getByRole('region', { name: 'Étude liée' })).toBeVisible();
+    });
+
     await test.step('Le sponsor voit ACCEPTED côté portail (API externe)', async () => {
       const token = (await api().loginExternal(portal.email, portal.password)).accessToken;
       expect((await api().externalRequest(token, id)).status).toBe('ACCEPTED');
     });
   });
 
-  test('A4 · CTC_PM crée l\'étude par l\'écran /studies/new', async ({ page }) => {
-    need(loadState().portal?.requestId, 'la demande du portail acceptée', `${PRODUCER} (A3)`);
+  test('A4 · CTC_PM crée l\'étude depuis la demande (/studies/new?fromRequest) : liaison automatique', async ({ page }) => {
+    const portal = need(loadState().portal?.requestId ? loadState().portal : undefined, 'la demande du portail acceptée', `${PRODUCER} (A3)`);
     await loginAs(page, 'CTC_PM');
     const study = await createStudyViaUi(page, {
-      title: uniq('Étude issue du portail'), sponsor: 'Pharma E2E', principalInvestigator: 'Dr. Portail',
+      title: portal.requestTitle!, sponsor: 'Pharma E2E', principalInvestigator: 'Dr. Portail', fromRequestId: portal.requestId!,
     });
     saveState({ portalStudy: study });
-    await expect(page.getByText(study.title).first()).toBeVisible();
-    await expect(page.getByText(study.number ?? '', { exact: false }).first()).toBeVisible();
+    // Constat bloquant mais non fatal pour la suite : le rôle qui crée l'étude (CTC_PM) n'est pas autorisé à lier la demande
+    // (PATCH /exchange/internal/**) ; la liaison est alors faite à l'étape A5 par CTC_MANAGER.
+    expect.soft(study.linkedToRequest, 'La liaison automatique après création a échoué : l\'écran est resté sur la fiche de l\'étude (avertissement « la demande n\'a pas pu y être liée »). ' +
+      'Créer l\'étude exige CTC_PM/CTC_CRA/ADMIN_TENANT, lier la demande exige CTC_MANAGER/CE_MEMBER/SUPER_ADMIN : aucun rôle de recette ne fait les deux.').toBe(true);
   });
 
-  test('A5 · l\'étude est liée à la demande (API interne link-study)', async () => {
+  test('A5 · la demande est liée à l\'étude et l\'écran rappelle l\'étape suivante', async ({ page }) => {
     const state = loadState();
     const requestId = need(state.portal?.requestId, 'la demande du portail', `${PRODUCER} (A2)`);
     const study = need(state.portalStudy, 'l\'étude créée par l\'UI', `${PRODUCER} (A4)`);
-    const linked = await api().linkExchangeStudy('CTC_MANAGER', requestId, study.id);
-    expect(linked.internalStudyId).toBe(study.id);
+    await loginAs(page, 'CTC_MANAGER');
+
+    await test.step('Si la liaison automatique n\'a pas eu lieu : « Lier à une étude existante » par CTC_MANAGER', async () => {
+      const current = (await api().internalExchangeRequests('CTC_MANAGER')).find(r => r.id === requestId);
+      if (current?.internalStudyId === study.id) {
+        return;
+      }
+      test.info().annotations.push({ type: 'contournement', description: 'Liaison automatique absente (voir A4) : liaison manuelle par l\'écran de la demande' });
+      await openAs(page, 'CTC_MANAGER', `/exchange-requests/${requestId}`);
+      await page.getByRole('button', { name: 'Lier à une étude existante' }).click();
+      await page.locator('#xr-study-q').fill(study.title);
+      await page.getByRole('button', { name: 'Rechercher' }).click();
+      await page.getByRole('listitem').filter({ hasText: study.title }).getByRole('button', { name: 'Lier cette étude' }).click();
+    });
+
+    await test.step('Le détail de la demande montre l\'étude liée et « Étape suivante : soumettre l\'étude »', async () => {
+      await openAs(page, 'CTC_MANAGER', `/exchange-requests/${requestId}`);
+      await expect(page.getByTestId('next-step')).toContainText("Étape suivante : soumettre l'étude");
+      await expect(page.getByRole('link', { name: "Voir la fiche de l'étude" })).toHaveAttribute('href', new RegExp(study.id));
+    });
+
+    await test.step('Côté API : la demande porte bien l\'identifiant de l\'étude', async () => {
+      const linked = (await api().internalExchangeRequests('CTC_MANAGER')).find(r => r.id === requestId);
+      expect(linked?.internalStudyId).toBe(study.id);
+    });
   });
 
   test('A6 · CTC_PM soumet l\'étude (statut SUBMITTED) par la fiche étude', async ({ page }) => {
@@ -166,3 +217,17 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
     saveState({ flowStudy: study });
   });
 });
+
+/**
+ * Clique une action de traitement (Prendre en charge, Accepter...) puis la confirme dans la boîte `alertdialog`.
+ */
+async function processAction(page: Page, label: string, text?: string): Promise<void> {
+  await page.getByRole('button', { name: label, exact: true }).click();
+  const confirm = page.getByRole('alertdialog');
+  await expect(confirm).toBeVisible();
+  if (text) {
+    await page.locator('#xr-confirm-text').fill(text);
+  }
+  await confirm.getByRole('button', { name: 'Confirmer' }).click();
+  await expect(confirm).toBeHidden();
+}

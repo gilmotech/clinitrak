@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 import { env } from './support/env';
 
+/** Canal du navigateur : `chrome` (défaut, Google Chrome installé) ; `chromium` ou vide = Chromium de Playwright. */
+const rawChannel = process.env['E2E_BROWSER_CHANNEL'] ?? 'chrome';
+const browserChannel = rawChannel === 'chromium' ? '' : rawChannel;
+
 /**
  * Configuration Playwright de la recette de bout en bout CliniTrak.
  *
@@ -32,5 +36,10 @@ export default defineConfig({
     navigationTimeout: 30_000,
     acceptDownloads: true,
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // Google Chrome du système par défaut (aucun téléchargement de Chromium) ; E2E_BROWSER_CHANNEL=chromium utilise
+  // le Chromium de Playwright (`npx playwright install chromium`), E2E_BROWSER_CHANNEL= (vide) aussi.
+  projects: [{
+    name: 'chromium',
+    use: { ...devices['Desktop Chrome'], ...(browserChannel ? { channel: browserChannel } : {}) },
+  }],
 });

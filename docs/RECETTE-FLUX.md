@@ -12,7 +12,7 @@ au premier passage réel. Chaque étape dit quoi faire, qui le fait, et ce qu'on
 |---|---|
 | Environnement | `scripts/dev/up.sh` (base, Redis, MinIO, MailHog, services, frontend `http://localhost:4200`) puis `scripts/dev/seed.sh` |
 | Établissement | le tenant `saintluc` avec les modules **CTC, ETHICS, PHARMACY, BILLING, DOCUMENT, EXCHANGE** et l'option **CUSTOM_FIELDS** (activés par `seed.sh`) |
-| Courriels | MailHog `http://localhost:8025` (courriels du comité, des brouillons de facture, de vérification du portail) |
+| Courriels | MailHog `http://localhost:18025` (`MAILHOG_UI_PORT`) (courriels du comité, des brouillons de facture, de vérification du portail) |
 | Comptes de test (un par rôle) | `ADMIN_TENANT`, `CTC_PM`, `CTC_MANAGER`, `CTC_COFI`, `CE_SECRETARY`, `CE_COORDINATOR`, `CE_MEMBER`, `PHARMACIST` (`<rôle>@dev.clinitrak.local`, listés dans `scripts/dev/.generated/dev-accounts.json`) ; un compte **externe** (sponsor) créé via `/exchange/register` |
 | Données | créées par les scénarios, avec un suffixe unique par exécution (sponsor, étude, contrat, médicament) |
 
@@ -31,16 +31,15 @@ Les scénarios automatisés se reconnectent à chaque changement de rôle par le
 Une demande d'étude arrive **soit** du portail externe (2A), **soit** d'une saisie interne (2B). Dans les deux cas, l'étude est ensuite créée puis soumise.
 
 **2A — Demande d'étude via le portail externe (sponsor)** — scénario A
-1. *Inscription* sur `/exchange/register` (prénom, nom, e-mail, organisation, rôle « Firme pharmaceutique », mot de passe) : message « Vérifiez votre email ».
-2. *Valider l'e-mail* : le courriel de vérification est lu dans MailHog (`GET /api/v2/messages`) ; le jeton du lien valide le compte (`GET /api/v1/exchange/auth/verify/{jeton}`). **Il n'existe aucun écran de validation** dans le frontend.
+1. *Inscription* sur `/exchange/register` (prénom, nom, e-mail, organisation, rôle « Firme pharmaceutique », mot de passe) : message « Un e-mail de vérification vous a été envoyé ».
+2. *Valider l'e-mail* : le courriel est lu dans MailHog ; le lien `<portail>/exchange/verify?token=…` ouvre la page de vérification : « Adresse e-mail vérifiée » et lien « Se connecter ».
 3. *Connexion* sur `/exchange/login` (le tenant `saintluc` est envoyé en en-tête) : redirection vers `/exchange/tracking`.
 4. *Dépôt de la demande* sur `/exchange/submit` : module cible « Centre de Thérapie Cellulaire (CTC) », type « Nouvelle étude », titre, équipe, documents (facultatifs), déclarations ; **Soumettre la demande**. La demande est `SUBMITTED`.
 5. *Suivi* sur `/exchange/tracking` : la demande est listée avec son statut ; la sélectionner affiche son détail ; messagerie `/exchange/messages/:id`.
-6. **Traitement par le personnel — par l'API faute d'écran** (rôle `CTC_MANAGER`, ou `CE_MEMBER`) :
-   `GET /api/v1/exchange/internal/requests` pour retrouver la demande, puis `PATCH /api/v1/exchange/internal/requests/{id}/status` avec `{"status":"UNDER_REVIEW"}` puis `{"status":"ACCEPTED"}`. Le sponsor voit alors « Acceptée » côté portail.
-7. **CTC_PM crée l'étude** par `/studies/new` (identification, détails scientifiques, confirmation).
-8. **Lier l'étude à la demande** (API, la demande doit être `ACCEPTED`) : `PATCH /api/v1/exchange/internal/requests/{id}/link-study` avec `{"studyId":"<uuid de l'étude>"}`.
-9. **Soumettre l'étude** : fiche étude → **Modifier le statut** → « Soumis » (statut `SUBMITTED`). Le bouton existe dans l'interface ; aucune API n'est nécessaire.
+6. **Traitement par le personnel** (rôle `CTC_MANAGER`, ou `CE_MEMBER`), écran **Demandes d'échange** (`/exchange-requests`) : la liste affiche la demande et le compteur « À traiter » ; ouvrir le détail par la référence `DE-…` ; **Prendre en charge** (confirmer : `UNDER_REVIEW`) ; écrire au demandeur dans la messagerie ; **Accepter** (confirmer : `ACCEPTED`). Il n'y a pas d'acceptation directe depuis `SUBMITTED`. Le sponsor voit « Acceptée » côté portail.
+7. **CTC_PM crée l'étude depuis la demande** : `/studies/new?fromRequest=<id>` (lien « Créer l'étude » du détail de la demande) ; la bannière indique la demande d'origine, titre et description sont préremplis ; à la création, le formulaire lie la demande à l'étude et revient sur la demande.
+8. **Liaison** : si la liaison automatique échoue (voir section 2), CTC_MANAGER utilise **Lier à une étude existante** (recherche par titre, « Lier cette étude »). Le détail affiche « Étape suivante : soumettre l'étude ».
+9. **Soumettre l'étude** : fiche étude → **Modifier le statut** → « Soumis » (statut `SUBMITTED`).
 
 **2B — Demande d'étude interne** — scénario B
 1. CTC_PM : **Études → Nouvelle étude** (`/studies/new`) : titre, type, sponsor, investigateur ; à l'étape 2, remplir le champ configurable.
@@ -83,17 +82,17 @@ Une demande d'étude arrive **soit** du portail externe (2A), **soit** d'une sai
 1. **Études** : filtrer par `numero_interne = …` (filtre par champ) ; **Exporter (Excel)** : la colonne du champ est présente ; le champ sensible est absent pour un rôle non autorisé.
 2. **Éthique → Avis** et **CTC → Études promoteur** : **Exporter (Excel)**.
 3. **Documents** : filtre par champ personnalisé (sur la page chargée).
-4. **Portail externe** : champs personnalisés **ouverts aux externes** dans l'assistant de demande (à configurer à l'étape 1 en cochant un rôle externe) ; messagerie avec le personnel (`/exchange/messages/:id`, côté personnel par l'API interne).
+4. **Portail externe** : champs personnalisés **ouverts aux externes** dans l'assistant de demande (à configurer à l'étape 1 en cochant un rôle externe) ; messagerie avec le personnel (`/exchange/messages/:id` côté sponsor, détail de la demande côté personnel).
 
 ## 2. Points à surveiller (risques connus)
 
 - **Aucune migration n'a jamais tourné sur PostgreSQL** : le premier démarrage réel peut échouer sur une migration ; commencer par démarrer les services un à un et lire les logs Liquibase.
-- **Courriel de vérification du portail non envoyé** : `ExternalUserService.register()` contient un TODO, aucun courriel n'est produit ; un compte externe ne peut donc pas être vérifié (donc pas se connecter). Le scénario A1 échoue en le disant ; `E2E_VERIFY_COMMAND` (voir `e2e/README.md`) permet de poursuivre. De plus, le frontend n'a aucun écran de validation et son service appelle `GET /exchange/auth/verify-email?token=` alors que le backend expose `GET /exchange/auth/verify/{jeton}`.
-- **Suivi du sponsor** : le frontend appelle `GET /api/v1/exchange/requests/my`, le backend expose `GET /api/v1/exchange/requests` (`/my` serait lu comme un identifiant). La liste « Mes demandes » risque de rester vide ; le scénario A2 le vérifie. Si le suivi répond 401, regarder aussi le correctif de passerelle (jeton externe accepté sur `/api/v1/exchange/requests/**`), jamais essayé.
-- **Garde de routes `/ctc` et CTC_MANAGER** : la route `/ctc` n'autorise que `CTC_DESK, CTC_CRA, CTC_PM, CTC_COFI, ADMIN_TENANT, SUPER_ADMIN`, alors que les écrans de création (dossier promoteur, contrat) et les API sont réservés à `CTC_MANAGER`. Le rôle `CTC_MANAGER` risque d'être renvoyé vers `/forbidden` : le scénario C2 échoue alors à l'ouverture de `/ctc/...` avec ce message.
+- **Rôles de la liaison demande-étude** : créer l'étude exige `CTC_PM`/`CTC_CRA`/`ADMIN_TENANT`/`SUPER_ADMIN` (study-service) ; lier la demande (`PATCH /exchange/internal/requests/{id}/link-study`) exige `CTC_MANAGER`/`CE_MEMBER`/`SUPER_ADMIN`. Aucun rôle de recette ne fait les deux : avec `CTC_PM`, la liaison automatique de `/studies/new?fromRequest` est refusée (avertissement, retour sur la fiche de l'étude) ; le scénario A4 le signale (assertion souple) et A5 lie à la main avec `CTC_MANAGER`. Seul `SUPER_ADMIN` boucle le flux sans aide.
+- **Courriel de vérification** : envoyé par exchange-service (hôte SMTP et URL du portail à configurer) ; si MailHog reste vide, A1 échoue en le disant (repli `E2E_VERIFY_COMMAND`).
+- **Garde `/billing` et CTC_MANAGER** : la route `/billing` n'inclut pas `CTC_MANAGER` ; la facturation est faite par `CTC_COFI`, comme dans le flux.
 - **Contrat financier : pas de bouton d'activation** ; la facturation exige un contrat `ACTIVE` (étape 5.4 par l'API).
 - **Demandes d'échange existantes** : appeler une fois `POST /api/v1/exchange/admin/tenant-reattachment` (ADMIN_TENANT) pour rattacher les anciennes demandes au tenant canonique.
-- **Écran du personnel pour les demandes d'échange** : il n'existe pas ; les statuts, la liaison à l'étude et la messagerie interne ne se testent que par l'API interne.
+- **Écran du personnel : limites** : les documents joints de la demande sont listés mais non téléchargeables (aucun point d'accès interne) ; « Demander des informations » et « Rejeter » ne sont pas couverts par les scénarios (manuel).
 - **Connexion et tenant** : le formulaire de connexion déduit le tenant du domaine de l'e-mail (`x@dev.clinitrak.local` → `dev`) et le mémorise ; le tenant de recette est `saintluc`. Les scénarios forcent l'en-tête `X-Tenant-ID` quand les deux diffèrent.
 - **Mentions légales du PDF** : non validées par la comptabilité (le scénario ne contrôle que le numéro, le client et le bloc « Informations complémentaires »).
 
@@ -104,7 +103,7 @@ Installation et lancement : voir [`e2e/README.md`](../e2e/README.md). Une vidéo
 | Étape du document | Fichier de test | Tests |
 |---|---|---|
 | 1 — Champs personnalisés | `e2e/tests/01-champs-personnalises.spec.ts` | D1 champ texte, D2 champ imprimable, D3 champ sensible, D4 saisie et visibilité |
-| 2A — Demande d'étude via le portail | `e2e/tests/02-demande-etude-portail.spec.ts` | A1 inscription + e-mail + connexion, A2 dépôt + suivi, A3 traitement (API), A4 création de l'étude, A5 liaison (API), A6 soumission |
+| 2A — Demande d'étude via le portail | `e2e/tests/02-demande-etude-portail.spec.ts` | A1 inscription + e-mail (MailHog) + page de vérification + connexion, A2 dépôt + suivi, A3 traitement par l'écran du personnel (prise en charge, message, acceptation), A4 création de l'étude depuis la demande, A5 liaison (automatique, sinon manuelle) + étape suivante, A6 soumission |
 | 2B — Demande d'étude interne | `e2e/tests/03-demande-etude-interne.spec.ts` | B1 création + soumission |
 | 3 et 4 — Comité d'éthique | `e2e/tests/04-comite-ethique.spec.ts` | C1.1 avis, C1.2 décision, C1.3 étude Approuvé puis En cours |
 | 5 — Dossier CTC et contrat | `e2e/tests/05-contrat-financier.spec.ts` | C2.1 dossier promoteur, C2.2 contrat, C2.3 plan, C2.4 activation (API) + avenant |
@@ -113,4 +112,4 @@ Installation et lancement : voir [`e2e/README.md`](../e2e/README.md). Une vidéo
 | 8 — Recherche, filtre, exports | — (manuel) | — |
 
 Les fichiers s'exécutent dans l'ordre 01 → 07 et partagent leurs données ; lancés seuls, ils préparent leurs prérequis par l'API (annotation « préparation » dans le rapport).
-Ce que les scénarios font **par l'API faute d'écran** : traitement et liaison de la demande d'échange (A3, A5), activation du contrat (C2.4), déclenchement du job de brouillons (C3.1), lecture du jeton dans MailHog puis validation par l'API (A1).
+Ce que les scénarios font **par l'API faute d'écran** : activation du contrat (C2.4) et déclenchement du job de brouillons (C3.1). Ailleurs l'API ne sert qu'à vérifier l'état obtenu par l'écran. Navigateur : Chrome du système (`E2E_BROWSER_CHANNEL`).

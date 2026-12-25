@@ -10,15 +10,26 @@ export interface StudyInput {
   principalInvestigator: string;
   /** Valeurs de champs configurables (clé -> texte), saisies à l'étape « Détails scientifiques ». */
   customValues?: Record<string, string>;
+  /** Demande d'échange d'origine : ouvre `/studies/new?fromRequest=<id>` (liaison automatique après création). */
+  fromRequestId?: string;
+}
+
+/** Étude créée par l'écran, avec le résultat de la liaison automatique quand elle vient d'une demande d'échange. */
+export interface CreatedStudy extends StudyRef {
+  /** Vrai si, après création, l'écran est revenu sur la demande d'échange (liaison réussie). */
+  linkedToRequest?: boolean;
 }
 
 /**
  * Crée une étude par le formulaire en 3 étapes de `/studies/new` (rôle CTC_PM) et retourne sa référence.
  * La page doit déjà être connectée.
  */
-export async function createStudyViaUi(page: Page, input: StudyInput): Promise<StudyRef> {
-  await page.goto('/studies/new');
+export async function createStudyViaUi(page: Page, input: StudyInput): Promise<CreatedStudy> {
+  await page.goto(input.fromRequestId ? `/studies/new?fromRequest=${input.fromRequestId}` : '/studies/new');
   await expect(page.getByRole('heading', { name: 'Nouvelle étude clinique' })).toBeVisible();
+  if (input.fromRequestId) {
+    await expect(page.getByTestId('from-request'), 'Bannière « Étude créée à partir de la demande d\'échange » absente').toBeVisible();
+  }
 
   // Étape 1 — Identification (les libellés ne sont pas reliés aux champs : placeholders et ordre des listes)
   await page.getByPlaceholder("Titre officiel de l'étude...").fill(input.title);
@@ -37,10 +48,22 @@ export async function createStudyViaUi(page: Page, input: StudyInput): Promise<S
   // Étape 3 — Confirmation
   await expect(page.getByText(input.title).first()).toBeVisible();
   await page.getByRole('button', { name: "Créer l'étude" }).click();
-  await expect(page).toHaveURL(/\/studies\/[0-9a-f-]{36}$/);
+  if (input.fromRequestId) {
+    // Succès de la liaison : retour sur la demande ; échec : fiche de l'étude avec un avertissement.
+    await expect(page).toHaveURL(/\/(exchange-requests|studies)\/[0-9a-f-]{36}$/);
+    if (page.url().includes('/exchange-requests/')) {
+      const linked = (await api().internalExchangeRequests('CTC_MANAGER')).find(r => r.id === input.fromRequestId);
+      const id = linked?.internalStudyId ?? '';
+      expect(id, `La demande ${input.fromRequestId} n'a pas d'étude liée après le retour sur son écran`).not.toBe('');
+      const study = await api().getStudy('CTC_PM', id);
+      return { id, number: study.studyNumber, title: input.title, linkedToRequest: true };
+    }
+  } else {
+    await expect(page).toHaveURL(/\/studies\/[0-9a-f-]{36}$/);
+  }
   const id = idFromUrl(page);
   const study = await api().getStudy('CTC_PM', id);
-  return { id, number: study.studyNumber, title: input.title };
+  return { id, number: study.studyNumber, title: input.title, linkedToRequest: false };
 }
 
 /**
