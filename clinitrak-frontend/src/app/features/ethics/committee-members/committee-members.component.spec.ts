@@ -56,8 +56,25 @@ describe('CommitteeMembersComponent', () => {
     expect(f.nativeElement.textContent).not.toContain('Ajouter un membre');
   });
 
-  it('droit d\'écriture : bouton Ajouter visible pour le secrétariat', () => {
+  it('droit d\'écriture : bouton Ajouter masqué pour le secrétariat, qui peut lister', () => {
     const { f } = create('ROLE_CE_SECRETARY');
-    expect(f.nativeElement.textContent).toContain('Ajouter un membre');
+    expect(f.nativeElement.textContent).not.toContain('Ajouter un membre');
+    expect(f.nativeElement.textContent).toContain('Dr Dupont');
   });
+
+  it('droit d\'écriture : Enregistrer absent et champs désactivés pour le secrétariat', () => {
+    const { f, c } = create('ROLE_CE_SECRETARY');
+    (c['openEdit'] as (m: CommitteeMemberResponse) => void).call(c, MEMBER);
+    f.detectChanges();
+    const body = document.body.textContent ?? '';
+    expect(body).not.toContain('Enregistrer');
+    expect(document.body.querySelector('app-custom-values-panel')).not.toBeNull();
+  });
+
+  for (const role of ['ROLE_CE_COORDINATOR', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN']) {
+    it('droit d\'écriture : bouton Ajouter visible pour ' + role, () => {
+      const { f } = create(role);
+      expect(f.nativeElement.textContent).toContain('Ajouter un membre');
+    });
+  }
 });

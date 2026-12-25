@@ -26,7 +26,7 @@ export interface FieldDraft {
   readRoles: string[];
   writeRoles: string[];
   active: boolean;
-  /** Valeur conservée telle quelle : le drapeau n'est pas proposé tant qu'il n'est pas pris en compte (exports, audit). */
+  /** Champ sensible (donnée de santé ou confidentielle) : lisible et modifiable par les administrateurs et les rôles listés seulement. */
   sensitive: boolean;
 }
 
@@ -75,6 +75,7 @@ export const FIELD_KEY_PATTERN = /^[a-z][a-z0-9_]{1,49}$/;
           <div class="tw-flex tw-items-center tw-justify-between tw-border-b tw-py-2 tw-text-sm">
             <span [class]="d.active ? '' : 'tw-text-gray-400'">
               <b>{{ d.label }}</b> <span class="tw-text-xs tw-text-gray-500">({{ typeLabel(d.type) }}{{ d.required ? ', obligatoire' : '' }}{{ d.active ? '' : ', désactivé' }}) — clé {{ d.fieldKey }}</span>
+              @if (d.sensitive) { <span class="tw-ml-1 tw-text-xs tw-bg-red-100 tw-text-red-800 tw-rounded tw-px-1.5 tw-py-0.5">Sensible</span> }
             </span>
             @if (canWrite()) {
               <span class="tw-flex tw-gap-1">
@@ -150,10 +151,20 @@ export const FIELD_KEY_PATTERN = /^[a-z][a-z0-9_]{1,49}$/;
               }
             </div>
           </fieldset>
-          <p class="md:tw-col-span-2 tw-text-xs tw-text-amber-800 tw-bg-amber-50 tw-rounded tw-p-2">
-            Ne saisissez pas de données de santé nominatives dans ces champs : le marquage « donnée sensible » n’est pas encore pris en compte par les exports
-            et le journal d’audit.
-          </p>
+          <div class="md:tw-col-span-2 tw-space-y-1">
+            <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-font-medium">
+              <input id="cf-sensitive" type="checkbox" [(ngModel)]="d.sensitive" /> Champ sensible
+            </label>
+            <p class="tw-text-xs tw-text-gray-600">
+              Un champ sensible n’est visible et modifiable que par les administrateurs et par les rôles explicitement listés ; il n’est jamais
+              exporté dans les envois automatiques.
+            </p>
+            @if (sensitiveWithoutReaders(d)) {
+              <p class="tw-text-xs tw-text-amber-800 tw-bg-amber-50 tw-rounded tw-p-2" role="alert">
+                Aucun rôle de lecture n’est coché : ce champ sensible sera limité aux administrateurs.
+              </p>
+            }
+          </div>
           @if (draftError(d); as e) { <p class="md:tw-col-span-2 tw-text-sm tw-text-red-600" role="alert">{{ e }}</p> }
           <div class="md:tw-col-span-2 tw-flex tw-justify-end tw-gap-2">
             <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="draft.set(null)" />
@@ -221,6 +232,11 @@ export class CustomFieldsAdminComponent implements OnInit {
   /** @param d brouillon @returns vrai si le type propose des choix */
   hasChoices(d: FieldDraft): boolean {
     return d.type === 'SELECT' || d.type === 'MULTI_SELECT';
+  }
+
+  /** @param d brouillon @returns vrai si le champ est sensible sans aucun rôle de lecture explicite (limité aux administrateurs) */
+  sensitiveWithoutReaders(d: FieldDraft): boolean {
+    return d.sensitive && d.readRoles.length === 0;
   }
 
   /** Démarre un champ vide. */

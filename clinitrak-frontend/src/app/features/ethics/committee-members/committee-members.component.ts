@@ -18,14 +18,15 @@ import {
   CommitteeMemberRole,
 } from '../../../core/models/ethics.model';
 import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
-import { canWriteEthics } from '../ethics.permissions';
+import { canManageCommittee } from '../ethics.permissions';
 
 /**
  * Écran « Membres du comité » : liste des membres et experts, création et modification par dialogue.
  *
  * <p>Le dialogue porte les champs personnalisés ({@code ETHICS_COMMITTEE_MEMBER}) : après une création,
  * le dialogue reste ouvert en mode édition sur le membre retourné par le serveur afin de les saisir avec son identifiant.
- * Les droits d'écriture suivent {@link canWriteEthics} ; le serveur (coordination) reste juge.
+ * Seuls la coordination et les administrateurs écrivent ({@link canManageCommittee}) ; le secrétariat ne peut que lister.
+ * Le serveur reste juge.
  */
 @Component({
   selector: 'app-committee-members',
@@ -77,7 +78,7 @@ import { canWriteEthics } from '../ethics.permissions';
                 <td><p-tag [value]="m.active ? 'Actif' : 'Inactif'" [severity]="m.active ? 'success' : 'secondary'" /></td>
                 <td class="tw-text-right">
                   <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
-                            ariaLabel="Ouvrir le membre" (onClick)="openEdit(m)" />
+                            [ariaLabel]="canWrite() ? 'Modifier le membre' : 'Consulter le membre'" (onClick)="openEdit(m)" />
                 </td>
               </tr>
             </ng-template>
@@ -138,8 +139,8 @@ export class CommitteeMembersComponent implements OnInit {
 
   /** Libellés du module (clés {@code ethics.committeeMember.*}). */
   protected readonly labels = registerEthicsLabels();
-  /** Vrai si l'utilisateur peut créer et modifier. */
-  protected readonly canWrite = canWriteEthics();
+  /** Vrai si l'utilisateur peut créer et modifier (coordination, administrateurs). */
+  protected readonly canWrite = canManageCommittee();
   protected readonly roleOptions = COMMITTEE_MEMBER_ROLE_OPTIONS;
 
   protected readonly members = signal<CommitteeMemberResponse[]>([]);

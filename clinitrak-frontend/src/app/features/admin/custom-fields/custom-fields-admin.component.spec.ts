@@ -78,7 +78,7 @@ describe('CustomFieldsAdminComponent', () => {
     expect(c.draftError(d)).toContain('longueur');
   });
 
-  it('création : envoie le type d’objet, la clé et les règles du type ; sensible jamais activé', () => {
+  it('création : envoie le type d’objet, la clé et les règles du type ; non sensible par défaut', () => {
     const c = create(['CTC', 'CUSTOM_FIELDS']);
     api.create.and.returnValue(of(def({})));
     c.newField();
@@ -92,6 +92,35 @@ describe('CustomFieldsAdminComponent', () => {
     expect(body.choices).toBeNull();
     expect(body.sensitive).toBeFalse();
     expect(c.message()).toBe('Champ enregistré');
+  });
+
+  it('création : le drapeau sensible coché est envoyé', () => {
+    const c = create(['CTC', 'CUSTOM_FIELDS']);
+    api.create.and.returnValue(of(def({})));
+    c.newField();
+    Object.assign(c.draft() as FieldDraft, { label: 'Diagnostic', fieldKey: 'diagnostic', sensitive: true, readRoles: ['ROLE_CTC_PM'] });
+    c.save();
+    expect(api.create.calls.mostRecent().args[0].sensitive).toBeTrue();
+  });
+
+  it('avertissement : champ sensible sans rôle de lecture explicite', () => {
+    const c = create(['CTC', 'CUSTOM_FIELDS']);
+    c.newField();
+    const d = c.draft() as FieldDraft;
+    expect(c.sensitiveWithoutReaders(d)).toBeFalse();
+    d.sensitive = true;
+    expect(c.sensitiveWithoutReaders(d)).toBeTrue();
+    d.readRoles = ['ROLE_CTC_PM'];
+    expect(c.sensitiveWithoutReaders(d)).toBeFalse();
+  });
+
+  it('liste : badge Sensible affiché pour un champ sensible', () => {
+    api.definitions.and.returnValue(of([def({ fieldKey: 'a', label: 'Secret', sensitive: true })]));
+    const payload = btoa(JSON.stringify({ modules: ['CUSTOM_FIELDS'] }));
+    setAuthenticated({ id: 'u', email: 'a@b.c', firstName: 'A', lastName: 'B', tenantId: 't', roles: [SystemRole.ADMIN_TENANT], displayName: 'A B' } as never, `h.${payload}.s`, 'r');
+    const f = TestBed.createComponent(CustomFieldsAdminComponent);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Sensible');
   });
 
   it('modification : clé et type non renvoyés, drapeau sensible existant conservé', () => {
