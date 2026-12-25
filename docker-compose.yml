@@ -107,6 +107,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-clinitrak_auth}
@@ -167,6 +169,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: clinitrak_study
@@ -204,6 +208,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: clinitrak_ethics
@@ -244,6 +250,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       CTC_DB_NAME: ${CTC_DB_NAME:-clinitrak_ctc}
@@ -282,6 +290,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       PHARMACY_DB_NAME: ${PHARMACY_DB_NAME:-clinitrak_pharmacy}
@@ -321,6 +331,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       EXCHANGE_DB_NAME: ${EXCHANGE_DB_NAME:-clinitrak_exchange}
@@ -364,6 +376,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       ADMIN_DB_NAME: ${ADMIN_DB_NAME:-clinitrak_admin}
@@ -409,6 +423,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       DOCUMENT_DB_NAME: ${DOCUMENT_DB_NAME:-clinitrak_document}
@@ -483,6 +499,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       NOTIFICATION_DB_NAME: ${NOTIFICATION_DB_NAME:-clinitrak_notification}
@@ -521,6 +539,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # les @Value("${clinitrak.cors.allowed-origins}") des services ignorent une liste YAML : la variable d'environnement la remplace
+      CLINITRAK_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
       DB_HOST: postgres
       DB_PORT: 5432
       BATCH_DB_NAME: ${BATCH_DB_NAME:-clinitrak_batch}

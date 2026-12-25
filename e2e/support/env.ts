@@ -99,18 +99,18 @@ export const env = {
   verifyCommand: process.env['E2E_VERIFY_COMMAND'] ?? '',
 };
 
-/** Compte de développement d'un rôle (e-mail `<rôle en minuscules>@dev.clinitrak.local` par défaut). */
+/** Compte de développement d'un rôle (e-mail `<rôle en minuscules>@saintluc.clinitrak.local` par défaut). */
 export function account(role: Role): Account {
   const found = parsedAccounts[role];
   if (found) {
     return found;
   }
-  return { email: process.env[`E2E_EMAIL_${role}`] ?? `${role.toLowerCase()}@dev.clinitrak.local`, password };
+  return { email: process.env[`E2E_EMAIL_${role}`] ?? `${role.toLowerCase()}@saintluc.clinitrak.local`, password };
 }
 
 /**
  * Slug de tenant que le formulaire de connexion déduit de l'e-mail
- * (`x@dev.clinitrak.local` -> `dev`) et enregistre dans `ct_tenant_override`.
+ * (`x@saintluc.clinitrak.local` -> `dev`) et enregistre dans `ct_tenant_override`.
  */
 export function slugDerivedFromEmail(email: string): string {
   return email.split('@')[1]?.split('.')[0]?.toLowerCase() ?? '';

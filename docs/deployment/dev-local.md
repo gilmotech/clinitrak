@@ -59,20 +59,20 @@ Options : `--build` (reconstruit toutes les images après un changement de code)
 
 ## Comptes de recette
 
-Tenant `saintluc` (créé par la migration V2 d'auth-service). E-mail = `<clé>@dev.clinitrak.local`.
+Tenant `saintluc` (créé par la migration V2 d'auth-service). E-mail = `<clé>@<slug du tenant>.clinitrak.local` (le formulaire de connexion déduit le tenant du domaine de l'e-mail).
 
 | Clé | Rôle | E-mail |
 |---|---|---|
-| `super_admin` | `ROLE_SUPER_ADMIN` (amorcé au démarrage d'auth-service) | `super_admin@dev.clinitrak.local` |
-| `admin_tenant` | `ROLE_ADMIN_TENANT` | `admin_tenant@dev.clinitrak.local` |
-| `ctc_pm` | `ROLE_CTC_PM` | `ctc_pm@dev.clinitrak.local` |
-| `ctc_manager` | `ROLE_CTC_MANAGER` | `ctc_manager@dev.clinitrak.local` |
-| `ctc_cofi` | `ROLE_CTC_COFI` | `ctc_cofi@dev.clinitrak.local` |
-| `ce_secretary` | `ROLE_CE_SECRETARY` | `ce_secretary@dev.clinitrak.local` |
-| `ce_coordinator` | `ROLE_CE_COORDINATOR` | `ce_coordinator@dev.clinitrak.local` |
-| `ce_member` | `ROLE_CE_MEMBER` | `ce_member@dev.clinitrak.local` |
-| `pharmacist` | `ROLE_PHARMACIST` | `pharmacist@dev.clinitrak.local` |
-| `investigator` | `ROLE_INVESTIGATOR` | `investigator@dev.clinitrak.local` |
+| `super_admin` | `ROLE_SUPER_ADMIN` (amorcé au démarrage d'auth-service) | `super_admin@saintluc.clinitrak.local` |
+| `admin_tenant` | `ROLE_ADMIN_TENANT` | `admin_tenant@saintluc.clinitrak.local` |
+| `ctc_pm` | `ROLE_CTC_PM` | `ctc_pm@saintluc.clinitrak.local` |
+| `ctc_manager` | `ROLE_CTC_MANAGER` | `ctc_manager@saintluc.clinitrak.local` |
+| `ctc_cofi` | `ROLE_CTC_COFI` | `ctc_cofi@saintluc.clinitrak.local` |
+| `ce_secretary` | `ROLE_CE_SECRETARY` | `ce_secretary@saintluc.clinitrak.local` |
+| `ce_coordinator` | `ROLE_CE_COORDINATOR` | `ce_coordinator@saintluc.clinitrak.local` |
+| `ce_member` | `ROLE_CE_MEMBER` | `ce_member@saintluc.clinitrak.local` |
+| `pharmacist` | `ROLE_PHARMACIST` | `pharmacist@saintluc.clinitrak.local` |
+| `investigator` | `ROLE_INVESTIGATOR` | `investigator@saintluc.clinitrak.local` |
 
 Mots de passe (**défauts de développement, publics, à ne jamais réutiliser ailleurs**) :
 
@@ -80,7 +80,7 @@ Mots de passe (**défauts de développement, publics, à ne jamais réutiliser a
 - `super_admin` : `Admin@Clinitrak2026!` (`CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD`).
 
 Le **compte externe** (sponsor du portail d'échange) n'est pas créé par le seed : le test s'inscrit via `/exchange/register` puis valide
-l'e-mail dans MailHog (`http://localhost:18025`). `dev-accounts.json` en propose un e-mail (`sponsor@dev.clinitrak.local`).
+l'e-mail dans MailHog (`http://localhost:18025`). `dev-accounts.json` en propose un e-mail (`sponsor@saintluc.clinitrak.local`).
 
 Modules activés pour `saintluc` (mode SaaS) : `CTC` et ses sous-modules `CTC_PATIENTS`, `CTC_MONITORING`, `CTC_QUALITY`, `CTC_FINANCE`,
 `CTC_STATISTICS`, `CTC_TRIALDESK`, puis `ETHICS`, `PHARMACY`, `BILLING`, `DOCUMENT`, `EXCHANGE` et l'option `CUSTOM_FIELDS`.
@@ -107,10 +107,10 @@ Rappel : la liste des modules vit dans le jeton d'accès ; une désactivation n'
   "modules": ["BILLING", "CTC", "..."],           // modules effectifs du tenant
   "commonPassword": "...",
   "accounts": {                                   // clés : super_admin, admin_tenant, ctc_pm, ctc_manager, ctc_cofi,
-    "ctc_pm": { "email": "ctc_pm@dev.clinitrak.local", "password": "...", "role": "ROLE_CTC_PM",
+    "ctc_pm": { "email": "ctc_pm@saintluc.clinitrak.local", "password": "...", "role": "ROLE_CTC_PM",
                 "firstName": "Camille", "lastName": "ProjectManager", "loginVerified": true }
   },                                              //   ce_secretary, ce_coordinator, ce_member, pharmacist, investigator
-  "external": { "email": "sponsor@dev.clinitrak.local", "password": "...", "created": false, "note": "..." }
+  "external": { "email": "sponsor@saintluc.clinitrak.local", "password": "...", "created": false, "note": "..." }
 }
 ```
 

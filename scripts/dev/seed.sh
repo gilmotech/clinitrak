@@ -37,7 +37,8 @@ ADMIN_EMAIL="${DEV_ADMIN_EMAIL:-$(env_get CLINITRAK_BOOTSTRAP_ADMIN_EMAIL super_
 ADMIN_PASSWORD="${DEV_ADMIN_PASSWORD:-$(env_get CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD)}"
 # Défaut de DÉVELOPPEMENT, public et documenté (docs/deployment/dev-local.md) : jamais en recette partagée ni en production.
 ACCOUNTS_PASSWORD="${DEV_ACCOUNTS_PASSWORD:-$(env_get CLINITRAK_DEV_PASSWORD 'Dev@Clinitrak2026!')}"
-EMAIL_DOMAIN="dev.clinitrak.local"
+# Le formulaire de connexion déduit le tenant du domaine de l'e-mail (x@saintluc.… -> « saintluc ») : le domaine porte donc le slug du tenant
+EMAIL_DOMAIN="${TENANT_SLUG}.clinitrak.local"
 READY_TIMEOUT="${DEV_READY_TIMEOUT:-180}"
 MINIO_CONSOLE_URL="http://localhost:$(dev_port MINIO_CONSOLE_PORT)"
 
