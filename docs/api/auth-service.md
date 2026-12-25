@@ -207,3 +207,12 @@ Content-Type: application/json
   est refusé (403 ProblemDetail « Tenant non autorisé »), y compris par sous-domaine.
 - Scripts : `scripts/create-admin.sh` utilise `CLINITRAK_ADMIN_TOKEN` (jeton d'un SUPER_ADMIN) sinon indique les
   variables d'amorçage ; `scripts/demo-data.sh` se connecte avec `DEMO_ADMIN_EMAIL` / `DEMO_ADMIN_PASSWORD`.
+
+## Libellés d'écran personnalisés (`/api/v1/tenants/me/labels`)
+
+| Méthode | Rôle | Description |
+|---|---|---|
+| GET | utilisateur connecté | `{clé: texte}` des libellés redéfinis par le tenant courant |
+| PUT | ADMIN_TENANT, SUPER_ADMIN | Corps `{ "labels": {clé: texte} }` — **remplacement complet** ; `{}` rétablit tous les défauts |
+
+Validation (400 `ProblemDetail`) : clé `module.objet.champ` (minuscule en tête, 2 à 5 segments alphanumériques), texte de 1 à 80 caractères sans caractère de contrôle, 500 libellés maximum. Le serveur ne connaît pas le catalogue des clés (frontend) : une clé inconnue est stockée sans effet. Voir `docs/FRONTEND-LABELS.md`.
