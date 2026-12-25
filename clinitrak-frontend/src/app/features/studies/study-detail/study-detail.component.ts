@@ -865,10 +865,12 @@ export class StudyDetailComponent implements OnInit {
 
     Promise.all([
       this.studyService.getStudy(this.studyId).toPromise(),
-      this.studyService.getContacts(this.studyId).toPromise(),
-      this.studyService.getSubmissions(this.studyId).toPromise(),
-      this.studyService.getPatients(this.studyId).toPromise(),
-      this.studyService.getStatusHistory(this.studyId).toPromise(),
+      // Les volets annexes sont facultatifs : un rôle sans droit sur l'un d'eux (ex. CTC_COFI sur les patients, 403)
+      // doit quand même pouvoir ouvrir la fiche.
+      this.studyService.getContacts(this.studyId).toPromise().catch(() => undefined),
+      this.studyService.getSubmissions(this.studyId).toPromise().catch(() => undefined),
+      this.studyService.getPatients(this.studyId).toPromise().catch(() => undefined),
+      this.studyService.getStatusHistory(this.studyId).toPromise().catch(() => undefined),
     ]).then(([study, contacts, submissionsPage, patientsPage, history]) => {
       if (study)            this.study.set(study);
       if (contacts)         this.contacts.set(contacts);
