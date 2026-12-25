@@ -59,6 +59,7 @@ public class SponsorCUSLStudy extends BaseEntity {
      * Jalons de l'étude au format JSON libre.
      * Stocké en colonnes JSONB PostgreSQL pour une flexibilité maximale.
      */
+    @org.hibernate.annotations.ColumnTransformer(write = "?::jsonb")
     @Column(name = "milestones", columnDefinition = "jsonb")
     private String milestones;
 
