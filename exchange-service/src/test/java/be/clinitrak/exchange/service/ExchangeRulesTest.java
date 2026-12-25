@@ -52,7 +52,7 @@ class ExchangeRulesTest {
 
     @BeforeEach
     void setUp() {
-        requestService = new ExchangeRequestService(requests, users, documents);
+        requestService = new ExchangeRequestService(requests, users, documents, mock(ExchangeRequestFields.class));
         messageService = new ExchangeMessageService(messages, requests, requestService);
         owner = mock(ExternalUser.class);
         lenient().when(owner.getId()).thenReturn(ownerId);

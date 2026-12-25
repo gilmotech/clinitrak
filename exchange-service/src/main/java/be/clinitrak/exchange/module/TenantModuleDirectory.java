@@ -36,6 +36,7 @@ public class TenantModuleDirectory {
     private final Clock clock;
     private volatile Instant loadedAt = Instant.MIN;
     private volatile Map<String, List<String>> bySlugOrId = Map.of();
+    private volatile Map<String, String> canonicalIds = Map.of();
 
     /**
      * @param authUrl      URL d'auth-service
@@ -65,6 +66,22 @@ public class TenantModuleDirectory {
         return bySlugOrId.getOrDefault(tenantKey.toLowerCase(), List.of());
     }
 
+    /**
+     * Identifiant canonique (UUID) d'un tenant : les définitions de champs configurables sont créées par les
+     * administrateurs sous l'UUID du tenant (jeton interne), alors qu'un externe désigne son tenant par son slug.
+     *
+     * @param tenantKey slug ou UUID du tenant
+     * @return l'UUID du tenant, ou vide si le tenant est inconnu
+     * @throws IllegalStateException si auth-service est injoignable ou refuse l'identité de service
+     */
+    public java.util.Optional<String> canonicalIdOf(String tenantKey) {
+        if (tenantKey == null || tenantKey.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        refreshIfStale();
+        return java.util.Optional.ofNullable(canonicalIds.get(tenantKey.trim().toLowerCase()));
+    }
+
     private synchronized void refreshIfStale() {
         if (loadedAt.plusSeconds(CACHE_SECONDS).isAfter(clock.instant())) {
             return;
@@ -74,15 +91,20 @@ public class TenantModuleDirectory {
                 .body(Map.of("clientId", clientId, "clientSecret", clientSecret))
                 .retrieve().body(new ParameterizedTypeReference<List<TenantInfo>>() { });
             Map<String, List<String>> map = new HashMap<>();
+            Map<String, String> ids = new HashMap<>();
             for (TenantInfo t : tenants) {
+                ids.put(t.slug().toLowerCase(), t.id().toString());
+                ids.put(t.id().toString(), t.id().toString());
                 map.put(t.slug().toLowerCase(), t.modules());
                 map.put(t.id().toString(), t.modules());
             }
             bySlugOrId = map;
+            canonicalIds = ids;
             loadedAt = clock.instant();
         } catch (Exception e) {
             // Pas de cache périmé : on refuse plutôt que d'accorder un droit qu'on ne peut plus vérifier
             bySlugOrId = Map.of();
+            canonicalIds = Map.of();
             throw new IllegalStateException("Annuaire des modules indisponible : " + e.getMessage(), e);
         }
     }

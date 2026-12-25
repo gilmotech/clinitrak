@@ -9,6 +9,7 @@ des objets personnalisables. **Branchée sur :**
 | `ETHICS_REVIEW` | ethics-service | `EthicsReview` | `/api/v1/ethics/field-definitions` |
 | `DRUG` | pharmacy-service | `InvestigationalDrug` | `/api/v1/pharmacy/field-definitions` |
 | `CTC_STUDY` | ctc-service | `SponsorCUSLStudy` | `/api/v1/ctc/field-definitions` |
+| `EXCHANGE_REQUEST` | exchange-service | `ExchangeRequest` | `/api/v1/exchange/field-definitions` (voir « Portail d'échange » ci-dessous) |
 
 Valeurs modifiables après création : études (PUT) et dossiers CTC (nouveau `PUT /api/v1/ctc/sponsor-studies/{id}`,
 `ROLE_CTC_MANAGER`). **Règle : ces quatre types sont aussi branchés sur l'API générique `custom-values`** (voir plus bas), ce qui
@@ -160,6 +161,14 @@ sur les migrations ; le SQL généré n'a jamais été exécuté sur PostgreSQL.
 `version`, donc une sauvegarde JPA concurrente obsolète échoue (verrou optimiste) au lieu d'écraser.
 
 
+## Portail d'échange (`EXCHANGE_REQUEST`, exposition à des externes)
+
+Premier objet visible/saisissable par des **utilisateurs externes** (décisions D1/D8). Le JWT externe est distinct (ADR-002, rôles `ROLE_EXTERNAL_COMPANY|INVESTIGATOR|CE_REQUESTOR`, pas de tenant dans le jeton) ; la sémantique de la bibliothèque (« liste vide = tous ») n'y est donc **pas** reprise :
+- un externe ne lit/écrit que les champs dont `readRoles`/`writeRoles` contiennent explicitement son rôle externe (défaut : invisibles), jamais `sensitive`, uniquement sur ses propres demandes ;
+- l'API générique (`field-definitions`, `custom-values`) est réservée aux rôles internes ; les externes passent par `/api/v1/exchange/requests/custom-field-definitions` et `/api/v1/exchange/requests/{id}/custom-values` (contrôleur dédié `ExchangeRequestFieldsController`, logique dans `ExchangeRequestFields`, qui réutilise `FieldValidator` avec les seules définitions ouvertes au rôle) ;
+- détail complet, limites (rattachement des tenants) : `docs/api/exchange-service.md`.
+Un administrateur qui ouvre un champ aux externes doit aussi lister les rôles internes concernés.
+
 ## Test de conformité réutilisable
 
 `custom-fields` publie un **jar de tests** (`type test-jar`) contenant `be.clinitrak.fields.conformance.CustomFieldsConformanceTest`
@@ -189,7 +198,7 @@ class InvoiceCustomFieldsConformanceTest extends CustomFieldsConformanceTest {
 }
 ```
 
-Exécutés : billing (`INVOICE`), ethics (`ETHICS_REVIEW`), pharmacy (`DRUG`), study (`STUDY`), ctc (`CTC_STUDY`), document (`DOCUMENT`).
+Exécutés : billing (`INVOICE`), ethics (`ETHICS_REVIEW`), pharmacy (`DRUG`), study (`STUDY`), ctc (`CTC_STUDY`), document (`DOCUMENT`), exchange (`EXCHANGE_REQUEST`, API interne seulement).
 Commande : `mvn -o test -pl billing-service,ethics-service,pharmacy-service,study-service,ctc-service,document-service -am -Dtest='*CustomFieldsConformanceTest' -Dsurefire.failIfNoSpecifiedTests=false`
 (`-am` est nécessaire hors ligne : le test-jar est résolu depuis le reacteur ; sinon `mvn install -pl custom-fields` d'abord).
 

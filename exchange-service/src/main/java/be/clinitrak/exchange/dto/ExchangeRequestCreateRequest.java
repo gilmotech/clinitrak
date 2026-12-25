@@ -5,6 +5,8 @@ import be.clinitrak.exchange.domain.enums.TargetModule;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.util.Map;
+
 /**
  * DTO de création d'une demande d'échange.
  *
@@ -12,10 +14,27 @@ import jakarta.validation.constraints.NotNull;
  * @param requestType   type de demande
  * @param title         titre court de la demande
  * @param description   description détaillée (facultatif)
+ * @param customFields  valeurs des champs configurables (clé du champ → valeur), facultatif ; seuls les champs que
+ *                      l'administrateur a explicitement ouverts à l'écriture pour le rôle externe de l'appelant sont acceptés
  */
 public record ExchangeRequestCreateRequest(
     @NotNull TargetModule targetModule,
     @NotNull ExchangeRequestType requestType,
     @NotBlank String title,
-    String description
-) {}
+    String description,
+    Map<String, Object> customFields
+) {
+
+    /**
+     * Création sans champ configurable.
+     *
+     * @param targetModule module cible
+     * @param requestType  type de demande
+     * @param title        titre
+     * @param description  description
+     */
+    public ExchangeRequestCreateRequest(TargetModule targetModule, ExchangeRequestType requestType, String title,
+                                        String description) {
+        this(targetModule, requestType, title, description, null);
+    }
+}

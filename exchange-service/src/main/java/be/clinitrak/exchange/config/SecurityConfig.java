@@ -31,6 +31,7 @@ import java.util.List;
  *   <li>{@code @PreAuthorize} activé via {@code @EnableMethodSecurity}</li>
  *   <li>Endpoints publics : /api/v1/exchange/auth/**, /api/v1/exchange/public/**</li>
  *   <li>Endpoints internes : /api/v1/exchange/internal/** (JWT interne, rôles CTC_MANAGER/SUPER_ADMIN/CE_MEMBER)</li>
+ *   <li>Champs configurables (API générique) : /api/v1/exchange/field-definitions/** et /custom-values/** réservés aux rôles internes ; jamais aux externes</li>
  *   <li>Endpoints externes : /api/v1/exchange/requests/** (JWT externe via ExchangeJwtFilter)</li>
  * </ul>
  */
@@ -77,6 +78,10 @@ public class SecurityConfig {
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 .requestMatchers("/api/v1/exchange/internal/**")
                     .hasAnyRole("CTC_MANAGER", "SUPER_ADMIN", "CE_MEMBER")
+                // API générique des champs configurables (définitions + valeurs) : personnel interne uniquement. Elle ne sait
+                // pas limiter un appelant à ses propres demandes ; un externe passe par ExchangeRequestFieldsController.
+                .requestMatchers("/api/v1/exchange/field-definitions/**", "/api/v1/exchange/custom-values/**")
+                    .hasAnyRole("CTC_MANAGER", "SUPER_ADMIN", "CE_MEMBER", "ADMIN_TENANT")
                 .requestMatchers("/api/v1/exchange/requests/**").authenticated()
                 .anyRequest().authenticated()
             )

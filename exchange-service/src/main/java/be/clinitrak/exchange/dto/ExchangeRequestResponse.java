@@ -6,6 +6,7 @@ import be.clinitrak.exchange.domain.enums.TargetModule;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -26,6 +27,7 @@ import java.util.UUID;
  * @param internalStudyId    identifiant de l'étude interne (après acceptation)
  * @param documents          liste des documents attachés
  * @param createdAt          date de création
+ * @param customFields       valeurs des champs configurables lisibles par l'appelant (filtrées par rôle ; jamais les champs sensibles pour un externe)
  */
 public record ExchangeRequestResponse(
     UUID id,
@@ -42,5 +44,6 @@ public record ExchangeRequestResponse(
     String statusLabel,
     String internalStudyId,
     List<ExchangeDocumentResponse> documents,
-    LocalDateTime createdAt
+    LocalDateTime createdAt,
+    Map<String, Object> customFields
 ) {}

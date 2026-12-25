@@ -36,6 +36,16 @@ clinitrak:
     root-domain: ${ROOT_DOMAIN:clinitrak.be}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+  # Champs configurables (module custom-fields) : demandes d'échange. L'API générique (définitions et valeurs) est
+  # réservée au personnel interne ; les externes passent par /api/v1/exchange/requests/{id}/custom-values (propriétaire seulement).
+  fields:
+    base-path: /api/v1/exchange/field-definitions
+    object-types: EXCHANGE_REQUEST
+    values-path: /api/v1/exchange/custom-values
+    tables:
+      EXCHANGE_REQUEST: exchange_requests
+    write-roles:
+      EXCHANGE_REQUEST: "ROLE_CTC_MANAGER,ROLE_CE_MEMBER"
 
 management:
   endpoints:

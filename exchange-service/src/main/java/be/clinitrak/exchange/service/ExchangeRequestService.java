@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -35,11 +37,15 @@ public class ExchangeRequestService {
     private final ExchangeRequestRepository exchangeRequestRepository;
     private final ExternalUserRepository externalUserRepository;
     private final ExchangeDocumentRepository exchangeDocumentRepository;
+    private final ExchangeRequestFields requestFields;
 
     /**
      * Transitions autorisées pour le traitement interne. DRAFT n'est jamais une cible (la soumission passe par
      * {@code submit}) ; ACCEPTED et REJECTED sont finaux.
      */
+    /** Statuts dans lesquels le propriétaire externe peut encore modifier les champs configurables. */
+    static final Set<ExchangeStatus> EXTERNALLY_EDITABLE = Set.of(ExchangeStatus.DRAFT, ExchangeStatus.MORE_INFO);
+
     static final java.util.Map<ExchangeStatus, java.util.Set<ExchangeStatus>> INTERNAL_TRANSITIONS = java.util.Map.of(
         ExchangeStatus.SUBMITTED, java.util.Set.of(ExchangeStatus.UNDER_REVIEW, ExchangeStatus.MORE_INFO, ExchangeStatus.REJECTED),
         ExchangeStatus.UNDER_REVIEW, java.util.Set.of(ExchangeStatus.ACCEPTED, ExchangeStatus.REJECTED, ExchangeStatus.MORE_INFO),
@@ -67,11 +73,14 @@ public class ExchangeRequestService {
         request.setDescription(req.description());
         request.setStatus(ExchangeStatus.DRAFT);
         request.setTenantId(tenantId);
+        // Champs configurables : validés avec les seuls champs ouverts à l'écriture pour le rôle externe de l'appelant
+        request.setCustomFields(new java.util.HashMap<>(
+            requestFields.writeExternal(null, req.customFields(), tenantId, requestFields.externalRoles())));
 
         ExchangeRequest saved = exchangeRequestRepository.save(request);
         log.debug("Demande d'échange créée : {} pour l'utilisateur {}", saved.getId(), externalUserId);
 
-        return toResponse(saved, List.of());
+        return toExternalResponse(saved, List.of(), tenantId);
     }
 
     /**
@@ -99,7 +108,7 @@ public class ExchangeRequestService {
         log.info("Demande {} soumise par l'utilisateur {}", id, externalUserId);
 
         List<ExchangeDocumentResponse> docs = getDocumentResponses(saved.getId());
-        return toResponse(saved, docs);
+        return toExternalResponse(saved, docs, tenantId);
     }
 
     /**
@@ -114,7 +123,7 @@ public class ExchangeRequestService {
         return exchangeRequestRepository
             .findByExternalUser_IdAndTenantIdAndDeletedFalse(externalUserId, tenantId)
             .stream()
-            .map(r -> toResponse(r, getDocumentResponses(r.getId())))
+            .map(r -> toExternalResponse(r, getDocumentResponses(r.getId()), tenantId))
             .toList();
     }
 
@@ -132,7 +141,48 @@ public class ExchangeRequestService {
     public ExchangeRequestResponse getById(UUID id, UUID externalUserId, String tenantId) {
         ExchangeRequest request = findAndCheckOwnership(id, externalUserId, tenantId);
         List<ExchangeDocumentResponse> docs = getDocumentResponses(request.getId());
-        return toResponse(request, docs);
+        return toExternalResponse(request, docs, tenantId);
+    }
+
+    /**
+     * Champs configurables d'une demande, tels que visibles par l'externe propriétaire.
+     *
+     * @param id             UUID de la demande
+     * @param externalUserId UUID de l'utilisateur externe (vérification de propriété)
+     * @param tenantId       identifiant du tenant
+     * @return valeurs lisibles par le rôle externe de l'appelant
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> getCustomFieldsAsExternal(UUID id, UUID externalUserId, String tenantId) {
+        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, tenantId);
+        return requestFields.readExternal(request.getCustomFields(), tenantId, requestFields.externalRoles());
+    }
+
+    /**
+     * Modifie les champs configurables d'une demande par son propriétaire externe. Seuls les champs explicitement
+     * ouverts à l'écriture pour son rôle sont acceptés ; la demande doit être modifiable (brouillon ou information
+     * complémentaire demandée).
+     *
+     * @param id             UUID de la demande
+     * @param externalUserId UUID de l'utilisateur externe (vérification de propriété)
+     * @param tenantId       identifiant du tenant
+     * @param submitted      valeurs soumises (une clé à null supprime la valeur)
+     * @return valeurs lisibles après modification
+     * @throws ExchangeException 403 si la demande n'appartient pas à l'appelant, 409 si elle n'est plus modifiable
+     */
+    @Transactional
+    public Map<String, Object> updateCustomFieldsAsExternal(UUID id, UUID externalUserId, String tenantId,
+                                                            Map<String, Object> submitted) {
+        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, tenantId);
+        if (!EXTERNALLY_EDITABLE.contains(request.getStatus())) {
+            throw new ExchangeException("Cette demande n'est plus modifiable dans son état actuel",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
+        Set<String> roles = requestFields.externalRoles();
+        request.setCustomFields(new java.util.HashMap<>(
+            requestFields.writeExternal(request.getCustomFields(), submitted, tenantId, roles)));
+        ExchangeRequest saved = exchangeRequestRepository.save(request);
+        return requestFields.readExternal(saved.getCustomFields(), tenantId, roles);
     }
 
     /**
@@ -146,7 +196,7 @@ public class ExchangeRequestService {
         return exchangeRequestRepository
             .findByTenantIdAndDeletedFalse(tenantId)
             .stream()
-            .map(r -> toResponse(r, getDocumentResponses(r.getId())))
+            .map(r -> toInternalResponse(r, getDocumentResponses(r.getId())))
             .toList();
     }
 
@@ -176,7 +226,7 @@ public class ExchangeRequestService {
         log.info("Statut de la demande {} mis à jour : {}", id, status);
 
         List<ExchangeDocumentResponse> docs = getDocumentResponses(saved.getId());
-        return toResponse(saved, docs);
+        return toInternalResponse(saved, docs);
     }
 
     /**
@@ -203,7 +253,7 @@ public class ExchangeRequestService {
         log.info("Étude {} liée à la demande {}", internalStudyId, id);
 
         List<ExchangeDocumentResponse> docs = getDocumentResponses(saved.getId());
-        return toResponse(saved, docs);
+        return toInternalResponse(saved, docs);
     }
 
     /**
@@ -248,7 +298,18 @@ public class ExchangeRequestService {
      * @param documents liste de DTOs de documents attachés
      * @return DTO de réponse
      */
-    private ExchangeRequestResponse toResponse(ExchangeRequest request, List<ExchangeDocumentResponse> documents) {
+    private ExchangeRequestResponse toExternalResponse(ExchangeRequest request, List<ExchangeDocumentResponse> documents,
+                                                       String tenantId) {
+        return toResponse(request, documents,
+            requestFields.readExternal(request.getCustomFields(), tenantId, requestFields.externalRoles()));
+    }
+
+    private ExchangeRequestResponse toInternalResponse(ExchangeRequest request, List<ExchangeDocumentResponse> documents) {
+        return toResponse(request, documents, requestFields.readInternal(request.getCustomFields()));
+    }
+
+    private ExchangeRequestResponse toResponse(ExchangeRequest request, List<ExchangeDocumentResponse> documents,
+                                               Map<String, Object> visibleCustomFields) {
         ExternalUser user = request.getExternalUser();
         String userName = user != null
             ? user.getFirstName() + " " + user.getLastName()
@@ -272,7 +333,8 @@ public class ExchangeRequestService {
             documents,
             request.getCreatedAt() != null
                 ? LocalDateTime.ofInstant(request.getCreatedAt(), java.time.ZoneId.systemDefault())
-                : null
+                : null,
+            visibleCustomFields
         );
     }
 

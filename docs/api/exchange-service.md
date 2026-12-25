@@ -275,6 +275,29 @@ Ces endpoints sont réservés au personnel CliniTrak authentifié via `auth-serv
 
 ---
 
+## Champs configurables (type `EXCHANGE_REQUEST`)
+
+Les demandes d'échange portent des champs configurables (module `custom-fields`, colonne JSONB `exchange_requests.custom_fields`, migration `V2__custom_fields.sql`). `POST /requests` accepte `customFields: { "<clé>": valeur }` ; toutes les réponses de demande renvoient `customFields`, **filtré selon l'appelant**.
+
+**Interne** (JWT interne ; rôles `CTC_MANAGER`, `CE_MEMBER`, `SUPER_ADMIN`, `ADMIN_TENANT`) : API générique de la bibliothèque, sous `/api/v1/exchange` :
+- `GET|POST /field-definitions`, `PUT|DELETE /field-definitions/{id}` (définitions ; POST/PUT/DELETE : `SUPER_ADMIN`/`ADMIN_TENANT` + option `CUSTOM_FIELDS` à la passerelle) ;
+- `GET /custom-values/EXCHANGE_REQUEST/{id}`, `PUT` (`{ "customFields": {…} }`; écriture : `CTC_MANAGER`, `CE_MEMBER`, admins), `GET …/search?key=&value=`.
+Cette API générique est **fermée aux externes** (règle `SecurityConfig` : elle ne sait pas limiter un appelant à « ses » demandes).
+
+**Externe** (JWT externe, propriétaire de la demande seulement) :
+- `GET /api/v1/exchange/requests/custom-field-definitions` : champs ouverts à mon rôle externe (`fieldKey, label, helpText, type, required, choices, rules, displayOrder, writable`) ; vide par défaut.
+- `GET /api/v1/exchange/requests/{id}/custom-values` : valeurs visibles pour mon rôle (403 si la demande n'est pas la mienne, 404 si autre tenant).
+- `PUT /api/v1/exchange/requests/{id}/custom-values` (`{ "customFields": {…} }`) : écrit mes champs ; 409 si la demande n'est ni `DRAFT` ni `MORE_INFO` ; 400 (sans écho des valeurs) si invalide.
+
+**Règles d'exposition aux externes** (différentes du reste de la plateforme, où une liste vide veut dire « tous ») :
+1. Un champ n'est visible (resp. saisissable) par un externe que si `readRoles` (resp. `writeRoles`) contient **explicitement** son rôle : `ROLE_EXTERNAL_COMPANY`, `ROLE_EXTERNAL_INVESTIGATOR` ou `ROLE_EXTERNAL_CE_REQUESTOR`. **Liste vide = aucun externe** ; le champ est invisible par défaut.
+2. Jamais un champ `sensitive`, inactif ou système, même listé explicitement.
+3. Un champ interdit (inexistant, interne, sensible) donne le même message « champ inconnu ». Les valeurs des champs qu'il ne peut pas écrire restent intactes.
+4. Pour qu'un champ ouvert à un externe reste visible du personnel, l'administrateur doit **aussi** lister les rôles internes dans `readRoles`/`writeRoles` (une liste non vide exclut les autres rôles ; seul `SUPER_ADMIN` n'est jamais restreint).
+5. Les définitions sont lues sous l'UUID du tenant (clé sous laquelle un administrateur les crée), résolu depuis le slug de `X-Tenant-ID` via l'annuaire d'auth-service ; tenant inconnu = aucun champ.
+
+**Limite liée au rattachement des tenants (point ouvert ci-dessous)** : une demande créée par un externe est stockée avec `tenant_id` = slug de `X-Tenant-ID`, alors que l'API interne interroge par UUID du tenant (jeton interne). Tant que ce rattachement n'est pas décidé, l'API interne `custom-values` (et `GET /internal/requests`) ne retrouve pas ces demandes ; les valeurs saisies par l'externe ne sont donc pas encore lisibles côté personnel.
+
 ## Règles métier (audit)
 
 - **Statuts (interne)** : `SUBMITTED` → `UNDER_REVIEW`, `MORE_INFO` ou `REJECTED` ; `UNDER_REVIEW` → `ACCEPTED`, `REJECTED` ou `MORE_INFO` ; `MORE_INFO` → `UNDER_REVIEW` ou `REJECTED`. `ACCEPTED` et `REJECTED` sont finaux, `DRAFT` n'est jamais une cible (la soumission passe par `/submit`). Autre transition → **409**. (Règles par défaut, à valider par le métier.)

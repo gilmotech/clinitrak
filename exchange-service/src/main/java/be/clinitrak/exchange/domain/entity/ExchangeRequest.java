@@ -6,8 +6,12 @@ import be.clinitrak.exchange.domain.enums.TargetModule;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Demande d'échange soumise par un utilisateur externe.
@@ -63,4 +67,12 @@ public class ExchangeRequest extends BaseEntity {
     /** Identifiant du tenant auquel appartient cette demande. */
     @Column(name = "tenant_id", nullable = false, length = 255)
     private String tenantId;
+
+    /**
+     * Valeurs des champs configurables du tenant (JSONB), voir le module {@code custom-fields} (type d'objet
+     * {@code EXCHANGE_REQUEST}). Jamais exposées brutes : toujours filtrées par rôle (voir {@code ExchangeRequestFields}).
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_fields", columnDefinition = "jsonb", nullable = false)
+    private Map<String, Object> customFields = new HashMap<>();
 }

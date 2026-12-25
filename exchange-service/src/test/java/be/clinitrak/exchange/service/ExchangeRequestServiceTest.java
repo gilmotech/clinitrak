@@ -45,6 +45,9 @@ class ExchangeRequestServiceTest {
     @Mock
     private ExchangeDocumentRepository exchangeDocumentRepository;
 
+    @Mock
+    private ExchangeRequestFields requestFields;
+
     @InjectMocks
     private ExchangeRequestService exchangeRequestService;
 

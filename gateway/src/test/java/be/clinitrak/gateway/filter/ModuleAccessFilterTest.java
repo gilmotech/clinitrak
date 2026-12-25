@@ -177,6 +177,31 @@ class ModuleAccessFilterTest {
     }
 
     @Test
+    @DisplayName("exchange : définitions et valeurs de champs configurables = option CUSTOM_FIELDS en écriture ; chemins externes non concernés")
+    void exchangeCustomFields() {
+        call(HttpMethod.POST, "/api/v1/exchange/field-definitions", Set.of());
+        assertThat(passed).isFalse();
+        call(HttpMethod.POST, "/api/v1/exchange/field-definitions", Set.of("CUSTOM_FIELDS"));
+        assertThat(passed).isTrue();
+
+        passed.set(false);
+        call(HttpMethod.PUT, "/api/v1/exchange/custom-values/EXCHANGE_REQUEST/abc", Set.of("EXCHANGE"));
+        assertThat(passed).isFalse();
+        call(HttpMethod.PUT, "/api/v1/exchange/custom-values/EXCHANGE_REQUEST/abc", Set.of("CUSTOM_FIELDS"));
+        assertThat(passed).isTrue();
+
+        // lecture : régie par le service (EXCHANGE non appliqué par la passerelle, ADR-002)
+        passed.set(false);
+        call("/api/v1/exchange/custom-values/EXCHANGE_REQUEST/abc", Set.of());
+        assertThat(passed).isTrue();
+
+        // écriture par un externe (propriétaire) : chemin sous /requests, hors règle CUSTOM_FIELDS
+        passed.set(false);
+        call(HttpMethod.PUT, "/api/v1/exchange/requests/abc/custom-values", Set.of());
+        assertThat(passed).isTrue();
+    }
+
+    @Test
     @DisplayName("exchange : règle non appliquée tant que sa claim n'existe pas")
     void exchangeNotEnforced() {
         call("/api/v1/exchange/requests", Set.of());
