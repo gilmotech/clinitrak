@@ -28,7 +28,7 @@ export interface InvoiceDto { id: string; invoiceNumber: string | null; status: 
 export interface InvoicePage { content: InvoiceDto[]; totalElements: number; }
 export interface FieldDef { id: string; objectType: string; fieldKey: string; label: string; active: boolean; sensitive: boolean; printable: boolean; systemField: boolean; }
 export interface DrugDto { id: string; drugName: string; studyId: string; }
-export interface StockDto { id: string; drugId: string; quantity: number; batchNumber: string; }
+export interface StockDto { id: string; drugId: string; quantity: number; batchNumber: string; status?: string; }
 
 /** Préfixes de définition de champs par type d'objet (identiques à `*.custom-objects.ts` du frontend). */
 export const FIELD_PATHS: Record<string, { definitions: string; values: string }> = {

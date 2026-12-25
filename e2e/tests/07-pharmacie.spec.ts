@@ -72,6 +72,16 @@ test.describe('C4 — Pharmacie', () => {
       await page.getByPlaceholder('Médicament, lot, emplacement…').fill(drug.name);
       await expect(page.getByRole('row').filter({ hasText: drug.name }).first()).toBeVisible();
     });
+
+    await test.step('Libérer le lot de la quarantaine (Changer le statut : QUARANTINE vers AVAILABLE)', async () => {
+      const row = page.getByRole('row').filter({ hasText: `LOT-${loadState().runId}` }).first();
+      await row.locator('button:has(.pi-pencil)').click();
+      const dialog = page.getByRole('dialog', { name: 'Changer le statut du stock' });
+      await expect(dialog).toBeVisible();
+      await choose(page, dialog.locator('p-dropdown'), 'AVAILABLE');
+      await dialog.getByRole('button', { name: 'Confirmer' }).click();
+      await expect.poll(async () => (await api().stocks('PHARMACIST')).find(s => s.drugId === drug.id)?.status, { timeout: 15_000 }).toBe('AVAILABLE');
+    });
   });
 
   test('C4.3 · PHARMACIST dispense à un patient : le stock diminue', async ({ page }) => {
