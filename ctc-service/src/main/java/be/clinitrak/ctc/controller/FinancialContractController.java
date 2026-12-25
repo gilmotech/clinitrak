@@ -88,6 +88,22 @@ public class FinancialContractController {
     }
 
     /**
+     * Remplace le plan de facturation (client, TVA, échéances datées) d'un contrat en brouillon.
+     *
+     * @param id      identifiant
+     * @param request plan
+     * @return 200 OK avec le contrat
+     */
+    @PutMapping("/{id}/billing-plan")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Plan de facturation", description = "Client, TVA et échéances datées ; somme = montant ; contrat DRAFT seulement")
+    public ResponseEntity<FinancialContractResponse> setBillingPlan(
+        @PathVariable java.util.UUID id, @Valid @RequestBody be.clinitrak.ctc.dto.BillingPlanRequest request
+    ) {
+        return ResponseEntity.ok(service.setBillingPlan(id, request, TenantContext.getTenantId()));
+    }
+
+    /**
      * Change le statut (contrat financier). Un statut terminal est définitif (409).
      *
      * @param id      identifiant

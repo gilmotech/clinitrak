@@ -1,6 +1,8 @@
 package be.clinitrak.ctc.service;
 
+import be.clinitrak.ctc.domain.entity.ContractInstallment;
 import be.clinitrak.ctc.domain.entity.FinancialContract;
+import be.clinitrak.ctc.dto.BillingPlanRequest;
 import be.clinitrak.ctc.domain.enums.ContractStatus;
 import be.clinitrak.ctc.domain.enums.Currency;
 import be.clinitrak.ctc.domain.repository.FinancialContractRepository;
@@ -108,6 +110,10 @@ public class FinancialContractService {
     public FinancialContractResponse update(UUID id, FinancialContractUpdateRequest request, String tenantId) {
         FinancialContract entity = findOrThrow(id, tenantId);
         StatusRules.assertEditable(entity.getStatus(), IMMUTABLE, "Contrat financier");
+        if (!entity.getInstallments().isEmpty() && request.amount().compareTo(entity.getAmount()) != 0) {
+            throw new CtcException("Le contrat a un plan de facturation : modifiez le plan avant son montant",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
         entity.setContractType(request.contractType());
         entity.setContractDate(request.contractDate());
         entity.setAmount(request.amount());
@@ -115,6 +121,46 @@ public class FinancialContractService {
         entity.setBillingSchedule(request.billingSchedule());
         entity.setPaymentTerms(request.paymentTerms());
         log.info("Contrat financier modifié(e) : {} (tenant: {})", id, tenantId);
+        return mapper.toResponse(repository.save(entity));
+    }
+
+    /**
+     * Remplace le plan de facturation (client, TVA, échéances datées). Règles : contrat en DRAFT seulement (le plan sert de
+     * référence stable aux factures), somme des échéances = montant du contrat, échéances classées par date.
+     *
+     * @param id       identifiant du contrat
+     * @param request  plan
+     * @param tenantId identifiant du tenant courant
+     * @return le contrat mis à jour
+     */
+    @Transactional
+    public FinancialContractResponse setBillingPlan(UUID id, BillingPlanRequest request, String tenantId) {
+        FinancialContract entity = findOrThrow(id, tenantId);
+        if (entity.getStatus() != ContractStatus.DRAFT) {
+            throw new CtcException("Le plan de facturation n'est modifiable que sur un contrat en brouillon", org.springframework.http.HttpStatus.CONFLICT);
+        }
+        java.math.BigDecimal sum = request.installments().stream().map(BillingPlanRequest.Installment::amount)
+            .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        if (sum.compareTo(entity.getAmount()) != 0) {
+            throw new CtcException("La somme des échéances (" + sum + ") doit égaler le montant du contrat (" + entity.getAmount() + ")",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
+        entity.setBillingCustomerName(request.customerName().trim());
+        entity.setBillingCustomerVat(request.customerVat() == null || request.customerVat().isBlank() ? null : request.customerVat().trim());
+        entity.setBillingCustomerAddress(request.customerAddress() == null || request.customerAddress().isBlank() ? null : request.customerAddress().trim());
+        entity.setBillingVatRate(request.vatRate());
+        entity.getInstallments().clear();
+        int position = 1;
+        for (BillingPlanRequest.Installment i : request.installments().stream()
+            .sorted(java.util.Comparator.comparing(BillingPlanRequest.Installment::dueDate)).toList()) {
+            ContractInstallment ci = new ContractInstallment();
+            ci.setPosition(position++);
+            ci.setLabel(i.label() == null || i.label().isBlank() ? null : i.label().trim());
+            ci.setDueDate(i.dueDate());
+            ci.setAmount(i.amount());
+            entity.getInstallments().add(ci);
+        }
+        log.info("Plan de facturation du contrat {} : {} échéance(s) (tenant: {})", id, entity.getInstallments().size(), tenantId);
         return mapper.toResponse(repository.save(entity));
     }
 

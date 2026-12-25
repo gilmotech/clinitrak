@@ -66,6 +66,15 @@ public class InvoiceController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createFromContract(request, auth.getName()));
     }
 
+    /** Génère les brouillons des échéances dues du plan de facturation d'un contrat. */
+    @PostMapping("/from-contract/{contractId}/due")
+    public ResponseEntity<List<InvoiceResponse>> dueFromContract(
+        @PathVariable UUID contractId, @Valid @RequestBody(required = false) be.clinitrak.billing.dto.DueInstallmentsRequest request,
+        Authentication auth) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+            service.createDueFromPlan(contractId, request == null ? null : request.upTo(), auth.getName()));
+    }
+
     /** Modification d'un brouillon. */
     @PutMapping("/{id}")
     public InvoiceResponse update(@PathVariable UUID id, @Valid @RequestBody InvoiceRequest request) {

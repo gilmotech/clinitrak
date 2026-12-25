@@ -145,7 +145,16 @@ class InvoiceServiceTest {
     }
 
     private be.clinitrak.billing.client.ContractClient.Contract contract(String status, String amount) {
-        return new be.clinitrak.billing.client.ContractClient.Contract(UUID.randomUUID(), "ST-2026-00001", new BigDecimal(amount), "EUR", status, "QUARTERLY");
+        return new be.clinitrak.billing.client.ContractClient.Contract(UUID.randomUUID(), "ST-2026-00001", new BigDecimal(amount), "EUR", status, "QUARTERLY",
+            null, null, null, null, null);
+    }
+
+    private be.clinitrak.billing.client.ContractClient.Contract planned(String status) {
+        var i = (java.util.function.BiFunction<Integer, String, be.clinitrak.billing.client.ContractClient.Installment>)
+            (pos, date) -> new be.clinitrak.billing.client.ContractClient.Installment(pos, null, LocalDate.parse(date), new BigDecimal("500.00"));
+        return new be.clinitrak.billing.client.ContractClient.Contract(UUID.randomUUID(), "ST-2026-00001", new BigDecimal("1500.00"), "EUR",
+            status, null, "Promoteur SA", "BE0987654321", "Rue 2", new BigDecimal("21"),
+            List.of(i.apply(1, "2026-06-01"), i.apply(2, "2026-12-01"), i.apply(3, "2027-06-01")));
     }
 
     private be.clinitrak.billing.dto.InvoiceFromContractRequest fromContract(UUID id, int n) {
@@ -266,5 +275,42 @@ class InvoiceServiceTest {
         UUID note = service.createCreditNote(id, credit("Remise", "10"), "u").id();
         service.issue(note, null);
         assertThat(service.pdf(note).filename()).isEqualTo("note-de-credit-NC-2026-00001.pdf");
+    }
+
+    @Test
+    @DisplayName("Échéancier : seules les échéances dues et non facturées donnent un brouillon, avec client, TVA et montant du plan")
+    void dueFromPlan() {
+        var c = planned("ACTIVE");
+        when(contractClient.get(c.id())).thenReturn(c);
+        String cid = c.id().toString();
+        when(repo.findInvoicedInstallments("t1", cid)).thenReturn(List.of(1));   // la 1re est déjà facturée
+        List<InvoiceResponse> created = service.createDueFromPlan(c.id(), null, "u");   // aujourd'hui = 2026-12-24 : 1 et 2 dues
+        assertThat(created).hasSize(1);
+        InvoiceResponse r = created.get(0);
+        assertThat(r.totalExclVat()).isEqualByComparingTo("500.00");
+        assertThat(r.totalVat()).isEqualByComparingTo("105.00");
+        assertThat(r.customerName()).isEqualTo("Promoteur SA");
+        assertThat(r.contractId()).isEqualTo(cid);
+        assertThat(saved.get(saved.size() - 1).getContractInstallment()).isEqualTo(2);
+        // rien de plus à générer à cette date ; avec upTo plus tardif la 3e apparaît
+        when(repo.findInvoicedInstallments("t1", cid)).thenReturn(List.of(1, 2));
+        assertThat(service.createDueFromPlan(c.id(), null, "u")).isEmpty();
+        assertThat(service.createDueFromPlan(c.id(), LocalDate.parse("2027-06-01"), "u")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Échéancier : contrat inactif, sans plan ou plan sans client → 409 ; le découpage par nombre est refusé si un plan existe")
+    void planGuards() {
+        var inactive = planned("DRAFT");
+        when(contractClient.get(inactive.id())).thenReturn(inactive);
+        assertThatThrownBy(() -> service.createDueFromPlan(inactive.id(), null, "u")).isInstanceOf(BillingException.class);
+        var noPlan = contract("ACTIVE", "1000");
+        when(contractClient.get(noPlan.id())).thenReturn(noPlan);
+        assertThatThrownBy(() -> service.createDueFromPlan(noPlan.id(), null, "u"))
+            .satisfies(e -> assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        var plan = planned("ACTIVE");
+        when(contractClient.get(plan.id())).thenReturn(plan);
+        assertThatThrownBy(() -> service.createFromContract(fromContract(plan.id(), 3), "u"))
+            .satisfies(e -> assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
     }
 }

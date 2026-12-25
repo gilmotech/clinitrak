@@ -57,6 +57,9 @@ public class InvoiceService {
         if (contract.amount() == null || contract.amount().signum() <= 0) {
             throw new BillingException("Le contrat n'a pas de montant à facturer", HttpStatus.CONFLICT);
         }
+        if (contract.hasPlan()) {
+            throw new BillingException("Ce contrat a un échéancier daté : générez ses échéances dues", HttpStatus.CONFLICT);
+        }
         String contractId = r.contractId().toString();
         long done = invoices.countForContract(tenant, contractId);
         if (done >= r.installments()) {
@@ -130,6 +133,48 @@ public class InvoiceService {
     public List<InvoiceResponse> creditNotes(UUID invoiceId) {
         Invoice original = find(invoiceId);
         return invoices.findCreditNotes(original.getTenantId(), original.getId()).stream().map(this::view).toList();
+    }
+
+    /**
+     * Génère les brouillons de toutes les échéances <b>dues</b> (date ≤ {@code upTo}, aujourd'hui par défaut) du plan de
+     * facturation d'un contrat actif et pas encore facturées. Chaque échéance donne un brouillon (client, TVA et montant
+     * viennent du plan) ; une échéance déjà facturée (brouillon ou facture non annulée) est ignorée, l'index unique en base
+     * protégeant des appels simultanés. Renvoie une liste vide s'il n'y a rien à générer.
+     */
+    @Transactional
+    public List<InvoiceResponse> createDueFromPlan(UUID contractId, java.time.LocalDate upTo, String createdBy) {
+        String tenant = tenant();
+        var contract = contracts.get(contractId);
+        if (!"ACTIVE".equals(contract.status())) {
+            throw new BillingException("Seul un contrat actif peut être facturé (statut : " + contract.status() + ")", HttpStatus.CONFLICT);
+        }
+        if (!contract.hasPlan()) {
+            throw new BillingException("Ce contrat n'a pas d'échéancier : utilisez la génération par nombre d'échéances", HttpStatus.CONFLICT);
+        }
+        if (contract.billingCustomerName() == null || contract.billingVatRate() == null) {
+            throw new BillingException("Le plan de facturation du contrat n'a ni client ni taux de TVA", HttpStatus.CONFLICT);
+        }
+        java.time.LocalDate limit = upTo == null ? today() : upTo;
+        String cid = contractId.toString();
+        java.util.Set<Integer> done = new java.util.HashSet<>(invoices.findInvoicedInstallments(tenant, cid));
+        List<InvoiceResponse> created = new java.util.ArrayList<>();
+        for (var inst : contract.installments()) {
+            if (inst.dueDate().isAfter(limit) || done.contains(inst.position())) {
+                continue;
+            }
+            String label = (inst.label() != null ? inst.label() : "Échéance " + inst.position() + "/" + contract.installments().size())
+                + " — contrat " + contract.studyId();
+            InvoiceRequest request = new InvoiceRequest(contract.billingCustomerName(), contract.billingCustomerVat(),
+                contract.billingCustomerAddress(), contract.studyId(), cid, contract.currency(), null, null,
+                List.of(new InvoiceLineRequest(label, BigDecimal.ONE, inst.amount(), contract.billingVatRate())));
+            Invoice draft = new Invoice();
+            draft.setTenantId(tenant);
+            draft.setCreatedBy(createdBy);
+            draft.setContractInstallment(inst.position());
+            apply(draft, request);
+            created.add(view(invoices.save(draft)));
+        }
+        return created;
     }
 
     /** Création d'un brouillon. */

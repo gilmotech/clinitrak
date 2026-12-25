@@ -119,11 +119,16 @@ import {
           <label class="tw-text-sm tw-font-medium">N° de TVA du client</label>
           <input pInputText formControlName="customerVat" class="tw-w-full" />
         </div>
+        @if (dueMessage()) {
+          <div class="tw-p-2 tw-rounded tw-bg-green-50 tw-text-green-700 tw-text-sm">{{ dueMessage() }}</div>
+        }
         @if (dialogError()) {
           <div class="tw-p-2 tw-rounded tw-bg-red-50 tw-text-red-700 tw-text-sm">{{ dialogError() }}</div>
         }
         <div class="tw-flex tw-justify-end tw-gap-2 tw-pt-2">
           <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="contractDialog.set(false)" />
+          <p-button label="Échéances dues (contrat avec échéancier)" severity="secondary" [outlined]="true"
+                    [disabled]="contractForm.controls.contractId.invalid || generating()" (onClick)="generateDue()" />
           <p-button label="Générer le brouillon" type="submit" [disabled]="contractForm.invalid || generating()"
                     [loading]="generating()" />
         </div>
@@ -149,6 +154,7 @@ export class InvoiceListComponent implements OnInit {
   readonly contractDialog = signal(false);
   readonly generating = signal(false);
   readonly dialogError = signal<string | null>(null);
+  readonly dueMessage = signal<string | null>(null);
 
   private page = 0;
 
@@ -209,6 +215,35 @@ export class InvoiceListComponent implements OnInit {
         this.generating.set(false);
         this.contractDialog.set(false);
         this.router.navigate(['/billing', inv.id]);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.generating.set(false);
+        this.dialogError.set(e.error?.detail ?? 'Génération impossible');
+      },
+    });
+  }
+
+  /**
+   * Génère les brouillons de toutes les échéances dues d'un contrat qui a un échéancier daté (client, TVA et montants
+   * viennent du contrat). Rien n'est créé pour une échéance déjà facturée.
+   */
+  generateDue(): void {
+    const id = this.contractForm.controls.contractId;
+    if (id.invalid) {
+      return;
+    }
+    this.generating.set(true);
+    this.dialogError.set(null);
+    this.dueMessage.set(null);
+    this.billing.generateDue(id.value.trim()).subscribe({
+      next: created => {
+        this.generating.set(false);
+        this.dueMessage.set(created.length === 0
+          ? 'Aucune échéance due à facturer'
+          : `${created.length} brouillon(s) créé(s)`);
+        if (created.length > 0) {
+          this.fetch();
+        }
       },
       error: (e: HttpErrorResponse) => {
         this.generating.set(false);

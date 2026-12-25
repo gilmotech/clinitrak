@@ -50,6 +50,15 @@ Rôle: ROLE_CTC_MANAGER
 Body: { studyId, contractType, contractDate, amount, currency, billingSchedule, paymentTerms }
 Réponse 201: FinancialContractResponse
 
+#### PUT /api/v1/ctc/financial-contracts/{id}/billing-plan
+Rôles: ROLE_CTC_MANAGER, ROLE_CTC_COFI, ROLE_CTC_PM, ROLE_ADMIN_TENANT, ROLE_SUPER_ADMIN
+Body: { customerName, customerVat?, customerAddress?, vatRate, installments: [{ label?, dueDate, amount }] }
+Plan de facturation utilisé par le billing-service : client à facturer, taux de TVA (explicite, 0 = exonéré) et échéances datées
+(montants hors TVA). Règles : contrat en `DRAFT` seulement (409 sinon) ; somme des échéances = montant du contrat (409) ; échéances
+triées par date et numérotées `position` 1..n (référence stable utilisée par les factures). Tant qu'un plan existe, le montant du
+contrat ne se modifie plus par `PUT /{id}` (409). `FinancialContractResponse` expose `billingCustomer*`, `billingVatRate`, `installments`.
+Réponse 200: FinancialContractResponse
+
 ### Statistiques
 
 #### GET /api/v1/ctc/statistics-requests

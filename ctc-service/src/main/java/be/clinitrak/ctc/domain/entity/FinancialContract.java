@@ -59,6 +59,26 @@ public class FinancialContract extends BaseEntity {
     @Column(name = "status", nullable = false, length = 50)
     private ContractStatus status = ContractStatus.DRAFT;
 
+    /** Client à facturer (plan de facturation). */
+    @Column(name = "billing_customer_name", length = 255)
+    private String billingCustomerName;
+
+    @Column(name = "billing_customer_vat", length = 30)
+    private String billingCustomerVat;
+
+    @Column(name = "billing_customer_address", length = 500)
+    private String billingCustomerAddress;
+
+    /** Taux de TVA appliqué aux échéances (0 = exonéré), saisi explicitement. */
+    @Column(name = "billing_vat_rate", precision = 5, scale = 2)
+    private BigDecimal billingVatRate;
+
+    /** Échéancier daté ; vide si le contrat n'a pas de plan de facturation. */
+    @ElementCollection
+    @CollectionTable(name = "ctc_contract_installments", joinColumns = @JoinColumn(name = "contract_id"))
+    @OrderBy("position")
+    private java.util.List<ContractInstallment> installments = new java.util.ArrayList<>();
+
     /** Identifiant du tenant (UUID sous forme de String). */
     @Column(name = "tenant_id", nullable = false, length = 255)
     private String tenantId;

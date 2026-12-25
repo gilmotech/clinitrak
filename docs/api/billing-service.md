@@ -19,7 +19,8 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
 | GET | `/overdue-count` | Nombre de factures émises en retard |
 | GET | `/{id}` | Détail (lignes, totaux, indicateur `overdue`) |
 | POST | `/` | Crée un **brouillon** (201) |
-| POST | `/from-contract` | Génère le **brouillon** de la prochaine échéance d'un contrat CTC (voir ci-dessous) |
+| POST | `/from-contract` | Génère le **brouillon** de la prochaine échéance d'un contrat CTC **sans échéancier** (voir ci-dessous) |
+| POST | `/from-contract/{contractId}/due` | Génère les brouillons des échéances **dues** d'un contrat **avec échéancier daté** (201, liste éventuellement vide) ; corps facultatif `{ upTo }` |
 | PUT | `/{id}` | Remplace le contenu d'un brouillon |
 | DELETE | `/{id}` | Supprime un brouillon (suppression logique) |
 | POST | `/{id}/issue` | Émet : numéro attribué, facture figée. Corps facultatif `{ "date": "AAAA-MM-JJ" }` |
@@ -85,14 +86,25 @@ Corps : `{ contractId, installments (1–120), customerName, customerVat?, custo
 - Contrat non `ACTIVE`, sans montant, ou échéances toutes générées → 409 ; contrat inconnu → 404 ; ctc-service
   injoignable → 502 (en bundle `billing` seul, sans CTC). Devise, étude et référence du contrat viennent du contrat ;
   le client et le taux de TVA sont saisis (le contrat ne les porte pas).
-- Le `billingSchedule` du contrat (mensuel, trimestriel…) n'est **pas** utilisé : le nombre d'échéances est choisi par l'utilisateur,
-  il n'y a ni date de début/fin ni jalons dans le contrat. Rien n'est généré automatiquement (le job batch reste désactivé).
+- Le `billingSchedule` du contrat (mensuel, trimestriel…) n'est **pas** utilisé : le nombre d'échéances est choisi par l'utilisateur.
+  Un contrat qui a un **échéancier daté** (voir ci-dessous) refuse ce mode (409).
 - Deux appels simultanés peuvent créer deux brouillons pour la même échéance (pas de verrou sur le contrat) : les brouillons
   se contrôlent avant émission.
 
+### Contrat avec échéancier daté (`POST /from-contract/{contractId}/due`)
+
+Le plan de facturation du contrat (ctc-service, `PUT /financial-contracts/{id}/billing-plan`) porte le client, le taux de TVA et des
+échéances `(position, date, montant HT)` dont la somme égale le montant du contrat ; il n'est modifiable qu'en `DRAFT`.
+
+- Contrat `ACTIVE` avec plan complet requis (409 sinon). Une échéance est **due** quand sa date ≤ `upTo` (aujourd'hui par défaut).
+- Chaque échéance due non encore facturée donne un brouillon (client, TVA, montant du plan, `contract_installment` = position).
+  Une échéance déjà couverte par un brouillon ou une facture non annulée est ignorée ; une facture annulée **libère** son échéance.
+- Index unique `(tenant, contrat, échéance)` hors annulées (V4) : deux appels simultanés ne créent pas de doublon.
+- La date d'échéance de paiement de la facture n'est pas renseignée (à saisir avant émission) ; les brouillons se relisent avant émission.
+
 ## À faire / limites
 
-- Génération automatique (planifiée) et calendrier réel (dates, jalons) : exige d'enrichir le contrat CTC ; job `MonthlyBillingJob` (batch) reste désactivé ; pas de lien retour contrat → factures.
+- Génération planifiée : job batch à écrire ; `MonthlyBillingJob` reste désactivé ; pas de lien retour contrat → factures ; pas d'écran CTC pour saisir le plan de facturation (API seulement) ; avenant (modifier le plan d'un contrat actif) non géré.
 - Envoi du PDF par e-mail, rappels de paiement ; suivi du remboursement d'une note de crédit ; facture rectificative.
 - Mentions légales belges (communication structurée, coordonnées du vendeur, régimes de TVA particuliers) : à cadrer avec la comptabilité.
 - Export comptable ; tests d'intégration sur PostgreSQL (non exécutés : pas de Docker) ; la migration `V1__init_billing.sql` n'a jamais tourné.

@@ -52,6 +52,10 @@ public class Invoice extends BaseEntity {
     @Column(name = "contract_id", length = 64)
     private String contractId;
 
+    /** Rang de l'échéance du plan de facturation du contrat à laquelle correspond cette facture. */
+    @Column(name = "contract_installment")
+    private Integer contractInstallment;
+
     @Column(nullable = false, length = 3)
     private String currency = "EUR";
 

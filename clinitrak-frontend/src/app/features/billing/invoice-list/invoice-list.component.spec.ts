@@ -16,7 +16,7 @@ describe('InvoiceListComponent', () => {
   let router: Router;
 
   function setup() {
-    billing = jasmine.createSpyObj<BillingService>('BillingService', ['search', 'overdueCount', 'createFromContract']);
+    billing = jasmine.createSpyObj<BillingService>('BillingService', ['search', 'overdueCount', 'createFromContract', 'generateDue']);
     billing.overdueCount.and.returnValue(of({ overdue: 2 }));
     TestBed.configureTestingModule({
       imports: [InvoiceListComponent],
@@ -92,5 +92,28 @@ describe('InvoiceListComponent', () => {
     c.generate();
     expect(c.dialogError()).toBe('Contrat soldé');
     expect(c.generating()).toBeFalse();
+  });
+
+  it('échéances dues : indique le nombre de brouillons créés et recharge la liste', () => {
+    const c = setup();
+    billing.generateDue.and.returnValue(of([{ id: 'a' } as Invoice, { id: 'b' } as Invoice]));
+    billing.search.and.returnValue(of({ content: [], totalElements: 0, number: 0, size: 20 }));
+    c.contractForm.patchValue({ contractId: UUID });
+    c.generateDue();
+    expect(billing.generateDue).toHaveBeenCalledWith(UUID);
+    expect(c.dueMessage()).toBe('2 brouillon(s) créé(s)');
+    expect(billing.search).toHaveBeenCalled();
+  });
+
+  it('échéances dues : message neutre quand tout est déjà facturé, erreur du serveur sinon', () => {
+    const c = setup();
+    c.contractForm.patchValue({ contractId: UUID });
+    billing.generateDue.and.returnValue(of([]));
+    c.generateDue();
+    expect(c.dueMessage()).toBe('Aucune échéance due à facturer');
+    expect(billing.search).not.toHaveBeenCalled();
+    billing.generateDue.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'Pas d\'échéancier' } })));
+    c.generateDue();
+    expect(c.dialogError()).toBe('Pas d\'échéancier');
   });
 });

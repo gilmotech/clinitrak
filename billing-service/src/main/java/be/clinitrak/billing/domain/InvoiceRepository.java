@@ -42,6 +42,11 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
         + "AND i.contractId = :contractId AND i.deletedAt IS NULL AND i.status <> 'CANCELLED'")
     java.math.BigDecimal sumExclForContract(@Param("tenantId") String tenantId, @Param("contractId") String contractId);
 
+    /** Rangs des échéances d'un contrat déjà facturées (brouillons et factures non annulées). */
+    @Query("SELECT i.contractInstallment FROM Invoice i WHERE i.tenantId = :tenantId AND i.contractId = :contractId "
+        + "AND i.contractInstallment IS NOT NULL AND i.deletedAt IS NULL AND i.status <> 'CANCELLED'")
+    java.util.List<Integer> findInvoicedInstallments(@Param("tenantId") String tenantId, @Param("contractId") String contractId);
+
     /** Factures émises dont l'échéance est dépassée. */
     @Query("SELECT COUNT(i) FROM Invoice i WHERE i.tenantId = :tenantId AND i.deletedAt IS NULL "
         + "AND i.status = 'ISSUED' AND i.dueDate < :today")

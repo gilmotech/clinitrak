@@ -90,6 +90,11 @@ export class BillingService {
     return this.http.get<Invoice[]>(`${this.API}/${id}/credit-notes`);
   }
 
+  /** @param contractId contrat avec échéancier @param upTo date limite facultative @returns les brouillons créés (peut être vide) */
+  generateDue(contractId: string, upTo?: string): Observable<Invoice[]> {
+    return this.http.post<Invoice[]>(`${this.API}/from-contract/${contractId}/due`, upTo ? { upTo } : {});
+  }
+
   /** @param id brouillon @param request nouveau contenu @returns le brouillon mis à jour */
   update(id: string, request: InvoiceRequest): Observable<Invoice> {
     return this.http.put<Invoice>(`${this.API}/${id}`, request);

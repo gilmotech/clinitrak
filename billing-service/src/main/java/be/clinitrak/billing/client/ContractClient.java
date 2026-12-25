@@ -11,6 +11,8 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -22,7 +24,17 @@ public class ContractClient {
 
     /** Contrat tel que renvoyé par ctc-service (champs utiles seulement). */
     public record Contract(UUID id, String studyId, BigDecimal amount, String currency, String status,
-                           String billingSchedule) {
+                           String billingSchedule, String billingCustomerName, String billingCustomerVat,
+                           String billingCustomerAddress, BigDecimal billingVatRate, List<Installment> installments) {
+
+        /** @return vrai si le contrat a un échéancier daté */
+        public boolean hasPlan() {
+            return installments != null && !installments.isEmpty();
+        }
+    }
+
+    /** Échéance datée d'un contrat (montant hors TVA). */
+    public record Installment(int position, String label, LocalDate dueDate, BigDecimal amount) {
     }
 
     private final RestClient restClient;
