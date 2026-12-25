@@ -68,8 +68,11 @@ Erreurs : 400 ProblemDetail listant les champs en cause **sans écho des valeurs
 - Export : `CustomValuesService.valuesFor(objectType, Collection<UUID> ids)` renvoie `Map<UUID, Map<String,Object>>`
   filtrée par les rôles de lecture de l'appelant (max 5000 ids). Usage : un seul appel par export avec les ids des lignes,
   puis une colonne par `customFields.definitions(type)` lisible ; ne pas l'appeler ligne par ligne. Branché : les **profils d'export comptable de billing**
-  (colonnes `custom:<clé>`, voir `billing-service.md`) ; envois sortants (webhook/planifiés) sans champ `sensitive`. Les exports Excel
-  (study, ethics, ctc) ne sont pas encore branchés.
+  (colonnes `custom:<clé>`, voir `billing-service.md`) ; envois sortants (webhook/planifiés) sans champ `sensitive`. Inventaire des exports Excel/CSV
+  (audit phase D) : study, ethics, ctc, pharmacy et document-service n'en exposent **aucun** (pharmacy ne fait que des *imports* CSV/XLSX du
+  catalogue et des stocks ; les PDF/courriers ne portent pas de champs configurables). Il n'y a donc rien à brancher ; le premier export
+  Excel ajouté devra suivre le modèle billing (`InvoiceCustomColumns` : un `valuesFor` par tranche de 5000 ids, champs actifs, non système et
+  lisibles, ordre `displayOrder`, listes jointes par `; `, formules neutralisées).
 
 ## Brancher un nouvel objet (ethics, pharmacy, ctc…)
 
