@@ -32,11 +32,25 @@ export const ADMIN_ROUTES: Routes = [
     title: 'CliniTrak — Gestion des utilisateurs',
   },
   {
-    path: 'labels',
+    path: 'personalization',
     loadComponent: () =>
-      import('./labels/labels-admin.component').then(m => m.LabelsAdminComponent),
-    title: 'CliniTrak — Libellés',
+      import('./personalization/personalization.component').then(m => m.PersonalizationComponent),
+    title: 'CliniTrak — Personnalisation',
+    children: [
+      { path: '', redirectTo: 'labels', pathMatch: 'full' },
+      {
+        path: 'labels',
+        loadComponent: () => import('./labels/labels-admin.component').then(m => m.LabelsAdminComponent),
+        title: 'CliniTrak — Libellés',
+      },
+      {
+        path: 'fields',
+        loadComponent: () => import('./custom-fields/custom-fields-admin.component').then(m => m.CustomFieldsAdminComponent),
+        title: 'CliniTrak — Champs configurables',
+      },
+    ],
   },
+  { path: 'labels', redirectTo: 'personalization/labels', pathMatch: 'full' },
   {
     path: 'audit',
     loadComponent: () =>

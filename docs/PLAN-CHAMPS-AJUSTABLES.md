@@ -22,6 +22,26 @@ Statut : **plan à valider**, rien n'est codé au-delà de l'existant décrit ci
 
 **Lien avec les libellés (déjà livrés)** : le renommage des textes fixes (`LabelService`) est séparé des champs ajoutables (définis par l'établissement). Les champs *système* d'`custom-fields` ont leur propre libellé réglable : il faut éviter deux endroits pour renommer la même chose (voir décision D3).
 
+## 1 bis. Exigence : transposable à tous les modules (y compris futurs)
+
+Brancher un nouvel objet ne doit demander **qu'une déclaration + une recette fixe**, jamais du code spécifique dans le moteur.
+
+**Frontend**
+- **Registre d'objets personnalisables** (`CUSTOM_OBJECT_TYPES`, jeton multi-fournisseurs) : chaque module déclare ses types d'objet (`objectType`, module vendable, titre, chemin des définitions). L'écran d'administration et les composants se construisent **depuis le registre** : ajouter un module = ajouter une ligne, sans toucher aux écrans génériques.
+- **Composant unique `app-dynamic-fields`** (`objectType`, valeurs, mode saisie/lecture) utilisable dans n'importe quel formulaire ou fiche en une balise.
+- **Service d'API unique** paramétré par le chemin du registre.
+- Même principe que les libellés : chaque module apporte son dictionnaire/ses déclarations dans un fichier à lui.
+
+**Backend**
+- Recette de branchement unique (`docs/api/custom-fields.md`), à réduire encore : migration livrée **par la bibliothèque** (plus de copie de SQL), propriété `clinitrak.fields.object-types`, mapped-superclass de l'entité, aide de mapping des DTO.
+- **Règle de gateway générique** `/api/v1/*/field-definitions/**` (option `CUSTOM_FIELDS`) au lieu d'une ligne par service.
+- **Test de conformité réutilisable** : un test abstrait que chaque service exécute pour prouver son branchement (définitions, écriture, lecture filtrée par rôle, valeurs conservées à la mise à jour, aucun écho de valeur dans les erreurs).
+
+**Définition de « terminé » pour un module** (checklist reprise dans la doc) : déclaration frontend dans le registre ; entité + migration ; DTO de création **et de mise à jour** ; règle gateway générique couvre le chemin ; test de conformité vert ; composant placé dans les formulaires et fiches ; colonnes de liste/filtre/export branchées si pertinent.
+
+**Décisions d'architecture**
+- Les définitions restent **par service** (simple, déjà livré). L'unification se fait **dans le frontend** par le registre. Une table centrale unique (auth-service) est possible plus tard mais demande une migration des définitions : à ne faire que si la configuration multi-services devient pénible (D9).
+
 ## 2. Principes (proposés)
 
 1. **Un seul moteur** : `custom-fields` partout ; pas de mécanisme parallèle.
@@ -88,6 +108,7 @@ Recommandation : **A d'abord** (sans elle, rien n'est utilisable), puis B, puis 
 - **D5 — PDF facture / e-mails** : jamais pour l'instant ? (oui, jusqu'à validation comptable)
 - **D6 — Export comptable** : un champ configurable peut devenir une colonne d'un profil d'export ? (oui, phase D)
 - **D7 — Données de santé** : interdire `sensitive` tant qu'il n'est pas honoré, ou le laisser à l'appréciation de l'administrateur ? (avertissement bloquant jusqu'à la phase B)
+- **D9 — Définitions centralisées ?** : rester sur une table par service avec unification côté frontend (oui), ou centraliser dans l'auth-service ? (rester par service)
 - **D8 — Portail externe (échange)** : des champs ajustables visibles par des externes ? (non en v2)
 
 ## 6. Risques

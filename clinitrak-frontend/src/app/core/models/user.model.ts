@@ -55,6 +55,8 @@ export enum ModuleCode {
   EXCHANGE = 'EXCHANGE',
   DOCUMENT = 'DOCUMENT',
   BILLING  = 'BILLING',
+  /** Option payante : création et modification des champs configurables. */
+  CUSTOM_FIELDS = 'CUSTOM_FIELDS',
 }
 
 /** État d'authentification géré par le store de signals. */

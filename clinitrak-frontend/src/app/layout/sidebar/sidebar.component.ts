@@ -203,9 +203,9 @@ export class SidebarComponent {
       route: '/notifications',
     },
     {
-      label: 'Libellés',
+      label: 'Personnalisation',
       icon: 'pi pi-tags',
-      route: '/admin/labels',
+      route: '/admin/personalization',
       roles: [
         SystemRole.ADMIN_TENANT,
         SystemRole.SUPER_ADMIN,

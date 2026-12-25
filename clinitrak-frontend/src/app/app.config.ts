@@ -6,6 +6,11 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { tenantInterceptor } from './core/interceptors/tenant.interceptor';
 import { AuthService } from './core/services/auth.service';
+import { provideCustomObjectTypes } from './core/custom-fields/custom-object-types';
+import { STUDY_CUSTOM_OBJECTS } from './features/studies/studies.custom-objects';
+import { ETHICS_CUSTOM_OBJECTS } from './features/ethics/ethics.custom-objects';
+import { PHARMACY_CUSTOM_OBJECTS } from './features/pharmacy/pharmacy.custom-objects';
+import { CTC_CUSTOM_OBJECTS } from './features/ctc/ctc.custom-objects';
 
 /**
  * Configuration principale de l'application Angular 20.
@@ -29,6 +34,9 @@ export const appConfig: ApplicationConfig = {
 
     // PrimeNG animations
     provideAnimationsAsync(),
+
+    // Objets personnalisables (champs configurables) : un fournisseur par module
+    provideCustomObjectTypes(...STUDY_CUSTOM_OBJECTS, ...ETHICS_CUSTOM_OBJECTS, ...PHARMACY_CUSTOM_OBJECTS, ...CTC_CUSTOM_OBJECTS),
 
     // Initialisation : restauration de la session depuis localStorage
     provideAppInitializer(() => {
