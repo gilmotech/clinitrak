@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerBillingLabels } from '../../../core/labels/billing.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -14,7 +16,7 @@ import { BillingSettings, DRAFT_NOTIFICATION_ROLE_OPTIONS } from '../../../core/
 @Component({
   selector: 'app-billing-settings',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule],
+  imports: [LabelPipe, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()" class="tw-space-y-4 tw-max-w-3xl">
       <div class="tw-flex tw-items-center tw-justify-between">
@@ -27,29 +29,29 @@ import { BillingSettings, DRAFT_NOTIFICATION_ROLE_OPTIONS } from '../../../core/
       }
       <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-3">
         <div>
-          <label class="tw-text-sm tw-font-medium">Dénomination *</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'billing.settings.legalName' | t }} *</label>
           <input pInputText formControlName="sellerName" class="tw-w-full" />
         </div>
         <div>
-          <label class="tw-text-sm tw-font-medium">Adresse *</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'billing.settings.address' | t }} *</label>
           <input pInputText formControlName="sellerAddress" class="tw-w-full" />
         </div>
         <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-3 tw-gap-3">
           <div>
-            <label class="tw-text-sm tw-font-medium">N° de TVA *</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'billing.settings.vatNumber' | t }} *</label>
             <input pInputText formControlName="sellerVat" class="tw-w-full" />
           </div>
           <div>
-            <label class="tw-text-sm tw-font-medium">IBAN</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'billing.settings.iban' | t }}</label>
             <input pInputText formControlName="sellerIban" class="tw-w-full" />
           </div>
           <div>
-            <label class="tw-text-sm tw-font-medium">BIC</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'billing.settings.bic' | t }}</label>
             <input pInputText formControlName="sellerBic" class="tw-w-full" />
           </div>
         </div>
         <div>
-          <label class="tw-text-sm tw-font-medium">Conditions de paiement</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'billing.settings.paymentTerms' | t }}</label>
           <input pInputText formControlName="paymentTerms" class="tw-w-full" />
         </div>
         <div>
@@ -57,7 +59,7 @@ import { BillingSettings, DRAFT_NOTIFICATION_ROLE_OPTIONS } from '../../../core/
           <input pInputText formControlName="vatExemptionNote" class="tw-w-full" />
         </div>
         <div>
-          <label class="tw-text-sm tw-font-medium">Pied de page</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'billing.settings.footer' | t }}</label>
           <input pInputText formControlName="footerNote" class="tw-w-full" />
         </div>
         <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm">
@@ -83,6 +85,9 @@ import { BillingSettings, DRAFT_NOTIFICATION_ROLE_OPTIONS } from '../../../core/
   `,
 })
 export class BillingSettingsComponent implements OnInit {
+  /** Libellés du module (enregistrés une fois ; personnalisables par établissement en v2). */
+  protected readonly labels = registerBillingLabels();
+
 
   private readonly fb = inject(FormBuilder);
   private readonly billing = inject(BillingService);

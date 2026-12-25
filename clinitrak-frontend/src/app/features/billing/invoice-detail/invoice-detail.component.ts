@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerBillingLabels } from '../../../core/labels/billing.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +17,6 @@ import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
 import {
   BILLING_MANAGER_ROLES,
-  INVOICE_STATUS_LABEL,
   INVOICE_STATUS_SEVERITY,
   Invoice,
   CreditNoteRequest,
@@ -28,7 +29,7 @@ import {
 @Component({
   selector: 'app-invoice-detail',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule, CurrencyPipe, DatePipe, FormsModule, RouterLink,
     ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, InputNumberModule, TagModule,
   ],
@@ -111,11 +112,11 @@ import {
           <table class="tw-w-full tw-text-sm">
             <thead class="tw-bg-gray-50 tw-text-gray-600">
               <tr>
-                <th class="tw-text-left tw-p-3">Description</th>
-                <th class="tw-text-right tw-p-3">Qté</th>
-                <th class="tw-text-right tw-p-3">Prix unit.</th>
-                <th class="tw-text-right tw-p-3">TVA</th>
-                <th class="tw-text-right tw-p-3">HT</th>
+                <th class="tw-text-left tw-p-3">{{ 'billing.line.description' | t }}</th>
+                <th class="tw-text-right tw-p-3">{{ 'billing.line.quantityShort' | t }}</th>
+                <th class="tw-text-right tw-p-3">{{ 'billing.line.unitPriceShort' | t }}</th>
+                <th class="tw-text-right tw-p-3">{{ 'billing.line.vat' | t }}</th>
+                <th class="tw-text-right tw-p-3">{{ 'billing.line.excl' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -214,6 +215,9 @@ import {
   `,
 })
 export class InvoiceDetailComponent implements OnInit {
+  /** Libellés du module (enregistrés une fois ; personnalisables par établissement en v2). */
+  protected readonly labels = registerBillingLabels();
+
 
   private readonly billing = inject(BillingService);
   private readonly route = inject(ActivatedRoute);
@@ -331,7 +335,7 @@ export class InvoiceDetailComponent implements OnInit {
   }
 
   statusLabel(inv: Invoice): string {
-    return INVOICE_STATUS_LABEL[inv.status];
+    return this.labels.t('billing.status.' + inv.status);
   }
 
   statusSeverity(inv: Invoice) {

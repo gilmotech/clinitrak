@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerBillingLabels } from '../../../core/labels/billing.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,7 +18,6 @@ import { SystemRole } from '../../../core/models/user.model';
 import {
   BILLING_MANAGER_ROLES,
   INVOICE_STATUS_LABEL,
-  INVOICE_STATUS_OPTIONS,
   INVOICE_STATUS_SEVERITY,
   Invoice,
   InvoiceStatus,
@@ -29,7 +30,7 @@ import {
 @Component({
   selector: 'app-invoice-list',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule, CurrencyPipe, DatePipe, FormsModule, ReactiveFormsModule, RouterLink,
     ButtonModule, DialogModule, DropdownModule, InputNumberModule, InputTextModule, TableModule, TagModule,
   ],
@@ -70,8 +71,8 @@ import {
                [loading]="loading()" (onLazyLoad)="load($event)" dataKey="id" [rowHover]="true">
         <ng-template pTemplate="header">
           <tr>
-            <th>N°</th><th>Client</th><th>Étude</th><th>Émission</th><th>Échéance</th>
-            <th class="tw-text-right">Total TTC</th><th>Statut</th>
+            <th>{{ 'billing.invoice.number' | t }}</th><th>{{ 'billing.invoice.customer' | t }}</th><th>{{ 'billing.invoice.study' | t }}</th><th>{{ 'billing.invoice.issueDate' | t }}</th><th>{{ 'billing.invoice.dueDate' | t }}</th>
+            <th class="tw-text-right">{{ 'billing.invoice.total' | t }}</th><th>{{ 'billing.invoice.status' | t }}</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-inv>
@@ -153,11 +154,11 @@ import {
           </div>
         </div>
         <div>
-          <label class="tw-text-sm tw-font-medium">Client *</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'billing.invoice.customer' | t }} *</label>
           <input pInputText formControlName="customerName" class="tw-w-full" />
         </div>
         <div>
-          <label class="tw-text-sm tw-font-medium">N° de TVA du client</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'billing.customer.vatNumber' | t }}</label>
           <input pInputText formControlName="customerVat" class="tw-w-full" />
         </div>
         @if (dueMessage()) {
@@ -178,6 +179,9 @@ import {
   `,
 })
 export class InvoiceListComponent implements OnInit {
+  /** Libellés du module (enregistrés une fois ; personnalisables par établissement en v2). */
+  protected readonly labels = registerBillingLabels();
+
 
   private readonly billing = inject(BillingService);
   private readonly router = inject(Router);
@@ -187,7 +191,11 @@ export class InvoiceListComponent implements OnInit {
   readonly canManage = hasAnyRole(...BILLING_MANAGER_ROLES as SystemRole[]);
 
   readonly pageSize = 20;
-  readonly statusOptions = INVOICE_STATUS_OPTIONS;
+  /** Options du filtre de statut (libellés centraux). */
+  readonly statusOptions = [
+    { label: this.labels.t('billing.status.all'), value: null as InvoiceStatus | null },
+    ...(Object.keys(INVOICE_STATUS_LABEL) as InvoiceStatus[]).map(s => ({ label: this.labels.t('billing.status.' + s), value: s as InvoiceStatus | null })),
+  ];
 
   readonly invoices = signal<Invoice[]>([]);
   readonly total = signal(0);
@@ -243,7 +251,7 @@ export class InvoiceListComponent implements OnInit {
   }
 
   label(s: InvoiceStatus): string {
-    return INVOICE_STATUS_LABEL[s];
+    return this.labels.t('billing.status.' + s);
   }
 
   severity(s: InvoiceStatus) {

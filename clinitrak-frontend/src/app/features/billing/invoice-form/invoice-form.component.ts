@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerBillingLabels } from '../../../core/labels/billing.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -19,7 +21,7 @@ import { Invoice, InvoiceRequest } from '../../../core/models/billing.model';
 @Component({
   selector: 'app-invoice-form',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule, CurrencyPipe, ReactiveFormsModule, RouterLink,
     ButtonModule, InputNumberModule, InputTextModule, InputTextareaModule,
   ],
@@ -37,26 +39,26 @@ import { Invoice, InvoiceRequest } from '../../../core/models/billing.model';
       }
 
       <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-3">
-        <h3 class="tw-font-semibold tw-text-gray-700">Client</h3>
+        <h3 class="tw-font-semibold tw-text-gray-700">{{ 'billing.invoice.customer' | t }}</h3>
         <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-3">
           <div>
-            <label class="tw-text-sm tw-font-medium">Nom *</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'billing.customer.name' | t }} *</label>
             <input pInputText formControlName="customerName" class="tw-w-full" />
           </div>
           <div>
-            <label class="tw-text-sm tw-font-medium">N° de TVA</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'billing.customer.vatNumber' | t }}</label>
             <input pInputText formControlName="customerVat" class="tw-w-full" />
           </div>
           <div class="md:tw-col-span-2">
-            <label class="tw-text-sm tw-font-medium">Adresse</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'billing.customer.address' | t }}</label>
             <input pInputText formControlName="customerAddress" class="tw-w-full" />
           </div>
           <div>
-            <label class="tw-text-sm tw-font-medium">Référence d'étude</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'billing.invoice.studyReference' | t }}</label>
             <input pInputText formControlName="studyId" class="tw-w-full" />
           </div>
           <div>
-            <label class="tw-text-sm tw-font-medium">Échéance de paiement</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'billing.invoice.paymentDue' | t }}</label>
             <input pInputText type="date" formControlName="dueDate" class="tw-w-full" />
           </div>
         </div>
@@ -64,7 +66,7 @@ import { Invoice, InvoiceRequest } from '../../../core/models/billing.model';
 
       <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-3">
         <div class="tw-flex tw-items-center tw-justify-between">
-          <h3 class="tw-font-semibold tw-text-gray-700">Lignes</h3>
+          <h3 class="tw-font-semibold tw-text-gray-700">{{ 'billing.invoice.lines' | t }}</h3>
           <p-button label="Ajouter une ligne" icon="pi pi-plus" size="small" severity="secondary" [outlined]="true"
                     (onClick)="addLine()" />
         </div>
@@ -72,20 +74,20 @@ import { Invoice, InvoiceRequest } from '../../../core/models/billing.model';
           @for (line of lines.controls; track $index) {
             <div [formGroupName]="$index" class="tw-grid tw-grid-cols-12 tw-gap-2 tw-items-end">
               <div class="tw-col-span-12 md:tw-col-span-5">
-                <label class="tw-text-xs tw-text-gray-500">Description *</label>
+                <label class="tw-text-xs tw-text-gray-500">{{ 'billing.line.description' | t }} *</label>
                 <input pInputText formControlName="description" class="tw-w-full" />
               </div>
               <div class="tw-col-span-4 md:tw-col-span-2">
-                <label class="tw-text-xs tw-text-gray-500">Quantité *</label>
+                <label class="tw-text-xs tw-text-gray-500">{{ 'billing.line.quantity' | t }} *</label>
                 <p-inputNumber formControlName="quantity" [min]="0.001" [maxFractionDigits]="3" styleClass="tw-w-full" />
               </div>
               <div class="tw-col-span-4 md:tw-col-span-2">
-                <label class="tw-text-xs tw-text-gray-500">Prix unit. HT *</label>
+                <label class="tw-text-xs tw-text-gray-500">{{ 'billing.line.unitPrice' | t }} *</label>
                 <p-inputNumber formControlName="unitPrice" [min]="0" [minFractionDigits]="2" [maxFractionDigits]="2"
                                styleClass="tw-w-full" />
               </div>
               <div class="tw-col-span-3 md:tw-col-span-2">
-                <label class="tw-text-xs tw-text-gray-500">TVA % *</label>
+                <label class="tw-text-xs tw-text-gray-500">{{ 'billing.line.vatRatePercent' | t }} *</label>
                 <p-inputNumber formControlName="vatRate" [min]="0" [max]="100" [maxFractionDigits]="2"
                                styleClass="tw-w-full" />
               </div>
@@ -105,7 +107,7 @@ import { Invoice, InvoiceRequest } from '../../../core/models/billing.model';
       </section>
 
       <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5">
-        <label class="tw-text-sm tw-font-medium">Notes</label>
+        <label class="tw-text-sm tw-font-medium">{{ 'billing.invoice.notes' | t }}</label>
         <textarea pInputTextarea formControlName="notes" rows="3" class="tw-w-full"></textarea>
       </section>
 
@@ -118,6 +120,9 @@ import { Invoice, InvoiceRequest } from '../../../core/models/billing.model';
   `,
 })
 export class InvoiceFormComponent implements OnInit {
+  /** Libellés du module (enregistrés une fois ; personnalisables par établissement en v2). */
+  protected readonly labels = registerBillingLabels();
+
 
   private readonly fb = inject(FormBuilder);
   private readonly billing = inject(BillingService);
