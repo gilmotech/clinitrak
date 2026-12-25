@@ -81,6 +81,19 @@ export interface InvoiceFromContractRequest {
   dueDate?: string | null;
 }
 
+/** Coordonnées du vendeur et options d'impression (PDF). */
+export interface BillingSettings {
+  sellerName: string;
+  sellerAddress: string;
+  sellerVat: string;
+  sellerIban: string | null;
+  sellerBic: string | null;
+  paymentTerms: string | null;
+  vatExemptionNote: string | null;
+  footerNote: string | null;
+  structuredCommunication: boolean;
+}
+
 /** Page Spring Data. */
 export interface Page<T> {
   content: T[];

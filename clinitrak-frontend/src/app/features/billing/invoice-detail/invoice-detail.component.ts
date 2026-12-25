@@ -62,6 +62,10 @@ import {
                         (onClick)="confirmDelete(inv)" />
               <p-button label="Émettre" icon="pi pi-send" [loading]="busy()" (onClick)="confirmIssue(inv)" />
             }
+            @if (inv.status === 'ISSUED' || inv.status === 'PAID') {
+              <p-button label="PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" [loading]="busy()"
+                        (onClick)="downloadPdf(inv)" />
+            }
             @if (inv.docType === 'INVOICE' && (inv.status === 'ISSUED' || inv.status === 'PAID')) {
               <p-button label="Note de crédit" icon="pi pi-minus-circle" severity="secondary" [outlined]="true"
                         (onClick)="openCreditDialog()" />
@@ -238,6 +242,38 @@ export class InvoiceDetailComponent implements OnInit {
   title(inv: Invoice): string {
     const noun = inv.docType === 'CREDIT_NOTE' ? 'Note de crédit' : 'Facture';
     return inv.invoiceNumber ? `${noun} ${inv.invoiceNumber}` : `Brouillon de ${noun.toLowerCase()}`;
+  }
+
+  /** Télécharge le PDF (le serveur refuse tant que les coordonnées du vendeur ne sont pas renseignées). */
+  downloadPdf(inv: Invoice): void {
+    this.busy.set(true);
+    this.error.set(null);
+    this.billing.pdf(inv.id).subscribe({
+      next: blob => {
+        this.busy.set(false);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${inv.docType === 'CREDIT_NOTE' ? 'note-de-credit' : 'facture'}-${inv.invoiceNumber}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy.set(false);
+        // La réponse d'erreur d'un téléchargement est un Blob : on lit son détail JSON.
+        if (e.error instanceof Blob) {
+          e.error.text().then(t => {
+            try {
+              this.error.set(JSON.parse(t).detail ?? 'PDF indisponible');
+            } catch {
+              this.error.set('PDF indisponible');
+            }
+          });
+        } else {
+          this.error.set('PDF indisponible');
+        }
+      },
+    });
   }
 
   /** Ouvre le dialogue de création d'une note de crédit. */

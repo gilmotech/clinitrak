@@ -32,6 +32,7 @@ class InvoiceServiceTest {
 
     InvoiceRepository repo = mock(InvoiceRepository.class);
     InvoiceSequenceRepository seqRepo = mock(InvoiceSequenceRepository.class);
+    BillingSettingsRepository settingsRepo = mock(BillingSettingsRepository.class);
     Clock clock = Clock.fixed(Instant.parse("2026-12-24T10:00:00Z"), ZoneOffset.UTC);
     InvoiceService service;
     be.clinitrak.billing.client.ContractClient contractClient = mock(be.clinitrak.billing.client.ContractClient.class);
@@ -40,7 +41,7 @@ class InvoiceServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new InvoiceService(repo, seqRepo, clock, contractClient);
+        service = new InvoiceService(repo, seqRepo, clock, contractClient, settingsRepo, new InvoicePdfService());
         TenantContext.set("t1");
         when(repo.save(any())).thenAnswer(i -> {
             Invoice inv = i.getArgument(0);
@@ -243,5 +244,27 @@ class InvoiceServiceTest {
         service.issue(note, null);
         assertThatThrownBy(() -> service.markPaid(note, null)).isInstanceOf(BillingException.class);
         assertThatThrownBy(() -> service.cancel(note, new InvoiceActionRequest(null, "x"))).isInstanceOf(BillingException.class);
+    }
+
+    @Test
+    @DisplayName("PDF : refusé pour un brouillon et sans coordonnées du vendeur, produit pour un document émis")
+    void pdfRules() {
+        UUID draft = service.create(request("1", "100", "21"), "u").id();
+        assertThatThrownBy(() -> service.pdf(draft)).satisfies(e ->
+            assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        UUID id = issued("100");
+        assertThatThrownBy(() -> service.pdf(id)).hasMessageContaining("coordonnées du vendeur");
+        BillingSettings st = new BillingSettings();
+        st.setTenantId("t1");
+        st.setSellerName("CHU");
+        st.setSellerAddress("Rue 1");
+        st.setSellerVat("BE0123456789");
+        when(settingsRepo.findForTenant("t1")).thenReturn(Optional.of(st));
+        InvoiceService.PdfDocument doc = service.pdf(id);
+        assertThat(doc.filename()).isEqualTo("facture-2026-00001.pdf");
+        assertThat(new String(doc.content(), 0, 4, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+        UUID note = service.createCreditNote(id, credit("Remise", "10"), "u").id();
+        service.issue(note, null);
+        assertThat(service.pdf(note).filename()).isEqualTo("note-de-credit-NC-2026-00001.pdf");
     }
 }

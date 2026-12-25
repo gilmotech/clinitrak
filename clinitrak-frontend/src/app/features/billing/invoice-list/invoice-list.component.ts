@@ -43,6 +43,7 @@ import {
           </p>
         </div>
         <div class="tw-flex tw-gap-2">
+          <p-button label="Paramètres" icon="pi pi-cog" severity="secondary" [text]="true" routerLink="/billing/settings" />
           <p-button label="Depuis un contrat" icon="pi pi-file-import" severity="secondary" [outlined]="true"
                     (onClick)="contractDialog.set(true)" />
           <p-button label="Nouvelle facture" icon="pi pi-plus" routerLink="/billing/new" />

@@ -104,6 +104,17 @@ public class InvoiceController {
         return service.creditNotes(id);
     }
 
+    /** PDF d'une facture ou note de crédit émise. */
+    @GetMapping(value = "/{id}/pdf", produces = org.springframework.http.MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> pdf(@PathVariable UUID id) {
+        InvoiceService.PdfDocument pdf = service.pdf(id);
+        return ResponseEntity.ok()
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                org.springframework.http.ContentDisposition.attachment().filename(pdf.filename()).build().toString())
+            .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+            .body(pdf.content());
+    }
+
     /** Annulation (motif obligatoire). */
     @PostMapping("/{id}/cancel")
     public InvoiceResponse cancel(@PathVariable UUID id, @Valid @RequestBody InvoiceActionRequest action) {

@@ -39,6 +39,8 @@ public class InvoiceService {
     private final InvoiceSequenceRepository sequences;
     private final Clock clock;
     private final be.clinitrak.billing.client.ContractClient contracts;
+    private final BillingSettingsRepository settings;
+    private final InvoicePdfService pdfService;
 
     /**
      * Génère le brouillon de la prochaine échéance d'un contrat CTC actif. Le montant du contrat est pris pour un
@@ -227,6 +229,29 @@ public class InvoiceService {
         invoice.setCancelReason(action.reason().trim());
         invoice.setStatus(InvoiceStatus.CANCELLED);
         return view(invoice);
+    }
+
+    /**
+     * Rend le PDF d'une facture ou note de crédit émise. Refusé pour un brouillon ou une facture annulée, et tant que
+     * les coordonnées du vendeur ne sont pas renseignées (une facture sans identité du vendeur n'est pas valable).
+     *
+     * @return nom de fichier et contenu PDF
+     */
+    @Transactional(readOnly = true)
+    public PdfDocument pdf(UUID id) {
+        Invoice doc = find(id);
+        if (doc.getStatus() == InvoiceStatus.DRAFT || doc.getStatus() == InvoiceStatus.CANCELLED) {
+            throw new BillingException("Seul un document émis peut être imprimé", HttpStatus.CONFLICT);
+        }
+        BillingSettings s = settings.findForTenant(doc.getTenantId()).orElseThrow(() -> new BillingException(
+            "Renseignez d'abord les coordonnées du vendeur (paramètres de facturation)", HttpStatus.CONFLICT));
+        Invoice original = doc.getCreditedInvoiceId() == null ? null : find(doc.getCreditedInvoiceId());
+        String name = (doc.getDocType() == DocumentType.CREDIT_NOTE ? "note-de-credit-" : "facture-") + doc.getInvoiceNumber() + ".pdf";
+        return new PdfDocument(name, pdfService.render(doc, original, s));
+    }
+
+    /** Document PDF prêt à être servi. */
+    public record PdfDocument(String filename, byte[] content) {
     }
 
     /** Nombre de factures émises en retard. */

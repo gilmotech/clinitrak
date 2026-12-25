@@ -27,6 +27,8 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
 | POST | `/{id}/cancel` | Annule ; `{ "reason": "…" }` obligatoire |
 | POST | `/{id}/credit-notes` | Crée le **brouillon** d'une note de crédit (201) : `{ reason, lines? }` |
 | GET | `/{id}/credit-notes` | Notes de crédit de la facture (annulées comprises) |
+| GET | `/{id}/pdf` | PDF d'une facture ou note de crédit **émise** (`application/pdf`, pièce jointe) |
+| GET / PUT | `/api/v1/billing/settings` | Paramètres du vendeur : lecture rôles financiers (204 si absents), écriture ADMIN_TENANT/SUPER_ADMIN |
 
 ## Règles (à valider par le métier et la comptabilité)
 
@@ -55,6 +57,21 @@ une facture **émise ou payée** sans la modifier. Choix par défaut, **à valid
 - Une note de crédit ne crédite pas une autre note ; elle ne reprend pas `contractId` (les échéances de contrat ne sont pas rouvertes).
 - Le remboursement effectif n'est pas suivi (pas de statut « remboursée »).
 
+## PDF et paramètres du vendeur
+
+- `billing_settings` (V3), une ligne par tenant : dénomination, adresse et **numéro de TVA obligatoires**, IBAN/BIC, conditions de
+  paiement, mention d'exonération (imprimée si une ligne est à 0 %), pied de page, option « communication structurée ».
+  **Sans ces paramètres, le PDF est refusé (409)** : une facture sans identité du vendeur n'est pas valable. Brouillon ou
+  document annulé → 409.
+- Rendu Flying Saucer (comme ethics/pharmacy), toutes les données saisies sont échappées. Mentions imprimées : numéro et date,
+  échéance, vendeur et client (avec TVA), étude, lignes (quantité, prix HT, taux de TVA, total HT), totaux HT/TVA/TTC, mention
+  d'exonération, conditions et coordonnées bancaires, communication structurée. Une note de crédit imprime des montants
+  précédés de « − », le motif et la référence de la facture corrigée, sans coordonnées de paiement.
+- **Communication structurée** : 10 chiffres (année + numéro sur 6 chiffres) + 2 chiffres de contrôle (modulo 97, 97 si reste nul),
+  `+++xxx/xxxx/xxxxx+++`. Dérivée du numéro, donc propre à chaque tenant. **À valider** avec la banque/comptabilité.
+- **À valider par la comptabilité** : liste exacte des mentions légales (art. 53 du Code de la TVA et usages), régimes de TVA
+  particuliers (autoliquidation, exonérations), langue du document (français seulement), mise en page.
+
 ## Génération depuis un contrat CTC (`POST /from-contract`)
 
 Corps : `{ contractId, installments (1–120), customerName, customerVat?, customerAddress?, vatRate, dueDate? }`.
@@ -76,7 +93,7 @@ Corps : `{ contractId, installments (1–120), customerName, customerVat?, custo
 ## À faire / limites
 
 - Génération automatique (planifiée) et calendrier réel (dates, jalons) : exige d'enrichir le contrat CTC ; job `MonthlyBillingJob` (batch) reste désactivé ; pas de lien retour contrat → factures.
-- PDF de facture, envoi par e-mail, rappels de paiement ; suivi du remboursement d'une note de crédit ; facture rectificative.
+- Envoi du PDF par e-mail, rappels de paiement ; suivi du remboursement d'une note de crédit ; facture rectificative.
 - Mentions légales belges (communication structurée, coordonnées du vendeur, régimes de TVA particuliers) : à cadrer avec la comptabilité.
 - Export comptable ; tests d'intégration sur PostgreSQL (non exécutés : pas de Docker) ; la migration `V1__init_billing.sql` n'a jamais tourné.
 - Frontend : écrans livrés (`clinitrak-frontend/src/app/features/billing`), jamais compilés ni exécutés ; pas de téléchargement PDF, pas de recherche par client.

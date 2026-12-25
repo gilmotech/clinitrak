@@ -9,5 +9,7 @@
     <include file="classpath:db/changelog/V1__init_billing.sql" relativeToChangelogFile="false"/>
     <!-- Notes de crédit -->
     <include file="classpath:db/changelog/V2__credit_notes.sql" relativeToChangelogFile="false"/>
+    <!-- Paramètres vendeur (PDF) -->
+    <include file="classpath:db/changelog/V3__billing_settings.sql" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

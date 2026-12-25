@@ -25,7 +25,7 @@ describe('InvoiceDetailComponent', () => {
   let router: Router;
 
   function setup() {
-    billing = jasmine.createSpyObj<BillingService>('BillingService', ['get', 'issue', 'pay', 'cancel', 'delete', 'creditNotes', 'createCreditNote']);
+    billing = jasmine.createSpyObj<BillingService>('BillingService', ['get', 'issue', 'pay', 'cancel', 'delete', 'creditNotes', 'createCreditNote', 'pdf']);
     billing.creditNotes.and.returnValue(of([]));
     TestBed.configureTestingModule({
       imports: [InvoiceDetailComponent],
@@ -183,5 +183,17 @@ describe('InvoiceDetailComponent', () => {
     expect(c.title(invoice('ISSUED', 'CREDIT_NOTE'))).toBe('Note de crédit 2026-00001');
     expect(c.title(invoice('DRAFT', 'CREDIT_NOTE'))).toBe('Brouillon de note de crédit');
     expect(c.title(invoice('DRAFT'))).toBe('Brouillon de facture');
+  });
+
+  it('affiche le détail JSON d\'une erreur de PDF reçue sous forme de Blob', async () => {
+    const f = setup();
+    billing.get.and.returnValue(of(invoice('ISSUED')));
+    const body = new Blob([JSON.stringify({ detail: 'Renseignez d\'abord les coordonnées du vendeur' })]);
+    billing.pdf.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: body })));
+    f.detectChanges();
+    f.componentInstance.downloadPdf(invoice('ISSUED'));
+    await new Promise(r => setTimeout(r, 200));
+    expect(f.componentInstance.error()).toBe('Renseignez d\'abord les coordonnées du vendeur');
+    expect(f.componentInstance.busy()).toBeFalse();
   });
 });

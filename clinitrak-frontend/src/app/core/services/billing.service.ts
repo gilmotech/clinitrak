@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  BillingSettings,
   CreditNoteRequest,
   Invoice,
   InvoiceFromContractRequest,
@@ -67,6 +68,21 @@ export class BillingService {
   /** @param id facture émise ou payée @param request motif et lignes éventuelles @returns le brouillon de note de crédit */
   createCreditNote(id: string, request: CreditNoteRequest): Observable<Invoice> {
     return this.http.post<Invoice>(`${this.API}/${id}/credit-notes`, request);
+  }
+
+  /** @returns les paramètres du vendeur, ou null s'ils ne sont pas encore renseignés (204) */
+  getSettings(): Observable<BillingSettings | null> {
+    return this.http.get<BillingSettings | null>(`${environment.apiBaseUrl}/v1/billing/settings`);
+  }
+
+  /** @param settings nouvelles valeurs @returns les paramètres enregistrés */
+  saveSettings(settings: BillingSettings): Observable<BillingSettings> {
+    return this.http.put<BillingSettings>(`${environment.apiBaseUrl}/v1/billing/settings`, settings);
+  }
+
+  /** @param id facture ou note de crédit émise @returns le PDF */
+  pdf(id: string): Observable<Blob> {
+    return this.http.get(`${this.API}/${id}/pdf`, { responseType: 'blob' });
   }
 
   /** @param id facture @returns ses notes de crédit */
