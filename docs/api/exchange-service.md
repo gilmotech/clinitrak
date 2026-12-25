@@ -296,7 +296,16 @@ Cette API générique est **fermée aux externes** (règle `SecurityConfig` : el
 4. Pour qu'un champ ouvert à un externe reste visible du personnel, l'administrateur doit **aussi** lister les rôles internes dans `readRoles`/`writeRoles` (une liste non vide exclut les autres rôles ; seul `SUPER_ADMIN` n'est jamais restreint).
 5. Les définitions sont lues sous l'UUID du tenant (clé sous laquelle un administrateur les crée), résolu depuis le slug de `X-Tenant-ID` via l'annuaire d'auth-service ; tenant inconnu = aucun champ.
 
-**Limite liée au rattachement des tenants (point ouvert ci-dessous)** : une demande créée par un externe est stockée avec `tenant_id` = slug de `X-Tenant-ID`, alors que l'API interne interroge par UUID du tenant (jeton interne). Tant que ce rattachement n'est pas décidé, l'API interne `custom-values` (et `GET /internal/requests`) ne retrouve pas ces demandes ; les valeurs saisies par l'externe ne sont donc pas encore lisibles côté personnel.
+### Rattachement des demandes au tenant canonique (UUID)
+
+> **Ce changement touche des données existantes** (voir « Anciennes données » ci-dessous).
+
+- **Création** : le tenant désigné par l'externe (slug de `X-Tenant-ID`) est résolu dans l'annuaire d'auth-service et la demande (ses messages, ses documents) est stockée avec l'**UUID** du tenant, la clé utilisée par l'API interne et par `custom-values`. Aucun repli sur le slug : en-tête absent = **400**, établissement inconnu = **404**, annuaire indisponible = **503**. Un UUID fourni par le client est lui aussi vérifié dans l'annuaire.
+- **Lecture externe** : la requête filtre sur `tenant_id IN (UUID, slug)` du seul tenant résolu, puis contrôle le propriétaire (autre tenant : 404 ; autre propriétaire : 403).
+- **Lecture interne** (`GET /internal/requests`, statut, lien étude, messages) : UUID du jeton, plus le slug du même tenant s'il est connu (l'annuaire indisponible ne fait pas échouer l'appel : lecture limitée à l'UUID).
+- **Anciennes données** : les demandes créées avant ce correctif portent `tenant_id` = slug. Elles restent lisibles (tolérance ci-dessus) mais l'API générique `custom-values` (bibliothèque, filtre strict sur l'UUID) ne les retrouve pas tant qu'elles ne sont pas rattachées. Aucune migration SQL : la correspondance slug → UUID n'existe que dans la base d'auth-service.
+- **Procédure de rattachement** (par établissement, idempotente) : un `ADMIN_TENANT` ou `SUPER_ADMIN` appelle `POST /api/v1/exchange/admin/tenant-reattachment` avec son jeton interne. Le service réécrit `tenant_id` = UUID pour les demandes, messages et documents (supprimés logiquement compris) portant le slug **du tenant du jeton** et rien d'autre ; réponse `{ "requests": n, "messages": n, "documents": n }`, `0` partout si tout est déjà rattaché. À exécuter une fois par établissement après déploiement, puis à vérifier avec `GET /internal/requests`. Aucun corps de requête : le tenant ne peut pas être choisi par l'appelant.
+- **Rôles des champs** : `clinitrak.fields.write-roles.EXCHANGE_REQUEST` (`ROLE_CTC_MANAGER,ROLE_CE_MEMBER`) est identique aux rôles des endpoints internes d'exchange-service (`@PreAuthorize` et `SecurityConfig` : `CTC_MANAGER`, `CE_MEMBER`, `SUPER_ADMIN`) ; un test (`ExchangeFieldRolesAlignmentTest`) le garantit. À noter : les rôles `ROLE_CE_SECRETARY` / `ROLE_CE_COORDINATOR` (ceux du frontend et des autres services) n'ont **aucun accès** aux endpoints internes d'exchange ; ouvrir ces endpoints à ces rôles est une décision métier distincte, non prise ici.
 
 ## Règles métier (audit)
 

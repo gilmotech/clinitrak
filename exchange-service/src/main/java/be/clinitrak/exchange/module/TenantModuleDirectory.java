@@ -36,7 +36,7 @@ public class TenantModuleDirectory {
     private final Clock clock;
     private volatile Instant loadedAt = Instant.MIN;
     private volatile Map<String, List<String>> bySlugOrId = Map.of();
-    private volatile Map<String, String> canonicalIds = Map.of();
+    private volatile Map<String, TenantInfo> infos = Map.of();
 
     /**
      * @param authUrl      URL d'auth-service
@@ -75,11 +75,22 @@ public class TenantModuleDirectory {
      * @throws IllegalStateException si auth-service est injoignable ou refuse l'identité de service
      */
     public java.util.Optional<String> canonicalIdOf(String tenantKey) {
+        return infoOf(tenantKey).map(t -> t.id().toString());
+    }
+
+    /**
+     * Tenant (UUID, slug, modules) désigné par un slug ou un UUID.
+     *
+     * @param tenantKey slug ou UUID du tenant (insensible à la casse)
+     * @return le tenant, ou vide si inconnu ou si la clé est vide
+     * @throws IllegalStateException si auth-service est injoignable ou refuse l'identité de service
+     */
+    public java.util.Optional<TenantInfo> infoOf(String tenantKey) {
         if (tenantKey == null || tenantKey.isBlank()) {
             return java.util.Optional.empty();
         }
         refreshIfStale();
-        return java.util.Optional.ofNullable(canonicalIds.get(tenantKey.trim().toLowerCase()));
+        return java.util.Optional.ofNullable(infos.get(tenantKey.trim().toLowerCase()));
     }
 
     private synchronized void refreshIfStale() {
@@ -91,20 +102,20 @@ public class TenantModuleDirectory {
                 .body(Map.of("clientId", clientId, "clientSecret", clientSecret))
                 .retrieve().body(new ParameterizedTypeReference<List<TenantInfo>>() { });
             Map<String, List<String>> map = new HashMap<>();
-            Map<String, String> ids = new HashMap<>();
+            Map<String, TenantInfo> byKey = new HashMap<>();
             for (TenantInfo t : tenants) {
-                ids.put(t.slug().toLowerCase(), t.id().toString());
-                ids.put(t.id().toString(), t.id().toString());
+                byKey.put(t.slug().toLowerCase(), t);
+                byKey.put(t.id().toString(), t);
                 map.put(t.slug().toLowerCase(), t.modules());
                 map.put(t.id().toString(), t.modules());
             }
             bySlugOrId = map;
-            canonicalIds = ids;
+            infos = byKey;
             loadedAt = clock.instant();
         } catch (Exception e) {
             // Pas de cache périmé : on refuse plutôt que d'accorder un droit qu'on ne peut plus vérifier
             bySlugOrId = Map.of();
-            canonicalIds = Map.of();
+            infos = Map.of();
             throw new IllegalStateException("Annuaire des modules indisponible : " + e.getMessage(), e);
         }
     }

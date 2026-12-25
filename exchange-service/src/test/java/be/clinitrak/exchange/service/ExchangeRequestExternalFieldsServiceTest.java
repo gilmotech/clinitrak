@@ -11,7 +11,6 @@ import be.clinitrak.exchange.dto.ExchangeRequestResponse;
 import be.clinitrak.exchange.domain.enums.ExchangeRequestType;
 import be.clinitrak.exchange.domain.enums.TargetModule;
 import be.clinitrak.exchange.exception.ExchangeException;
-import be.clinitrak.exchange.exception.ExchangeNotFoundException;
 import be.clinitrak.exchange.module.TenantModuleDirectory;
 import be.clinitrak.fields.CustomFields;
 import be.clinitrak.fields.FieldDefinition;
@@ -68,8 +67,12 @@ class ExchangeRequestExternalFieldsServiceTest {
     @BeforeEach
     void setUp() {
         ExchangeRequestFields fields = new ExchangeRequestFields(definitions, mock(CustomFields.class), directory);
-        service = new ExchangeRequestService(requests, users, documents, fields);
+        service = new ExchangeRequestService(requests, users, documents, fields, new be.clinitrak.exchange.tenant.ExchangeTenants(directory));
+        TenantModuleDirectory.TenantInfo info = new TenantModuleDirectory.TenantInfo(TENANT_UUID, TENANT, List.of("EXCHANGE"));
+        when(directory.infoOf(TENANT)).thenReturn(Optional.of(info));
+        when(directory.infoOf("autre-hopital")).thenReturn(Optional.empty());
         when(directory.canonicalIdOf(TENANT)).thenReturn(Optional.of(TENANT_UUID.toString()));
+        when(directory.canonicalIdOf(TENANT_UUID.toString())).thenReturn(Optional.of(TENANT_UUID.toString()));
         when(definitions.list(TENANT_UUID.toString(), "EXCHANGE_REQUEST")).thenReturn(List.of(
             def("ref_promoteur", Set.of(COMPANY), Set.of(COMPANY), false),
             def("secret", Set.of(COMPANY), Set.of(COMPANY), true),
@@ -80,10 +83,10 @@ class ExchangeRequestExternalFieldsServiceTest {
         request = new ExchangeRequest();
         request.setExternalUser(owner);
         request.setStatus(ExchangeStatus.DRAFT);
-        request.setTenantId(TENANT);
+        request.setTenantId(TENANT_UUID.toString());
         request.setTitle("T");
         request.setCustomFields(new HashMap<>(Map.of("ref_promoteur", "A", "secret", "S", "note_interne", "N")));
-        when(requests.findByIdAndTenantIdAndDeletedFalse(requestId, TENANT)).thenReturn(Optional.of(request));
+        when(requests.findByIdAndTenantIdInAndDeletedFalse(requestId, List.of(TENANT_UUID.toString(), TENANT))).thenReturn(Optional.of(request));
         when(requests.save(any(ExchangeRequest.class))).thenAnswer(i -> i.getArgument(0));
         when(users.findById(ownerId)).thenReturn(Optional.of(owner));
         when(documents.findByRequest_IdAndDeletedFalse(any())).thenReturn(List.of());
@@ -126,12 +129,12 @@ class ExchangeRequestExternalFieldsServiceTest {
     }
 
     @Test
-    @DisplayName("demande d'un autre tenant : introuvable (404), même propriétaire")
+    @DisplayName("tenant inconnu : 404 (jamais de repli sur le slug), rien d'enregistré")
     void otherTenantNotFound() {
         assertThatThrownBy(() -> service.getCustomFieldsAsExternal(requestId, ownerId, "autre-hopital"))
-            .isInstanceOf(ExchangeNotFoundException.class);
+            .isInstanceOf(ExchangeException.class).extracting("status").isEqualTo(HttpStatus.NOT_FOUND);
         assertThatThrownBy(() -> service.updateCustomFieldsAsExternal(requestId, ownerId, "autre-hopital", Map.of()))
-            .isInstanceOf(ExchangeNotFoundException.class);
+            .isInstanceOf(ExchangeException.class).extracting("status").isEqualTo(HttpStatus.NOT_FOUND);
         verify(requests, never()).save(any());
     }
 

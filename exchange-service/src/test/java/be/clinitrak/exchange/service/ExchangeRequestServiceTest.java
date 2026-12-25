@@ -10,6 +10,8 @@ import be.clinitrak.exchange.dto.ExchangeRequestCreateRequest;
 import be.clinitrak.exchange.dto.ExchangeRequestResponse;
 import be.clinitrak.exchange.exception.ExchangeException;
 import be.clinitrak.exchange.exception.ExchangeNotFoundException;
+import be.clinitrak.exchange.tenant.ExchangeTenants;
+import be.clinitrak.exchange.tenant.TenantScope;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,6 +50,9 @@ class ExchangeRequestServiceTest {
     @Mock
     private ExchangeRequestFields requestFields;
 
+    @Mock
+    private ExchangeTenants tenants;
+
     @InjectMocks
     private ExchangeRequestService exchangeRequestService;
 
@@ -56,6 +61,8 @@ class ExchangeRequestServiceTest {
     private final UUID USER_ID = UUID.randomUUID();
     private final UUID REQUEST_ID = UUID.randomUUID();
     private final String TENANT_ID = "saintluc";
+    private final String TENANT_UUID = UUID.randomUUID().toString();
+    private final TenantScope SCOPE = new TenantScope(TENANT_UUID, List.of(TENANT_UUID, TENANT_ID));
 
     @BeforeEach
     void setUp() {
@@ -73,7 +80,9 @@ class ExchangeRequestServiceTest {
         draftRequest.setRequestType(ExchangeRequestType.NEW_STUDY);
         draftRequest.setTitle("Étude PHASE-1");
         draftRequest.setStatus(ExchangeStatus.DRAFT);
-        draftRequest.setTenantId(TENANT_ID);
+        draftRequest.setTenantId(TENANT_UUID);
+        lenient().when(tenants.external(TENANT_ID)).thenReturn(SCOPE);
+        lenient().when(tenants.internal(TENANT_ID)).thenReturn(SCOPE);
     }
 
     @Test
@@ -102,14 +111,15 @@ class ExchangeRequestServiceTest {
         assertThat(response.status()).isEqualTo(ExchangeStatus.DRAFT);
         assertThat(response.title()).isEqualTo("Étude PHASE-1");
         assertThat(response.targetModule()).isEqualTo(TargetModule.CE);
-        verify(exchangeRequestRepository).save(argThat(r -> r.getStatus() == ExchangeStatus.DRAFT));
+        verify(exchangeRequestRepository).save(argThat(r -> r.getStatus() == ExchangeStatus.DRAFT
+            && TENANT_UUID.equals(r.getTenantId())));
     }
 
     @Test
     @DisplayName("submitRequest — doit passer le statut à SUBMITTED et enregistrer la date")
     void submitRequest_shouldSetStatusSubmitted() {
         // Given
-        when(exchangeRequestRepository.findByIdAndTenantIdAndDeletedFalse(REQUEST_ID, TENANT_ID))
+        when(exchangeRequestRepository.findByIdAndTenantIdInAndDeletedFalse(REQUEST_ID, SCOPE.acceptedIds()))
             .thenReturn(Optional.of(draftRequest));
         when(exchangeRequestRepository.save(any(ExchangeRequest.class))).thenAnswer(inv -> inv.getArgument(0));
         when(exchangeDocumentRepository.findByRequest_IdAndDeletedFalse(any())).thenReturn(List.of());
@@ -142,9 +152,9 @@ class ExchangeRequestServiceTest {
         anotherRequest.setRequestType(ExchangeRequestType.AMENDMENT);
         anotherRequest.setTitle("Amendement A1");
         anotherRequest.setStatus(ExchangeStatus.SUBMITTED);
-        anotherRequest.setTenantId(TENANT_ID);
+        anotherRequest.setTenantId(TENANT_UUID);
 
-        when(exchangeRequestRepository.findByExternalUser_IdAndTenantIdAndDeletedFalse(USER_ID, TENANT_ID))
+        when(exchangeRequestRepository.findByExternalUser_IdAndTenantIdInAndDeletedFalse(USER_ID, SCOPE.acceptedIds()))
             .thenReturn(List.of(draftRequest, anotherRequest));
         when(exchangeDocumentRepository.findByRequest_IdAndDeletedFalse(any())).thenReturn(List.of());
 
@@ -155,7 +165,7 @@ class ExchangeRequestServiceTest {
         assertThat(responses).hasSize(2);
         assertThat(responses).extracting(ExchangeRequestResponse::status)
             .containsExactlyInAnyOrder(ExchangeStatus.DRAFT, ExchangeStatus.SUBMITTED);
-        verify(exchangeRequestRepository).findByExternalUser_IdAndTenantIdAndDeletedFalse(USER_ID, TENANT_ID);
+        verify(exchangeRequestRepository).findByExternalUser_IdAndTenantIdInAndDeletedFalse(USER_ID, SCOPE.acceptedIds());
     }
 
     @Test
@@ -163,7 +173,7 @@ class ExchangeRequestServiceTest {
     void updateStatus_shouldRejectIfNotOwner() {
         // Given
         UUID unknownId = UUID.randomUUID();
-        when(exchangeRequestRepository.findByIdAndTenantIdAndDeletedFalse(unknownId, TENANT_ID))
+        when(exchangeRequestRepository.findByIdAndTenantIdInAndDeletedFalse(unknownId, SCOPE.acceptedIds()))
             .thenReturn(Optional.empty());
 
         // When / Then

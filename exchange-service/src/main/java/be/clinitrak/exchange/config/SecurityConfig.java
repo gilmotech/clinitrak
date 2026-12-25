@@ -78,6 +78,8 @@ public class SecurityConfig {
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 .requestMatchers("/api/v1/exchange/internal/**")
                     .hasAnyRole("CTC_MANAGER", "SUPER_ADMIN", "CE_MEMBER")
+                // Administration du rattachement des anciennes données (tenant du jeton de l'appelant uniquement)
+                .requestMatchers("/api/v1/exchange/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN_TENANT")
                 // API générique des champs configurables (définitions + valeurs) : personnel interne uniquement. Elle ne sait
                 // pas limiter un appelant à ses propres demandes ; un externe passe par ExchangeRequestFieldsController.
                 .requestMatchers("/api/v1/exchange/field-definitions/**", "/api/v1/exchange/custom-values/**")

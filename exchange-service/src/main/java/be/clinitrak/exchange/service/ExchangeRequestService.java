@@ -12,6 +12,8 @@ import be.clinitrak.exchange.dto.ExchangeRequestCreateRequest;
 import be.clinitrak.exchange.dto.ExchangeRequestResponse;
 import be.clinitrak.exchange.exception.ExchangeException;
 import be.clinitrak.exchange.exception.ExchangeNotFoundException;
+import be.clinitrak.exchange.tenant.ExchangeTenants;
+import be.clinitrak.exchange.tenant.TenantScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,7 @@ public class ExchangeRequestService {
     private final ExternalUserRepository externalUserRepository;
     private final ExchangeDocumentRepository exchangeDocumentRepository;
     private final ExchangeRequestFields requestFields;
+    private final ExchangeTenants tenants;
 
     /**
      * Transitions autorisées pour le traitement interne. DRAFT n'est jamais une cible (la soumission passe par
@@ -56,12 +59,15 @@ public class ExchangeRequestService {
      *
      * @param req            données de la demande
      * @param externalUserId UUID de l'utilisateur externe
-     * @param tenantId       identifiant du tenant
+     * @param tenantKey      tenant désigné par l'appelant (slug de {@code X-Tenant-ID} ou UUID) ; la demande est
+     *                       stockée sous l'UUID canonique du tenant, jamais sous le slug
      * @return demande créée
      * @throws ExchangeNotFoundException si l'utilisateur externe n'existe pas
+     * @throws ExchangeException         400 si le tenant est absent, 404 s'il est inconnu, 503 si l'annuaire est indisponible
      */
     @Transactional
-    public ExchangeRequestResponse create(ExchangeRequestCreateRequest req, UUID externalUserId, String tenantId) {
+    public ExchangeRequestResponse create(ExchangeRequestCreateRequest req, UUID externalUserId, String tenantKey) {
+        String tenantId = tenants.external(tenantKey).canonicalId();
         ExternalUser user = externalUserRepository.findById(externalUserId)
             .orElseThrow(() -> new ExchangeNotFoundException("Utilisateur externe", externalUserId));
 
@@ -94,8 +100,9 @@ public class ExchangeRequestService {
      * @throws ExchangeException         si la demande n'appartient pas à l'utilisateur ou n'est pas en DRAFT
      */
     @Transactional
-    public ExchangeRequestResponse submit(UUID id, UUID externalUserId, String tenantId) {
-        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, tenantId);
+    public ExchangeRequestResponse submit(UUID id, UUID externalUserId, String tenantKey) {
+        TenantScope scope = tenants.external(tenantKey);
+        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, scope);
 
         if (request.getStatus() != ExchangeStatus.DRAFT) {
             throw new ExchangeException("Seules les demandes en DRAFT peuvent être soumises");
@@ -108,7 +115,7 @@ public class ExchangeRequestService {
         log.info("Demande {} soumise par l'utilisateur {}", id, externalUserId);
 
         List<ExchangeDocumentResponse> docs = getDocumentResponses(saved.getId());
-        return toExternalResponse(saved, docs, tenantId);
+        return toExternalResponse(saved, docs, scope.canonicalId());
     }
 
     /**
@@ -119,11 +126,12 @@ public class ExchangeRequestService {
      * @return liste des demandes de l'utilisateur
      */
     @Transactional(readOnly = true)
-    public List<ExchangeRequestResponse> getByUser(UUID externalUserId, String tenantId) {
+    public List<ExchangeRequestResponse> getByUser(UUID externalUserId, String tenantKey) {
+        TenantScope scope = tenants.external(tenantKey);
         return exchangeRequestRepository
-            .findByExternalUser_IdAndTenantIdAndDeletedFalse(externalUserId, tenantId)
+            .findByExternalUser_IdAndTenantIdInAndDeletedFalse(externalUserId, scope.acceptedIds())
             .stream()
-            .map(r -> toExternalResponse(r, getDocumentResponses(r.getId()), tenantId))
+            .map(r -> toExternalResponse(r, getDocumentResponses(r.getId()), scope.canonicalId()))
             .toList();
     }
 
@@ -138,10 +146,11 @@ public class ExchangeRequestService {
      * @throws ExchangeException         si la demande n'appartient pas à l'utilisateur
      */
     @Transactional(readOnly = true)
-    public ExchangeRequestResponse getById(UUID id, UUID externalUserId, String tenantId) {
-        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, tenantId);
+    public ExchangeRequestResponse getById(UUID id, UUID externalUserId, String tenantKey) {
+        TenantScope scope = tenants.external(tenantKey);
+        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, scope);
         List<ExchangeDocumentResponse> docs = getDocumentResponses(request.getId());
-        return toExternalResponse(request, docs, tenantId);
+        return toExternalResponse(request, docs, scope.canonicalId());
     }
 
     /**
@@ -153,9 +162,10 @@ public class ExchangeRequestService {
      * @return valeurs lisibles par le rôle externe de l'appelant
      */
     @Transactional(readOnly = true)
-    public Map<String, Object> getCustomFieldsAsExternal(UUID id, UUID externalUserId, String tenantId) {
-        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, tenantId);
-        return requestFields.readExternal(request.getCustomFields(), tenantId, requestFields.externalRoles());
+    public Map<String, Object> getCustomFieldsAsExternal(UUID id, UUID externalUserId, String tenantKey) {
+        TenantScope scope = tenants.external(tenantKey);
+        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, scope);
+        return requestFields.readExternal(request.getCustomFields(), scope.canonicalId(), requestFields.externalRoles());
     }
 
     /**
@@ -171,9 +181,11 @@ public class ExchangeRequestService {
      * @throws ExchangeException 403 si la demande n'appartient pas à l'appelant, 409 si elle n'est plus modifiable
      */
     @Transactional
-    public Map<String, Object> updateCustomFieldsAsExternal(UUID id, UUID externalUserId, String tenantId,
+    public Map<String, Object> updateCustomFieldsAsExternal(UUID id, UUID externalUserId, String tenantKey,
                                                             Map<String, Object> submitted) {
-        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, tenantId);
+        TenantScope scope = tenants.external(tenantKey);
+        String tenantId = scope.canonicalId();
+        ExchangeRequest request = findAndCheckOwnership(id, externalUserId, scope);
         if (!EXTERNALLY_EDITABLE.contains(request.getStatus())) {
             throw new ExchangeException("Cette demande n'est plus modifiable dans son état actuel",
                 org.springframework.http.HttpStatus.CONFLICT);
@@ -194,7 +206,7 @@ public class ExchangeRequestService {
     @Transactional(readOnly = true)
     public List<ExchangeRequestResponse> getAllForTenant(String tenantId) {
         return exchangeRequestRepository
-            .findByTenantIdAndDeletedFalse(tenantId)
+            .findByTenantIdInAndDeletedFalse(tenants.internal(tenantId).acceptedIds())
             .stream()
             .map(r -> toInternalResponse(r, getDocumentResponses(r.getId())))
             .toList();
@@ -212,7 +224,7 @@ public class ExchangeRequestService {
     @Transactional
     public ExchangeRequestResponse updateStatus(UUID id, ExchangeStatus status, String tenantId) {
         ExchangeRequest request = exchangeRequestRepository
-            .findByIdAndTenantIdAndDeletedFalse(id, tenantId)
+            .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
 
         java.util.Set<ExchangeStatus> allowed = INTERNAL_TRANSITIONS.getOrDefault(request.getStatus(), java.util.Set.of());
@@ -241,7 +253,7 @@ public class ExchangeRequestService {
     @Transactional
     public ExchangeRequestResponse linkStudy(UUID id, String internalStudyId, String tenantId) {
         ExchangeRequest request = exchangeRequestRepository
-            .findByIdAndTenantIdAndDeletedFalse(id, tenantId)
+            .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
 
         if (request.getStatus() != ExchangeStatus.ACCEPTED) {
@@ -257,18 +269,22 @@ public class ExchangeRequestService {
     }
 
     /**
-     * Vérifie qu'une demande appartient bien à l'utilisateur externe donné.
+     * Vérifie qu'une demande appartient bien à l'utilisateur externe donné, dans le tenant qu'il désigne.
      *
      * @param id             UUID de la demande
      * @param externalUserId UUID de l'utilisateur externe
-     * @param tenantId       identifiant du tenant
+     * @param tenantKey      tenant désigné par l'appelant (slug ou UUID)
      * @return demande trouvée
-     * @throws ExchangeNotFoundException si la demande n'existe pas
+     * @throws ExchangeNotFoundException si la demande n'existe pas dans ce tenant
      * @throws ExchangeException         si la demande n'appartient pas à l'utilisateur
      */
-    ExchangeRequest findAndCheckOwnership(UUID id, UUID externalUserId, String tenantId) {
+    ExchangeRequest findAndCheckOwnership(UUID id, UUID externalUserId, String tenantKey) {
+        return findAndCheckOwnership(id, externalUserId, tenants.external(tenantKey));
+    }
+
+    ExchangeRequest findAndCheckOwnership(UUID id, UUID externalUserId, TenantScope scope) {
         ExchangeRequest request = exchangeRequestRepository
-            .findByIdAndTenantIdAndDeletedFalse(id, tenantId)
+            .findByIdAndTenantIdInAndDeletedFalse(id, scope.acceptedIds())
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
 
         if (!request.getExternalUser().getId().equals(externalUserId)) {

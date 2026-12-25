@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -52,15 +53,19 @@ class ExchangeRulesTest {
 
     @BeforeEach
     void setUp() {
-        requestService = new ExchangeRequestService(requests, users, documents, mock(ExchangeRequestFields.class));
-        messageService = new ExchangeMessageService(messages, requests, requestService);
+        be.clinitrak.exchange.tenant.ExchangeTenants tenants = mock(be.clinitrak.exchange.tenant.ExchangeTenants.class);
+        be.clinitrak.exchange.tenant.TenantScope scope = new be.clinitrak.exchange.tenant.TenantScope(TENANT, List.of(TENANT));
+        lenient().when(tenants.external(TENANT)).thenReturn(scope);
+        lenient().when(tenants.internal(TENANT)).thenReturn(scope);
+        requestService = new ExchangeRequestService(requests, users, documents, mock(ExchangeRequestFields.class), tenants);
+        messageService = new ExchangeMessageService(messages, requests, requestService, tenants);
         owner = mock(ExternalUser.class);
         lenient().when(owner.getId()).thenReturn(ownerId);
         request = new ExchangeRequest();
         request.setExternalUser(owner);
         request.setStatus(ExchangeStatus.SUBMITTED);
         request.setTenantId(TENANT);
-        lenient().when(requests.findByIdAndTenantIdAndDeletedFalse(requestId, TENANT)).thenReturn(Optional.of(request));
+        lenient().when(requests.findByIdAndTenantIdInAndDeletedFalse(requestId, List.of(TENANT))).thenReturn(Optional.of(request));
         lenient().when(requests.save(any())).thenAnswer(i -> i.getArgument(0));
         lenient().when(documents.findByRequest_IdAndDeletedFalse(any())).thenReturn(java.util.List.of());
     }
