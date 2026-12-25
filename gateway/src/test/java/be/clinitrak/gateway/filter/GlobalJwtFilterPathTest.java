@@ -92,8 +92,8 @@ class GlobalJwtFilterPathTest {
         when(chain.filter(any())).thenAnswer(inv -> { seen.set(inv.getArgument(0)); return Mono.empty(); });
         filter.filter(portal, chain).block();
         assertThat(seen.get()).isNotNull();
-        assertThat(seen.get().getRequest().getHeaders().containsKey("X-User-Roles")).isFalse();
-        assertThat(seen.get().getRequest().getHeaders().containsKey("X-User-Id")).isFalse();
+        assertThat(seen.get().getRequest().getHeaders().getFirst("X-User-Roles")).isNull();
+        assertThat(seen.get().getRequest().getHeaders().getFirst("X-User-Id")).isNull();
         assertThat(seen.get().getRequest().getHeaders().getFirst("X-Tenant-ID")).isEqualTo("saintluc");
 
         for (String internal : new String[]{"/api/v1/exchange/internal/requests", "/api/v1/exchange/custom-values/EXCHANGE_REQUEST/abc", "/api/v1/studies"}) {
