@@ -141,7 +141,10 @@ après confirmation) : rien ne part automatiquement.
   lève l'interdiction du réseau interne (on-premise). Limite connue : l'adresse est vérifiée à l'enregistrement et à l'envoi, mais Java la résout
   à nouveau à la connexion (rebinding DNS théorique).
 - **Historique** (`export_deliveries`, V8) : profil, destination, période, statut, code HTTP, taille, motif court, auteur ; ni fichier ni jeton.
-- **Pas encore** : envoi planifié, nouvelle tentative automatique, signature HMAC du corps, SFTP, e-mail. Succès jamais testé contre un vrai serveur HTTPS.
+- **Nouvelles tentatives** : jusqu'à 3 essais (pauses 2 s puis 5 s) sur panne réseau, 5xx, 408 ou 429 ; une réponse 4xx (jeton refusé, URL erronée) n'est pas rejouée. Les essais partagent un en-tête `Idempotency-Key` : **le destinataire doit dédoublonner** s'il veut éviter un double traitement (un 5xx peut survenir après réception). Le nombre d'essais figure dans l'historique.
+- **Signature** (optionnelle, secret de 16 caractères minimum, chiffré comme le jeton) : en-têtes `X-CliniTrak-Timestamp` (secondes epoch) et `X-CliniTrak-Signature: sha256=<hex>` où `hex = HMAC-SHA256(secret, timestamp + "." + corps)`. Le destinataire recalcule et refuse un horodatage trop ancien (anti-rejeu).
+- **Envois planifiés** (`/api/v1/billing/export-schedules`, lecture rôles financiers, écriture administrateurs, `POST /run-due` réservé au service batch) : chaque mois, à partir du jour choisi (1 à 28), le profil est envoyé pour le **mois précédent complet**. Un envoi réussi est mémorisé (`last_run_on`) et jamais rejoué le même mois ; un échec est retenté le lendemain. Créé après son jour du mois, le premier envoi a lieu le mois suivant. Si le profil ou la destination a été supprimé, l'échec est rapporté (job batch en échec) sans bloquer les autres. L'historique distingue `MANUAL` / `SCHEDULED`.
+- **Pas encore** : SFTP, e-mail, alerte automatique d'un envoi planifié en échec (visible dans l'historique et dans le job batch), jour « dernier jour ouvré », envoi du seul delta depuis le dernier envoi. Succès jamais testé contre un vrai serveur HTTPS.
 
 - Pas de marquage « déjà exporté » : l'export est rejouable par période (à cadrer avec la comptabilité).
 

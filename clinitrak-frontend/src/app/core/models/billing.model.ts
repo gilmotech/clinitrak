@@ -138,6 +138,7 @@ export interface ExportDestination {
   url: string;
   headerName: string;
   hasToken?: boolean;
+  hasSigningSecret?: boolean;
 }
 
 /** Corps d'enregistrement d'une destination : jeton absent = conservé, clearToken = supprimé. */
@@ -147,6 +148,8 @@ export interface ExportDestinationRequest {
   headerName: string | null;
   token: string | null;
   clearToken: boolean;
+  signingSecret: string | null;
+  clearSigningSecret: boolean;
 }
 
 /** Trace d'un envoi d'export. */
@@ -162,6 +165,20 @@ export interface ExportDelivery {
   error: string | null;
   sentBy: string | null;
   createdAt: string;
+  attempts: number;
+  trigger: 'MANUAL' | 'SCHEDULED';
+}
+
+/** Envoi mensuel planifié d'un profil vers une destination (mois précédent, à partir du jour indiqué). */
+export interface ExportSchedule {
+  id?: string;
+  profileId: string;
+  profileName?: string | null;
+  destinationId: string;
+  destinationName?: string | null;
+  dayOfMonth: number;
+  enabled: boolean;
+  lastRunOn?: string | null;
 }
 
 /** Page Spring Data. */

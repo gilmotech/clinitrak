@@ -25,20 +25,35 @@ import java.util.Set;
 @Component
 public class WebhookSender {
 
-    /** Résultat d'une tentative d'envoi. */
-    public record Result(boolean ok, Integer httpStatus, String error) {
+    /** Résultat d'un envoi (après d'éventuelles tentatives). */
+    public record Result(boolean ok, Integer httpStatus, String error, int attempts) {
     }
 
     private static final Set<String> FORBIDDEN_HEADERS = Set.of("host", "content-length", "content-type", "transfer-encoding",
-        "connection", "expect", "upgrade", "te", "trailer", "x-clinitrak-filename");
+        "connection", "expect", "upgrade", "te", "trailer", "x-clinitrak-filename", "x-clinitrak-timestamp", "x-clinitrak-signature",
+        "idempotency-key");
+
+    /** Pauses avant la 2e et la 3e tentative (millisecondes) : 2 s puis 5 s. */
+    public static final long[] DEFAULT_RETRY_DELAYS_MS = {2_000, 5_000};
 
     private final boolean allowPrivateHosts;
+    private final long[] retryDelaysMs;
     private final HttpClient client = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NEVER).connectTimeout(Duration.ofSeconds(10)).build();
 
     /** @param allowPrivateHosts autorise les hôtes privés (on-premise) */
+    @org.springframework.beans.factory.annotation.Autowired
     public WebhookSender(@Value("${clinitrak.billing.export.allow-private-hosts:false}") boolean allowPrivateHosts) {
+        this(allowPrivateHosts, DEFAULT_RETRY_DELAYS_MS);
+    }
+
+    /**
+     * @param allowPrivateHosts autorise les hôtes privés (on-premise)
+     * @param retryDelaysMs     pauses entre les tentatives (une tentative de plus que de pauses) ; vide = pas de nouvelle tentative
+     */
+    public WebhookSender(boolean allowPrivateHosts, long[] retryDelaysMs) {
         this.allowPrivateHosts = allowPrivateHosts;
+        this.retryDelaysMs = retryDelaysMs.clone();
     }
 
     /**
@@ -82,33 +97,89 @@ public class WebhookSender {
     }
 
     /**
-     * Envoie le fichier. Ne lève pas d'exception réseau : l'échec est renvoyé dans le résultat.
+     * Envoie le fichier, avec de nouvelles tentatives sur les pannes passagères (réseau, 5xx, 408, 429) ; une réponse 4xx
+     * (jeton refusé, URL erronée) n'est pas rejouée. Ne lève pas d'exception réseau : l'échec est renvoyé dans le résultat.
+     * Les tentatives réutilisent le même en-tête {@code Idempotency-Key} pour que le destinataire puisse dédoublonner.
      *
-     * @param url         destination (déjà validée à l'enregistrement, revalidée ici)
-     * @param headerName  en-tête d'authentification, ou null
-     * @param headerValue valeur de l'en-tête (secret : jamais journalisée), ou null
-     * @param filename    nom du fichier, transmis dans {@code X-CliniTrak-Filename}
-     * @param contentType type MIME
-     * @param body        contenu
+     * @param url           destination (revalidée ici)
+     * @param headerName    en-tête d'authentification, ou null
+     * @param headerValue   valeur de l'en-tête (secret : jamais journalisée), ou null
+     * @param signingSecret secret HMAC-SHA256 : ajoute {@code X-CliniTrak-Timestamp} et {@code X-CliniTrak-Signature}
+     *                      ({@code sha256=hex(HMAC(secret, timestamp + "." + corps))}), ou null
+     * @param filename      nom du fichier, transmis dans {@code X-CliniTrak-Filename}
+     * @param contentType   type MIME
+     * @param body          contenu
      * @return résultat
      */
-    public Result send(String url, String headerName, String headerValue, String filename, String contentType, byte[] body) {
+    public Result send(String url, String headerName, String headerValue, String signingSecret, String filename,
+                       String contentType, byte[] body) {
         validateUrl(url);
+        String idempotencyKey = java.util.UUID.randomUUID().toString();
+        Result last = null;
+        for (int attempt = 1; attempt <= retryDelaysMs.length + 1; attempt++) {
+            last = attempt(url, headerName, headerValue, signingSecret, filename, contentType, body, idempotencyKey, attempt);
+            if (last.ok() || !retryable(last)) {
+                return last;
+            }
+            if (attempt <= retryDelaysMs.length) {
+                try {
+                    Thread.sleep(retryDelaysMs[attempt - 1]);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return new Result(false, last.httpStatus(), "Envoi interrompu", attempt);
+                }
+            }
+        }
+        return last;
+    }
+
+    private static boolean retryable(Result r) {
+        Integer s = r.httpStatus();
+        return s == null || s >= 500 || s == 408 || s == 429;
+    }
+
+    Result attempt(String url, String headerName, String headerValue, String signingSecret, String filename,
+                           String contentType, byte[] body, String idempotencyKey, int attempt) {
         try {
             HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url.trim())).timeout(Duration.ofSeconds(30))
                 .header("Content-Type", contentType).header("X-CliniTrak-Filename", asciiOnly(filename))
+                .header("Idempotency-Key", idempotencyKey)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body));
             if (headerName != null && headerValue != null) {
                 b.header(headerName, headerValue);
             }
+            if (signingSecret != null) {
+                String timestamp = String.valueOf(java.time.Instant.now().getEpochSecond());
+                b.header("X-CliniTrak-Timestamp", timestamp).header("X-CliniTrak-Signature", "sha256=" + sign(signingSecret, timestamp, body));
+            }
             int status = client.send(b.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
-            return status >= 200 && status < 300 ? new Result(true, status, null)
-                : new Result(false, status, "Le serveur distant a répondu " + status);
+            return status >= 200 && status < 300 ? new Result(true, status, null, attempt)
+                : new Result(false, status, "Le serveur distant a répondu " + status, attempt);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new Result(false, null, "Envoi interrompu");
+            return new Result(false, null, "Envoi interrompu", attempt);
         } catch (IOException | IllegalArgumentException e) {
-            return new Result(false, null, "Destination injoignable (" + e.getClass().getSimpleName() + ")");
+            return new Result(false, null, "Destination injoignable (" + e.getClass().getSimpleName() + ")", attempt);
+        }
+    }
+
+    /**
+     * Signature d'un envoi : HMAC-SHA256, en hexadécimal minuscule, de {@code timestamp + "." + corps}. Le destinataire la recalcule
+     * avec le secret partagé et refuse un horodatage trop ancien (rejeu).
+     *
+     * @param secret    secret partagé
+     * @param timestamp secondes depuis l'epoch, tel qu'envoyé dans {@code X-CliniTrak-Timestamp}
+     * @param body      corps envoyé
+     * @return signature hexadécimale
+     */
+    public static String sign(String secret, String timestamp, byte[] body) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+            mac.update((timestamp + ".").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(mac.doFinal(body));
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("Signature impossible", e);
         }
     }
 

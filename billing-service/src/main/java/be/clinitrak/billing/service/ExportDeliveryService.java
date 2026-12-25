@@ -44,12 +44,21 @@ public class ExportDeliveryService {
      * @return la trace de l'envoi (statut SENT ou FAILED) ; les erreurs de saisie (profil, destination, période) lèvent une exception
      */
     public ExportDeliveryResponse send(UUID profileId, UUID destinationId, LocalDate from, LocalDate to) {
+        return send(profileId, destinationId, from, to, "MANUAL");
+    }
+
+    /**
+     * @param trigger {@code MANUAL} (bouton) ou {@code SCHEDULED} (envoi planifié)
+     * @see #send(UUID, UUID, LocalDate, LocalDate)
+     */
+    public ExportDeliveryResponse send(UUID profileId, UUID destinationId, LocalDate from, LocalDate to, String trigger) {
         ExportDestination destination = destinations.find(destinationId);
         ExportProfileService.ProfileFile file = profiles.run(profileId, from, to);
         ExportProfileResponse profile = profiles.list().stream().filter(p -> p.id().equals(profileId)).findFirst()
             .orElseThrow(() -> new BillingException("Profil d'export introuvable", org.springframework.http.HttpStatus.NOT_FOUND));
         String headerValue = destination.getTokenEncrypted() == null ? null : cipher.decrypt(destination.getTokenEncrypted());
-        WebhookSender.Result result = sender.send(destination.getUrl(), destination.getHeaderName(), headerValue,
+        String signingSecret = destination.getSigningSecretEncrypted() == null ? null : cipher.decrypt(destination.getSigningSecretEncrypted());
+        WebhookSender.Result result = sender.send(destination.getUrl(), destination.getHeaderName(), headerValue, signingSecret,
             file.filename(), file.contentType(), file.content());
 
         ExportDelivery d = new ExportDelivery();
@@ -63,7 +72,10 @@ public class ExportDeliveryService {
         d.setBytesSent(result.ok() ? file.content().length : 0);
         d.setError(result.error());
         d.setSentBy(Caller.name());
-        log.info("Envoi d'export « {} » vers « {} » : {} (HTTP {})", profile.name(), destination.getName(), d.getStatus(), result.httpStatus());
+        d.setAttempts(result.attempts());
+        d.setTriggerType(trigger);
+        log.info("Envoi d'export « {} » vers « {} » ({}) : {} (HTTP {}, {} tentative(s))", profile.name(), destination.getName(), trigger,
+            d.getStatus(), result.httpStatus(), result.attempts());
         return ExportDeliveryResponse.of(deliveries.save(d));
     }
 

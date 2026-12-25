@@ -21,5 +21,7 @@
     <include file="classpath:db/changelog/V7__export_profiles.sql" relativeToChangelogFile="false"/>
     <!-- Destinations webhook et historique des envois -->
     <include file="classpath:db/changelog/V8__export_destinations.sql" relativeToChangelogFile="false"/>
+    <!-- Signature HMAC, tentatives, envois planifiés -->
+    <include file="classpath:db/changelog/V9__export_signing_schedules.sql" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

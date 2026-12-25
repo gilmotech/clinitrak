@@ -15,6 +15,7 @@ import {
   ExportDestination,
   ExportDestinationRequest,
   ExportProfile,
+  ExportSchedule,
 } from '../models/billing.model';
 
 /**
@@ -29,6 +30,7 @@ export class BillingService {
 
   /** URL de base des factures. */
   private readonly API = `${environment.apiBaseUrl}/v1/billing/invoices`;
+  private readonly SCHEDULES = `${environment.apiBaseUrl}/v1/billing/export-schedules`;
   private readonly DESTINATIONS = `${environment.apiBaseUrl}/v1/billing/export-destinations`;
   private readonly PROFILES = `${environment.apiBaseUrl}/v1/billing/export-profiles`;
 
@@ -133,6 +135,22 @@ export class BillingService {
   /** @param id destination à supprimer */
   deleteExportDestination(id: string): Observable<void> {
     return this.http.delete<void>(`${this.DESTINATIONS}/${id}`);
+  }
+
+  /** @returns envois d'export planifiés */
+  exportSchedules(): Observable<ExportSchedule[]> {
+    return this.http.get<ExportSchedule[]>(this.SCHEDULES);
+  }
+
+  /** @param s planification (id présent = modification) @returns la planification enregistrée */
+  saveExportSchedule(s: ExportSchedule): Observable<ExportSchedule> {
+    const body = { profileId: s.profileId, destinationId: s.destinationId, dayOfMonth: s.dayOfMonth, enabled: s.enabled };
+    return s.id ? this.http.put<ExportSchedule>(`${this.SCHEDULES}/${s.id}`, body) : this.http.post<ExportSchedule>(this.SCHEDULES, body);
+  }
+
+  /** @param id planification à supprimer */
+  deleteExportSchedule(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.SCHEDULES}/${id}`);
   }
 
   /** @param profileId profil @param destinationId destination @param from début @param to fin @returns la trace de l'envoi */

@@ -8,7 +8,7 @@ import { BillingService } from '../../../core/services/billing.service';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
 import {
-  ExportColumnInfo, ExportDelivery, ExportDestination, ExportProfile, ExportProfileColumn,
+  ExportColumnInfo, ExportDelivery, ExportDestination, ExportProfile, ExportProfileColumn, ExportSchedule,
 } from '../../../core/models/billing.model';
 
 /** Séparateurs de colonnes proposés (le serveur n'en admet pas d'autres). */
@@ -208,6 +208,16 @@ export const DELIMITERS = [
                 <input type="checkbox" [(ngModel)]="destClearToken" /> Supprimer le jeton enregistré
               </label>
             }
+            <div class="md:tw-col-span-2">
+              <label class="tw-text-sm tw-font-medium">Secret de signature (optionnel, 16 caractères minimum) {{ dd.id && dd.hasSigningSecret ? '(laisser vide = conserver)' : '' }}</label>
+              <input class="tw-w-full tw-border tw-rounded tw-p-2" type="password" autocomplete="off" [(ngModel)]="destSigningSecret" />
+              <p class="tw-text-xs tw-text-gray-500">Le destinataire peut vérifier l'origine du fichier avec l'en-tête X-CliniTrak-Signature (HMAC-SHA256 de « horodatage.contenu »).</p>
+            </div>
+            @if (dd.id && dd.hasSigningSecret) {
+              <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm md:tw-col-span-2">
+                <input type="checkbox" [(ngModel)]="destClearSigning" /> Supprimer le secret de signature enregistré
+              </label>
+            }
             <div class="md:tw-col-span-2 tw-flex tw-justify-end tw-gap-2">
               <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="destDraft.set(null)" />
               <p-button label="Enregistrer" icon="pi pi-save" [disabled]="!dd.name.trim() || !dd.url.trim() || busy()" (onClick)="saveDestination()" />
@@ -227,13 +237,70 @@ export const DELIMITERS = [
         </div>
       </section>
 
+      <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-3">
+        <div class="tw-flex tw-items-center tw-justify-between">
+          <h3 class="tw-font-semibold tw-text-gray-700">Envois planifiés</h3>
+          @if (isAdmin()) {
+            <p-button label="Planifier un envoi" icon="pi pi-plus" size="small" severity="secondary" [outlined]="true" (onClick)="newSchedule()" />
+          }
+        </div>
+        <p class="tw-text-xs tw-text-gray-500">
+          Chaque mois, à partir du jour choisi, le profil est envoyé pour le mois précédent complet (traitement quotidien à 4 h 30).
+          Un envoi réussi n'est jamais rejoué le même mois ; un échec est retenté le lendemain. Un jour dépassé à la création ne déclenche pas d'envoi immédiat.
+        </p>
+        @for (s of schedules(); track s.id) {
+          <div class="tw-flex tw-items-center tw-justify-between tw-border-b tw-py-2 tw-text-sm">
+            <span>
+              <b>{{ s.profileName ?? 'Profil supprimé' }}</b> → {{ s.destinationName ?? 'destination supprimée' }}, le {{ s.dayOfMonth }} du mois
+              @if (!s.enabled) { <span class="tw-text-xs tw-text-amber-700">(suspendu)</span> }
+              <span class="tw-text-xs tw-text-gray-500">{{ s.lastRunOn ? '— dernier envoi réussi le ' + s.lastRunOn : '' }}</span>
+            </span>
+            @if (isAdmin()) {
+              <span class="tw-flex tw-gap-1">
+                <p-button label="Modifier" size="small" severity="secondary" [text]="true" (onClick)="editSchedule(s)" />
+                <p-button label="Supprimer" size="small" severity="danger" [text]="true" (onClick)="removeSchedule(s)" />
+              </span>
+            }
+          </div>
+        } @empty {
+          <p class="tw-text-sm tw-text-gray-500">Aucun envoi planifié.</p>
+        }
+        @if (scheduleDraft(); as sd) {
+          <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-4 tw-gap-3 tw-items-end tw-border tw-rounded tw-p-3">
+            <div>
+              <label class="tw-text-sm tw-font-medium">Profil *</label>
+              <select class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="sd.profileId">
+                <option value="">—</option>
+                @for (p of profiles(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+              </select>
+            </div>
+            <div>
+              <label class="tw-text-sm tw-font-medium">Destination *</label>
+              <select class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="sd.destinationId">
+                <option value="">—</option>
+                @for (d of destinations(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+              </select>
+            </div>
+            <div>
+              <label class="tw-text-sm tw-font-medium">Jour du mois (1–28)</label>
+              <input class="tw-w-full tw-border tw-rounded tw-p-2" type="number" min="1" max="28" [(ngModel)]="sd.dayOfMonth" />
+            </div>
+            <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm"><input type="checkbox" [(ngModel)]="sd.enabled" /> Actif</label>
+            <div class="md:tw-col-span-4 tw-flex tw-justify-end tw-gap-2">
+              <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="scheduleDraft.set(null)" />
+              <p-button label="Enregistrer" icon="pi pi-save" [disabled]="!scheduleValid() || busy()" (onClick)="saveSchedule()" />
+            </div>
+          </div>
+        }
+      </section>
+
       <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-2">
         <h3 class="tw-font-semibold tw-text-gray-700">Derniers envois</h3>
         @for (x of deliveries(); track x.id) {
           <div class="tw-text-sm tw-flex tw-justify-between tw-border-b tw-py-1">
-            <span>{{ x.createdAt | date:'dd/MM/yyyy HH:mm' }} — {{ x.profileName }} → {{ x.destinationName }} ({{ x.periodFrom }} au {{ x.periodTo }})</span>
+            <span>{{ x.createdAt | date:'dd/MM/yyyy HH:mm' }} — {{ x.profileName }} → {{ x.destinationName }} ({{ x.periodFrom }} au {{ x.periodTo }}){{ x.trigger === 'SCHEDULED' ? ' · planifié' : '' }}</span>
             <span [class]="x.status === 'SENT' ? 'tw-text-green-700' : 'tw-text-red-700'">
-              {{ x.status === 'SENT' ? 'Envoyé' : 'Échec' }}{{ x.httpStatus ? ' (HTTP ' + x.httpStatus + ')' : '' }}{{ x.error ? ' — ' + x.error : '' }}
+              {{ x.status === 'SENT' ? 'Envoyé' : 'Échec' }}{{ x.httpStatus ? ' (HTTP ' + x.httpStatus + ')' : '' }}{{ x.attempts > 1 ? ' · ' + x.attempts + ' tentatives' : '' }}{{ x.error ? ' — ' + x.error : '' }}
             </span>
           </div>
         } @empty {
@@ -259,8 +326,12 @@ export class ExportProfilesComponent implements OnInit {
   readonly destDraft = signal<ExportDestination | null>(null);
   /** La création et la modification des destinations (secret, sortie de données) sont réservées aux administrateurs ; le serveur fait foi. */
   readonly isAdmin = hasAnyRole(SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN);
+  readonly schedules = signal<ExportSchedule[]>([]);
+  readonly scheduleDraft = signal<ExportSchedule | null>(null);
   destToken = '';
   destClearToken = false;
+  destSigningSecret = '';
+  destClearSigning = false;
   sendDestinationId = '';
   runProfileId = '';
   from = '';
@@ -284,6 +355,12 @@ export class ExportProfilesComponent implements OnInit {
     this.reload();
     this.reloadDestinations();
     this.reloadDeliveries();
+    this.reloadSchedules();
+  }
+
+  /** Recharge les envois planifiés. */
+  reloadSchedules(): void {
+    this.billing.exportSchedules().subscribe({ next: s => this.schedules.set(s), error: () => this.schedules.set([]) });
   }
 
   /** Recharge les destinations. */
@@ -417,6 +494,8 @@ export class ExportProfilesComponent implements OnInit {
   newDestination(): void {
     this.destToken = '';
     this.destClearToken = false;
+    this.destSigningSecret = '';
+    this.destClearSigning = false;
     this.destDraft.set({ name: '', url: '', headerName: 'Authorization' });
   }
 
@@ -424,6 +503,8 @@ export class ExportProfilesComponent implements OnInit {
   editDestination(d: ExportDestination): void {
     this.destToken = '';
     this.destClearToken = false;
+    this.destSigningSecret = '';
+    this.destClearSigning = false;
     this.destDraft.set({ ...d });
   }
 
@@ -437,10 +518,12 @@ export class ExportProfilesComponent implements OnInit {
     this.billing.saveExportDestination(d.id, {
       name: d.name.trim(), url: d.url.trim(), headerName: d.headerName?.trim() || null,
       token: this.destToken.trim() || null, clearToken: this.destClearToken,
+      signingSecret: this.destSigningSecret.trim() || null, clearSigningSecret: this.destClearSigning,
     }).subscribe({
       next: () => {
         this.busy.set(false);
         this.destToken = '';
+        this.destSigningSecret = '';
         this.destDraft.set(null);
         this.show('Destination enregistrée', false);
         this.reloadDestinations();
@@ -456,6 +539,46 @@ export class ExportProfilesComponent implements OnInit {
     }
     this.billing.deleteExportDestination(d.id).subscribe({
       next: () => { this.show('Destination supprimée', false); this.reloadDestinations(); },
+      error: e => this.fail(e, 'Suppression impossible'),
+    });
+  }
+
+  /** Démarre une planification vide (le 5 du mois par défaut). */
+  newSchedule(): void {
+    this.scheduleDraft.set({ profileId: '', destinationId: '', dayOfMonth: 5, enabled: true });
+  }
+
+  /** @param s planification à modifier (copie de travail) */
+  editSchedule(s: ExportSchedule): void {
+    this.scheduleDraft.set({ ...s });
+  }
+
+  /** @returns vrai si la planification en cours est complète et le jour valide */
+  scheduleValid(): boolean {
+    const s = this.scheduleDraft();
+    return !!s && !!s.profileId && !!s.destinationId && Number.isInteger(s.dayOfMonth) && s.dayOfMonth >= 1 && s.dayOfMonth <= 28;
+  }
+
+  /** Enregistre la planification en cours. */
+  saveSchedule(): void {
+    const s = this.scheduleDraft();
+    if (!s || !this.scheduleValid()) {
+      return;
+    }
+    this.busy.set(true);
+    this.billing.saveExportSchedule(s).subscribe({
+      next: () => { this.busy.set(false); this.scheduleDraft.set(null); this.show('Envoi planifié enregistré', false); this.reloadSchedules(); },
+      error: e => { this.busy.set(false); this.fail(e, 'Enregistrement impossible'); },
+    });
+  }
+
+  /** @param s planification à supprimer */
+  removeSchedule(s: ExportSchedule): void {
+    if (!s.id || !window.confirm('Supprimer cet envoi planifié ?')) {
+      return;
+    }
+    this.billing.deleteExportSchedule(s.id).subscribe({
+      next: () => { this.show('Envoi planifié supprimé', false); this.reloadSchedules(); },
       error: e => this.fail(e, 'Suppression impossible'),
     });
   }

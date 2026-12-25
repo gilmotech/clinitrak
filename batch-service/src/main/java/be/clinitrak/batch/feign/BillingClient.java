@@ -29,6 +29,15 @@ public interface BillingClient {
     @org.springframework.web.bind.annotation.GetMapping("/api/v1/billing/settings")
     Map<String, Object> settings(@RequestHeader("Authorization") String authorization);
 
+    /**
+     * Exécute les envois d'export planifiés dus pour le tenant du jeton.
+     *
+     * @param authorization en-tête {@code Bearer <jeton de service>}
+     * @return un résultat par envoi tenté ({@code scheduleId}, {@code status} SENT ou FAILED, {@code error})
+     */
+    @PostMapping("/api/v1/billing/export-schedules/run-due")
+    List<Map<String, Object>> runDueExports(@RequestHeader("Authorization") String authorization);
+
     @PostMapping("/api/v1/billing/invoices/from-contract/{contractId}/due")
     List<Map<String, Object>> generateDue(@RequestHeader("Authorization") String authorization,
                                           @PathVariable("contractId") UUID contractId);

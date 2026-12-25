@@ -31,6 +31,7 @@ clinitrak:
       nightly-reminder: ${BATCH_JOB_NIGHTLY_REMINDER:false}
       weekly-report: ${BATCH_JOB_WEEKLY_REPORT:false}
       billing-due: ${BATCH_JOB_BILLING_DUE:false}
+      export-schedule: ${BATCH_JOB_EXPORT_SCHEDULE:false}
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}

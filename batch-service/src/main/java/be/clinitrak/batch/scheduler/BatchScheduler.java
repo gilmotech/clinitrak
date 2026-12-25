@@ -1,6 +1,7 @@
 package be.clinitrak.batch.scheduler;
 
 import be.clinitrak.batch.job.BillingDueJob;
+import be.clinitrak.batch.job.ExportScheduleJob;
 import be.clinitrak.batch.job.NightlyReminderJob;
 import be.clinitrak.batch.job.WeeklyReportJob;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,9 @@ public class BatchScheduler {
 
     @Qualifier(BillingDueJob.JOB_NAME)
     private final Job billingDueJob;
+
+    @Qualifier(ExportScheduleJob.JOB_NAME)
+    private final Job exportScheduleJob;
 
     /**
      * Exécute le job de rappel nocturne chaque nuit à 2h00.
@@ -73,6 +77,19 @@ public class BatchScheduler {
             return;
         }
         launchJob(billingDueJob, BillingDueJob.JOB_NAME);
+    }
+
+    /**
+     * Exécute chaque jour à 4h30 les envois d'export comptable planifiés dus (après la génération des brouillons de 4h00).
+     */
+    @Scheduled(cron = "0 30 4 * * *")
+    public void runExportSchedule() {
+        log.info("[BATCH-SCHEDULER] Déclenchement du job des envois d'export planifiés");
+        if (!jobsProperties.exportSchedule()) {
+            log.info("[BATCH-SCHEDULER] Job '{}' désactivé (clinitrak.batch.jobs)", ExportScheduleJob.JOB_NAME);
+            return;
+        }
+        launchJob(exportScheduleJob, ExportScheduleJob.JOB_NAME);
     }
 
     /**

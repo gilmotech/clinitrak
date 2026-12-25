@@ -47,4 +47,12 @@ public class ExportDelivery extends BaseEntity {
 
     @Column(name = "sent_by")
     private String sentBy;
+
+    /** Nombre de tentatives HTTP effectuées. */
+    @Column(name = "attempts", nullable = false)
+    private int attempts = 1;
+
+    /** MANUAL (bouton) ou SCHEDULED (envoi planifié). */
+    @Column(name = "trigger_type", nullable = false, length = 10)
+    private String triggerType = "MANUAL";
 }

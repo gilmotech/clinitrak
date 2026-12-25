@@ -20,7 +20,9 @@ describe('ExportProfilesComponent', () => {
   beforeEach(() => {
     billing = jasmine.createSpyObj<BillingService>('BillingService',
       ['exportColumns', 'exportProfiles', 'saveExportProfile', 'deleteExportProfile', 'runExportProfile',
-        'exportDestinations', 'saveExportDestination', 'deleteExportDestination', 'sendExport', 'exportDeliveries']);
+        'exportDestinations', 'saveExportDestination', 'deleteExportDestination', 'sendExport', 'exportDeliveries',
+        'exportSchedules', 'saveExportSchedule', 'deleteExportSchedule']);
+    billing.exportSchedules.and.returnValue(of([]));
     billing.exportDestinations.and.returnValue(of([]));
     billing.exportDeliveries.and.returnValue(of([]));
     billing.exportColumns.and.returnValue(of(CATALOGUE));
@@ -128,7 +130,7 @@ describe('ExportProfilesComponent', () => {
     c.send();
     expect(billing.sendExport).not.toHaveBeenCalled();
     (window.confirm as jasmine.Spy).and.returnValue(true);
-    const ok: ExportDelivery = { id: 'x', profileName: 'SAP', destinationName: 'ERP', periodFrom: c.from, periodTo: c.to, status: 'SENT', httpStatus: 200, bytesSent: 10, error: null, sentBy: 'u', createdAt: '2026-12-25T10:00:00' };
+    const ok: ExportDelivery = { id: 'x', profileName: 'SAP', destinationName: 'ERP', periodFrom: c.from, periodTo: c.to, status: 'SENT', httpStatus: 200, bytesSent: 10, error: null, sentBy: 'u', createdAt: '2026-12-25T10:00:00', attempts: 1, trigger: 'MANUAL' };
     billing.sendExport.and.returnValue(of(ok));
     c.send();
     expect(billing.sendExport).toHaveBeenCalledWith('p1', 'd1', c.from, c.to);
@@ -142,9 +144,44 @@ describe('ExportProfilesComponent', () => {
     c.runProfileId = 'p1';
     c.sendDestinationId = 'd1';
     spyOn(window, 'confirm').and.returnValue(true);
-    billing.sendExport.and.returnValue(of({ id: 'x', profileName: 'SAP', destinationName: 'ERP', periodFrom: c.from, periodTo: c.to, status: 'FAILED', httpStatus: 401, bytesSent: 0, error: 'Le serveur distant a répondu 401', sentBy: 'u', createdAt: '2026-12-25T10:00:00' }));
+    billing.sendExport.and.returnValue(of({ id: 'x', profileName: 'SAP', destinationName: 'ERP', periodFrom: c.from, periodTo: c.to, status: 'FAILED', httpStatus: 401, bytesSent: 0, error: 'Le serveur distant a répondu 401', sentBy: 'u', createdAt: '2026-12-25T10:00:00', attempts: 3, trigger: 'MANUAL' }));
     c.send();
     expect(c.isError()).toBeTrue();
     expect(c.message()).toContain('401');
+  });
+
+  it('planification : jour entre 1 et 28, profil et destination obligatoires', () => {
+    c.newSchedule();
+    expect(c.scheduleValid()).toBeFalse();
+    c.scheduleDraft.update(s => ({ ...s!, profileId: 'p1', destinationId: 'd1' }));
+    expect(c.scheduleValid()).toBeTrue();
+    c.scheduleDraft.update(s => ({ ...s!, dayOfMonth: 31 }));
+    expect(c.scheduleValid()).toBeFalse();
+    c.scheduleDraft.update(s => ({ ...s!, dayOfMonth: 0 }));
+    expect(c.scheduleValid()).toBeFalse();
+  });
+
+  it('planification : enregistre puis recharge ; invalide = aucun appel', () => {
+    c.newSchedule();
+    c.saveSchedule();
+    expect(billing.saveExportSchedule).not.toHaveBeenCalled();
+    c.scheduleDraft.update(s => ({ ...s!, profileId: 'p1', destinationId: 'd1', dayOfMonth: 3 }));
+    billing.saveExportSchedule.and.returnValue(of({ id: 's1', profileId: 'p1', destinationId: 'd1', dayOfMonth: 3, enabled: true }));
+    c.saveSchedule();
+    expect(billing.saveExportSchedule).toHaveBeenCalledTimes(1);
+    expect(c.scheduleDraft()).toBeNull();
+    expect(billing.exportSchedules).toHaveBeenCalledTimes(2);
+  });
+
+  it('secret de signature : saisi = envoyé, vide = null (conservé), jamais prérempli', () => {
+    c.editDestination({ id: 'd1', name: 'ERP', url: 'https://erp.example.org/hook', headerName: 'Authorization', hasToken: true, hasSigningSecret: true });
+    expect(c.destSigningSecret).toBe('');
+    billing.saveExportDestination.and.returnValue(of({ id: 'd1', name: 'ERP', url: 'https://erp.example.org/hook', headerName: 'Authorization' }));
+    c.saveDestination();
+    expect(billing.saveExportDestination.calls.mostRecent().args[1].signingSecret).toBeNull();
+    c.editDestination({ id: 'd1', name: 'ERP', url: 'https://erp.example.org/hook', headerName: 'Authorization' });
+    c.destSigningSecret = ' un-secret-assez-long ';
+    c.saveDestination();
+    expect(billing.saveExportDestination.calls.mostRecent().args[1].signingSecret).toBe('un-secret-assez-long');
   });
 });

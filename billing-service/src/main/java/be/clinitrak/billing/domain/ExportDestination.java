@@ -30,4 +30,8 @@ public class ExportDestination extends BaseEntity {
     /** Valeur de l'en-tête, chiffrée (AES-256-GCM) ; null = aucune authentification. */
     @Column(name = "token_encrypted", columnDefinition = "TEXT")
     private String tokenEncrypted;
+
+    /** Secret de signature HMAC-SHA256 du corps envoyé, chiffré ; null = pas de signature. */
+    @Column(name = "signing_secret_encrypted", columnDefinition = "TEXT")
+    private String signingSecretEncrypted;
 }

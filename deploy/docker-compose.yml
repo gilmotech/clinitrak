@@ -375,6 +375,7 @@ services:
       BATCH_JOB_WEEKLY_REPORT: ${BATCH_JOB_WEEKLY_REPORT:-false}
       BATCH_JOB_NIGHTLY_REMINDER: ${BATCH_JOB_NIGHTLY_REMINDER:-false}
       BATCH_JOB_BILLING_DUE: ${BATCH_JOB_BILLING_DUE:-false}
+      BATCH_JOB_EXPORT_SCHEDULE: ${BATCH_JOB_EXPORT_SCHEDULE:-false}
     depends_on:
       postgres: { condition: service_healthy }
       auth: { condition: service_healthy }

@@ -92,13 +92,23 @@ public class ExportDestinationService {
         } else if (r.clearToken()) {
             d.setTokenEncrypted(null);
         }
+        if (r.signingSecret() != null && !r.signingSecret().isBlank()) {
+            if (r.signingSecret().trim().length() < 16) {
+                throw new BillingException("Secret de signature trop court (16 caractères minimum)", HttpStatus.BAD_REQUEST);
+            }
+            WebhookSender.validateToken(r.signingSecret().trim());
+            d.setSigningSecretEncrypted(cipher.encrypt(r.signingSecret().trim()));
+        } else if (r.clearSigningSecret()) {
+            d.setSigningSecretEncrypted(null);
+        }
         d.setName(name);
         d.setUrl(url);
         d.setHeaderName(header);
     }
 
     private static ExportDestinationResponse view(ExportDestination d) {
-        return new ExportDestinationResponse(d.getId(), d.getName(), d.getUrl(), d.getHeaderName(), d.getTokenEncrypted() != null);
+        return new ExportDestinationResponse(d.getId(), d.getName(), d.getUrl(), d.getHeaderName(), d.getTokenEncrypted() != null,
+            d.getSigningSecretEncrypted() != null);
     }
 
     private static String tenant() {

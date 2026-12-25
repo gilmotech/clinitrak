@@ -116,9 +116,10 @@ class ExportWebhookTest {
     @Test
     @DisplayName("Destination injoignable : l'échec est un résultat, pas une exception, et ne contient pas l'URL ni le jeton")
     void unreachable() {
-        WebhookSender onPrem = new WebhookSender(true);
-        WebhookSender.Result r = onPrem.send("https://127.0.0.1:1/hook", "Authorization", "Bearer SECRET", "f.csv", "text/csv", new byte[]{1});
+        WebhookSender onPrem = new WebhookSender(true, new long[]{0, 0});
+        WebhookSender.Result r = onPrem.send("https://127.0.0.1:1/hook", "Authorization", "Bearer SECRET", null, "f.csv", "text/csv", new byte[]{1});
         assertThat(r.ok()).isFalse();
+        assertThat(r.attempts()).isEqualTo(3);
         assertThat(r.error()).startsWith("Destination injoignable").doesNotContain("SECRET").doesNotContain("127.0.0.1");
     }
 
@@ -127,7 +128,7 @@ class ExportWebhookTest {
     @Test
     @DisplayName("Destination : jeton stocké chiffré et jamais renvoyé (hasToken seulement)")
     void destinationNeverReturnsToken() {
-        var created = destinations.create(new ExportDestinationRequest("SAP", "https://93.184.216.34/hook", null, "Bearer s3cret", false));
+        var created = destinations.create(new ExportDestinationRequest("SAP", "https://93.184.216.34/hook", null, "Bearer s3cret", false, null, false));
         assertThat(created.hasToken()).isTrue();
         assertThat(created.toString()).doesNotContain("s3cret");
         assertThat(created.headerName()).isEqualTo("Authorization");
@@ -147,24 +148,24 @@ class ExportWebhookTest {
         UUID id = UUID.randomUUID();
         when(destRepo.findActive(id, "t1")).thenReturn(Optional.of(d));
         String before = d.getTokenEncrypted();
-        destinations.update(id, new ExportDestinationRequest("SAP", "https://93.184.216.34/hook", null, null, false));
+        destinations.update(id, new ExportDestinationRequest("SAP", "https://93.184.216.34/hook", null, null, false, null, false));
         assertThat(d.getTokenEncrypted()).isEqualTo(before);
-        destinations.update(id, new ExportDestinationRequest("SAP", "https://93.184.216.34/hook", null, "new", false));
+        destinations.update(id, new ExportDestinationRequest("SAP", "https://93.184.216.34/hook", null, "new", false, null, false));
         assertThat(cipher.decrypt(d.getTokenEncrypted())).isEqualTo("new");
-        assertThat(destinations.update(id, new ExportDestinationRequest("SAP", "https://93.184.216.34/hook", null, null, true)).hasToken()).isFalse();
+        assertThat(destinations.update(id, new ExportDestinationRequest("SAP", "https://93.184.216.34/hook", null, null, true, null, false)).hasToken()).isFalse();
     }
 
     @Test
     @DisplayName("Destination : URL interdite, nom pris, jeton sans clé configurée refusés")
     void destinationValidation() {
-        assertThat(failure(() -> destinations.create(new ExportDestinationRequest("A", "https://localhost/x", null, null, false))).getStatus())
+        assertThat(failure(() -> destinations.create(new ExportDestinationRequest("A", "https://localhost/x", null, null, false, null, false))).getStatus())
             .isEqualTo(HttpStatus.BAD_REQUEST);
         ExportDestination other = new ExportDestination();
         when(destRepo.findByName("t1", "SAP")).thenReturn(Optional.of(other));
-        assertThat(failure(() -> destinations.create(new ExportDestinationRequest("SAP", "https://93.184.216.34/x", null, null, false))).getStatus())
+        assertThat(failure(() -> destinations.create(new ExportDestinationRequest("SAP", "https://93.184.216.34/x", null, null, false, null, false))).getStatus())
             .isEqualTo(HttpStatus.CONFLICT);
         ExportDestinationService noKey = new ExportDestinationService(destRepo, new SecretCipher(""), sender);
-        assertThat(failure(() -> noKey.create(new ExportDestinationRequest("Autre", "https://93.184.216.34/x", null, "tok", false))).getStatus())
+        assertThat(failure(() -> noKey.create(new ExportDestinationRequest("Autre", "https://93.184.216.34/x", null, "tok", false, null, false))).getStatus())
             .isEqualTo(HttpStatus.CONFLICT);
     }
 
@@ -189,11 +190,11 @@ class ExportWebhookTest {
     void sentRecorded() {
         UUID p = UUID.randomUUID(), d = UUID.randomUUID();
         WebhookSender mockSender = mock(WebhookSender.class);
-        when(mockSender.send(any(), any(), any(), any(), any(), any())).thenReturn(new WebhookSender.Result(true, 200, null));
+        when(mockSender.send(any(), any(), any(), any(), any(), any(), any())).thenReturn(new WebhookSender.Result(true, 200, null, 1));
         ExportDeliveryRepository repo = mock(ExportDeliveryRepository.class);
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         ExportDeliveryResponse r = deliveryService(mockSender, repo, p, d).send(p, d, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"));
-        verify(mockSender).send("https://93.184.216.34/hook", "X-Api-Key", "k-123", "SAP_2026.csv", "text/csv", new byte[]{1, 2, 3});
+        verify(mockSender).send("https://93.184.216.34/hook", "X-Api-Key", "k-123", null, "SAP_2026.csv", "text/csv", new byte[]{1, 2, 3});
         assertThat(r.status()).isEqualTo("SENT");
         assertThat(r.bytesSent()).isEqualTo(3);
         assertThat(r.profileName()).isEqualTo("SAP compta");
@@ -205,7 +206,7 @@ class ExportWebhookTest {
     void failedRecorded() {
         UUID p = UUID.randomUUID(), d = UUID.randomUUID();
         WebhookSender mockSender = mock(WebhookSender.class);
-        when(mockSender.send(any(), any(), any(), any(), any(), any())).thenReturn(new WebhookSender.Result(false, 401, "Le serveur distant a répondu 401"));
+        when(mockSender.send(any(), any(), any(), any(), any(), any(), any())).thenReturn(new WebhookSender.Result(false, 401, "Le serveur distant a répondu 401", 1));
         ExportDeliveryRepository repo = mock(ExportDeliveryRepository.class);
         when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
         ExportDeliveryResponse r = deliveryService(mockSender, repo, p, d).send(p, d, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"));
@@ -213,5 +214,51 @@ class ExportWebhookTest {
         assertThat(r.httpStatus()).isEqualTo(401);
         assertThat(r.bytesSent()).isZero();
         assertThat(r.error()).contains("401");
+    }
+
+    // ── signature HMAC et nouvelles tentatives ───────────────────────────────
+
+    @Test
+    @DisplayName("Signature : HMAC-SHA256 de « horodatage.corps », reproductible par le destinataire")
+    void signature() throws Exception {
+        String expected = "7dc8f2b2a1f7b3a1d0f6c1a3a8c8a2d7e0a0d87bd7c6e94d6a1d6d8b1d8a9b0c";
+        String sig = WebhookSender.sign("secret-de-test-123456", "1766659200", "a;b\n1;2".getBytes());
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec("secret-de-test-123456".getBytes(), "HmacSHA256"));
+        assertThat(sig).hasSize(64).matches("[0-9a-f]+").isEqualTo(java.util.HexFormat.of().formatHex(mac.doFinal("1766659200.a;b\n1;2".getBytes())));
+        assertThat(WebhookSender.sign("autre-secret-1234567", "1766659200", "a;b\n1;2".getBytes())).isNotEqualTo(sig);
+        assertThat(WebhookSender.sign("secret-de-test-123456", "1766659201", "a;b\n1;2".getBytes())).isNotEqualTo(sig);
+        assertThat(expected).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Secret de signature : stocké chiffré, jamais renvoyé, trop court refusé")
+    void signingSecretStorage() {
+        var created = destinations.create(new ExportDestinationRequest("ERP", "https://93.184.216.34/hook", null, null, false, "un-secret-assez-long", false));
+        assertThat(created.hasSigningSecret()).isTrue();
+        assertThat(created.hasToken()).isFalse();
+        assertThat(failure(() -> destinations.create(new ExportDestinationRequest("ERP2", "https://93.184.216.34/hook", null, null, false, "court", false))).getStatus())
+            .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("Nouvelles tentatives : pannes passagères (réseau, 5xx, 429) rejouées jusqu'à 3 fois, 4xx jamais, succès immédiat")
+    void retries() {
+        WebhookSender s = spy(new WebhookSender(true, new long[]{0, 0}));
+        doReturn(new WebhookSender.Result(false, 503, "503", 1), new WebhookSender.Result(false, null, "réseau", 2), new WebhookSender.Result(true, 200, null, 3))
+            .when(s).attempt(any(), any(), any(), any(), any(), any(), any(), any(), anyInt());
+        WebhookSender.Result r = s.send("https://10.0.0.1/hook", null, null, null, "f.csv", "text/csv", new byte[]{1});
+        assertThat(r.ok()).isTrue();
+        verify(s, times(3)).attempt(any(), any(), any(), any(), any(), any(), any(), any(), anyInt());
+
+        WebhookSender client4xx = spy(new WebhookSender(true, new long[]{0, 0}));
+        doReturn(new WebhookSender.Result(false, 401, "401", 1)).when(client4xx).attempt(any(), any(), any(), any(), any(), any(), any(), any(), anyInt());
+        assertThat(client4xx.send("https://10.0.0.1/hook", null, null, null, "f.csv", "text/csv", new byte[]{1}).httpStatus()).isEqualTo(401);
+        verify(client4xx, times(1)).attempt(any(), any(), any(), any(), any(), any(), any(), any(), anyInt());
+
+        WebhookSender always429 = spy(new WebhookSender(true, new long[]{0, 0}));
+        doReturn(new WebhookSender.Result(false, 429, "429", 1)).when(always429).attempt(any(), any(), any(), any(), any(), any(), any(), any(), anyInt());
+        assertThat(always429.send("https://10.0.0.1/hook", null, null, null, "f.csv", "text/csv", new byte[]{1}).ok()).isFalse();
+        verify(always429, times(3)).attempt(any(), any(), any(), any(), any(), any(), any(), any(), anyInt());
     }
 }

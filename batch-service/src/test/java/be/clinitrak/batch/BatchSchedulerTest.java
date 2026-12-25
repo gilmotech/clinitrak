@@ -3,6 +3,7 @@ package be.clinitrak.batch;
 import be.clinitrak.batch.job.NightlyReminderJob;
 import be.clinitrak.batch.job.WeeklyReportJob;
 import be.clinitrak.batch.job.BillingDueJob;
+import be.clinitrak.batch.job.ExportScheduleJob;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.test.context.SpringBatchTest;
@@ -52,6 +53,10 @@ class BatchSchedulerTest {
     @Autowired
     @Qualifier(BillingDueJob.JOB_NAME)
     private Job billingDueJob;
+
+    @Autowired
+    @Qualifier(ExportScheduleJob.JOB_NAME)
+    private Job exportScheduleJob;
 
     /**
      * Vérifie que le job de rappel nocturne est correctement configuré.
