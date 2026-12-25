@@ -13,9 +13,9 @@
 # directement et n'a besoin que de curl et jq.
 #
 # Variables (toutes facultatives ; défauts lus dans .env puis valeurs de développement) :
-#   API_URL                 gateway                 (défaut http://localhost:8080)
-#   BASE_URL                frontend                (défaut http://localhost:4200)
-#   MAILHOG_URL             interface MailHog       (défaut http://localhost:8025)
+#   API_URL                 gateway                 (défaut http://localhost:<GATEWAY_PORT de .env>, 18080)
+#   BASE_URL                frontend                (défaut http://localhost:<FRONTEND_PORT>, 4200)
+#   MAILHOG_URL             interface MailHog       (défaut http://localhost:<MAILHOG_UI_PORT>, 18025)
 #   TENANT_SLUG             tenant de recette       (défaut CLINITRAK_BOOTSTRAP_TENANT_SLUG ou saintluc)
 #   DEV_ADMIN_EMAIL / DEV_ADMIN_PASSWORD   SUPER_ADMIN (défaut : CLINITRAK_BOOTSTRAP_ADMIN_* de .env)
 #   DEV_ACCOUNTS_PASSWORD   mot de passe commun des comptes créés (défaut CLINITRAK_DEV_PASSWORD de .env)
@@ -29,9 +29,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need_cmd curl "Installer curl (apt install curl)."
 need_cmd jq   "Installer jq (apt install jq)."
 
-API_URL="${API_URL:-http://localhost:8080}"
-BASE_URL="${BASE_URL:-http://localhost:4200}"
-MAILHOG_URL="${MAILHOG_URL:-http://localhost:8025}"
+API_URL="${API_URL:-http://localhost:$(dev_port GATEWAY_PORT)}"
+BASE_URL="${BASE_URL:-http://localhost:$(dev_port FRONTEND_PORT)}"
+MAILHOG_URL="${MAILHOG_URL:-http://localhost:$(dev_port MAILHOG_UI_PORT)}"
 TENANT_SLUG="${TENANT_SLUG:-$(env_get CLINITRAK_BOOTSTRAP_TENANT_SLUG saintluc)}"
 ADMIN_EMAIL="${DEV_ADMIN_EMAIL:-$(env_get CLINITRAK_BOOTSTRAP_ADMIN_EMAIL super_admin@dev.clinitrak.local)}"
 ADMIN_PASSWORD="${DEV_ADMIN_PASSWORD:-$(env_get CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD)}"
@@ -39,7 +39,7 @@ ADMIN_PASSWORD="${DEV_ADMIN_PASSWORD:-$(env_get CLINITRAK_BOOTSTRAP_ADMIN_PASSWO
 ACCOUNTS_PASSWORD="${DEV_ACCOUNTS_PASSWORD:-$(env_get CLINITRAK_DEV_PASSWORD 'Dev@Clinitrak2026!')}"
 EMAIL_DOMAIN="dev.clinitrak.local"
 READY_TIMEOUT="${DEV_READY_TIMEOUT:-180}"
-MINIO_CONSOLE_URL="http://localhost:$(env_get MINIO_CONSOLE_PORT 9001)"
+MINIO_CONSOLE_URL="http://localhost:$(dev_port MINIO_CONSOLE_PORT)"
 
 # Modules de la recette : STUDY est absorbé par CTC (absent du catalogue, ignoré s'il est demandé) ;
 # les sous-modules CTC_* ouvrent les routes patients, monitoring, qualité, finances, statistiques et trial desk.

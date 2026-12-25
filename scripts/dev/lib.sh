@@ -11,22 +11,56 @@ ENV_TEMPLATE="${ROOT_DIR}/.env.dev.example"
 GENERATED_DIR="${DEV_DIR}/.generated"
 PROJECT_NAME="clinitrak-dev"
 
-# Services applicatifs : nom compose | port hôte | chemin de santé
-# (l'ordre suit les dépendances du compose : auth d'abord, gateway en dernier)
-SERVICES_TABLE=(
-  "clinitrak-auth|8081|/api/v1/auth/health"
-  "clinitrak-study|8082|/actuator/health"
-  "clinitrak-ethics|8083|/actuator/health"
-  "clinitrak-ctc|8084|/actuator/health"
-  "clinitrak-pharmacy|8085|/actuator/health"
-  "clinitrak-exchange|8086|/actuator/health"
-  "clinitrak-billing|8087|/actuator/health"
-  "clinitrak-document|8088|/actuator/health"
-  "clinitrak-batch|8089|/actuator/health"
-  "clinitrak-notification|8090|/actuator/health"
-  "clinitrak-admin|8091|/actuator/health"
-  "clinitrak-gateway|8080|/actuator/health"
-)
+# Ports publiés sur l'hôte (127.0.0.1) : chaque port est une variable de .env ; défauts de développement choisis
+# hors des ports usuels (voir docker-compose.dev.yml et .env.dev.example). Les ports internes des conteneurs ne changent pas.
+# dev_port <VARIABLE> : valeur effective (.env, sinon défaut de dev)
+dev_port() {
+  local default
+  case "$1" in
+    DB_PORT)             default=15432 ;;
+    REDIS_PORT)          default=16379 ;;
+    MINIO_PORT)          default=19000 ;;
+    MINIO_CONSOLE_PORT)  default=19001 ;;
+    MAILHOG_SMTP_PORT)   default=11025 ;;
+    MAILHOG_UI_PORT)     default=18025 ;;
+    GATEWAY_PORT)        default=18080 ;;
+    AUTH_PORT)           default=18081 ;;
+    STUDY_PORT)          default=18082 ;;
+    ETHICS_PORT)         default=18083 ;;
+    CTC_PORT)            default=18084 ;;
+    PHARMACY_PORT)       default=18085 ;;
+    EXCHANGE_PORT)       default=18086 ;;
+    BILLING_PORT)        default=18087 ;;
+    DOCUMENT_PORT)       default=18088 ;;
+    BATCH_PORT)          default=18089 ;;
+    NOTIFICATION_PORT)   default=18090 ;;
+    ADMIN_PORT)          default=18091 ;;
+    FRONTEND_PORT)       default=4200 ;;
+    *)                   default="" ;;
+  esac
+  env_get "$1" "${default}"
+}
+
+# Services applicatifs : nom compose | port hôte effectif | chemin de santé
+# (l'ordre suit les dépendances du compose : auth d'abord, gateway en dernier). Rappeler refresh_services après
+# la création de .env.
+SERVICES_TABLE=()
+refresh_services() {
+  SERVICES_TABLE=(
+    "clinitrak-auth|$(dev_port AUTH_PORT)|/api/v1/auth/health"
+    "clinitrak-study|$(dev_port STUDY_PORT)|/actuator/health"
+    "clinitrak-ethics|$(dev_port ETHICS_PORT)|/actuator/health"
+    "clinitrak-ctc|$(dev_port CTC_PORT)|/actuator/health"
+    "clinitrak-pharmacy|$(dev_port PHARMACY_PORT)|/actuator/health"
+    "clinitrak-exchange|$(dev_port EXCHANGE_PORT)|/actuator/health"
+    "clinitrak-billing|$(dev_port BILLING_PORT)|/actuator/health"
+    "clinitrak-document|$(dev_port DOCUMENT_PORT)|/actuator/health"
+    "clinitrak-batch|$(dev_port BATCH_PORT)|/actuator/health"
+    "clinitrak-notification|$(dev_port NOTIFICATION_PORT)|/actuator/health"
+    "clinitrak-admin|$(dev_port ADMIN_PORT)|/actuator/health"
+    "clinitrak-gateway|$(dev_port GATEWAY_PORT)|/actuator/health"
+  )
+}
 INFRA_SERVICES=(postgres redis minio mailhog)
 
 # ── Affichage ────────────────────────────────────────────────────────────────
@@ -101,3 +135,5 @@ jwt_payload() {
   while [ "${pad}" -gt 0 ]; do part="${part}="; pad=$((pad - 1)); done
   printf '%s' "${part}" | base64 -d 2>/dev/null
 }
+
+refresh_services

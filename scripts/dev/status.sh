@@ -29,15 +29,15 @@ for entry in "${SERVICES_TABLE[@]}"; do
     down_count=$((down_count + 1))
   fi
 done
-if http_up "http://127.0.0.1:8025/"; then
-  printf '  %-24s %-6s %sUP%s\n' "mailhog" "8025" "${C_GREEN}" "${C_NC}"
+if http_up "http://127.0.0.1:$(dev_port MAILHOG_UI_PORT)/"; then
+  printf '  %-24s %-6s %sUP%s\n' "mailhog" "$(dev_port MAILHOG_UI_PORT)" "${C_GREEN}" "${C_NC}"
 else
-  printf '  %-24s %-6s %sDOWN%s\n' "mailhog" "8025" "${C_RED}" "${C_NC}"
+  printf '  %-24s %-6s %sDOWN%s\n' "mailhog" "$(dev_port MAILHOG_UI_PORT)" "${C_RED}" "${C_NC}"
 fi
-if http_up "http://127.0.0.1:4200/"; then
-  printf '  %-24s %-6s %sUP%s\n' "frontend (ng serve)" "4200" "${C_GREEN}" "${C_NC}"
+if http_up "http://127.0.0.1:$(dev_port FRONTEND_PORT)/"; then
+  printf '  %-24s %-6s %sUP%s\n' "frontend (ng serve)" "$(dev_port FRONTEND_PORT)" "${C_GREEN}" "${C_NC}"
 else
-  printf '  %-24s %-6s %s%s\n' "frontend (ng serve)" "4200" "arrêté (scripts/dev/frontend.sh)" ""
+  printf '  %-24s %-6s %s%s\n' "frontend (ng serve)" "$(dev_port FRONTEND_PORT)" "arrêté (scripts/dev/frontend.sh)" ""
 fi
 
 printf '\n%sDonnées de recette%s\n' "${C_BOLD}" "${C_NC}"

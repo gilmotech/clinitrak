@@ -65,8 +65,8 @@ services:
     container_name: clinitrak-mailhog
     restart: unless-stopped
     ports:
-      - "1025:1025"   # SMTP
-      - "8025:8025"   # Web UI
+      - "${MAILHOG_SMTP_PORT:-1025}:1025"   # SMTP
+      - "${MAILHOG_UI_PORT:-8025}:8025"   # Web UI
     networks:
       - clinitrak-net
 
@@ -136,7 +136,7 @@ services:
       CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_1_CLIENTID: exchange-service
       CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_1_SECRETHASH: ${EXCHANGE_CLIENT_SECRET_HASH:-}
     ports:
-      - "8081:8081"
+      - "${AUTH_PORT:-8081}:8081"
     volumes:
       - license:/app/license
     depends_on:
@@ -175,7 +175,7 @@ services:
       SERVER_PORT: 8082
       CLINITRAK_ROOT_DOMAIN: ${CLINITRAK_ROOT_DOMAIN:-localhost}
     ports:
-      - "8082:8082"
+      - "${STUDY_PORT:-8082}:8082"
     depends_on:
       postgres:
         condition: service_healthy
@@ -215,7 +215,7 @@ services:
       MAIL_HOST: ${MAIL_HOST:-mailhog}
       MAIL_PORT: ${MAIL_PORT:-1025}
     ports:
-      - "8083:8083"
+      - "${ETHICS_PORT:-8083}:8083"
     depends_on:
       postgres:
         condition: service_healthy
@@ -253,7 +253,7 @@ services:
       # Avenants au plan de facturation depuis un contrat CTC
       BILLING_SERVICE_URL: http://clinitrak-billing:8087
     ports:
-      - "8084:8084"
+      - "${CTC_PORT:-8084}:8084"
     depends_on:
       postgres:
         condition: service_healthy
@@ -292,7 +292,7 @@ services:
       MAIL_HOST: ${MAIL_HOST:-mailhog}
       MAIL_PORT: ${MAIL_PORT:-1025}
     ports:
-      - "8085:8085"
+      - "${PHARMACY_PORT:-8085}:8085"
     depends_on:
       postgres:
         condition: service_healthy
@@ -335,7 +335,7 @@ services:
       ROOT_DOMAIN: ${CLINITRAK_ROOT_DOMAIN:-localhost}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
     ports:
-      - "8086:8086"
+      - "${EXCHANGE_PORT:-8086}:8086"
     depends_on:
       postgres:
         condition: service_healthy
@@ -380,7 +380,7 @@ services:
       BATCH_SERVICE_URL: http://clinitrak-batch:8089
       NOTIFICATION_SERVICE_URL: http://clinitrak-notification:8090
     ports:
-      - "8091:8091"
+      - "${ADMIN_PORT:-8091}:8091"
     depends_on:
       postgres:
         condition: service_healthy
@@ -420,7 +420,7 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-clinitrak-documents}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
     ports:
-      - "8088:8088"
+      - "${DOCUMENT_PORT:-8088}:8088"
     depends_on:
       postgres:
         condition: service_healthy
@@ -456,7 +456,7 @@ services:
       JWT_SECRET: *jwt-secret
       BILLING_SECRET_KEY: ${BILLING_SECRET_KEY:-}
     ports:
-      - "8087:8087"
+      - "${BILLING_PORT:-8087}:8087"
     depends_on:
       postgres:
         condition: service_healthy
@@ -492,7 +492,7 @@ services:
       SMTP_PORT: ${SMTP_PORT:-1025}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
     ports:
-      - "8090:8090"
+      - "${NOTIFICATION_PORT:-8090}:8090"
     depends_on:
       postgres:
         condition: service_healthy
@@ -534,7 +534,7 @@ services:
       CTC_SERVICE_URL: http://clinitrak-ctc:8084
       BILLING_SERVICE_URL: http://clinitrak-billing:8087
     ports:
-      - "8089:8089"
+      - "${BATCH_PORT:-8089}:8089"
     depends_on:
       postgres:
         condition: service_healthy
@@ -584,7 +584,7 @@ services:
       ADMIN_SERVICE_HOST: clinitrak-admin
       SERVER_PORT: 8080
     ports:
-      - "8080:8080"
+      - "${GATEWAY_PORT:-8080}:8080"
     depends_on:
       clinitrak-auth:
         condition: service_healthy

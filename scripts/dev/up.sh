@@ -64,8 +64,8 @@ check_prerequisites() {
 
 # Un port occupé par NOTRE pile (relance) est normal ; occupé par autre chose, c'est un conflit.
 check_ports() {
-  local ports=("$(env_get DB_PORT 5432)" "$(env_get REDIS_PORT 6379)" "$(env_get MINIO_PORT 9000)" \
-               "$(env_get MINIO_CONSOLE_PORT 9001)" 1025 8025)
+  local ports=("$(dev_port DB_PORT)" "$(dev_port REDIS_PORT)" "$(dev_port MINIO_PORT)" \
+               "$(dev_port MINIO_CONSOLE_PORT)" "$(dev_port MAILHOG_SMTP_PORT)" "$(dev_port MAILHOG_UI_PORT)")
   local entry
   if [ "${INFRA_ONLY}" -eq 0 ]; then
     for entry in "${SERVICES_TABLE[@]}"; do
@@ -84,8 +84,8 @@ check_ports() {
   if [ ${#conflicts[@]} -gt 0 ]; then
     log_err "Ports déjà utilisés sur cette machine : ${conflicts[*]}"
     log_info "Identifier le processus : ss -ltnp | grep -E ':(${conflicts[*]// /|})\\b'"
-    log_info "PostgreSQL/Redis/MinIO locaux : arrêter le service ou changer DB_PORT / REDIS_PORT / MINIO_PORT dans .env."
-    log_info "Les ports 8080-8091 et 1025/8025 sont fixes (surcharge docker-compose.dev.yml) : libérer ceux-là."
+    log_info "Ne rien arrêter : changer le port publié dans .env (DB_PORT, REDIS_PORT, MINIO_PORT, MINIO_CONSOLE_PORT,"
+    log_info "MAILHOG_SMTP_PORT, MAILHOG_UI_PORT, GATEWAY_PORT, AUTH_PORT, STUDY_PORT... voir .env.dev.example), puis relancer."
     exit 1
   fi
   log_ok "ports libres (${#ports[@]} vérifiés)"
@@ -229,7 +229,7 @@ wait_infra() {
   done
   # MinIO et MailHog : contrôle HTTP (l'image MinIO récente n'embarque plus « mc », donc pas de healthcheck fiable)
   local probe name url tries
-  for probe in "minio|http://127.0.0.1:$(env_get MINIO_PORT 9000)/minio/health/live" "mailhog|http://127.0.0.1:8025/"; do
+  for probe in "minio|http://127.0.0.1:$(dev_port MINIO_PORT)/minio/health/live" "mailhog|http://127.0.0.1:$(dev_port MAILHOG_UI_PORT)/"; do
     name="${probe%%|*}"; url="${probe#*|}"; tries=0
     until http_up "${url}"; do
       tries=$((tries + 1))
@@ -277,11 +277,11 @@ wait_services() {
 print_summary() {
   log_step "CliniTrak est prêt"
   cat <<EOF
-  Gateway (API)    http://localhost:8080
-  Frontend         lancer scripts/dev/frontend.sh  ->  http://localhost:4200
-  MailHog          http://localhost:8025
-  MinIO (console)  http://localhost:$(env_get MINIO_CONSOLE_PORT 9001)
-  Swagger          http://localhost:8081/swagger-ui.html (auth) ; autres services : http://localhost:<port>/swagger-ui.html
+  Gateway (API)    http://localhost:$(dev_port GATEWAY_PORT)
+  Frontend         lancer scripts/dev/frontend.sh  ->  http://localhost:$(dev_port FRONTEND_PORT)
+  MailHog          http://localhost:$(dev_port MAILHOG_UI_PORT)   (SMTP localhost:$(dev_port MAILHOG_SMTP_PORT))
+  MinIO (console)  http://localhost:$(dev_port MINIO_CONSOLE_PORT)
+  Swagger          http://localhost:$(dev_port AUTH_PORT)/swagger-ui.html (auth) ; autres services : http://localhost:<port>/swagger-ui.html
 
   Suite : scripts/dev/status.sh | scripts/dev/logs.sh <service> | scripts/dev/down.sh
 EOF
@@ -291,6 +291,7 @@ EOF
 cd "${ROOT_DIR}"
 check_prerequisites
 prepare_env
+refresh_services
 
 if [ "${INFRA_ONLY}" -eq 1 ]; then
   log_step "Démarrage de l'infrastructure seule"
@@ -298,10 +299,10 @@ if [ "${INFRA_ONLY}" -eq 1 ]; then
   wait_infra
   log_step "Infrastructure prête"
   cat <<EOF
-  PostgreSQL  localhost:$(env_get DB_PORT 5432)   (utilisateur $(env_get DB_USER clinitrak), bases clinitrak_*)
-  Redis       localhost:$(env_get REDIS_PORT 6379) (mot de passe requis)
-  MinIO       http://localhost:$(env_get MINIO_PORT 9000) (console :$(env_get MINIO_CONSOLE_PORT 9001))
-  MailHog     SMTP localhost:1025, interface http://localhost:8025
+  PostgreSQL  localhost:$(dev_port DB_PORT)   (utilisateur $(env_get DB_USER clinitrak), bases clinitrak_*)
+  Redis       localhost:$(dev_port REDIS_PORT) (mot de passe requis)
+  MinIO       http://localhost:$(dev_port MINIO_PORT) (console :$(dev_port MINIO_CONSOLE_PORT))
+  MailHog     SMTP localhost:$(dev_port MAILHOG_SMTP_PORT), interface http://localhost:$(dev_port MAILHOG_UI_PORT)
 
   Variables d'environnement pour un service lancé depuis l'IDE / mvn :
       eval "\$(scripts/dev/host-env.sh)"

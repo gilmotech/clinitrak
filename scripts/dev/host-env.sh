@@ -20,22 +20,22 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 emit() { printf 'export %s=%q\n' "$1" "$2"; }
 
 emit DB_HOST localhost
-emit DB_PORT "$(env_get DB_PORT 5432)"
+emit DB_PORT "$(dev_port DB_PORT)"
 emit DB_USER "$(env_get DB_USER clinitrak)"
 emit DB_USERNAME "$(env_get DB_USER clinitrak)"
 emit DB_PASSWORD "$(env_get DB_PASSWORD)"
 emit REDIS_HOST localhost
-emit REDIS_PORT "$(env_get REDIS_PORT 6379)"
+emit REDIS_PORT "$(dev_port REDIS_PORT)"
 emit REDIS_PASSWORD "$(env_get REDIS_PASSWORD)"
 emit JWT_SECRET "$(env_get JWT_SECRET)"
 emit EXCHANGE_JWT_SECRET "$(env_get EXCHANGE_JWT_SECRET)"
 emit PHARMACY_ENCRYPTION_KEY "$(env_get PHARMACY_ENCRYPTION_KEY)"
 emit BILLING_SECRET_KEY "$(env_get BILLING_SECRET_KEY)"
 emit MAIL_HOST localhost
-emit MAIL_PORT 1025
+emit MAIL_PORT "$(dev_port MAILHOG_SMTP_PORT)"
 emit SMTP_HOST localhost
-emit SMTP_PORT 1025
-emit MINIO_ENDPOINT "http://localhost:$(env_get MINIO_PORT 9000)"
+emit SMTP_PORT "$(dev_port MAILHOG_SMTP_PORT)"
+emit MINIO_ENDPOINT "http://localhost:$(dev_port MINIO_PORT)"
 emit MINIO_ACCESS_KEY "$(env_get MINIO_ACCESS_KEY clinitrak_minio)"
 emit MINIO_SECRET_KEY "$(env_get MINIO_SECRET_KEY)"
 emit CLINITRAK_ROOT_DOMAIN localhost
