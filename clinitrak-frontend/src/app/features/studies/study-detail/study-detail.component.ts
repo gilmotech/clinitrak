@@ -19,6 +19,7 @@ import { TagModule } from 'primeng/tag';
 import { TimelineModule } from 'primeng/timeline';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
 import { StudyService } from '../../../core/services/study.service';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
@@ -104,6 +105,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
     TimelineModule,
     ToastModule,
     StudyStatusBadgeComponent,
+    CustomValuesPanelComponent,
   ],
   providers: [MessageService],
   template: `
@@ -314,6 +316,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                     <th>{{ 'study.contact.phone' | t }}</th>
                     <th>{{ 'study.contact.organization' | t }}</th>
                     <th class="tw-text-center">{{ 'study.contact.primary' | t }}</th>
+                    <th class="tw-text-center">Champs</th>
                     @if (canEdit()) {
                       <th class="tw-text-center">Actions</th>
                     }
@@ -338,6 +341,11 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                         <i class="pi pi-star-fill tw-text-yellow-500"></i>
                       }
                     </td>
+                    <td class="tw-text-center">
+                      <button type="button" class="tw-text-xs tw-text-blue-600 hover:tw-underline" (click)="toggleContactFields(contact.id)">
+                        {{ expandedContactId() === contact.id ? 'Masquer' : 'Afficher' }}
+                      </button>
+                    </td>
                     @if (canEdit()) {
                       <td class="tw-text-center">
                         <p-button
@@ -351,6 +359,13 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                       </td>
                     }
                   </tr>
+                  @if (expandedContactId() === contact.id) {
+                    <tr>
+                      <td colspan="9" class="tw-bg-gray-50">
+                        <app-custom-values-panel objectType="STUDY_CONTACT" [objectId]="contact.id" [editable]="canEdit()" />
+                      </td>
+                    </tr>
+                  }
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
                   <tr>
@@ -390,6 +405,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                     <th>{{ 'study.core.status' | t }}</th>
                     <th>{{ 'study.submission.submittedBy' | t }}</th>
                     <th>{{ 'study.submission.reference' | t }}</th>
+                    <th class="tw-text-center">Champs</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-sub>
@@ -405,7 +421,19 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                     </td>
                     <td class="tw-text-sm">{{ sub.submittedBy ?? '—' }}</td>
                     <td class="tw-text-sm tw-font-mono">{{ sub.referenceNumber ?? '—' }}</td>
+                    <td class="tw-text-center">
+                      <button type="button" class="tw-text-xs tw-text-blue-600 hover:tw-underline" (click)="toggleSubmissionFields(sub.id)">
+                        {{ expandedSubmissionId() === sub.id ? 'Masquer' : 'Afficher' }}
+                      </button>
+                    </td>
                   </tr>
+                  @if (expandedSubmissionId() === sub.id) {
+                    <tr>
+                      <td colspan="7" class="tw-bg-gray-50">
+                        <app-custom-values-panel objectType="STUDY_SUBMISSION" [objectId]="sub.id" [editable]="canEdit()" />
+                      </td>
+                    </tr>
+                  }
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
                   <tr>
@@ -749,6 +777,30 @@ export class StudyDetailComponent implements OnInit {
   protected readonly canEdit = hasAnyRole(
     SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
   );
+
+  /** Contact dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedContactId = signal<string | null>(null);
+
+  /** Soumission dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedSubmissionId = signal<string | null>(null);
+
+  /**
+   * Déplie ou replie les champs personnalisés d'un contact.
+   *
+   * @param id identifiant du contact
+   */
+  protected toggleContactFields(id: string): void {
+    this.expandedContactId.update(cur => (cur === id ? null : id));
+  }
+
+  /**
+   * Déplie ou replie les champs personnalisés d'une soumission.
+   *
+   * @param id identifiant de la soumission
+   */
+  protected toggleSubmissionFields(id: string): void {
+    this.expandedSubmissionId.update(cur => (cur === id ? null : id));
+  }
 
   // ─── Options de dropdowns ───────────────────────────────────
   protected readonly studyStatusOptions    = STUDY_STATUS_OPTIONS;

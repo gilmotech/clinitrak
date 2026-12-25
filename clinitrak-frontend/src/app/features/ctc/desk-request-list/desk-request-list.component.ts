@@ -10,6 +10,9 @@ import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 import { InputTextareaModule } from 'primeng/inputtextarea';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
   DESK_TYPE_OPTIONS,
@@ -49,6 +52,7 @@ import {
     InputTextModule,
     TagModule,
     InputTextareaModule,
+    CustomValuesPanelComponent,
   ],
   template: `
     <div class="tw-space-y-6">
@@ -196,6 +200,14 @@ import {
             <span class="tw-text-xs tw-text-gray-400">{{ req.deadline | date:'dd/MM/yy' }}</span>
           }
         </div>
+        <button type="button" class="tw-mt-2 tw-text-xs tw-text-blue-600 hover:tw-underline" (click)="toggleFields(req.id)">
+          {{ expandedId() === req.id ? 'Masquer les champs' : 'Champs personnalisés' }}
+        </button>
+        @if (expandedId() === req.id) {
+          <div class="tw-mt-2">
+            <app-custom-values-panel objectType="CTC_DESK_REQUEST" [objectId]="req.id" [editable]="canEdit()" />
+          </div>
+        }
       </ng-template>
 
       <!-- Dialog : Création demande guichet -->
@@ -369,6 +381,14 @@ export class DeskRequestListComponent implements OnInit {
   /** Indicateur de soumission d'un formulaire. */
   protected readonly isSubmitting = signal(false);
 
+  /** Identifiant de la demande dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedId = signal<string | null>(null);
+
+  /** Droit d'écriture sur les champs personnalisés (le serveur reste juge). */
+  protected readonly canEdit = hasAnyRole(
+    SystemRole.CTC_DESK, SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN,
+  );
+
   /** Visibilité du dialog de création. */
   protected showCreateDialog = false;
 
@@ -437,6 +457,15 @@ export class DeskRequestListComponent implements OnInit {
         this.isLoading.set(false);
       },
     });
+  }
+
+  /**
+   * Déplie ou replie le panneau de champs personnalisés d'une demande.
+   *
+   * @param id identifiant de la demande
+   */
+  protected toggleFields(id: string): void {
+    this.expandedId.update(cur => (cur === id ? null : id));
   }
 
   /**

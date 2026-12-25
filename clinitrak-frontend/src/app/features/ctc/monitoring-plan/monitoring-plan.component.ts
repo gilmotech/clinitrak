@@ -8,6 +8,9 @@ import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
   MonitoringVisit,
@@ -46,6 +49,7 @@ const VISIT_STATUS_OPTIONS = [
     InputTextModule,
     TableModule,
     TagModule,
+    CustomValuesPanelComponent,
   ],
   template: `
     <div class="tw-space-y-6">
@@ -133,6 +137,7 @@ const VISIT_STATUS_OPTIONS = [
                 <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Statut</th>
                 <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Deadline correction</th>
                 <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Findings</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Champs</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-visit>
@@ -161,7 +166,19 @@ const VISIT_STATUS_OPTIONS = [
                 <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-500 tw-max-w-[200px] tw-truncate">
                   {{ visit.findings ?? '—' }}
                 </td>
+                <td class="tw-px-3 tw-py-3 tw-text-xs">
+                  <button type="button" class="tw-text-blue-600 hover:tw-underline" (click)="toggleFields(visit.id)">
+                    {{ expandedId() === visit.id ? 'Masquer' : 'Afficher' }}
+                  </button>
+                </td>
               </tr>
+              @if (expandedId() === visit.id) {
+                <tr>
+                  <td colspan="8" class="tw-px-3 tw-py-3 tw-bg-gray-50">
+                    <app-custom-values-panel objectType="CTC_MONITORING_VISIT" [objectId]="visit.id" [editable]="canEdit()" />
+                  </td>
+                </tr>
+              }
             </ng-template>
           </p-table>
         </div>
@@ -250,6 +267,14 @@ export class MonitoringPlanComponent implements OnInit {
   private readonly ctcService = inject(CtcService);
   private readonly fb = inject(FormBuilder);
 
+  /** Identifiant de la visite dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedId = signal<string | null>(null);
+
+  /** Droit d'écriture sur les champs personnalisés (le serveur reste juge). */
+  protected readonly canEdit = hasAnyRole(
+    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN,
+  );
+
   /** Liste complète des visites de monitoring. */
   private readonly visits = signal<MonitoringVisit[]>([]);
 
@@ -301,6 +326,15 @@ export class MonitoringPlanComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadVisits();
+  }
+
+  /**
+   * Déplie ou replie le panneau de champs personnalisés d'une visite.
+   *
+   * @param id identifiant de la visite
+   */
+  protected toggleFields(id: string): void {
+    this.expandedId.update(cur => (cur === id ? null : id));
   }
 
   /**

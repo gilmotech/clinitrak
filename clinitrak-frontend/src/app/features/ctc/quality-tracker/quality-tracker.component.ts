@@ -8,6 +8,9 @@ import { DropdownModule } from 'primeng/dropdown';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { InputTextareaModule } from 'primeng/inputtextarea';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
   EVENT_STATUS_SEVERITY,
@@ -43,6 +46,7 @@ import {
     DropdownModule,
     TableModule,
     TagModule,
+    CustomValuesPanelComponent,
     InputTextareaModule,
   ],
   template: `
@@ -190,6 +194,7 @@ import {
                 <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Statut</th>
                 <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Description</th>
                 <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Date clôture</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Champs</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-event>
@@ -220,7 +225,19 @@ import {
                 <td class="tw-px-3 tw-py-3 tw-text-xs tw-text-gray-500">
                   {{ event.closureDate ? (event.closureDate | date:'dd/MM/yyyy') : '—' }}
                 </td>
+                <td class="tw-px-3 tw-py-3 tw-text-xs">
+                  <button type="button" class="tw-text-blue-600 hover:tw-underline" (click)="toggleFields(event.id)">
+                    {{ expandedId() === event.id ? 'Masquer' : 'Afficher' }}
+                  </button>
+                </td>
               </tr>
+              @if (expandedId() === event.id) {
+                <tr>
+                  <td colspan="8" class="tw-px-3 tw-py-3 tw-bg-gray-50">
+                    <app-custom-values-panel objectType="CTC_QUALITY_EVENT" [objectId]="event.id" [editable]="canEdit()" />
+                  </td>
+                </tr>
+              }
             </ng-template>
           </p-table>
         </div>
@@ -327,6 +344,14 @@ export class QualityTrackerComponent implements OnInit {
   private readonly ctcService = inject(CtcService);
   private readonly fb = inject(FormBuilder);
 
+  /** Identifiant de l'événement dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedId = signal<string | null>(null);
+
+  /** Droit d'écriture sur les champs personnalisés (le serveur reste juge). */
+  protected readonly canEdit = hasAnyRole(
+    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN,
+  );
+
   /** Liste complète des événements qualité. */
   private readonly events = signal<QualityEvent[]>([]);
 
@@ -405,6 +430,15 @@ export class QualityTrackerComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadEvents();
+  }
+
+  /**
+   * Déplie ou replie le panneau de champs personnalisés d'un événement.
+   *
+   * @param id identifiant de l'événement
+   */
+  protected toggleFields(id: string): void {
+    this.expandedId.update(cur => (cur === id ? null : id));
   }
 
   /**

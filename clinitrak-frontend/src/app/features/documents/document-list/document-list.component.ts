@@ -15,6 +15,9 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { catchError, throwError } from 'rxjs';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
 import { DocumentService } from '../../../core/services/document.service';
 import { ExportService } from '../../../core/services/export.service';
 import {
@@ -59,6 +62,7 @@ interface SelectOption {
     CardModule,
     ProgressSpinnerModule,
     ConfirmDialogModule,
+    CustomValuesPanelComponent,
   ],
   providers: [MessageService, ConfirmationService],
   template: `
@@ -305,6 +309,15 @@ interface SelectOption {
                   (click)="onDownload(doc)"
                 />
                 <p-button
+                  icon="pi pi-list"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="secondary"
+                  size="small"
+                  pTooltip="Champs personnalisés"
+                  (click)="toggleFields(doc.id)"
+                />
+                <p-button
                   icon="pi pi-history"
                   [text]="true"
                   [rounded]="true"
@@ -325,6 +338,13 @@ interface SelectOption {
               </div>
             </td>
           </tr>
+          @if (expandedId() === doc.id) {
+            <tr>
+              <td colspan="8" class="tw-bg-gray-50">
+                <app-custom-values-panel objectType="DOCUMENT" [objectId]="doc.id" [editable]="canEdit()" />
+              </td>
+            </tr>
+          }
         </ng-template>
 
         <!-- Etat vide -->
@@ -350,6 +370,21 @@ export class DocumentListComponent implements OnInit {
   private readonly exportService = inject(ExportService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
+
+  /** Document dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedId = signal<string | null>(null);
+
+  /** Droit d'écriture sur les champs personnalisés (le serveur reste juge). */
+  protected readonly canEdit = hasAnyRole(SystemRole.CE_SECRETARY, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN);
+
+  /**
+   * Déplie ou replie le panneau de champs personnalisés d'un document.
+   *
+   * @param id identifiant du document
+   */
+  protected toggleFields(id: string): void {
+    this.expandedId.update(cur => (cur === id ? null : id));
+  }
 
   /** Liste des documents affiches. */
   protected readonly documents = signal<DocumentResponse[]>([]);
