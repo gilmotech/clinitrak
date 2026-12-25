@@ -1,0 +1,277 @@
+# ============================================================
+# CliniTrak — surcharge de docker-compose.yml pour le développement local avec données de recette
+# ============================================================
+# Ne s'utilise jamais seule : scripts/dev/up.sh l'applique avec
+#   docker compose -p clinitrak-dev -f docker-compose.yml -f docker-compose.dev.yml --env-file .env ...
+# Elle corrige ou complète docker-compose.yml SANS le modifier ; chaque bloc dit pourquoi.
+# Prérequis : Docker Compose >= 2.24 (étiquette `!override`).
+#
+# Écarts constatés dans docker-compose.yml (à corriger à la source par un autre lot, puis à retirer d'ici) :
+#   1. build : les Dockerfiles par service copient ../pom.xml hors du contexte -> le build échoue ; on utilise
+#      deploy/Dockerfile (contexte = racine du dépôt), comme le déploiement par bundle.
+#   2. auth/study/ethics : healthcheck en `curl`, absent de l'image alpine -> les dépendants (gateway...) ne
+#      démarrent jamais ; remplacé par `wget`.
+#   3. gateway : pas de REDIS_PASSWORD (redis exige un mot de passe), ports study/ethics par défaut 8092/8093
+#      alors que le compose les fait écouter sur 8082/8083.
+#   4. auth : aucun amorçage SUPER_ADMIN, aucun client de service (batch/exchange).
+#   5. exchange/batch/admin : AUTH_SERVICE_URL absent -> défaut localhost:8081, inatteignable depuis un conteneur.
+#   6. billing : aucun port publié ; ctc : BILLING_SERVICE_URL absent (avenants de facturation désactivés).
+#   7. redis : `--requirepass` vide avale l'option suivante ; le .env généré impose un mot de passe.
+#   8. ports : publiés sur toutes les interfaces avec des mots de passe de dev -> restreints à 127.0.0.1.
+# ============================================================
+
+x-dev-java: &dev-java
+  JAVA_OPTS: "${DEV_JAVA_OPTS:--Xms64m -Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1}"
+
+x-dev-build: &dev-build
+  context: .
+  dockerfile: deploy/Dockerfile
+
+x-dev-health: &dev-health
+  interval: 10s
+  timeout: 5s
+  retries: 18
+  start_period: 40s
+
+services:
+
+  # ----------------------------------------------------------
+  # Infrastructure : ports liés à la boucle locale uniquement
+  # ----------------------------------------------------------
+  postgres:
+    ports: !override
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+
+  redis:
+    ports: !override
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+
+  mailhog:
+    ports: !override
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  minio:
+    ports: !override
+      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+
+  # ----------------------------------------------------------
+  # auth-service
+  # ----------------------------------------------------------
+  clinitrak-auth:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: auth-service
+    ports: !override
+      - "127.0.0.1:8081:8081"
+    environment:
+      <<: *dev-java
+      CLINITRAK_DEPLOYMENT_MODE: ${CLINITRAK_DEPLOYMENT_MODE:-SAAS}
+      # Mode ON_PREMISE seulement : clé publique du vendeur et fichier de licence (volume ci-dessous)
+      CLINITRAK_LICENSE_PUBLIC_KEY: ${CLINITRAK_LICENSE_PUBLIC_KEY:-}
+      CLINITRAK_LICENSE_FILE: /app/license/clinitrak.license
+      CLINITRAK_BOOTSTRAP_ADMIN_EMAIL: ${CLINITRAK_BOOTSTRAP_ADMIN_EMAIL:-}
+      CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD: ${CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD:-}
+      CLINITRAK_BOOTSTRAP_TENANT_SLUG: ${CLINITRAK_BOOTSTRAP_TENANT_SLUG:-saintluc}
+      CLINITRAK_RATE_LIMIT_MAX: ${CLINITRAK_RATE_LIMIT_MAX:-1000}
+      CORS_ORIGIN_1: ${CORS_ORIGINS:-http://localhost:4200}
+      # Invitations par e-mail : notification-service sur le réseau docker (MailHog les intercepte)
+      CLINITRAK_SERVICES_NOTIFICATION_SERVICE_URL: http://clinitrak-notification:8090
+      # Clients de service (hash BCrypt) : voir docs/api/modules.md
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_0_CLIENTID: batch-service
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_0_SECRETHASH: ${BATCH_CLIENT_SECRET_HASH:-}
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_0_ROLES_0: ROLE_SERVICE_BATCH
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_1_CLIENTID: exchange-service
+      CLINITRAK_SECURITY_SERVICEAUTH_CLIENTS_1_SECRETHASH: ${EXCHANGE_CLIENT_SECRET_HASH:-}
+      # Le profil dev journalise le SQL et Spring Security en DEBUG : on réduit le bruit
+      SPRING_JPA_SHOW_SQL: "false"
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: INFO
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: INFO
+    volumes:
+      - license:/app/license
+    healthcheck:
+      <<: *dev-health
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8081/api/v1/auth/health"]
+
+  # ----------------------------------------------------------
+  # study-service (port interne 8082) et ethics-service (8083)
+  # ----------------------------------------------------------
+  clinitrak-study:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: study-service
+    ports: !override
+      - "127.0.0.1:8082:8082"
+    environment:
+      <<: *dev-java
+    healthcheck:
+      <<: *dev-health
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8082/actuator/health"]
+
+  clinitrak-ethics:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: ethics-service
+    ports: !override
+      - "127.0.0.1:8083:8083"
+    environment:
+      <<: *dev-java
+    healthcheck:
+      <<: *dev-health
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8083/actuator/health"]
+
+  # ----------------------------------------------------------
+  # ctc, pharmacy
+  # ----------------------------------------------------------
+  clinitrak-ctc:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: ctc-service
+    ports: !override
+      - "127.0.0.1:8084:8084"
+    environment:
+      <<: *dev-java
+      # Avenant au plan de facturation depuis un contrat CTC
+      BILLING_SERVICE_URL: http://clinitrak-billing:8087
+
+  clinitrak-pharmacy:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: pharmacy-service
+    ports: !override
+      - "127.0.0.1:8085:8085"
+    environment:
+      <<: *dev-java
+
+  # ----------------------------------------------------------
+  # exchange-service : contrôle du module EXCHANGE via l'annuaire d'auth-service (identité de service)
+  # ----------------------------------------------------------
+  clinitrak-exchange:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: exchange-service
+    ports: !override
+      - "127.0.0.1:8086:8086"
+    environment:
+      <<: *dev-java
+      AUTH_SERVICE_URL: http://clinitrak-auth:8081
+      SERVICE_CLIENT_SECRET: ${EXCHANGE_CLIENT_SECRET:-}
+      ROOT_DOMAIN: ${CLINITRAK_ROOT_DOMAIN:-localhost}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
+    depends_on:
+      clinitrak-auth:
+        condition: service_healthy
+
+  # ----------------------------------------------------------
+  # admin-service
+  # ----------------------------------------------------------
+  clinitrak-admin:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: admin-service
+    ports: !override
+      - "127.0.0.1:8091:8091"
+    environment:
+      <<: *dev-java
+      AUTH_SERVICE_URL: http://clinitrak-auth:8081
+      GATEWAY_URL: http://clinitrak-gateway:8080
+      STUDY_SERVICE_URL: http://clinitrak-study:8082
+      ETHICS_SERVICE_URL: http://clinitrak-ethics:8083
+      CTC_SERVICE_URL: http://clinitrak-ctc:8084
+      PHARMACY_SERVICE_URL: http://clinitrak-pharmacy:8085
+      EXCHANGE_SERVICE_URL: http://clinitrak-exchange:8086
+      DOCUMENT_SERVICE_URL: http://clinitrak-document:8088
+      BATCH_SERVICE_URL: http://clinitrak-batch:8089
+      NOTIFICATION_SERVICE_URL: http://clinitrak-notification:8090
+    depends_on:
+      clinitrak-auth:
+        condition: service_healthy
+
+  # ----------------------------------------------------------
+  # document-service
+  # ----------------------------------------------------------
+  clinitrak-document:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: document-service
+    ports: !override
+      - "127.0.0.1:8088:8088"
+    environment:
+      <<: *dev-java
+
+  # ----------------------------------------------------------
+  # billing-service : la base le construit déjà avec deploy/Dockerfile ; on publie son port (8087)
+  # ----------------------------------------------------------
+  clinitrak-billing:
+    ports: !override
+      - "127.0.0.1:8087:8087"
+    environment:
+      <<: *dev-java
+      BILLING_SECRET_KEY: ${BILLING_SECRET_KEY:-}
+      SERVER_PORT: 8087
+
+  # ----------------------------------------------------------
+  # notification-service (SMTP -> MailHog) et batch-service (jetons de service)
+  # ----------------------------------------------------------
+  clinitrak-notification:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: notification-service
+    ports: !override
+      - "127.0.0.1:8090:8090"
+    environment:
+      <<: *dev-java
+      SMTP_HOST: ${SMTP_HOST:-mailhog}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+
+  clinitrak-batch:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: batch-service
+    ports: !override
+      - "127.0.0.1:8089:8089"
+    environment:
+      <<: *dev-java
+      AUTH_SERVICE_URL: http://clinitrak-auth:8081
+      SERVICE_CLIENT_SECRET: ${BATCH_CLIENT_SECRET:-}
+    depends_on:
+      clinitrak-auth:
+        condition: service_healthy
+
+  # ----------------------------------------------------------
+  # gateway : point d'entrée unique (frontend et tests e2e passent par 8080)
+  # ----------------------------------------------------------
+  clinitrak-gateway:
+    build:
+      <<: *dev-build
+      args:
+        SERVICE: gateway
+    ports: !override
+      - "127.0.0.1:8080:8080"
+    environment:
+      <<: *dev-java
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      STUDY_SERVICE_PORT: "8082"
+      ETHICS_SERVICE_PORT: "8083"
+      BILLING_SERVICE_HOST: clinitrak-billing
+    healthcheck:
+      <<: *dev-health
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health"]
+
+volumes:
+  license:

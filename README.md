@@ -25,6 +25,8 @@ npm install && npm start
 
 **Documentation complète** → [`docs/deployment/local.md`](docs/deployment/local.md)
 
+**Pile complète en une commande, avec comptes de recette** (`scripts/dev/up.sh`, puis `scripts/dev/frontend.sh`) → [`docs/deployment/dev-local.md`](docs/deployment/dev-local.md)
+
 ## Architecture
 
 | Couche | Technologie | Version |
