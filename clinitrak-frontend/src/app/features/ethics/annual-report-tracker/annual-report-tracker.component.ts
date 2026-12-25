@@ -1,3 +1,5 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { canWriteEthics } from '../ethics.permissions';
 import { LabelPipe } from '../../../core/labels/labels.service';
 import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
@@ -35,7 +37,7 @@ import {
 @Component({
   selector: 'app-annual-report-tracker',
   standalone: true,
-  imports: [LabelPipe, 
+  imports: [LabelPipe, CustomValuesPanelComponent,
     CommonModule,
     DatePipe,
     FormsModule,
@@ -236,7 +238,7 @@ import {
       header="Marquer le rapport comme reçu"
       [(visible)]="showReceiveDialog"
       [modal]="true"
-      [style]="{ width: '400px' }"
+      [style]="{ width: '560px' }"
       [closable]="true"
       [draggable]="false"
     >
@@ -261,6 +263,8 @@ import {
               styleClass="tw-w-full"
             />
           </div>
+
+          <app-custom-values-panel objectType="ETHICS_ANNUAL_REPORT" [objectId]="selectedReport()!.id" [editable]="canWrite()" />
 
         </div>
       }
@@ -294,6 +298,9 @@ export class AnnualReportTrackerComponent implements OnInit {
 
   /** Expose l'enum AnnualReportStatus au template. */
   protected readonly AnnualReportStatus = AnnualReportStatus;
+
+  /** Vrai si l'utilisateur peut modifier les champs configurables (le serveur reste juge). */
+  protected readonly canWrite = canWriteEthics();
 
   /** Date du jour (borne max du calendrier de réception). */
   protected readonly today = new Date();

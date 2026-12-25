@@ -1,3 +1,5 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { canWriteEthics } from '../ethics.permissions';
 import { LabelPipe } from '../../../core/labels/labels.service';
 import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
@@ -38,7 +40,7 @@ import {
 @Component({
   selector: 'app-meeting-detail',
   standalone: true,
-  imports: [LabelPipe, 
+  imports: [LabelPipe, CustomValuesPanelComponent,
     CommonModule,
     DatePipe,
     FormsModule,
@@ -128,6 +130,10 @@ import {
               <p class="tw-text-sm tw-text-gray-700 tw-bg-gray-50 tw-rounded-lg tw-p-3">{{ meeting()!.notes }}</p>
             </div>
           }
+
+          <div class="tw-px-6 tw-pb-4">
+            <app-custom-values-panel objectType="ETHICS_MEETING" [objectId]="meeting()!.id" [editable]="canWrite()" />
+          </div>
 
           <!-- Boutons d'action sur le statut -->
           <div class="tw-flex tw-gap-2 tw-px-6 tw-pb-5 tw-flex-wrap">
@@ -335,6 +341,9 @@ export class MeetingDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly ethicsService = inject(EthicsService);
   private readonly messageService = inject(MessageService);
+
+  /** Vrai si l'utilisateur peut modifier les champs configurables (le serveur reste juge). */
+  protected readonly canWrite = canWriteEthics();
 
   /** Expose l'enum MeetingStatus au template. */
   protected readonly MeetingStatus = MeetingStatus;

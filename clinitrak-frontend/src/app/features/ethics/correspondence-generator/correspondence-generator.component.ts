@@ -1,3 +1,5 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { canWriteEthics } from '../ethics.permissions';
 import { LabelPipe } from '../../../core/labels/labels.service';
 import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
@@ -35,7 +37,7 @@ import {
 @Component({
   selector: 'app-correspondence-generator',
   standalone: true,
-  imports: [LabelPipe, 
+  imports: [LabelPipe, CustomValuesPanelComponent,
     CommonModule,
     DatePipe,
     FormsModule,
@@ -152,6 +154,12 @@ import {
                 <p class="tw-text-xs tw-font-medium tw-text-blue-700">Sujet : {{ selectedTemplate()!.subject }}</p>
                 <p class="tw-text-xs tw-text-blue-600 tw-mt-0.5">Langue : {{ selectedTemplate()!.language }}</p>
               </div>
+            }
+
+
+            <!-- Champs configurables du courrier généré -->
+            @if (lastCorrespondenceId(); as cid) {
+              <app-custom-values-panel objectType="ETHICS_CORRESPONDENCE" [objectId]="cid" [editable]="canWrite()" />
             }
 
           </div>
@@ -277,6 +285,10 @@ export class CorrespondenceGeneratorComponent implements OnInit {
   private readonly messageService = inject(MessageService);
 
   // ─── État réactif ──────────────────────────────────────────
+  /** Vrai si l'utilisateur peut modifier les champs configurables (le serveur reste juge). */
+  protected readonly canWrite = canWriteEthics();
+  /** Identifiant de la dernière correspondance générée (affiche le panneau de champs configurables). */
+  protected readonly lastCorrespondenceId = signal<string | null>(null);
   /** Liste des modèles disponibles. */
   protected readonly templates = signal<TemplateResponse[]>([]);
   /** Options du dropdown modèles (dérivé de templates). */
@@ -383,6 +395,7 @@ export class CorrespondenceGeneratorComponent implements OnInit {
       next: (correspondence) => {
         this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Correspondance générée.' });
         this.isGenerating.set(false);
+        this.lastCorrespondenceId.set(correspondence.id);
         // Mettre à jour la liste droite si même étude
         if (this.studyIdFilter.trim() === this.studyIdInput.trim()) {
           this.correspondences.update(list => [correspondence, ...list]);
