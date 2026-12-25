@@ -1,6 +1,7 @@
 package be.clinitrak.exchange.module;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -43,6 +44,7 @@ public class TenantModuleDirectory {
      * @param clientId     identifiant de service d'exchange
      * @param clientSecret secret de service d'exchange
      */
+    @Autowired
     public TenantModuleDirectory(@Value("${clinitrak.services.auth-service.url}") String authUrl,
                                  @Value("${clinitrak.service-auth.client-id}") String clientId,
                                  @Value("${clinitrak.service-auth.client-secret:}") String clientSecret) {
