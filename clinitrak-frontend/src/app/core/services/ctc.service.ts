@@ -218,6 +218,20 @@ export class CtcService {
     return this.http.post<SponsorStudy>(`${this.API}/sponsor-studies`, req);
   }
 
+  /**
+   * Modifie une étude promoteur (chef de projet, budget, champs personnalisés).
+   *
+   * @param id  identifiant de l'entrée promoteur
+   * @param req valeurs à enregistrer ; customFields absent = conservé, clé à null = supprimée
+   * @returns étude mise à jour
+   */
+  updateSponsorStudy(
+    id: string,
+    req: { projectManagerId?: string | null; budgetTotal?: number | null; customFields?: Record<string, unknown> },
+  ): Observable<SponsorStudy> {
+    return this.http.put<SponsorStudy>(`${this.API}/sponsor-studies/${id}`, req);
+  }
+
   // ─────────────────────────────────────────────────────────────
   // Événements qualité — Quality Events
   // ─────────────────────────────────────────────────────────────

@@ -141,6 +141,13 @@ import { PharmacyDashboard } from '../../../core/models/pharmacy.model';
       <!-- Liens secondaires -->
       <div class="tw-grid tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-4">
         <a
+          routerLink="/pharmacy/drugs"
+          class="tw-block tw-p-4 tw-bg-white tw-border tw-border-gray-200 tw-rounded-lg hover:tw-shadow-md tw-transition-shadow tw-text-center"
+        >
+          <i class="pi pi-list tw-text-2xl tw-text-teal-500"></i>
+          <p class="tw-mt-2 tw-text-sm tw-font-medium">Médicaments</p>
+        </a>
+        <a
           routerLink="/pharmacy/receive"
           class="tw-block tw-p-4 tw-bg-white tw-border tw-border-gray-200 tw-rounded-lg hover:tw-shadow-md tw-transition-shadow tw-text-center"
         >

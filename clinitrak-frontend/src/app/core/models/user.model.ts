@@ -39,6 +39,7 @@ export enum SystemRole {
   CTC_CRA        = 'ROLE_CTC_CRA',
   CTC_PM         = 'ROLE_CTC_PM',
   CTC_COFI       = 'ROLE_CTC_COFI',
+  CTC_MANAGER    = 'ROLE_CTC_MANAGER',
   PHARMACIST     = 'ROLE_PHARMACIST',
   INVESTIGATOR   = 'ROLE_INVESTIGATOR',
   EXTERNAL       = 'ROLE_EXTERNAL',

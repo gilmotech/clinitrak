@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { SystemRole } from '../../../core/models/user.model';
+import { hasAnyRole } from '../../../core/store/auth.store';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
   REGULATORY_STATUS_SEVERITY,
@@ -40,13 +42,18 @@ import {
           <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Études promoteur</h2>
           <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Études dont le CUSL est promoteur</p>
         </div>
-        <p-button
-          label="Voir le tableau de bord CTC"
-          icon="pi pi-arrow-left"
-          severity="secondary"
-          [outlined]="true"
-          routerLink="/ctc"
-        />
+        <div class="tw-flex tw-gap-2">
+          @if (canCreate()) {
+            <p-button label="Nouvelle étude promoteur" icon="pi pi-plus" routerLink="/ctc/sponsor-studies/new" />
+          }
+          <p-button
+            label="Voir le tableau de bord CTC"
+            icon="pi pi-arrow-left"
+            severity="secondary"
+            [outlined]="true"
+            routerLink="/ctc"
+          />
+        </div>
       </div>
 
       <!-- Chargement -->
@@ -143,6 +150,9 @@ import {
                     [routerLink]="['/ctc/study', study.studyId]"
                     pTooltip="Voir le détail"
                   />
+                  @if (canCreate()) {
+                    <a [routerLink]="['/ctc/sponsor-studies', study.id]" class="tw-text-xs tw-text-blue-600 tw-ml-2 hover:tw-underline">Modifier</a>
+                  }
                 </td>
 
               </tr>
@@ -157,6 +167,9 @@ import {
 export class SponsorStudyDashboardComponent implements OnInit {
 
   private readonly ctcService = inject(CtcService);
+
+  /** Création et modification d'un dossier : gestion CTC (aligné sur le serveur). */
+  protected readonly canCreate = hasAnyRole(SystemRole.CTC_MANAGER);
 
   /** Liste des études promoteur. */
   protected readonly studies = signal<SponsorStudy[]>([]);
