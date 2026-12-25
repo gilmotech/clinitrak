@@ -149,3 +149,92 @@ Tests de configuration : `CustomValuesConfigTest` dans ethics, pharmacy, study e
 `CustomValuesService` sans base. Les noms de colonnes (`decision`, `current_status`, `version`, `deleted`, `tenant_id`) ont été vérifiés
 sur les migrations ; le SQL généré n'a jamais été exécuté sur PostgreSQL. Deux écrivains sur un même objet : le PUT générique incrémente
 `version`, donc une sauvegarde JPA concurrente obsolète échoue (verrou optimiste) au lieu d'écraser.
+
+
+## Test de conformité réutilisable
+
+`custom-fields` publie un **jar de tests** (`type test-jar`) contenant `be.clinitrak.fields.conformance.CustomFieldsConformanceTest`
+(classe abstraite, sans base ni contexte Spring : elle lit le vrai `application.yml` du service et construit la vraie chaîne
+`CustomValuesService` sur des stockages en mémoire). Elle prouve : déclaration de l'objet, cycle de vie des définitions (désactivation sans perte de
+valeur), écriture valide des 7 types, rejet des valeurs invalides **sans écho de la valeur** dans le message, champ inconnu/non modifiable
+refusé, lecture filtrée par rôle, valeurs conservées quand un autre rôle met à jour, champ `sensitive` masqué (lecture, écriture, recherche, export),
+garde d'état (409), verrou de version incrémenté seulement par une écriture réussie, isolation par tenant, objet supprimé introuvable, limites de taille.
+
+Brancher le test dans un service (2 fichiers) :
+
+```xml
+<!-- pom.xml du service, à côté de la dépendance custom-fields -->
+<dependency>
+    <groupId>be.clinitrak</groupId>
+    <artifactId>custom-fields</artifactId>
+    <version>${project.version}</version>
+    <type>test-jar</type>
+    <scope>test</scope>
+</dependency>
+```
+
+```java
+class InvoiceCustomFieldsConformanceTest extends CustomFieldsConformanceTest {
+    protected String objectType() { return "INVOICE"; }
+    protected String lockedGuardValue() { return "ISSUED"; }   // null si pas de write-guards pour ce type
+}
+```
+
+Exécutés : billing (`INVOICE`), ethics (`ETHICS_REVIEW`), pharmacy (`DRUG`), study (`STUDY`), ctc (`CTC_STUDY`), document (`DOCUMENT`).
+Commande : `mvn -o test -pl billing-service,ethics-service,pharmacy-service,study-service,ctc-service,document-service -am -Dtest='*CustomFieldsConformanceTest' -Dsurefire.failIfNoSpecifiedTests=false`
+(`-am` est nécessaire hors ligne : le test-jar est résolu depuis le reacteur ; sinon `mvn install -pl custom-fields` d'abord).
+
+## Tests d'intégration PostgreSQL (Testcontainers)
+
+`AbstractJdbcStoresIntegrationTest` (même jar de tests) vérifie sur **PostgreSQL 16 avec les vraies migrations Liquibase** du service
+`JdbcCustomValuesStore` et `JdbcFieldDefinitionRepository` : colonne `custom_fields` JSONB et index GIN, écriture/lecture JSONB (accents, guillemets, listes),
+recherche `->>` avec paramètres liés (tentative d'injection incluse) et pagination, `findMany`, garde d'état dans l'UPDATE, suppression logique
+(`deleted` ou `deleted_at`), isolation par tenant, verrou de version incrémenté (`version` ou `version_lock`), aller-retour complet d'une définition,
+unicité et contraintes (clé mal formée), chaîne complète service + base. Sous-classes : `BillingJdbcStoresIntegrationTest` (`invoices`, `deleted_at`, `version_lock`, tenant VARCHAR) et
+`StudyJdbcStoresIntegrationTest` (`clinical_studies`, `deleted`, `version`, tenant UUID), annotées `@Testcontainers(disabledWithoutDocker = true)` : **ignorées sans Docker,
+jamais exécutées à ce jour** (Docker indisponible). À lancer dès que possible : `mvn test -pl billing-service,study-service -am -Dtest='*JdbcStoresIntegrationTest' -Dsurefire.failIfNoSpecifiedTests=false`.
+
+## Limites de taille (durcissement)
+
+| Limite | Valeur | Où |
+|---|---|---|
+| Clés par écriture (`customFields` soumis) | 100 (400 au-delà) | `FieldValidator.MAX_SUBMITTED_KEYS` |
+| Longueur d'une valeur texte | `maxLength` de la règle, jamais plus de 10 000 (TEXT : 255 par défaut) ; une règle `maxLength` > 10 000 est refusée à la création | `FieldValidator.MAX_TEXT_LENGTH` |
+| Éléments d'une valeur multiple | 100 | `FieldValidator.MAX_MULTI_VALUES` |
+| Champs actifs par tenant et type d'objet (hors champs système) | 100 (409 au-delà, aussi à la réactivation) | `FieldDefinitionService.MAX_ACTIVE_FIELDS` |
+| Libellé / aide / choix | 150 / 500 / 100 caractères ; 100 choix | `FieldDefinitionService` |
+| Recherche / export | 100 résultats par page / 5000 identifiants | `CustomValuesService` |
+
+Les corps de requête restent plafonnés par la configuration du service et la passerelle (taille maximale HTTP).
+
+## Revue de sécurité (phase E)
+
+- **Journaux** : la bibliothèque `custom-fields` n'écrit aucun log ; les messages d'erreur citent la clé du champ et le motif, jamais la valeur (testé par le test de conformité avec une valeur-témoin).
+- **Audit** : le seul `AuditAspect` du dépôt est celui d'`auth-service` ; il n'enregistre que l'action, le résultat, l'utilisateur, le tenant et l'IP, **pas les arguments ni les corps de requête**. Aucun service hôte n'a d'`AuditAspect` ni de filtre de journalisation de corps de requête : les valeurs `customFields` ne sont donc enregistrées nulle part. Les `GlobalExceptionHandler` journalisent `ex.getMessage()` (clé et motif, sans valeur pour `FieldException`). À surveiller : une exception SQL inattendue (500) peut, selon le pilote, citer une valeur ; ne pas activer `logging.level.org.hibernate.orm.jdbc.bind` ni `org.springframework.jdbc.core` en TRACE en production.
+- **XSS** : `dynamic-fields`, `custom-fields-admin` et `custom-values-panel` n'utilisent ni `[innerHTML]`, ni `bypassSecurityTrust*`, ni `[href]`/`[src]` construits : libellés, aides, choix et valeurs passent par l'interpolation Angular (échappée). Aucun `[innerHTML]` dans tout `clinitrak-frontend/src`.
+- **Expressions régulières** : le motif d'un champ est défini par un administrateur du tenant et évalué côté serveur sur des valeurs ≤ 10 000 caractères ; un motif à backtracking catastrophique pourrait ralentir une requête (risque faible, réservé aux administrateurs, non corrigé). Le champ d'administration teste aussi le motif dans le navigateur de l'administrateur (`new RegExp`).
+- **Désabonnement** et droits : voir la procédure ci-dessous ; la passerelle seule applique l'option `CUSTOM_FIELDS` (un service appelé directement ne la revérifie pas, mais les services ne sont pas exposés).
+
+## Checklist « terminé pour un module »
+
+Un objet est branché quand toutes les cases sont cochées :
+
+1. **Frontend** : type d'objet déclaré dans `<module>.custom-objects.ts` (avec `definitionsPath` et `valuesPath`) et ajouté à `provideCustomObjectTypes(...)`.
+2. **Backend** : dépendance `custom-fields`, `FieldTenantResolver`, migration (`field_definitions` si le service n'en a pas + colonne `custom_fields` JSONB `NOT NULL DEFAULT '{}'` + index GIN), `clinitrak.fields` dans `application.yml` (`base-path`, `object-types`, `values-path`, `tables`, `write-roles`, `write-guards`).
+3. **DTO** de création **et** de mise à jour (ou API `custom-values`) : `customFields` absent = valeurs conservées.
+4. **Gateway** : la règle générique `/api/v1/*/field-definitions/**` et `/api/v1/*/custom-values/**` (écriture = option `CUSTOM_FIELDS`) couvre le chemin ; aucune nouvelle règle.
+5. **Test de conformité** : sous-classe de `CustomFieldsConformanceTest` dans le service, verte.
+6. **Intégration SQL** : si la table a une particularité (suppression logique, verrou, type du tenant), une sous-classe de `AbstractJdbcStoresIntegrationTest` (exécutée quand Docker est disponible).
+7. **Écrans** : `<app-dynamic-fields>` (formulaires) ou `<app-custom-values-panel>` (fiches) posé, avec `[editable]` aligné sur les droits et la garde d'état.
+8. **Liste/filtre/export** (si pertinent) : colonnes `custom:<clé>` et recherche branchées ; ne jamais exporter un champ `sensitive` vers l'extérieur.
+9. **Sécurité** : aucun log ni audit du corps de requête, aucun `[innerHTML]`, `sensitive` non proposé tant que l'audit n'est pas revu.
+10. **Documentation** : ligne dans le tableau des objets branchés + `CHANGELOG.md`.
+
+## Désabonnement de l'option `CUSTOM_FIELDS`
+
+Quand un tenant n'a plus l'option (retrait du module `CUSTOM_FIELDS` dans `tenant_modules`, claim `modules` du prochain jeton sans `CUSTOM_FIELDS`) :
+
+1. **Lecture conservée** : les définitions restent listées (GET sur `…/field-definitions` selon le module de l'objet) et les valeurs déjà saisies restent lues dans les objets (réponses filtrées par rôle comme avant).
+2. **Écriture refusée par la passerelle** : POST/PUT/DELETE sur `…/field-definitions/**` et PUT sur `…/custom-values/**` renvoient 403 ; aucun champ ne peut être créé, modifié, désactivé, et les valeurs des champs ne peuvent plus être modifiées par l'API `custom-values`. (Les écritures via les DTO propres d'un objet, ex. `PUT /api/v1/studies`, restent possibles pour les champs existants : pas de perte de données au désabonnement.)
+3. **Aucune valeur n'est supprimée** : ni la colonne `custom_fields`, ni les définitions (actives ou non), ni les clés. La réactivation de l'option rend tout tel quel.
+4. **Procédure** : (a) `PUT /api/v1/tenants/{id}/modules/CUSTOM_FIELDS` avec `{"active": false}` (SUPER_ADMIN, voir `modules.md`) ; (b) les utilisateurs obtiennent la nouvelle claim au prochain refresh (≤ 15 min) ; (c) vérifier qu'un POST de définition renvoie 403 et qu'un GET d'objet renvoie encore ses valeurs ; (d) pour une **suppression définitive** demandée par le client (RGPD), c'est une opération manuelle distincte, jamais automatique : `UPDATE <table> SET custom_fields = custom_fields - '<clé>' WHERE tenant_id = '<tenant>'` après sauvegarde et validation du DPO.

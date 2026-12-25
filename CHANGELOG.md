@@ -17,6 +17,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 - `billing` : colonnes « champ personnalisé » (`custom:<clé>`, champs INVOICE) dans les profils d'export : validation contre une définition active lisible (400 sinon), un seul appel groupé `valuesFor` par export, cellule vide si absent, filtrage par rôles de l'appelant, champs `sensitive` jamais exportés dans les envois sortants (webhook/planifiés). Tests unitaires, aucune base exécutée.
 
+- test(custom-fields): test de conformité réutilisable `CustomFieldsConformanceTest` (jar de tests `custom-fields`, version sans base) exécuté pour billing, ethics, pharmacy, study, ctc et document ; tests d'intégration PostgreSQL `AbstractJdbcStoresIntegrationTest` (billing, study ; Testcontainers `disabledWithoutDocker`, **non exécutés faute de Docker**) ; revue sécurité (aucun log/audit des valeurs, aucun `[innerHTML]`) ; limites ajoutées : 100 clés par écriture, texte 10 000 caractères max, 100 valeurs multiples, 100 champs actifs par type, libellé 150 / aide 500 / choix 100 ; documentation : checklist « terminé pour un module » et procédure de désabonnement.
+
 ## [Unreleased]
 
 ### Added

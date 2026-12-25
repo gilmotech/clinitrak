@@ -19,6 +19,14 @@
             <groupId>be.clinitrak</groupId>
             <artifactId>custom-fields</artifactId>
         </dependency>
+        <!-- Test de conformité réutilisable des champs configurables (be.clinitrak.fields.conformance) -->
+        <dependency>
+            <groupId>be.clinitrak</groupId>
+            <artifactId>custom-fields</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

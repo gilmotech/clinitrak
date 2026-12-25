@@ -20,6 +20,18 @@ public class FieldDefinitionService {
     private static final Pattern KEY = Pattern.compile("^[a-z][a-z0-9_]{1,49}$");
     private static final int MAX_CHOICES = 100;
 
+    /** Nombre maximal de champs configurables actifs (hors champs système) par tenant et type d'objet. */
+    public static final int MAX_ACTIVE_FIELDS = 100;
+
+    /** Longueur maximale du libellé d'un champ (colonne {@code label}). */
+    public static final int MAX_LABEL_LENGTH = 150;
+
+    /** Longueur maximale de l'aide d'un champ (colonne {@code help_text}). */
+    public static final int MAX_HELP_LENGTH = 500;
+
+    /** Longueur maximale d'un choix. */
+    public static final int MAX_CHOICE_LENGTH = 100;
+
     /** Champ natif déclaré par un service pour un type d'objet. */
     public record SystemField(String objectType, String key, String label, FieldType type, boolean required, int order) {
     }
@@ -84,6 +96,8 @@ public class FieldDefinitionService {
         if (repository.findByKey(tenantId, draft.objectType(), draft.fieldKey()).isPresent()) {
             throw new FieldException(HttpStatus.CONFLICT, "Cette clé existe déjà pour ce type d'objet (éventuellement désactivée)");
         }
+        requireTexts(draft.label(), draft.helpText());
+        requireRoom(tenantId, draft.objectType());
         List<String> choices = draft.choices() == null ? List.of() : draft.choices();
         validateChoices(draft.type(), choices);
         validateRules(draft);
@@ -108,11 +122,16 @@ public class FieldDefinitionService {
             throw new FieldException(HttpStatus.BAD_REQUEST, "Libellé obligatoire");
         }
         if (current.systemField()) {
+            requireTexts(changes.label(), changes.helpText());
             // champ natif : seuls libellé, aide et ordre
             return repository.update(new FieldDefinition(id, tenantId, current.objectType(), current.fieldKey(),
                 changes.label().trim(), changes.helpText(), current.type(), current.required(), current.choices(),
                 current.rules(), changes.displayOrder(), true, true, current.readRoles(), current.writeRoles(),
                 current.sensitive(), current.version(), null));
+        }
+        requireTexts(changes.label(), changes.helpText());
+        if (changes.active() && !current.active()) {
+            requireRoom(tenantId, current.objectType());
         }
         List<String> choices = changes.choices() == null ? List.of() : changes.choices();
         validateChoices(current.type(), choices);
@@ -149,11 +168,31 @@ public class FieldDefinitionService {
         }
     }
 
+    private static void requireTexts(String label, String helpText) {
+        if (label != null && label.trim().length() > MAX_LABEL_LENGTH) {
+            throw new FieldException(HttpStatus.BAD_REQUEST, "Libellé trop long (" + MAX_LABEL_LENGTH + " caractères au plus)");
+        }
+        if (helpText != null && helpText.length() > MAX_HELP_LENGTH) {
+            throw new FieldException(HttpStatus.BAD_REQUEST, "Aide trop longue (" + MAX_HELP_LENGTH + " caractères au plus)");
+        }
+    }
+
+    private void requireRoom(String tenantId, String objectType) {
+        long active = repository.findAll(tenantId, objectType).stream().filter(d -> !d.systemField() && d.active()).count();
+        if (active >= MAX_ACTIVE_FIELDS) {
+            throw new FieldException(HttpStatus.CONFLICT,
+                "Nombre maximal de champs actifs atteint (" + MAX_ACTIVE_FIELDS + ") : désactivez-en avant d'en ajouter");
+        }
+    }
+
     private static void validateChoices(FieldType type, List<String> choices) {
         boolean select = type == FieldType.SELECT || type == FieldType.MULTI_SELECT;
         if (select && (choices.isEmpty() || choices.size() > MAX_CHOICES || choices.stream().anyMatch(c -> c == null || c.isBlank())
             || new LinkedHashSet<>(choices).size() != choices.size())) {
             throw new FieldException(HttpStatus.BAD_REQUEST, "Un champ à choix exige 1 à " + MAX_CHOICES + " choix distincts non vides");
+        }
+        if (choices.stream().anyMatch(c -> c != null && c.length() > MAX_CHOICE_LENGTH)) {
+            throw new FieldException(HttpStatus.BAD_REQUEST, "Un choix ne dépasse pas " + MAX_CHOICE_LENGTH + " caractères");
         }
         if (!select && !choices.isEmpty()) {
             throw new FieldException(HttpStatus.BAD_REQUEST, "Les choix ne concernent que les champs à choix");
@@ -174,6 +213,10 @@ public class FieldDefinitionService {
             if (r.pattern().length() > 200) {
                 throw new FieldException(HttpStatus.BAD_REQUEST, "Expression régulière trop longue (200 max)");
             }
+        }
+        if ((r.maxLength() != null && r.maxLength() > FieldValidator.MAX_TEXT_LENGTH)
+            || (r.minLength() != null && r.minLength() > FieldValidator.MAX_TEXT_LENGTH)) {
+            throw new FieldException(HttpStatus.BAD_REQUEST, "Longueur maximale autorisée : " + FieldValidator.MAX_TEXT_LENGTH);
         }
         if ((r.min() != null && r.max() != null && r.min().compareTo(r.max()) > 0)
             || (r.minLength() != null && r.maxLength() != null && r.minLength() > r.maxLength())) {

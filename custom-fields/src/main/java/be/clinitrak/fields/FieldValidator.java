@@ -27,6 +27,15 @@ public final class FieldValidator {
     /** Rôle administrateur du tenant : seul avec SUPER_ADMIN à accéder par défaut aux champs {@code sensitive}. */
     public static final String ADMIN_TENANT = "ROLE_ADMIN_TENANT";
 
+    /** Nombre maximal de clés acceptées dans une seule écriture (protège contre les corps démesurés). */
+    public static final int MAX_SUBMITTED_KEYS = 100;
+
+    /** Longueur absolue maximale d'une valeur texte, quelle que soit la règle {@code maxLength} configurée. */
+    public static final int MAX_TEXT_LENGTH = 10_000;
+
+    /** Nombre maximal d'éléments d'une valeur multiple (avant dédoublonnage). */
+    public static final int MAX_MULTI_VALUES = 100;
+
     private FieldValidator() {
     }
 
@@ -50,6 +59,10 @@ public final class FieldValidator {
         Map<String, Object> merged = new LinkedHashMap<>(existing == null ? Map.of() : existing);
         List<String> errors = new ArrayList<>();
 
+        if (submitted != null && submitted.size() > MAX_SUBMITTED_KEYS) {
+            throw new FieldException(HttpStatus.BAD_REQUEST,
+                "Champs configurables invalides : trop de champs soumis (" + MAX_SUBMITTED_KEYS + " au plus)");
+        }
         if (submitted != null) {
             for (Map.Entry<String, Object> e : submitted.entrySet()) {
                 FieldDefinition def = byKey.get(e.getKey());
@@ -152,7 +165,8 @@ public final class FieldValidator {
                 if (r.minLength() != null && s.length() < r.minLength()) {
                     return "au moins " + r.minLength() + " caractères";
                 }
-                int max = r.maxLength() != null ? r.maxLength() : (def.type() == FieldType.TEXT ? 255 : 10_000);
+                int max = Math.min(MAX_TEXT_LENGTH,
+                    r.maxLength() != null ? r.maxLength() : (def.type() == FieldType.TEXT ? 255 : MAX_TEXT_LENGTH));
                 if (s.length() > max) {
                     return "au plus " + max + " caractères";
                 }
@@ -193,7 +207,7 @@ public final class FieldValidator {
                 }
             }
             case MULTI_SELECT -> {
-                if (!(value instanceof Collection<?> c) || c.isEmpty()
+                if (!(value instanceof Collection<?> c) || c.isEmpty() || c.size() > MAX_MULTI_VALUES
                     || !c.stream().allMatch(v -> v instanceof String s && def.choices().contains(s))) {
                     return "choix non autorisé";
                 }
