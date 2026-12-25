@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerPharmacyLabels } from '../../../core/labels/pharmacy.labels';
 import {
   Component,
   inject,
@@ -32,7 +34,7 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 @Component({
   selector: 'app-dispensation-form',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     RouterLink,
@@ -115,7 +117,7 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 
             <!-- Numéro de visite -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Numéro de visite</label>
+              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">{{ 'pharmacy.dispensation.visitNumber' | t }}</label>
               <input
                 pInputText
                 formControlName="visitNumber"
@@ -181,7 +183,7 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 
           <!-- Prescription (référence) -->
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Référence ordonnance</label>
+            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">{{ 'pharmacy.dispensation.prescriptionRef' | t }}</label>
             <input
               pInputText
               formControlName="prescription"
@@ -192,7 +194,7 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 
           <!-- Notes -->
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Notes</label>
+            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">{{ 'pharmacy.dispensation.notes' | t }}</label>
             <textarea
               pTextarea
               formControlName="notes"
@@ -242,11 +244,11 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
           >
             <ng-template pTemplate="header">
               <tr class="tw-bg-gray-50">
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Médicament</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Date</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">Qté</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Visite</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Notes</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.dispensation.drug' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.dispensation.date' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">{{ 'pharmacy.dispensation.quantityShort' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.dispensation.visit' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.dispensation.notes' | t }}</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-d>
@@ -266,6 +268,9 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
   `,
 })
 export class DispensationFormComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerPharmacyLabels();
+
 
   private readonly pharmacyService = inject(PharmacyService);
   private readonly fb = inject(FormBuilder);

@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -27,7 +29,7 @@ import {
 @Component({
   selector: 'app-ethics-dashboard',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     RouterLink,
@@ -161,11 +163,11 @@ import {
               >
                 <ng-template pTemplate="header">
                   <tr class="tw-bg-gray-50">
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">N° CE</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Étude</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Type</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Soumission</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Rapporteur</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.review.ceNumber' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.review.study' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.review.type' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.review.submission' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.review.rapporteur' | t }}</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-review>
@@ -266,6 +268,9 @@ import {
   `,
 })
 export class EthicsDashboardComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   private readonly ethicsService = inject(EthicsService);
   private readonly router = inject(Router);

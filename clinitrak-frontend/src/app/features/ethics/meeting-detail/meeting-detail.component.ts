@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -36,7 +38,7 @@ import {
 @Component({
   selector: 'app-meeting-detail',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     FormsModule,
@@ -187,11 +189,11 @@ import {
               <ng-template pTemplate="header">
                 <tr class="tw-bg-gray-50">
                   <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2 tw-w-12">#</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Étude</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Type</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2 tw-w-24">Durée (min)</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Décision</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Commentaires</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">{{ 'ethics.meeting.study' | t }}</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">{{ 'ethics.meeting.type' | t }}</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2 tw-w-24">{{ 'ethics.meeting.duration' | t }}</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">{{ 'ethics.meeting.decision' | t }}</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">{{ 'ethics.meeting.comments' | t }}</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-item>
@@ -256,7 +258,7 @@ import {
 
         <!-- Étude (optionnel) -->
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">ID Étude (optionnel)</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.meeting.studyIdOptional' | t }}</label>
           <input
             pInputText
             [(ngModel)]="newAgendaItem.studyId"
@@ -267,7 +269,7 @@ import {
 
         <!-- Type d'item -->
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Type</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.meeting.type' | t }}</label>
           <input
             pInputText
             [(ngModel)]="newAgendaItem.itemType"
@@ -293,7 +295,7 @@ import {
 
         <!-- Commentaires -->
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.meeting.comments' | t }}</label>
           <textarea
             pTextarea
             [(ngModel)]="newAgendaItem.comments"
@@ -325,6 +327,9 @@ import {
   `,
 })
 export class MeetingDetailComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

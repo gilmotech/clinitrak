@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +35,7 @@ import {
 @Component({
   selector: 'app-annual-report-tracker',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     FormsModule,
@@ -121,9 +123,9 @@ import {
             <th pSortableColumn="dueDate" class="tw-font-semibold tw-text-sm">
               Date limite <p-sortIcon field="dueDate" />
             </th>
-            <th class="tw-font-semibold tw-text-sm">Date réception</th>
-            <th class="tw-font-semibold tw-text-sm">Statut</th>
-            <th class="tw-font-semibold tw-text-sm tw-text-center">Rappels</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.annualReport.receivedDate' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.annualReport.status' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm tw-text-center">{{ 'ethics.annualReport.reminders' | t }}</th>
             <th class="tw-font-semibold tw-text-sm tw-text-center">Actions</th>
           </tr>
         </ng-template>
@@ -283,6 +285,9 @@ import {
   `,
 })
 export class AnnualReportTrackerComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   private readonly ethicsService = inject(EthicsService);
   private readonly messageService = inject(MessageService);

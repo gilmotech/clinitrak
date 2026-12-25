@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -35,7 +37,7 @@ import {
 @Component({
   selector: 'app-ethics-study-list',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     FormsModule,
@@ -90,12 +92,12 @@ import {
       >
         <ng-template pTemplate="header">
           <tr class="tw-bg-gray-50">
-            <th class="tw-font-semibold tw-text-sm">N° CE</th>
-            <th class="tw-font-semibold tw-text-sm">ID Étude</th>
-            <th class="tw-font-semibold tw-text-sm">Type</th>
-            <th class="tw-font-semibold tw-text-sm">Date soumission</th>
-            <th class="tw-font-semibold tw-text-sm">Rapporteur</th>
-            <th class="tw-font-semibold tw-text-sm">Décision</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.ceNumber' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.studyId' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.type' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.submissionDate' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.rapporteur' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.decision' | t }}</th>
             <th class="tw-font-semibold tw-text-sm tw-text-center">Actions</th>
           </tr>
         </ng-template>
@@ -225,7 +227,7 @@ import {
 
           <!-- Date de revue -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de revue</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.reviewDate' | t }}</label>
             <p-calendar
               formControlName="reviewDate"
               dateFormat="dd/mm/yy"
@@ -237,7 +239,7 @@ import {
 
           <!-- Prochaine revue -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Prochaine revue</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.nextReview' | t }}</label>
             <p-calendar
               formControlName="nextReviewDate"
               dateFormat="dd/mm/yy"
@@ -249,7 +251,7 @@ import {
 
           <!-- Commentaires -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.comments' | t }}</label>
             <textarea
               pTextarea
               formControlName="comments"
@@ -282,6 +284,9 @@ import {
   `,
 })
 export class EthicsStudyListComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   private readonly ethicsService = inject(EthicsService);
   private readonly fb = inject(FormBuilder);

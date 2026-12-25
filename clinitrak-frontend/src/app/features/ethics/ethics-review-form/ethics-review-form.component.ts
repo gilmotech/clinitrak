@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -36,7 +38,7 @@ import {
 @Component({
   selector: 'app-ethics-review-form',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,
@@ -134,7 +136,7 @@ import {
 
               <!-- Date de revue -->
               <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de revue du comité</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.committeeReviewDate' | t }}</label>
                 <p-calendar
                   formControlName="reviewDate"
                   dateFormat="dd/mm/yy"
@@ -145,7 +147,7 @@ import {
 
               <!-- Prochaine revue -->
               <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Prochaine revue requise</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.nextReviewRequired' | t }}</label>
                 <p-calendar
                   formControlName="nextReviewDate"
                   dateFormat="dd/mm/yy"
@@ -156,7 +158,7 @@ import {
 
               <!-- Commentaires -->
               <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires / conditions</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.commentsConditions' | t }}</label>
                 <textarea
                   pTextarea
                   formControlName="comments"
@@ -236,7 +238,7 @@ import {
 
                   <!-- Rapporteur -->
                   <div class="tw-flex tw-flex-col tw-gap-1">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">Rapporteur</label>
+                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.rapporteur' | t }}</label>
                     <input
                       pInputText
                       formControlName="rapporteurName"
@@ -286,7 +288,7 @@ import {
 
                   <!-- Commentaires -->
                   <div class="tw-flex tw-flex-col tw-gap-1">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires</label>
+                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.comments' | t }}</label>
                     <textarea
                       pTextarea
                       formControlName="comments"
@@ -337,6 +339,9 @@ import {
   `,
 })
 export class EthicsReviewFormComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

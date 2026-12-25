@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +35,7 @@ import {
 @Component({
   selector: 'app-correspondence-generator',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     FormsModule,
@@ -125,7 +127,7 @@ import {
 
             <!-- ID Avis CE (optionnel) -->
             <div class="tw-flex tw-flex-col tw-gap-1">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">ID Avis CE (optionnel)</label>
+              <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.correspondence.reviewIdOptional' | t }}</label>
               <input
                 pInputText
                 [(ngModel)]="reviewIdInput"
@@ -206,10 +208,10 @@ import {
               >
                 <ng-template pTemplate="header">
                   <tr class="tw-bg-gray-50">
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Sujet</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Destinataire</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Date</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2 tw-text-center">Envoyé</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.correspondence.subject' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.correspondence.recipient' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.correspondence.date' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2 tw-text-center">{{ 'ethics.correspondence.sent' | t }}</th>
                     <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2 tw-text-center">Actions</th>
                   </tr>
                 </ng-template>
@@ -267,6 +269,9 @@ import {
   `,
 })
 export class CorrespondenceGeneratorComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   private readonly ethicsService = inject(EthicsService);
   private readonly messageService = inject(MessageService);

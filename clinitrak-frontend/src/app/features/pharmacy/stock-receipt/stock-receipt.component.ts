@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerPharmacyLabels } from '../../../core/labels/pharmacy.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -26,7 +28,7 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
 @Component({
   selector: 'app-stock-receipt',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     RouterLink,
     ReactiveFormsModule,
@@ -146,7 +148,7 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
 
             <!-- Emplacement -->
             <div class="md:tw-col-span-2">
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Emplacement</label>
+              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">{{ 'pharmacy.stock.location' | t }}</label>
               <input
                 pInputText
                 formControlName="location"
@@ -228,6 +230,9 @@ import { InvestigationalDrug, StockImportResult } from '../../../core/models/pha
   `,
 })
 export class StockReceiptComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerPharmacyLabels();
+
 
   private readonly pharmacyService = inject(PharmacyService);
   private readonly fb = inject(FormBuilder);

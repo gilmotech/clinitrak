@@ -18,8 +18,8 @@ Les écrans n'écrivent plus les noms de champs en dur : ils demandent un libell
 - Pas d'historique des modifications ni de journal d'audit dédié (l'audit générique des contrôleurs s'applique).
 
 ## État
-- **Migré** : facturation (en-têtes et champs de la facture : liste, formulaire, détail, paramètres ; statuts) et CTC (tableau des contrats financiers, champs du plan de facturation).
-- **Non migré** : phrases d'aide, messages, boutons, titres, écran des profils d'export (termes de configuration plutôt que champs métier), autres modules (pharmacie, éthique, études, documents, admin).
+- **Migré** : facturation (en-têtes et champs de la facture : liste, formulaire, détail, paramètres ; statuts) CTC (tableau des contrats financiers, champs du plan de facturation), pharmacie (stock, dispensation, levée d'aveugle) et éthique (avis, réunions, correspondance, rapports annuels) — en-têtes de tableaux et noms de champs de formulaires.
+- **Non migré** : phrases d'aide, messages, boutons, titres, écran des profils d'export (termes de configuration plutôt que champs métier), études, documents, admin, et le reste du CTC (hors tableau des contrats) ; dans pharmacie et éthique, les titres, boutons, filtres, badges et libellés construits en TypeScript (ex. options de listes).
 - **Pour migrer un module** : créer `core/labels/<module>.labels.ts` (dictionnaire + `register<Module>Labels()`), remplacer les textes par `{{ 'clé' | t }}`, l'enregistrer dans `LabelsAdminComponent` (il propose automatiquement ses clés), ajouter le titre dans `GROUP_TITLES`. Ne jamais renommer une clé existante.
 
 ## Reste pour la v2 complète (non fait)

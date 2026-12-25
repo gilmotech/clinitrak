@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerPharmacyLabels } from '../../../core/labels/pharmacy.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { canCreateInvoice } from '../../../core/store/auth.store';
@@ -31,7 +33,7 @@ import {
 @Component({
   selector: 'app-drug-stock',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     RouterLink,
@@ -105,14 +107,14 @@ import {
           >
             <ng-template pTemplate="header">
               <tr class="tw-bg-gray-50">
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Médicament</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Étude</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Lot</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">Quantité</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Unité</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Emplacement</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Péremption</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Statut</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.drug' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.study' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.batch' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">{{ 'pharmacy.stock.quantity' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.unit' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.location' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.expiry' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.status' | t }}</th>
                 <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Actions</th>
               </tr>
             </ng-template>
@@ -182,7 +184,7 @@ import {
             <p class="tw-font-mono tw-text-sm">{{ selectedStock()!.batchNumber }}</p>
           </div>
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Nouveau statut</label>
+            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">{{ 'pharmacy.stock.newStatus' | t }}</label>
             <p-dropdown
               [options]="statusOptions"
               [(ngModel)]="newStatus"
@@ -215,6 +217,9 @@ import {
   `,
 })
 export class DrugStockComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerPharmacyLabels();
+
 
   private readonly pharmacyService = inject(PharmacyService);
 
