@@ -1,0 +1,96 @@
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { Router, provideRouter } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
+import { InvoiceListComponent } from './invoice-list.component';
+import { BillingService } from '../../../core/services/billing.service';
+import { Invoice } from '../../../core/models/billing.model';
+import { registerAppLocales } from '../../../core/locale';
+
+const UUID = '123e4567-e89b-12d3-a456-426614174000';
+
+describe('InvoiceListComponent', () => {
+  beforeAll(() => registerAppLocales());
+  let billing: jasmine.SpyObj<BillingService>;
+  let router: Router;
+
+  function setup() {
+    billing = jasmine.createSpyObj<BillingService>('BillingService', ['search', 'overdueCount', 'createFromContract']);
+    billing.overdueCount.and.returnValue(of({ overdue: 2 }));
+    TestBed.configureTestingModule({
+      imports: [InvoiceListComponent],
+      providers: [provideNoopAnimations(), provideRouter([]), { provide: BillingService, useValue: billing }],
+    });
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    return TestBed.createComponent(InvoiceListComponent).componentInstance;
+  }
+
+  it('charge le nombre de factures en retard', () => {
+    const c = setup();
+    c.ngOnInit();
+    expect(c.overdue()).toBe(2);
+  });
+
+  it('retombe à 0 si le compteur échoue', () => {
+    const c = setup();
+    billing.overdueCount.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    c.ngOnInit();
+    expect(c.overdue()).toBe(0);
+  });
+
+  it('convertit le décalage du tableau en numéro de page', () => {
+    const c = setup();
+    billing.search.and.returnValue(of({ content: [{ id: 'a' } as Invoice], totalElements: 41, number: 2, size: 20 }));
+    c.load({ first: 40, rows: 20 });
+    expect(billing.search).toHaveBeenCalledWith(2, 20, null);
+    expect(c.total()).toBe(41);
+    expect(c.invoices().length).toBe(1);
+    expect(c.loading()).toBeFalse();
+  });
+
+  it('un changement de filtre revient à la première page', () => {
+    const c = setup();
+    billing.search.and.returnValue(of({ content: [], totalElements: 0, number: 0, size: 20 }));
+    c.load({ first: 40, rows: 20 });
+    c.onStatusChange('PAID');
+    expect(billing.search).toHaveBeenCalledWith(0, 20, 'PAID');
+  });
+
+  it('message dédié sur 403 (module non souscrit)', () => {
+    const c = setup();
+    billing.search.and.returnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+    c.load({ first: 0, rows: 20 });
+    expect(c.error()).toBe('Accès refusé au module Facturation');
+  });
+
+  it('valide le contrat avant de générer', () => {
+    const c = setup();
+    c.generate();
+    expect(billing.createFromContract).not.toHaveBeenCalled();
+    c.contractForm.patchValue({ contractId: 'pas-un-uuid', customerName: 'X' });
+    expect(c.contractForm.controls.contractId.invalid).toBeTrue();
+  });
+
+  it('génère l\'échéance puis ouvre le brouillon', () => {
+    const c = setup();
+    billing.createFromContract.and.returnValue(of({ id: 'gen' } as Invoice));
+    c.contractDialog.set(true);
+    c.contractForm.patchValue({ contractId: ` ${UUID} `.trim(), customerName: ' Hôpital ', installments: 4, customerVat: '' });
+    c.generate();
+    expect(billing.createFromContract).toHaveBeenCalledWith(
+      jasmine.objectContaining({ contractId: UUID, installments: 4, customerName: 'Hôpital', customerVat: null }));
+    expect(c.contractDialog()).toBeFalse();
+    expect(router.navigate).toHaveBeenCalledWith(['/billing', 'gen']);
+  });
+
+  it('affiche l\'erreur de génération dans le dialogue', () => {
+    const c = setup();
+    billing.createFromContract.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'Contrat soldé' } })));
+    c.contractForm.patchValue({ contractId: UUID, customerName: 'X' });
+    c.generate();
+    expect(c.dialogError()).toBe('Contrat soldé');
+    expect(c.generating()).toBeFalse();
+  });
+});
