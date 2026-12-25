@@ -42,6 +42,12 @@ Brancher un nouvel objet ne doit demander **qu'une déclaration + une recette fi
 **Décisions d'architecture**
 - Les définitions restent **par service** (simple, déjà livré). L'unification se fait **dans le frontend** par le registre. Une table centrale unique (auth-service) est possible plus tard mais demande une migration des définitions : à ne faire que si la configuration multi-services devient pénible (D9).
 
+## 1 ter. Décisions confirmées par le métier
+
+- **Stockage = JSON** (colonne `custom_fields` JSONB) en SaaS **et** en installation sur le serveur d'un hôpital : un seul code, aucune modification de structure à chaud, aucun droit de modification de structure pour l'application.
+- **Pas de lecture directe de la base** par les hôpitaux : ils passent par l'application et les exports. Conséquences : **pas de vues SQL de reporting** à générer ; la valeur des champs configurables passe par les **exports** (Excel des études/avis, profils d'export comptable) et par la **recherche/filtre dans l'application** — ils montent en priorité dans la phase D. Un index n'est créé que sur les rares champs filtrés souvent (migration contrôlée).
+- Un champ devenu indispensable à tous les établissements est promu en colonne native par une migration normale.
+
 ## 2. Principes (proposés)
 
 1. **Un seul moteur** : `custom-fields` partout ; pas de mécanisme parallèle.
