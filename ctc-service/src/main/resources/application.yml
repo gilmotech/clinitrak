@@ -23,7 +23,20 @@ spring:
 clinitrak:
   fields:
     base-path: /api/v1/ctc/field-definitions
-    object-types: CTC_STUDY
+    object-types: CTC_STUDY,CTC_CONTRACT,CTC_DESK_REQUEST,CTC_MONITORING_VISIT,CTC_QUALITY_EVENT,CTC_STATISTICS_REQUEST
+    values-path: /api/v1/ctc/custom-values
+    tables:
+      CTC_CONTRACT: ctc_financial_contracts
+      CTC_DESK_REQUEST: ctc_desk_requests
+      CTC_MONITORING_VISIT: ctc_monitoring_visits
+      CTC_QUALITY_EVENT: ctc_quality_events
+      CTC_STATISTICS_REQUEST: ctc_statistics_requests
+    write-roles:
+      CTC_CONTRACT: "ROLE_CTC_MANAGER,ROLE_CTC_PM,ROLE_CTC_COFI"
+      CTC_DESK_REQUEST: "ROLE_CTC_MANAGER,ROLE_CTC_PM,ROLE_CTC_CRA"
+      CTC_MONITORING_VISIT: "ROLE_CTC_MANAGER,ROLE_CTC_PM,ROLE_CTC_CRA"
+      CTC_QUALITY_EVENT: "ROLE_CTC_MANAGER,ROLE_CTC_PM,ROLE_CTC_CRA"
+      CTC_STATISTICS_REQUEST: "ROLE_CTC_MANAGER,ROLE_CTC_PM,ROLE_CTC_CRA"
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}

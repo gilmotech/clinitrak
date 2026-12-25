@@ -50,7 +50,18 @@ clinitrak:
     root-domain: ${CLINITRAK_ROOT_DOMAIN:clinitrak.be}
   fields:
     base-path: /api/v1/ethics/field-definitions
-    object-types: ETHICS_REVIEW
+    object-types: ETHICS_REVIEW,ETHICS_MEETING,ETHICS_ANNUAL_REPORT,ETHICS_CORRESPONDENCE,ETHICS_COMMITTEE_MEMBER
+    values-path: /api/v1/ethics/custom-values
+    tables:
+      ETHICS_MEETING: meetings
+      ETHICS_ANNUAL_REPORT: annual_reports
+      ETHICS_CORRESPONDENCE: correspondence
+      ETHICS_COMMITTEE_MEMBER: committee_members
+    write-roles:
+      ETHICS_MEETING: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
+      ETHICS_ANNUAL_REPORT: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
+      ETHICS_CORRESPONDENCE: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
+      ETHICS_COMMITTEE_MEMBER: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
   cors:
     allowed-origins:
       - ${CORS_ORIGIN_1:http://localhost:4200}

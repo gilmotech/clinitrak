@@ -6,4 +6,5 @@
     <include file="V1__init_ctc.sql" relativeToChangelogFile="true"/>
     <include file="V2__custom_fields.sql" relativeToChangelogFile="true"/>
     <include file="V3__contract_billing_plan.sql" relativeToChangelogFile="true"/>
+    <include file="V4__custom_fields_objects.sql" relativeToChangelogFile="true"/>
 </databaseChangeLog>

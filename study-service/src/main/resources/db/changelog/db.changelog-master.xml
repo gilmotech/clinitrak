@@ -17,4 +17,5 @@
     <!-- V2 : champs configurables -->
     <include file="V2__custom_fields.sql" relativeToChangelogFile="true"/>
 
+    <include file="V3__custom_fields_objects.sql" relativeToChangelogFile="true"/>
 </databaseChangeLog>

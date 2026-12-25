@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,7 +23,8 @@ import javax.sql.DataSource;
  */
 @AutoConfiguration
 @ConditionalOnBean({FieldTenantResolver.class, DataSource.class})
-@Import(FieldDefinitionController.class)
+@EnableConfigurationProperties(CustomValuesProperties.class)
+@Import({FieldDefinitionController.class, CustomValuesController.class})
 public class CustomFieldsAutoConfiguration {
 
     /** @return persistance JDBC des définitions */
@@ -55,5 +57,20 @@ public class CustomFieldsAutoConfiguration {
     @ConditionalOnMissingBean
     public CustomFields customFields(FieldDefinitionService service, FieldTenantResolver tenantResolver) {
         return new CustomFields(service, tenantResolver);
+    }
+
+    /** @return accès JDBC aux valeurs {@code custom_fields} */
+    @Bean
+    @ConditionalOnMissingBean
+    public CustomValuesStore customValuesStore(JdbcClient jdbcClient, ObjectMapper mapper) {
+        return new JdbcCustomValuesStore(jdbcClient, mapper);
+    }
+
+    /** @return lecture/écriture générique des champs configurables des objets déclarés */
+    @Bean
+    @ConditionalOnMissingBean
+    public CustomValuesService customValuesService(CustomValuesStore store, CustomFields customFields,
+                                                   FieldTenantResolver tenantResolver, CustomValuesProperties properties) {
+        return new CustomValuesService(store, customFields, tenantResolver, properties);
     }
 }

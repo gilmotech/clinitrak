@@ -20,6 +20,16 @@ spring:
         max-page-size: 100
 
 clinitrak:
+  fields:
+    base-path: /api/v1/billing/field-definitions
+    object-types: INVOICE
+    values-path: /api/v1/billing/custom-values
+    tables:
+      INVOICE: invoices
+    write-roles:
+      INVOICE: "ROLE_CTC_COFI,ROLE_CTC_PM"
+    write-guards:
+      INVOICE: "status=DRAFT"
   billing:
     # Clé AES-256 (exactement 32 caractères) qui chiffre les jetons des destinations d'export ; vide = jetons refusés
     secret-key: ${BILLING_SECRET_KEY:}

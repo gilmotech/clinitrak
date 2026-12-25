@@ -13,4 +13,5 @@
     <include file="classpath:db/changelog/V2__tenant_isolation.sql"
              relativeToChangelogFile="false"/>
 
+    <include file="classpath:db/changelog/V3__custom_fields.sql" relativeToChangelogFile="false"/>
 </databaseChangeLog>

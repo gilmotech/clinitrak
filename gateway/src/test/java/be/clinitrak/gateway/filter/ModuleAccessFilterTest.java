@@ -116,6 +116,19 @@ class ModuleAccessFilterTest {
     }
 
     @Test
+    @DisplayName("valeurs des champs configurables : lecture selon le module de l'objet, modification = option CUSTOM_FIELDS")
+    void customValuesOption() {
+        call("/api/v1/billing/custom-values/INVOICE/abc", Set.of("BILLING"));
+        assertThat(passed).isTrue();
+
+        passed.set(false);
+        call(HttpMethod.PUT, "/api/v1/billing/custom-values/INVOICE/abc", Set.of("BILLING"));
+        assertThat(passed).isFalse();
+        call(HttpMethod.PUT, "/api/v1/billing/custom-values/INVOICE/abc", Set.of("BILLING", "CUSTOM_FIELDS"));
+        assertThat(passed).isTrue();
+    }
+
+    @Test
     @DisplayName("champs configurables : lecture selon le module de l'objet, modification = option CUSTOM_FIELDS")
     void customFieldsOption() {
         call("/api/v1/ethics/field-definitions", Set.of("ETHICS"));

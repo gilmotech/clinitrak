@@ -37,7 +37,14 @@ clinitrak:
     root-domain: ${CLINITRAK_ROOT_DOMAIN:clinitrak.be}
   fields:
     base-path: /api/v1/studies/field-definitions
-    object-types: STUDY
+    object-types: STUDY,STUDY_CONTACT,STUDY_SUBMISSION
+    values-path: /api/v1/studies/custom-values
+    tables:
+      STUDY_CONTACT: study_contacts
+      STUDY_SUBMISSION: submissions
+    write-roles:
+      STUDY_CONTACT: "ROLE_STUDY_COORDINATOR,ROLE_CTC_MANAGER"
+      STUDY_SUBMISSION: "ROLE_STUDY_COORDINATOR,ROLE_CTC_MANAGER"
   cors:
     allowed-origins:
       - ${CORS_ORIGIN_1:http://localhost:4200}

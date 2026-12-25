@@ -35,6 +35,14 @@ minio:
   bucket: ${MINIO_BUCKET:clinitrak-documents}
 
 clinitrak:
+  fields:
+    base-path: /api/v1/documents/field-definitions
+    object-types: DOCUMENT
+    values-path: /api/v1/documents/custom-values
+    tables:
+      DOCUMENT: documents
+    write-roles:
+      DOCUMENT: "ROLE_STUDY_COORDINATOR,ROLE_CTC_MANAGER,ROLE_CE_SECRETARY"
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
