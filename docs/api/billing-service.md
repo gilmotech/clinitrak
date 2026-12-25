@@ -100,6 +100,25 @@ restent comptablement pertinents) dont la date d'émission est dans `[from, to]`
   codes TVA SAP) et l'UBL/Peppol (obligatoire en Belgique pour le B2B depuis 2026) : tous deux exigent des données que le service
   n'a pas (adresses structurées, identifiant Peppol, plan comptable du client). Le CSV peut servir de base à un import SAP configuré
   par l'intégrateur ; sinon écrire un exporteur dédié dès que le format cible est connu.
+### Profils d'export (colonnes au choix)
+
+`/api/v1/billing/export-profiles` (rôles financiers : CTC_COFI, CTC_PM, ADMIN_TENANT, SUPER_ADMIN) : le métier compose son export.
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/columns` | Catalogue des colonnes (code stable, libellé, niveau `DOCUMENT`/`LINE`, type) |
+| GET / POST | `/` | Lister / créer un profil (201) |
+| PUT / DELETE | `/{id}` | Remplacer / supprimer (suppression logique) |
+| GET | `/{id}/file?from=&to=` | Fichier de la période (un an maximum) |
+
+Un profil (table `export_profiles`, V7, propre au tenant, nom unique insensible à la casse) fixe : le **format** (`csv`/`json`), la **granularité**
+(`LINE` = une ligne par ligne de facture, `DOCUMENT` = une par document ; les colonnes de niveau ligne sont refusées en `DOCUMENT`), les
+**colonnes dans l'ordre** avec **en-tête personnalisé** (libellé du catalogue par défaut ; en-têtes distincts), le séparateur de colonnes
+(`;` `,` tabulation `|`), la décimale (`.` ou `,`, différente du séparateur) et le **signe négatif des notes de crédit** (oui/non). 24 colonnes
+au catalogue (numéro, statut, dates, client, TVA client, étude, contrat, devise, totaux, ligne, description, quantité, prix, taux, montants de ligne…).
+Les codes de colonne sont stockés dans les profils : ne jamais les renommer. Mêmes protections CSV que le format fixe (formules neutralisées,
+guillemets). Écran : « Profils d'export » dans la liste de facturation. **Pas encore** : envoi automatique du fichier (e-mail, webhook, SFTP).
+
 - Pas de marquage « déjà exporté » : l'export est rejouable par période (à cadrer avec la comptabilité).
 
 ## Génération depuis un contrat CTC (`POST /from-contract`)

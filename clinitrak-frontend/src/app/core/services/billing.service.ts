@@ -10,6 +10,8 @@ import {
   InvoiceRequest,
   InvoiceStatus,
   Page,
+  ExportColumnInfo,
+  ExportProfile,
 } from '../models/billing.model';
 
 /**
@@ -24,6 +26,7 @@ export class BillingService {
 
   /** URL de base des factures. */
   private readonly API = `${environment.apiBaseUrl}/v1/billing/invoices`;
+  private readonly PROFILES = `${environment.apiBaseUrl}/v1/billing/export-profiles`;
 
   /**
    * Recherche paginée des factures du tenant.
@@ -83,6 +86,34 @@ export class BillingService {
   /** @returns formats d'export comptable disponibles (ex. csv, json) */
   exportFormats(): Observable<string[]> {
     return this.http.get<string[]>(`${this.API}/exports`);
+  }
+
+  /** @returns colonnes exportables */
+  exportColumns(): Observable<ExportColumnInfo[]> {
+    return this.http.get<ExportColumnInfo[]>(`${this.PROFILES}/columns`);
+  }
+
+  /** @returns profils d'export de l'établissement */
+  exportProfiles(): Observable<ExportProfile[]> {
+    return this.http.get<ExportProfile[]>(`${this.PROFILES}`);
+  }
+
+  /** @param profile profil à créer (sans id) ou à remplacer (avec id) @returns le profil enregistré */
+  saveExportProfile(profile: ExportProfile): Observable<ExportProfile> {
+    return profile.id
+      ? this.http.put<ExportProfile>(`${this.PROFILES}/${profile.id}`, profile)
+      : this.http.post<ExportProfile>(`${this.PROFILES}`, profile);
+  }
+
+  /** @param id profil à supprimer */
+  deleteExportProfile(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.PROFILES}/${id}`);
+  }
+
+  /** @param id profil @param from première date d'émission @param to dernière date incluse @returns le fichier */
+  runExportProfile(id: string, from: string, to: string): Observable<Blob> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.get(`${this.PROFILES}/${id}/file`, { params, responseType: 'blob' });
   }
 
   /** @param format format @param from première date d'émission (AAAA-MM-JJ) @param to dernière date incluse @returns le fichier */

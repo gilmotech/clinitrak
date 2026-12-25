@@ -62,6 +62,22 @@ public class InvoiceExportService {
             throw new BillingException("Format d'export inconnu : " + format + " (disponibles : " + String.join(", ", formats()) + ")",
                 HttpStatus.NOT_FOUND);
         }
+        List<Invoice> documents = documents(from, to);
+        String name = "export-facturation-" + from + "_" + to + "." + exporter.extension();
+        return new ExportFile(name, exporter.contentType(), exporter.export(documents));
+    }
+
+    /**
+     * Documents numérotés du tenant courant dont la date d'émission est dans la période, avec le numéro de la facture corrigée
+     * renseigné pour les notes de crédit. Partagé par les exports de format fixe et par les profils.
+     *
+     * @param from première date d'émission incluse
+     * @param to   dernière date d'émission incluse
+     * @return documents triés par date puis numéro
+     * @throws BillingException 400 si la période est invalide ou dépasse {@link #MAX_DAYS} jours, 403 sans tenant
+     */
+    @Transactional(readOnly = true)
+    public List<Invoice> documents(LocalDate from, LocalDate to) {
         if (from == null || to == null || to.isBefore(from)) {
             throw new BillingException("Période invalide : « from » et « to » sont obligatoires et « to » ne précède pas « from »", HttpStatus.BAD_REQUEST);
         }
@@ -80,7 +96,6 @@ public class InvoiceExportService {
                     id -> invoices.findActive(id, tenant).map(Invoice::getInvoiceNumber).orElse(null)));
             }
         }
-        String name = "export-facturation-" + from + "_" + to + "." + exporter.extension();
-        return new ExportFile(name, exporter.contentType(), exporter.export(documents));
+        return documents;
     }
 }

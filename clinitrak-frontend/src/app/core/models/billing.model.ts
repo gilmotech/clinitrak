@@ -104,6 +104,33 @@ export const DRAFT_NOTIFICATION_ROLE_OPTIONS = [
   { value: 'ROLE_ADMIN_TENANT', label: 'Administrateurs de l\'établissement' },
 ];
 
+/** Colonne du catalogue d'export. */
+export interface ExportColumnInfo {
+  code: string;
+  label: string;
+  level: 'DOCUMENT' | 'LINE';
+  kind: 'TEXT' | 'NUMBER' | 'DATE';
+}
+
+/** Colonne choisie dans un profil (en-tête vide = libellé du catalogue). */
+export interface ExportProfileColumn {
+  code: string;
+  header: string | null;
+}
+
+/** Profil d'export sauvegardé. */
+export interface ExportProfile {
+  id?: string;
+  name: string;
+  description: string | null;
+  format: 'csv' | 'json';
+  granularity: 'LINE' | 'DOCUMENT';
+  delimiter: string;
+  decimalSeparator: string;
+  creditNoteNegative: boolean;
+  columns: ExportProfileColumn[];
+}
+
 /** Page Spring Data. */
 export interface Page<T> {
   content: T[];

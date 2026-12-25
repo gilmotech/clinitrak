@@ -21,6 +21,12 @@ export const BILLING_ROUTES: Routes = [
     title: 'CliniTrak — Paramètres de facturation',
   },
   {
+    path: 'exports',
+    loadComponent: () =>
+      import('./export-profiles/export-profiles.component').then(m => m.ExportProfilesComponent),
+    title: 'CliniTrak — Profils d’export',
+  },
+  {
     path: ':id/edit',
     loadComponent: () =>
       import('./invoice-form/invoice-form.component').then(m => m.InvoiceFormComponent),

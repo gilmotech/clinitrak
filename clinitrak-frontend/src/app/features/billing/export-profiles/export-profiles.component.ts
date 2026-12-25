@@ -1,0 +1,325 @@
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ButtonModule } from 'primeng/button';
+import { BillingService } from '../../../core/services/billing.service';
+import { ExportColumnInfo, ExportProfile, ExportProfileColumn } from '../../../core/models/billing.model';
+
+/** Séparateurs de colonnes proposés (le serveur n'en admet pas d'autres). */
+export const DELIMITERS = [
+  { value: ';', label: 'Point-virgule ;' },
+  { value: ',', label: 'Virgule ,' },
+  { value: '\t', label: 'Tabulation' },
+  { value: '|', label: 'Barre verticale |' },
+];
+
+/**
+ * Profils d'export comptable : le métier choisit et ordonne les colonnes, renomme les en-têtes, règle le format et les
+ * séparateurs, sauvegarde le profil sous un nom, puis télécharge un export sur une période. Le serveur revalide tout.
+ */
+@Component({
+  selector: 'app-export-profiles',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink, ButtonModule],
+  template: `
+    <div class="tw-space-y-6 tw-max-w-5xl">
+      <div class="tw-flex tw-items-center tw-justify-between">
+        <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Profils d'export comptable</h2>
+        <a routerLink="/billing" class="tw-text-sm tw-text-blue-600">← Retour à la liste</a>
+      </div>
+
+      @if (message()) {
+        <div class="tw-p-3 tw-rounded-lg tw-text-sm" [class]="isError() ? 'tw-bg-red-50 tw-text-red-700' : 'tw-bg-green-50 tw-text-green-700'">{{ message() }}</div>
+      }
+
+      <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-3">
+        <div class="tw-flex tw-items-center tw-justify-between">
+          <h3 class="tw-font-semibold tw-text-gray-700">Profils sauvegardés</h3>
+          <p-button label="Nouveau profil" icon="pi pi-plus" size="small" severity="secondary" [outlined]="true" (onClick)="newProfile()" />
+        </div>
+        @for (p of profiles(); track p.id) {
+          <div class="tw-flex tw-items-center tw-justify-between tw-border-b tw-py-2 tw-text-sm">
+            <span><b>{{ p.name }}</b> — {{ p.format }}, {{ p.columns.length }} colonne(s){{ p.description ? ' — ' + p.description : '' }}</span>
+            <span class="tw-flex tw-gap-1">
+              <p-button label="Modifier" size="small" severity="secondary" [text]="true" (onClick)="edit(p)" />
+              <p-button label="Supprimer" size="small" severity="danger" [text]="true" (onClick)="remove(p)" />
+            </span>
+          </div>
+        } @empty {
+          <p class="tw-text-sm tw-text-gray-500">Aucun profil : créez-en un pour choisir vos colonnes.</p>
+        }
+      </section>
+
+      @if (draft(); as d) {
+        <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-4">
+          <h3 class="tw-font-semibold tw-text-gray-700">{{ d.id ? 'Modifier le profil' : 'Nouveau profil' }}</h3>
+          <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-3 tw-gap-3">
+            <div class="md:tw-col-span-2">
+              <label class="tw-text-sm tw-font-medium">Nom *</label>
+              <input class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="d.name" />
+            </div>
+            <div>
+              <label class="tw-text-sm tw-font-medium">Format</label>
+              <select class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="d.format">
+                <option value="csv">CSV</option><option value="json">JSON</option>
+              </select>
+            </div>
+            <div class="md:tw-col-span-3">
+              <label class="tw-text-sm tw-font-medium">Description</label>
+              <input class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="d.description" />
+            </div>
+            <div>
+              <label class="tw-text-sm tw-font-medium">Une ligne par</label>
+              <select class="tw-w-full tw-border tw-rounded tw-p-2" [ngModel]="d.granularity" (ngModelChange)="setGranularity($event)">
+                <option value="LINE">ligne de facture</option><option value="DOCUMENT">document</option>
+              </select>
+            </div>
+            @if (d.format === 'csv') {
+              <div>
+                <label class="tw-text-sm tw-font-medium">Séparateur de colonnes</label>
+                <select class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="d.delimiter">
+                  @for (o of delimiters; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                </select>
+              </div>
+              <div>
+                <label class="tw-text-sm tw-font-medium">Séparateur décimal</label>
+                <select class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="d.decimalSeparator">
+                  <option value=".">Point .</option><option value=",">Virgule ,</option>
+                </select>
+              </div>
+            }
+            <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm md:tw-col-span-3">
+              <input type="checkbox" [(ngModel)]="d.creditNoteNegative" />
+              Montants des notes de crédit en négatif
+            </label>
+          </div>
+
+          <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4">
+            <div>
+              <h4 class="tw-text-sm tw-font-semibold tw-mb-2">Colonnes disponibles</h4>
+              <div class="tw-max-h-80 tw-overflow-auto tw-border tw-rounded tw-p-2 tw-space-y-1">
+                @for (c of available(); track c.code) {
+                  <div class="tw-flex tw-items-center tw-justify-between tw-text-sm">
+                    <span>{{ c.label }} <span class="tw-text-xs tw-text-gray-400">{{ c.level === 'LINE' ? '(ligne)' : '' }}</span></span>
+                    <p-button icon="pi pi-plus" size="small" [text]="true" (onClick)="add(c)" />
+                  </div>
+                }
+              </div>
+            </div>
+            <div>
+              <h4 class="tw-text-sm tw-font-semibold tw-mb-2">Colonnes exportées (dans l'ordre)</h4>
+              <div class="tw-max-h-80 tw-overflow-auto tw-border tw-rounded tw-p-2 tw-space-y-1">
+                @for (col of d.columns; track col.code; let i = $index) {
+                  <div class="tw-flex tw-items-center tw-gap-1 tw-text-sm">
+                    <span class="tw-w-40 tw-truncate" [title]="label(col.code)">{{ label(col.code) }}</span>
+                    <input class="tw-flex-1 tw-border tw-rounded tw-p-1" placeholder="En-tête (par défaut : libellé)" [(ngModel)]="col.header" />
+                    <p-button icon="pi pi-arrow-up" size="small" [text]="true" [disabled]="i === 0" (onClick)="move(i, -1)" />
+                    <p-button icon="pi pi-arrow-down" size="small" [text]="true" [disabled]="i === d.columns.length - 1" (onClick)="move(i, 1)" />
+                    <p-button icon="pi pi-times" size="small" severity="danger" [text]="true" (onClick)="removeColumn(i)" />
+                  </div>
+                } @empty {
+                  <p class="tw-text-xs tw-text-gray-500">Ajoutez des colonnes depuis la liste de gauche.</p>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="tw-flex tw-justify-end tw-gap-2">
+            <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="draft.set(null)" />
+            <p-button label="Enregistrer le profil" icon="pi pi-save" [loading]="busy()" [disabled]="!valid() || busy()" (onClick)="save()" />
+          </div>
+        </section>
+      }
+
+      <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-3">
+        <h3 class="tw-font-semibold tw-text-gray-700">Exporter une période</h3>
+        <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-4 tw-gap-3 tw-items-end">
+          <div>
+            <label class="tw-text-sm tw-font-medium">Profil</label>
+            <select class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="runProfileId">
+              <option value="">— choisir —</option>
+              @for (p of profiles(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+            </select>
+          </div>
+          <div>
+            <label class="tw-text-sm tw-font-medium">Du</label>
+            <input type="date" class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="from" />
+          </div>
+          <div>
+            <label class="tw-text-sm tw-font-medium">Au</label>
+            <input type="date" class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="to" />
+          </div>
+          <p-button label="Télécharger" icon="pi pi-download" [disabled]="!runProfileId || !from || !to || busy()" (onClick)="run()" />
+        </div>
+        <p class="tw-text-xs tw-text-gray-500">Documents numérotés dont la date d'émission est dans la période (un an maximum).</p>
+      </section>
+    </div>
+  `,
+})
+export class ExportProfilesComponent implements OnInit {
+
+  private readonly billing = inject(BillingService);
+
+  readonly delimiters = DELIMITERS;
+  readonly catalogue = signal<ExportColumnInfo[]>([]);
+  readonly profiles = signal<ExportProfile[]>([]);
+  readonly draft = signal<ExportProfile | null>(null);
+  readonly busy = signal(false);
+  readonly message = signal<string | null>(null);
+  readonly isError = signal(false);
+  runProfileId = '';
+  from = '';
+  to = '';
+
+  /** Colonnes du catalogue pas encore choisies (et compatibles avec la granularité du profil en cours). */
+  readonly available = computed(() => {
+    const d = this.draft();
+    if (!d) {
+      return [];
+    }
+    const chosen = new Set(d.columns.map(c => c.code));
+    return this.catalogue().filter(c => !chosen.has(c.code) && (d.granularity === 'LINE' || c.level === 'DOCUMENT'));
+  });
+
+  ngOnInit(): void {
+    const year = new Date().getFullYear();
+    this.from = `${year}-01-01`;
+    this.to = `${year}-12-31`;
+    this.billing.exportColumns().subscribe({ next: c => this.catalogue.set(c), error: e => this.fail(e, 'Catalogue indisponible') });
+    this.reload();
+  }
+
+  /** Recharge les profils. */
+  reload(): void {
+    this.billing.exportProfiles().subscribe({ next: p => this.profiles.set(p), error: e => this.fail(e, 'Chargement impossible') });
+  }
+
+  /** Démarre un profil vide. */
+  newProfile(): void {
+    this.draft.set({
+      name: '', description: null, format: 'csv', granularity: 'LINE', delimiter: ';', decimalSeparator: '.',
+      creditNoteNegative: true, columns: [],
+    });
+  }
+
+  /** @param p profil à modifier (copie de travail) */
+  edit(p: ExportProfile): void {
+    this.draft.set({ ...p, columns: p.columns.map(c => ({ ...c })) });
+  }
+
+  /** @param label libellé du catalogue pour un code */
+  label(code: string): string {
+    return this.catalogue().find(c => c.code === code)?.label ?? code;
+  }
+
+  /** @param c colonne à ajouter en fin de liste */
+  add(c: ExportColumnInfo): void {
+    this.draft.update(d => (d ? { ...d, columns: [...d.columns, { code: c.code, header: null }] } : d));
+  }
+
+  /** @param index rang à retirer */
+  removeColumn(index: number): void {
+    this.draft.update(d => (d ? { ...d, columns: d.columns.filter((_, i) => i !== index) } : d));
+  }
+
+  /** @param index rang @param delta -1 (monter) ou +1 (descendre) */
+  move(index: number, delta: number): void {
+    this.draft.update(d => {
+      if (!d) {
+        return d;
+      }
+      const cols = [...d.columns];
+      [cols[index], cols[index + delta]] = [cols[index + delta], cols[index]];
+      return { ...d, columns: cols };
+    });
+  }
+
+  /** Passer en granularité DOCUMENT retire les colonnes de niveau ligne. */
+  setGranularity(value: 'LINE' | 'DOCUMENT'): void {
+    this.draft.update(d => {
+      if (!d) {
+        return d;
+      }
+      const lineCodes = new Set(this.catalogue().filter(c => c.level === 'LINE').map(c => c.code));
+      return { ...d, granularity: value, columns: value === 'DOCUMENT' ? d.columns.filter(c => !lineCodes.has(c.code)) : d.columns };
+    });
+  }
+
+  /** Nom renseigné, au moins une colonne, séparateurs distincts : le serveur revalide. */
+  valid(): boolean {
+    const d = this.draft();
+    return !!d && d.name.trim().length > 0 && d.columns.length > 0 && !(d.format === 'csv' && d.delimiter === d.decimalSeparator);
+  }
+
+  /** Enregistre le profil en cours. */
+  save(): void {
+    const d = this.draft();
+    if (!d || !this.valid()) {
+      return;
+    }
+    const body: ExportProfile = {
+      ...d, name: d.name.trim(), description: d.description?.trim() || null,
+      columns: d.columns.map((c: ExportProfileColumn) => ({ code: c.code, header: c.header?.trim() || null })),
+    };
+    this.busy.set(true);
+    this.billing.saveExportProfile(body).subscribe({
+      next: saved => {
+        this.busy.set(false);
+        this.draft.set(null);
+        this.runProfileId = saved.id ?? '';
+        this.show('Profil enregistré', false);
+        this.reload();
+      },
+      error: e => { this.busy.set(false); this.fail(e, 'Enregistrement impossible'); },
+    });
+  }
+
+  /** @param p profil à supprimer */
+  remove(p: ExportProfile): void {
+    if (!p.id || !window.confirm(`Supprimer le profil « ${p.name} » ?`)) {
+      return;
+    }
+    this.billing.deleteExportProfile(p.id).subscribe({
+      next: () => { this.show('Profil supprimé', false); this.reload(); },
+      error: e => this.fail(e, 'Suppression impossible'),
+    });
+  }
+
+  /** Télécharge l'export de la période selon le profil choisi. */
+  run(): void {
+    const p = this.profiles().find(x => x.id === this.runProfileId);
+    if (!p?.id) {
+      return;
+    }
+    this.busy.set(true);
+    this.billing.runExportProfile(p.id, this.from, this.to).subscribe({
+      next: blob => {
+        this.busy.set(false);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${p.name.replace(/[^A-Za-z0-9._-]+/g, '_')}_${this.from}_${this.to}.${p.format}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: e => { this.busy.set(false); this.fail(e, 'Export impossible'); },
+    });
+  }
+
+  private fail(e: HttpErrorResponse, fallback: string): void {
+    if (e.error instanceof Blob) {
+      e.error.text().then(t => {
+        try { this.show(JSON.parse(t).detail ?? fallback, true); } catch { this.show(fallback, true); }
+      });
+    } else {
+      this.show(e.error?.detail ?? fallback, true);
+    }
+  }
+
+  private show(text: string, error: boolean): void {
+    this.message.set(text);
+    this.isError.set(error);
+  }
+}
