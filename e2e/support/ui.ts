@@ -59,8 +59,10 @@ export async function choose(page: Page, select: Locator, optionLabel: string): 
 /** Saisit une date `jj/mm/aaaa` dans un `p-calendar` (champ texte) et ferme le calendrier. */
 export async function fillCalendar(calendar: Locator, ddmmyyyy: string): Promise<void> {
   const input = calendar.locator('input').first();
-  await input.fill(ddmmyyyy);
-  await input.press('Escape');
+  await input.click();
+  await input.fill('');
+  await input.pressSequentially(ddmmyyyy, { delay: 15 });   // le p-calendar n'analyse la saisie qu'aux évènements clavier
+  await input.press('Tab');                                  // la perte de focus valide la date et referme le calendrier
 }
 
 /** Saisit un nombre dans un `p-inputNumber`. */
