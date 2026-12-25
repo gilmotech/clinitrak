@@ -71,7 +71,8 @@ services:
       - clinitrak-net
 
   minio:
-    image: minio/minio:latest
+    # minio/minio n'est plus publié sur Docker Hub (ni quay.io sans compte) : image Chainguard, surchargeable par MINIO_IMAGE
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
     container_name: clinitrak-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -84,8 +85,8 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      # « mc » n'est pas présent dans toutes les versions de l'image : repli sur la sonde HTTP de MinIO
-      test: ["CMD-SHELL", "mc ready local || curl -fs http://localhost:9000/minio/health/live"]
+      # image sans curl ni wget : « mc » (présent) avec un alias créé à la volée
+      test: ["CMD-SHELL", "mc alias set h http://127.0.0.1:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\" >/dev/null 2>&1 && mc ready h"]
       interval: 15s
       timeout: 10s
       retries: 10
