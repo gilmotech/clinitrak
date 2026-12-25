@@ -559,7 +559,7 @@ services:
       context: .
       dockerfile: deploy/Dockerfile
       args:
-        SERVICE: gateway-service
+        SERVICE: gateway
     container_name: clinitrak-gateway
     restart: unless-stopped
     environment:
