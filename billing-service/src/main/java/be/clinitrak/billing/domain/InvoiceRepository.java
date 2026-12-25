@@ -22,9 +22,15 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
         SELECT i FROM Invoice i WHERE i.tenantId = :tenantId AND i.deletedAt IS NULL
           AND (:status IS NULL OR i.status = :status)
           AND (:studyId IS NULL OR i.studyId = :studyId)
+          AND (:docType IS NULL OR i.docType = :docType)
         ORDER BY i.createdAt DESC""")
     Page<Invoice> search(@Param("tenantId") String tenantId, @Param("status") InvoiceStatus status,
-                         @Param("studyId") String studyId, Pageable pageable);
+                         @Param("studyId") String studyId, @Param("docType") DocumentType docType, Pageable pageable);
+
+    /** Notes de crédit non supprimées d'une facture (annulées comprises : à filtrer par l'appelant). */
+    @Query("SELECT i FROM Invoice i WHERE i.tenantId = :tenantId AND i.creditedInvoiceId = :invoiceId "
+        + "AND i.deletedAt IS NULL ORDER BY i.createdAt")
+    java.util.List<Invoice> findCreditNotes(@Param("tenantId") String tenantId, @Param("invoiceId") UUID invoiceId);
 
     /** Nombre de factures non annulées déjà générées pour un contrat. */
     @Query("SELECT COUNT(i) FROM Invoice i WHERE i.tenantId = :tenantId AND i.contractId = :contractId "

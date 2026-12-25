@@ -3,6 +3,9 @@
 /** Statuts d'une facture. */
 export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'CANCELLED';
 
+/** Nature du document. */
+export type DocumentType = 'INVOICE' | 'CREDIT_NOTE';
+
 /** Ligne de facture renvoyée par l'API (montants calculés par le serveur). */
 export interface InvoiceLine {
   position: number;
@@ -18,6 +21,9 @@ export interface InvoiceLine {
 export interface Invoice {
   id: string;
   invoiceNumber: string | null;
+  docType: DocumentType;
+  /** Pour une note de crédit : la facture corrigée. */
+  creditedInvoiceId: string | null;
   status: InvoiceStatus;
   customerName: string;
   customerVat: string | null;
@@ -56,6 +62,12 @@ export interface InvoiceRequest {
   dueDate?: string | null;
   notes?: string | null;
   lines: InvoiceLineRequest[];
+}
+
+/** Création d'une note de crédit ; sans lignes, crédit total du solde. */
+export interface CreditNoteRequest {
+  reason: string;
+  lines?: InvoiceLineRequest[];
 }
 
 /** Génération d'une échéance depuis un contrat CTC. */

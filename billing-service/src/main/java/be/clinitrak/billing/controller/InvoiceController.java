@@ -1,6 +1,8 @@
 package be.clinitrak.billing.controller;
 
+import be.clinitrak.billing.domain.DocumentType;
 import be.clinitrak.billing.domain.InvoiceStatus;
+import be.clinitrak.billing.dto.CreditNoteRequest;
 import be.clinitrak.billing.dto.InvoiceActionRequest;
 import be.clinitrak.billing.dto.InvoiceRequest;
 import be.clinitrak.billing.dto.InvoiceResponse;
@@ -15,6 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -33,8 +36,9 @@ public class InvoiceController {
     /** Recherche paginée. */
     @GetMapping
     public Page<InvoiceResponse> search(@RequestParam(required = false) InvoiceStatus status,
-                                        @RequestParam(required = false) String studyId, Pageable pageable) {
-        return service.search(status, studyId, pageable);
+                                        @RequestParam(required = false) String studyId,
+                                        @RequestParam(required = false) DocumentType type, Pageable pageable) {
+        return service.search(status, studyId, type, pageable);
     }
 
     /** Nombre de factures en retard. */
@@ -85,6 +89,19 @@ public class InvoiceController {
     @PostMapping("/{id}/pay")
     public InvoiceResponse pay(@PathVariable UUID id, @Valid @RequestBody(required = false) InvoiceActionRequest action) {
         return service.markPaid(id, action);
+    }
+
+    /** Crée le brouillon d'une note de crédit sur une facture émise ou payée. */
+    @PostMapping("/{id}/credit-notes")
+    public ResponseEntity<InvoiceResponse> creditNote(@PathVariable UUID id, @Valid @RequestBody CreditNoteRequest request,
+                                                      Authentication auth) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createCreditNote(id, request, auth.getName()));
+    }
+
+    /** Notes de crédit d'une facture. */
+    @GetMapping("/{id}/credit-notes")
+    public List<InvoiceResponse> creditNotes(@PathVariable UUID id) {
+        return service.creditNotes(id);
     }
 
     /** Annulation (motif obligatoire). */

@@ -68,14 +68,17 @@ import {
         </ng-template>
         <ng-template pTemplate="body" let-inv>
           <tr class="tw-cursor-pointer" (click)="open(inv)">
-            <td class="tw-font-mono">{{ inv.invoiceNumber ?? '—' }}</td>
+            <td class="tw-font-mono">
+              {{ inv.invoiceNumber ?? '—' }}
+              @if (inv.docType === 'CREDIT_NOTE') { <span class="tw-text-xs tw-text-orange-600">(crédit)</span> }
+            </td>
             <td>{{ inv.customerName }}</td>
             <td class="tw-font-mono tw-text-xs">{{ inv.studyId ?? '—' }}</td>
             <td>{{ inv.issueDate ? (inv.issueDate | date:'dd/MM/yyyy') : '—' }}</td>
             <td [class.tw-text-red-600]="inv.overdue">
               {{ inv.dueDate ? (inv.dueDate | date:'dd/MM/yyyy') : '—' }}
             </td>
-            <td class="tw-text-right">{{ inv.totalInclVat | currency:inv.currency:'symbol':'1.2-2':'fr-BE' }}</td>
+            <td class="tw-text-right">{{ inv.docType === 'CREDIT_NOTE' ? '− ' : '' }}{{ inv.totalInclVat | currency:inv.currency:'symbol':'1.2-2':'fr-BE' }}</td>
             <td><p-tag [value]="label(inv.status)" [severity]="severity(inv.status)" /></td>
           </tr>
         </ng-template>

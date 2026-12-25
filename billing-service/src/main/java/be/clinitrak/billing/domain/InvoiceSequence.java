@@ -24,10 +24,15 @@ public class InvoiceSequence {
     @Column(name = "year")
     private int year;
 
+    /** Série : {@code INVOICE} ou {@code CREDIT_NOTE}. */
+    @Id
+    @Column(name = "doc_type", length = 12)
+    private String docType = DocumentType.INVOICE.name();
+
     @Column(name = "last_value", nullable = false)
     private int lastValue;
 
     /** Clé composite. */
-    public record Key(String tenantId, int year) implements Serializable {
+    public record Key(String tenantId, int year, String docType) implements Serializable {
     }
 }

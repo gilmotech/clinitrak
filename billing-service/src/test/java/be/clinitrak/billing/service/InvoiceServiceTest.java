@@ -35,7 +35,8 @@ class InvoiceServiceTest {
     Clock clock = Clock.fixed(Instant.parse("2026-12-24T10:00:00Z"), ZoneOffset.UTC);
     InvoiceService service;
     be.clinitrak.billing.client.ContractClient contractClient = mock(be.clinitrak.billing.client.ContractClient.class);
-    InvoiceSequence seq;
+    java.util.Map<String, InvoiceSequence> seqs = new java.util.HashMap<>();
+    java.util.List<Invoice> saved = new java.util.ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -47,13 +48,19 @@ class InvoiceServiceTest {
                 inv.setId(UUID.randomUUID());
             }
             when(repo.findActive(inv.getId(), "t1")).thenReturn(Optional.of(inv));
+            if (!saved.contains(inv)) {
+                saved.add(inv);
+            }
             return inv;
         });
-        when(seqRepo.lockFor(eq("t1"), anyInt())).thenAnswer(i -> Optional.ofNullable(seq));
+        when(seqRepo.lockFor(eq("t1"), anyInt(), anyString())).thenAnswer(i -> Optional.ofNullable(seqs.get((String) i.getArgument(2))));
         when(seqRepo.saveAndFlush(any())).thenAnswer(i -> {
-            seq = i.getArgument(0);
-            return seq;
+            InvoiceSequence s = i.getArgument(0);
+            seqs.put(s.getDocType(), s);
+            return s;
         });
+        when(repo.findCreditNotes(eq("t1"), any())).thenAnswer(i -> saved.stream()
+            .filter(n -> i.getArgument(1).equals(n.getCreditedInvoiceId())).toList());
     }
 
     @AfterEach
@@ -177,5 +184,64 @@ class InvoiceServiceTest {
         var zero = contract("ACTIVE", "0");
         when(contractClient.get(zero.id())).thenReturn(zero);
         assertThatThrownBy(() -> service.createFromContract(fromContract(zero.id(), 1), "u")).isInstanceOf(BillingException.class);
+    }
+
+    private UUID issued(String price) {
+        UUID id = service.create(request("1", price, "21"), "u").id();
+        service.issue(id, null);
+        return id;
+    }
+
+    private be.clinitrak.billing.dto.CreditNoteRequest credit(String reason, String... prices) {
+        return new be.clinitrak.billing.dto.CreditNoteRequest(reason, java.util.Arrays.stream(prices)
+            .map(p -> new InvoiceLineRequest("Remise", BigDecimal.ONE, new BigDecimal(p), new BigDecimal("21"))).toList());
+    }
+
+    @Test
+    @DisplayName("Note de crédit totale : copie les lignes, série NC- distincte, montants positifs liés à la facture")
+    void fullCreditNote() {
+        UUID id = issued("100");
+        InvoiceResponse n = service.createCreditNote(id, credit("Erreur de facturation"), "u");
+        assertThat(n.docType()).isEqualTo(DocumentType.CREDIT_NOTE);
+        assertThat(n.creditedInvoiceId()).isEqualTo(id);
+        assertThat(n.totalExclVat()).isEqualByComparingTo("100.00");
+        assertThat(n.totalInclVat()).isEqualByComparingTo("121.00");
+        assertThat(n.contractId()).isNull();
+        assertThat(n.notes()).isEqualTo("Erreur de facturation");
+        assertThat(service.issue(n.id(), null).invoiceNumber()).isEqualTo("NC-2026-00001");
+        // la série des factures n'est pas consommée par les notes
+        assertThat(service.issue(service.create(request("1", "10", "21"), "u").id(), null).invoiceNumber()).isEqualTo("2026-00002");
+    }
+
+    @Test
+    @DisplayName("Notes de crédit partielles : le cumul ne dépasse jamais la facture ; une note annulée libère son montant")
+    void partialCap() {
+        UUID id = issued("100");   // 100 HT / 121 TTC
+        service.createCreditNote(id, credit("Remise", "60"), "u");
+        assertThatThrownBy(() -> service.createCreditNote(id, credit("Trop", "50"), "u"))
+            .satisfies(e -> assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        // crédit total refusé dès qu'une note active existe
+        assertThatThrownBy(() -> service.createCreditNote(id, credit("Tout"), "u")).isInstanceOf(BillingException.class);
+        // 40 passe (cumul 100 = facture)
+        InvoiceResponse second = service.createCreditNote(id, credit("Solde", "40"), "u");
+        assertThat(second.totalExclVat()).isEqualByComparingTo("40.00");
+        // annuler le brouillon libère le montant
+        service.cancel(second.id(), new InvoiceActionRequest(null, "erreur"));
+        assertThat(service.createCreditNote(id, credit("Reprise", "40"), "u").status()).isEqualTo(InvoiceStatus.DRAFT);
+    }
+
+    @Test
+    @DisplayName("Une note de crédit exige une facture émise ou payée, ne se crédite pas, ne se paie pas et ne se modifie pas")
+    void creditNoteGuards() {
+        UUID draft = service.create(request("1", "100", "21"), "u").id();
+        assertThatThrownBy(() -> service.createCreditNote(draft, credit("x", "10"), "u")).isInstanceOf(BillingException.class);
+        UUID id = issued("100");
+        service.markPaid(id, null);
+        UUID note = service.createCreditNote(id, credit("Remise", "10"), "u").id();   // payée : autorisé
+        assertThatThrownBy(() -> service.createCreditNote(note, credit("x", "1"), "u")).isInstanceOf(BillingException.class);
+        assertThatThrownBy(() -> service.update(note, request("1", "1", "21"))).isInstanceOf(BillingException.class);
+        service.issue(note, null);
+        assertThatThrownBy(() -> service.markPaid(note, null)).isInstanceOf(BillingException.class);
+        assertThatThrownBy(() -> service.cancel(note, new InvoiceActionRequest(null, "x"))).isInstanceOf(BillingException.class);
     }
 }

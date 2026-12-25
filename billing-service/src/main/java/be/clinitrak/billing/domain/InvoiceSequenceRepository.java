@@ -13,6 +13,7 @@ public interface InvoiceSequenceRepository extends JpaRepository<InvoiceSequence
 
     /** Lit le compteur avec verrou d'écriture. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT s FROM InvoiceSequence s WHERE s.tenantId = :tenantId AND s.year = :year")
-    Optional<InvoiceSequence> lockFor(@Param("tenantId") String tenantId, @Param("year") int year);
+    @Query("SELECT s FROM InvoiceSequence s WHERE s.tenantId = :tenantId AND s.year = :year AND s.docType = :docType")
+    Optional<InvoiceSequence> lockFor(@Param("tenantId") String tenantId, @Param("year") int year,
+                                      @Param("docType") String docType);
 }

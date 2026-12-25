@@ -7,5 +7,7 @@
 
     <!-- Schéma initial du billing-service -->
     <include file="classpath:db/changelog/V1__init_billing.sql" relativeToChangelogFile="false"/>
+    <!-- Notes de crédit -->
+    <include file="classpath:db/changelog/V2__credit_notes.sql" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

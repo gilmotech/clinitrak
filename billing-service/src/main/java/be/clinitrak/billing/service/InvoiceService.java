@@ -1,6 +1,7 @@
 package be.clinitrak.billing.service;
 
 import be.clinitrak.billing.domain.*;
+import be.clinitrak.billing.dto.CreditNoteRequest;
 import be.clinitrak.billing.dto.InvoiceActionRequest;
 import be.clinitrak.billing.dto.InvoiceLineRequest;
 import be.clinitrak.billing.dto.InvoiceRequest;
@@ -73,6 +74,62 @@ public class InvoiceService {
         return create(request, createdBy);
     }
 
+    /**
+     * Crée le brouillon d'une note de crédit sur une facture émise ou payée. Règles (à valider par la comptabilité) :
+     * <ul>
+     *   <li>sans lignes, la note crédite l'intégralité de la facture, à condition qu'aucune autre note active n'existe ;</li>
+     *   <li>avec des lignes, le cumul des notes non annulées ne peut dépasser la facture (HT et TTC) ;</li>
+     *   <li>la note est numérotée {@code NC-AAAA-NNNNN} à l'émission, dans une série distincte ; montants stockés en positif ;</li>
+     *   <li>une note ne se paie pas, ne s'annule pas une fois émise et son brouillon ne se modifie pas (le supprimer et recréer).</li>
+     * </ul>
+     */
+    @Transactional
+    public InvoiceResponse createCreditNote(UUID invoiceId, CreditNoteRequest r, String createdBy) {
+        Invoice original = find(invoiceId);
+        if (original.getDocType() != DocumentType.INVOICE) {
+            throw new BillingException("Une note de crédit ne peut pas être créditée", HttpStatus.CONFLICT);
+        }
+        if (original.getStatus() != InvoiceStatus.ISSUED && original.getStatus() != InvoiceStatus.PAID) {
+            throw new BillingException("Seule une facture émise ou payée peut être créditée", HttpStatus.CONFLICT);
+        }
+        List<Invoice> active = invoices.findCreditNotes(original.getTenantId(), original.getId()).stream()
+            .filter(n -> n.getStatus() != InvoiceStatus.CANCELLED).toList();
+        boolean full = r.lines() == null || r.lines().isEmpty();
+        if (full && !active.isEmpty()) {
+            throw new BillingException("Des notes de crédit existent déjà : précisez les lignes à créditer", HttpStatus.CONFLICT);
+        }
+        List<InvoiceLineRequest> lines = full ? original.getLines().stream()
+            .map(l -> new InvoiceLineRequest(l.getDescription(), l.getQuantity(), l.getUnitPrice(), l.getVatRate())).toList()
+            : r.lines();
+        Invoice note = new Invoice();
+        note.setTenantId(original.getTenantId());
+        note.setCreatedBy(createdBy);
+        note.setDocType(DocumentType.CREDIT_NOTE);
+        note.setCreditedInvoiceId(original.getId());
+        note.setCustomerName(original.getCustomerName());
+        note.setCustomerVat(original.getCustomerVat());
+        note.setCustomerAddress(original.getCustomerAddress());
+        note.setStudyId(original.getStudyId());
+        note.setCurrency(original.getCurrency());
+        note.setNotes(r.reason().trim());
+        applyLines(note, lines);
+        BigDecimal creditedExcl = active.stream().map(Invoice::getTotalExclVat).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal creditedIncl = active.stream().map(Invoice::getTotalInclVat).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (creditedExcl.add(note.getTotalExclVat()).compareTo(original.getTotalExclVat()) > 0
+            || creditedIncl.add(note.getTotalInclVat()).compareTo(original.getTotalInclVat()) > 0) {
+            throw new BillingException("Le cumul des notes de crédit dépasserait le montant de la facture "
+                + original.getInvoiceNumber(), HttpStatus.CONFLICT);
+        }
+        return view(invoices.save(note));
+    }
+
+    /** Notes de crédit (non supprimées) d'une facture. */
+    @Transactional(readOnly = true)
+    public List<InvoiceResponse> creditNotes(UUID invoiceId) {
+        Invoice original = find(invoiceId);
+        return invoices.findCreditNotes(original.getTenantId(), original.getId()).stream().map(this::view).toList();
+    }
+
     /** Création d'un brouillon. */
     @Transactional
     public InvoiceResponse create(InvoiceRequest request, String createdBy) {
@@ -88,6 +145,9 @@ public class InvoiceService {
     public InvoiceResponse update(UUID id, InvoiceRequest request) {
         Invoice invoice = find(id);
         requireStatus(invoice, InvoiceStatus.DRAFT, "Seul un brouillon est modifiable");
+        if (invoice.getDocType() == DocumentType.CREDIT_NOTE) {
+            throw new BillingException("Une note de crédit ne se modifie pas : supprimez le brouillon et recréez-le", HttpStatus.CONFLICT);
+        }
         apply(invoice, request);
         return view(invoice);
     }
@@ -108,8 +168,8 @@ public class InvoiceService {
 
     /** Recherche paginée. */
     @Transactional(readOnly = true)
-    public Page<InvoiceResponse> search(InvoiceStatus status, String studyId, Pageable pageable) {
-        return invoices.search(tenant(), status, studyId, pageable).map(this::view);
+    public Page<InvoiceResponse> search(InvoiceStatus status, String studyId, DocumentType docType, Pageable pageable) {
+        return invoices.search(tenant(), status, studyId, docType, pageable).map(this::view);
     }
 
     /** Émission : numéro attribué, facture figée. */
@@ -121,13 +181,14 @@ public class InvoiceService {
         if (issueDate.isAfter(today())) {
             throw new BillingException("La date d'émission ne peut pas être dans le futur", HttpStatus.BAD_REQUEST);
         }
-        if (invoice.getDueDate() != null && invoice.getDueDate().isBefore(issueDate)) {
+        if (invoice.getDocType() == DocumentType.INVOICE && invoice.getDueDate() != null
+            && invoice.getDueDate().isBefore(issueDate)) {
             throw new BillingException("L'échéance est antérieure à la date d'émission", HttpStatus.BAD_REQUEST);
         }
         if (invoice.getTotalInclVat().signum() <= 0) {
             throw new BillingException("Une facture à zéro ne peut pas être émise", HttpStatus.CONFLICT);
         }
-        invoice.setInvoiceNumber(nextNumber(invoice.getTenantId(), issueDate.getYear()));
+        invoice.setInvoiceNumber(nextNumber(invoice.getTenantId(), issueDate.getYear(), invoice.getDocType()));
         invoice.setIssueDate(issueDate);
         invoice.setStatus(InvoiceStatus.ISSUED);
         return view(invoice);
@@ -137,6 +198,9 @@ public class InvoiceService {
     @Transactional
     public InvoiceResponse markPaid(UUID id, InvoiceActionRequest action) {
         Invoice invoice = find(id);
+        if (invoice.getDocType() == DocumentType.CREDIT_NOTE) {
+            throw new BillingException("Une note de crédit ne se paie pas", HttpStatus.CONFLICT);
+        }
         requireStatus(invoice, InvoiceStatus.ISSUED, "Seule une facture émise peut être marquée payée");
         LocalDate paid = action != null && action.date() != null ? action.date() : today();
         if (paid.isAfter(today()) || paid.isBefore(invoice.getIssueDate())) {
@@ -151,6 +215,9 @@ public class InvoiceService {
     @Transactional
     public InvoiceResponse cancel(UUID id, InvoiceActionRequest action) {
         Invoice invoice = find(id);
+        if (invoice.getDocType() == DocumentType.CREDIT_NOTE && invoice.getStatus() != InvoiceStatus.DRAFT) {
+            throw new BillingException("Une note de crédit émise ne s'annule pas : émettez une facture rectificative", HttpStatus.CONFLICT);
+        }
         if (invoice.getStatus() == InvoiceStatus.PAID || invoice.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BillingException("Une facture payée ou déjà annulée ne peut plus être annulée", HttpStatus.CONFLICT);
         }
@@ -179,11 +246,16 @@ public class InvoiceService {
         invoice.setCurrency(r.currency() == null ? "EUR" : r.currency());
         invoice.setDueDate(r.dueDate());
         invoice.setNotes(r.notes());
+        applyLines(invoice, r.lines());
+    }
+
+    /** Remplace les lignes et recalcule les totaux (TVA arrondie par ligne). */
+    private void applyLines(Invoice invoice, List<InvoiceLineRequest> requests) {
         invoice.getLines().clear();
         BigDecimal excl = BigDecimal.ZERO;
         BigDecimal vat = BigDecimal.ZERO;
         int position = 1;
-        for (InvoiceLineRequest lr : r.lines()) {
+        for (InvoiceLineRequest lr : requests) {
             InvoiceLine line = new InvoiceLine();
             line.setInvoice(invoice);
             line.setPosition(position++);
@@ -212,16 +284,17 @@ public class InvoiceService {
         return excl.multiply(rate).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
-    private String nextNumber(String tenantId, int year) {
-        InvoiceSequence seq = sequences.lockFor(tenantId, year).orElseGet(() -> {
+    private String nextNumber(String tenantId, int year, DocumentType type) {
+        InvoiceSequence seq = sequences.lockFor(tenantId, year, type.name()).orElseGet(() -> {
             InvoiceSequence s = new InvoiceSequence();
             s.setTenantId(tenantId);
             s.setYear(year);
+            s.setDocType(type.name());
             return s;
         });
         seq.setLastValue(seq.getLastValue() + 1);
         sequences.saveAndFlush(seq);
-        return "%d-%05d".formatted(year, seq.getLastValue());
+        return type.format(year, seq.getLastValue());
     }
 
     private Invoice find(UUID id) {

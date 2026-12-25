@@ -7,6 +7,7 @@ import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { TagModule } from 'primeng/tag';
 import { ConfirmationService } from 'primeng/api';
 import { BillingService } from '../../../core/services/billing.service';
@@ -14,6 +15,7 @@ import {
   INVOICE_STATUS_LABEL,
   INVOICE_STATUS_SEVERITY,
   Invoice,
+  CreditNoteRequest,
 } from '../../../core/models/billing.model';
 
 /**
@@ -25,7 +27,7 @@ import {
   standalone: true,
   imports: [
     CommonModule, CurrencyPipe, DatePipe, FormsModule, RouterLink,
-    ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, TagModule,
+    ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, InputNumberModule, TagModule,
   ],
   providers: [ConfirmationService],
   template: `
@@ -41,7 +43,7 @@ import {
         <div class="tw-flex tw-items-start tw-justify-between tw-flex-wrap tw-gap-3">
           <div>
             <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">
-              {{ inv.invoiceNumber ? 'Facture ' + inv.invoiceNumber : 'Brouillon de facture' }}
+              {{ title(inv) }}
             </h2>
             <div class="tw-mt-2 tw-flex tw-items-center tw-gap-2">
               <p-tag [value]="statusLabel(inv)" [severity]="statusSeverity(inv)" />
@@ -51,18 +53,24 @@ import {
             </div>
           </div>
           <div class="tw-flex tw-gap-2 tw-flex-wrap">
-            @if (inv.status === 'DRAFT') {
+            @if (inv.status === 'DRAFT' && inv.docType === 'INVOICE') {
               <p-button label="Modifier" icon="pi pi-pencil" severity="secondary" [outlined]="true"
                         [routerLink]="['/billing', inv.id, 'edit']" />
+            }
+            @if (inv.status === 'DRAFT') {
               <p-button label="Supprimer" icon="pi pi-trash" severity="danger" [outlined]="true"
                         (onClick)="confirmDelete(inv)" />
               <p-button label="Émettre" icon="pi pi-send" [loading]="busy()" (onClick)="confirmIssue(inv)" />
             }
-            @if (inv.status === 'ISSUED') {
+            @if (inv.docType === 'INVOICE' && (inv.status === 'ISSUED' || inv.status === 'PAID')) {
+              <p-button label="Note de crédit" icon="pi pi-minus-circle" severity="secondary" [outlined]="true"
+                        (onClick)="openCreditDialog()" />
+            }
+            @if (inv.status === 'ISSUED' && inv.docType === 'INVOICE') {
               <p-button label="Marquer payée" icon="pi pi-check" severity="success" [loading]="busy()"
                         (onClick)="pay(inv)" />
             }
-            @if (inv.status === 'DRAFT' || inv.status === 'ISSUED') {
+            @if (inv.status === 'DRAFT' || (inv.status === 'ISSUED' && inv.docType === 'INVOICE')) {
               <p-button label="Annuler" icon="pi pi-times" severity="danger" [text]="true"
                         (onClick)="cancelDialog.set(true)" />
             }
@@ -123,11 +131,64 @@ import {
           </table>
         </section>
 
+        @if (inv.creditedInvoiceId) {
+          <p class="tw-text-sm">
+            Note de crédit de la <a [routerLink]="['/billing', inv.creditedInvoiceId]" class="tw-text-blue-600">facture d'origine</a>.
+          </p>
+        }
+
+        @if (creditNotes().length > 0) {
+          <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-text-sm">
+            <h3 class="tw-font-semibold tw-text-gray-700 tw-mb-2">Notes de crédit</h3>
+            <ul class="tw-space-y-1">
+              @for (n of creditNotes(); track n.id) {
+                <li class="tw-flex tw-justify-between">
+                  <a [routerLink]="['/billing', n.id]" class="tw-text-blue-600 tw-font-mono">{{ n.invoiceNumber ?? 'Brouillon' }}</a>
+                  <span>− {{ n.totalInclVat | currency:n.currency:'symbol':'1.2-2':'fr-BE' }}
+                    ({{ n.status === 'CANCELLED' ? 'annulée' : n.status === 'DRAFT' ? 'brouillon' : 'émise' }})</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
         @if (inv.notes) {
           <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-text-sm tw-whitespace-pre-line">{{ inv.notes }}</section>
         }
       }
     </div>
+
+    <p-dialog header="Note de crédit" [visible]="creditDialog()" (visibleChange)="creditDialog.set($event)"
+              [modal]="true" [style]="{ width: '34rem' }">
+      <div class="tw-space-y-3">
+        <p class="tw-text-xs tw-text-gray-500">
+          Sans montant, la note crédite la totalité de la facture (possible tant qu'aucune autre note n'existe).
+          Avec un montant, une seule ligne est créditée ; le cumul ne peut pas dépasser la facture.
+        </p>
+        <div>
+          <label class="tw-text-sm tw-font-medium">Motif (obligatoire)</label>
+          <input pInputText [(ngModel)]="creditReason" maxlength="500" class="tw-w-full" />
+        </div>
+        <div class="tw-grid tw-grid-cols-3 tw-gap-2">
+          <div class="tw-col-span-3">
+            <label class="tw-text-xs tw-text-gray-500">Libellé de la ligne (partiel)</label>
+            <input pInputText [(ngModel)]="creditDescription" maxlength="500" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-text-xs tw-text-gray-500">Montant HT</label>
+            <p-inputNumber [(ngModel)]="creditAmount" [min]="0" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-text-xs tw-text-gray-500">TVA %</label>
+            <p-inputNumber [(ngModel)]="creditVat" [min]="0" [max]="100" [maxFractionDigits]="2" styleClass="tw-w-full" />
+          </div>
+        </div>
+        <div class="tw-flex tw-justify-end tw-gap-2">
+          <p-button label="Retour" severity="secondary" [text]="true" (onClick)="creditDialog.set(false)" />
+          <p-button label="Créer le brouillon" [disabled]="!creditReason.trim() || busy()" (onClick)="createCreditNote()" />
+        </div>
+      </div>
+    </p-dialog>
 
     <p-dialog header="Annuler la facture" [visible]="cancelDialog()" (visibleChange)="cancelDialog.set($event)"
               [modal]="true" [style]="{ width: '30rem' }">
@@ -154,14 +215,75 @@ export class InvoiceDetailComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
   readonly cancelDialog = signal(false);
+  readonly creditDialog = signal(false);
+  readonly creditNotes = signal<Invoice[]>([]);
   reason = '';
+  creditReason = '';
+  creditDescription = '';
+  creditAmount: number | null = null;
+  creditVat: number | null = null;
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id')!;
     this.billing.get(id).subscribe({
-      next: inv => this.invoice.set(inv),
+      next: inv => {
+        this.invoice.set(inv);
+        this.loadCreditNotes(inv);
+      },
       error: (e: HttpErrorResponse) => this.error.set(e.status === 404 ? 'Facture introuvable' : (e.error?.detail ?? 'Chargement impossible')),
     });
+  }
+
+  /** Titre de l'écran selon le type de document et la présence d'un numéro. */
+  title(inv: Invoice): string {
+    const noun = inv.docType === 'CREDIT_NOTE' ? 'Note de crédit' : 'Facture';
+    return inv.invoiceNumber ? `${noun} ${inv.invoiceNumber}` : `Brouillon de ${noun.toLowerCase()}`;
+  }
+
+  /** Ouvre le dialogue de création d'une note de crédit. */
+  openCreditDialog(): void {
+    this.creditReason = '';
+    this.creditDescription = '';
+    this.creditAmount = null;
+    this.creditVat = null;
+    this.creditDialog.set(true);
+  }
+
+  /** Crée le brouillon de note de crédit (total, ou une ligne si un montant est saisi) puis l'ouvre. */
+  createCreditNote(): void {
+    const inv = this.invoice();
+    if (!inv || !this.creditReason.trim()) {
+      return;
+    }
+    const request: CreditNoteRequest = { reason: this.creditReason.trim() };
+    if (this.creditAmount != null && this.creditAmount > 0) {
+      request.lines = [{
+        description: this.creditDescription.trim() || 'Note de crédit',
+        quantity: 1,
+        unitPrice: this.creditAmount,
+        vatRate: this.creditVat ?? 0,
+      }];
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    this.billing.createCreditNote(inv.id, request).subscribe({
+      next: note => {
+        this.busy.set(false);
+        this.creditDialog.set(false);
+        this.router.navigate(['/billing', note.id]);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.creditDialog.set(false);
+        this.error.set(e.error?.detail ?? 'Création de la note de crédit impossible');
+      },
+    });
+  }
+
+  private loadCreditNotes(inv: Invoice): void {
+    if (inv.docType === 'INVOICE' && inv.status !== 'DRAFT' && inv.status !== 'CANCELLED') {
+      this.billing.creditNotes(inv.id).subscribe({ next: n => this.creditNotes.set(n), error: () => this.creditNotes.set([]) });
+    }
   }
 
   statusLabel(inv: Invoice): string {

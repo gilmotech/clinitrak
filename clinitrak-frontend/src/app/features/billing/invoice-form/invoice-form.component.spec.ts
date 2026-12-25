@@ -10,7 +10,7 @@ import { registerAppLocales } from '../../../core/locale';
 
 function invoice(over: Partial<Invoice> = {}): Invoice {
   return {
-    id: 'inv-1', invoiceNumber: null, status: 'DRAFT', customerName: 'Hôpital', customerVat: null,
+    id: 'inv-1', invoiceNumber: null, docType: 'INVOICE', creditedInvoiceId: null, status: 'DRAFT', customerName: 'Hôpital', customerVat: null,
     customerAddress: null, studyId: null, contractId: null, currency: 'EUR', issueDate: null, dueDate: null,
     paidAt: null, overdue: false, totalExclVat: 0, totalVat: 0, totalInclVat: 0, notes: null, cancelReason: null,
     lines: [{ position: 1, description: 'Visite', quantity: 2, unitPrice: 10, vatRate: 21, lineExcl: 20, lineVat: 4.2 }],

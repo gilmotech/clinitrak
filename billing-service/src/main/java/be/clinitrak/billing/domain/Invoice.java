@@ -24,6 +24,15 @@ public class Invoice extends BaseEntity {
     @Column(name = "invoice_number", length = 30)
     private String invoiceNumber;
 
+    /** Facture ou note de crédit. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "doc_type", nullable = false, length = 12, updatable = false)
+    private DocumentType docType = DocumentType.INVOICE;
+
+    /** Pour une note de crédit : la facture corrigée. */
+    @Column(name = "credited_invoice_id", updatable = false)
+    private java.util.UUID creditedInvoiceId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private InvoiceStatus status = InvoiceStatus.DRAFT;

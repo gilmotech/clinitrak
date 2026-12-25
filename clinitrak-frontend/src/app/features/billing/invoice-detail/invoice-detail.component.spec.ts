@@ -9,9 +9,9 @@ import { BillingService } from '../../../core/services/billing.service';
 import { Invoice } from '../../../core/models/billing.model';
 import { registerAppLocales } from '../../../core/locale';
 
-function invoice(status: Invoice['status'] = 'DRAFT'): Invoice {
+function invoice(status: Invoice['status'] = 'DRAFT', docType: Invoice['docType'] = 'INVOICE'): Invoice {
   return {
-    id: 'inv-1', invoiceNumber: status === 'DRAFT' ? null : '2026-00001', status, customerName: 'Hôpital',
+    id: 'inv-1', invoiceNumber: status === 'DRAFT' ? null : '2026-00001', docType, creditedInvoiceId: null, status, customerName: 'Hôpital',
     customerVat: null, customerAddress: null, studyId: null, contractId: null, currency: 'EUR', issueDate: null,
     dueDate: null, paidAt: null, overdue: false, totalExclVat: 100, totalVat: 21, totalInclVat: 121, notes: null,
     cancelReason: null, lines: [],
@@ -25,7 +25,8 @@ describe('InvoiceDetailComponent', () => {
   let router: Router;
 
   function setup() {
-    billing = jasmine.createSpyObj<BillingService>('BillingService', ['get', 'issue', 'pay', 'cancel', 'delete']);
+    billing = jasmine.createSpyObj<BillingService>('BillingService', ['get', 'issue', 'pay', 'cancel', 'delete', 'creditNotes', 'createCreditNote']);
+    billing.creditNotes.and.returnValue(of([]));
     TestBed.configureTestingModule({
       imports: [InvoiceDetailComponent],
       providers: [
@@ -114,5 +115,73 @@ describe('InvoiceDetailComponent', () => {
     f.componentInstance.confirmDelete(invoice());
     expect(billing.delete).toHaveBeenCalledWith('inv-1');
     expect(router.navigate).toHaveBeenCalledWith(['/billing']);
+  });
+
+  it('charge les notes de crédit d\'une facture émise, pas celles d\'un brouillon', () => {
+    const f = setup();
+    billing.get.and.returnValue(of(invoice('ISSUED')));
+    billing.creditNotes.and.returnValue(of([{ ...invoice('ISSUED', 'CREDIT_NOTE'), id: 'nc-1' }]));
+    f.detectChanges();
+    expect(billing.creditNotes).toHaveBeenCalledWith('inv-1');
+    expect(f.componentInstance.creditNotes().length).toBe(1);
+  });
+
+  it('ne cherche pas de notes de crédit pour un brouillon', () => {
+    const f = setup();
+    billing.get.and.returnValue(of(invoice('DRAFT')));
+    f.detectChanges();
+    expect(billing.creditNotes).not.toHaveBeenCalled();
+  });
+
+  it('note de crédit totale : seul le motif est envoyé', () => {
+    const f = setup();
+    billing.get.and.returnValue(of(invoice('ISSUED')));
+    billing.createCreditNote.and.returnValue(of({ ...invoice('DRAFT', 'CREDIT_NOTE'), id: 'nc-1' }));
+    f.detectChanges();
+    const c = f.componentInstance;
+    c.openCreditDialog();
+    c.creditReason = '  Erreur ';
+    c.createCreditNote();
+    expect(billing.createCreditNote).toHaveBeenCalledWith('inv-1', { reason: 'Erreur' });
+    expect(router.navigate).toHaveBeenCalledWith(['/billing', 'nc-1']);
+    expect(c.creditDialog()).toBeFalse();
+  });
+
+  it('note de crédit partielle : une ligne avec le montant et la TVA saisis', () => {
+    const f = setup();
+    billing.get.and.returnValue(of(invoice('PAID')));
+    billing.createCreditNote.and.returnValue(of({ ...invoice('DRAFT', 'CREDIT_NOTE'), id: 'nc-2' }));
+    f.detectChanges();
+    const c = f.componentInstance;
+    c.creditReason = 'Remise';
+    c.creditAmount = 25.5;
+    c.creditVat = 21;
+    c.createCreditNote();
+    expect(billing.createCreditNote).toHaveBeenCalledWith('inv-1', {
+      reason: 'Remise',
+      lines: [{ description: 'Note de crédit', quantity: 1, unitPrice: 25.5, vatRate: 21 }],
+    });
+  });
+
+  it('refuse de créer une note sans motif et affiche l\'erreur du serveur', () => {
+    const f = setup();
+    billing.get.and.returnValue(of(invoice('ISSUED')));
+    billing.createCreditNote.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'Cumul dépassé' } })));
+    f.detectChanges();
+    const c = f.componentInstance;
+    c.creditReason = ' ';
+    c.createCreditNote();
+    expect(billing.createCreditNote).not.toHaveBeenCalled();
+    c.creditReason = 'x';
+    c.createCreditNote();
+    expect(c.error()).toBe('Cumul dépassé');
+    expect(c.busy()).toBeFalse();
+  });
+
+  it('titre selon le type de document', () => {
+    const c = setup().componentInstance;
+    expect(c.title(invoice('ISSUED', 'CREDIT_NOTE'))).toBe('Note de crédit 2026-00001');
+    expect(c.title(invoice('DRAFT', 'CREDIT_NOTE'))).toBe('Brouillon de note de crédit');
+    expect(c.title(invoice('DRAFT'))).toBe('Brouillon de facture');
   });
 });

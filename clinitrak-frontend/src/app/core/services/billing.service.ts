@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  CreditNoteRequest,
   Invoice,
   InvoiceFromContractRequest,
   InvoiceRequest,
@@ -61,6 +62,16 @@ export class BillingService {
   /** @param request contrat source et paramètres @returns le brouillon de l'échéance suivante */
   createFromContract(request: InvoiceFromContractRequest): Observable<Invoice> {
     return this.http.post<Invoice>(`${this.API}/from-contract`, request);
+  }
+
+  /** @param id facture émise ou payée @param request motif et lignes éventuelles @returns le brouillon de note de crédit */
+  createCreditNote(id: string, request: CreditNoteRequest): Observable<Invoice> {
+    return this.http.post<Invoice>(`${this.API}/${id}/credit-notes`, request);
+  }
+
+  /** @param id facture @returns ses notes de crédit */
+  creditNotes(id: string): Observable<Invoice[]> {
+    return this.http.get<Invoice[]>(`${this.API}/${id}/credit-notes`);
   }
 
   /** @param id brouillon @param request nouveau contenu @returns le brouillon mis à jour */

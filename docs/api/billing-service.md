@@ -15,7 +15,7 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
 
 | Méthode | Chemin | Effet |
 |---|---|---|
-| GET | `/` | Recherche paginée (`status`, `studyId`, taille de page ≤ 100) |
+| GET | `/` | Recherche paginée (`status`, `studyId`, `type` = `INVOICE`/`CREDIT_NOTE`, taille de page ≤ 100) |
 | GET | `/overdue-count` | Nombre de factures émises en retard |
 | GET | `/{id}` | Détail (lignes, totaux, indicateur `overdue`) |
 | POST | `/` | Crée un **brouillon** (201) |
@@ -25,6 +25,8 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
 | POST | `/{id}/issue` | Émet : numéro attribué, facture figée. Corps facultatif `{ "date": "AAAA-MM-JJ" }` |
 | POST | `/{id}/pay` | Marque payée (date facultative) |
 | POST | `/{id}/cancel` | Annule ; `{ "reason": "…" }` obligatoire |
+| POST | `/{id}/credit-notes` | Crée le **brouillon** d'une note de crédit (201) : `{ reason, lines? }` |
+| GET | `/{id}/credit-notes` | Notes de crédit de la facture (annulées comprises) |
 
 ## Règles (à valider par le métier et la comptabilité)
 
@@ -38,6 +40,20 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
 - Une facture émise n'est plus modifiable ni supprimable. Émission refusée si total ≤ 0, date dans le futur ou échéance
   antérieure à l'émission. Paiement : date entre l'émission et aujourd'hui.
 - `studyId` et `contractId` sont de simples références (non vérifiées auprès de study/ctc-service).
+
+## Notes de crédit (`POST /{id}/credit-notes`)
+
+Une note de crédit est un document `docType = CREDIT_NOTE` (colonnes `doc_type`, `credited_invoice_id`, migration V2) qui corrige
+une facture **émise ou payée** sans la modifier. Choix par défaut, **à valider par la comptabilité** :
+
+- Montants stockés **en positif** ; le sens (crédit) est porté par le type. Les exports devront appliquer le signe.
+- **Série de numéros distincte** `NC-AAAA-NNNNN`, continue par tenant et par année d'émission (compteur par type).
+- Corps `{ reason (obligatoire), lines? }`. Sans lignes : crédit **total** (copie des lignes de la facture), refusé s'il existe
+  déjà une note active. Avec lignes : le cumul des notes non annulées ne dépasse jamais la facture, en HT **et** en TTC (409).
+- Cycle : `DRAFT` → `ISSUED` (même endpoint `issue`). Une note ne se paie pas, ne se modifie pas (supprimer le brouillon et
+  recréer) et, une fois émise, ne s'annule pas (une erreur se corrige par une facture rectificative). Un brouillon annulé libère son montant.
+- Une note de crédit ne crédite pas une autre note ; elle ne reprend pas `contractId` (les échéances de contrat ne sont pas rouvertes).
+- Le remboursement effectif n'est pas suivi (pas de statut « remboursée »).
 
 ## Génération depuis un contrat CTC (`POST /from-contract`)
 
@@ -60,7 +76,7 @@ Corps : `{ contractId, installments (1–120), customerName, customerVat?, custo
 ## À faire / limites
 
 - Génération automatique (planifiée) et calendrier réel (dates, jalons) : exige d'enrichir le contrat CTC ; job `MonthlyBillingJob` (batch) reste désactivé ; pas de lien retour contrat → factures.
-- Notes de crédit (aujourd'hui : annulation seulement), PDF de facture, envoi par e-mail, rappels de paiement.
+- PDF de facture, envoi par e-mail, rappels de paiement ; suivi du remboursement d'une note de crédit ; facture rectificative.
 - Mentions légales belges (communication structurée, coordonnées du vendeur, régimes de TVA particuliers) : à cadrer avec la comptabilité.
 - Export comptable ; tests d'intégration sur PostgreSQL (non exécutés : pas de Docker) ; la migration `V1__init_billing.sql` n'a jamais tourné.
 - Frontend : écrans livrés (`clinitrak-frontend/src/app/features/billing`), jamais compilés ni exécutés ; pas de téléchargement PDF, pas de recherche par client.
