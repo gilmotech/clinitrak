@@ -775,7 +775,7 @@ export class StudyDetailComponent implements OnInit {
 
   // ─── Permissions RBAC ───────────────────────────────────────
   protected readonly canEdit = hasAnyRole(
-    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
+    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.CTC_MANAGER, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
   );
 
   /** Contact dont le panneau de champs personnalisés est déplié. */

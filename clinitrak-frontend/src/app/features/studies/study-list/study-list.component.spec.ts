@@ -8,6 +8,8 @@ import { CustomFieldsApiService } from '../../../core/custom-fields/custom-field
 import { CustomValuesApiService } from '../../../core/custom-fields/custom-values-api.service';
 import { FileDownloadService } from '../../../core/services/file-download.service';
 import { StudyService } from '../../../core/services/study.service';
+import { SystemRole } from '../../../core/models/user.model';
+import { clearAuthState, setAuthenticated } from '../../../core/store/auth.store';
 import { StudyListComponent } from './study-list.component';
 
 describe('StudyListComponent', () => {
@@ -38,6 +40,32 @@ describe('StudyListComponent', () => {
       currentPage: { set(n: number): void; (): number };
     };
   }
+
+  describe('droits de création', () => {
+    afterEach(() => clearAuthState());
+
+    function hasNewButton(role: SystemRole): boolean {
+      setAuthenticated({ id: 'u', email: 'a@b.c', firstName: '', lastName: '', tenantId: 't', roles: [role], displayName: '' }, 'tok', 'r');
+      studies = jasmine.createSpyObj('StudyService', ['searchStudies', 'exportStudies']);
+      studies.searchStudies.and.returnValue(of({ content: [], totalElements: 0 } as unknown as PageResponse<never>));
+      TestBed.configureTestingModule({
+        imports: [NoopAnimationsModule],
+        providers: [
+          provideRouter([]),
+          { provide: StudyService, useValue: studies },
+          { provide: FileDownloadService, useValue: jasmine.createSpyObj('FileDownloadService', ['saveResponse', 'errorDetail']) },
+          { provide: CustomFieldsApiService, useValue: { definitions: () => of([]) } },
+          { provide: CustomValuesApiService, useValue: { supports: () => true, search: () => of({ ids: [], hasMore: false }) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(StudyListComponent);
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).textContent!.includes('Nouvelle étude');
+    }
+
+    it('CTC_MANAGER voit « Nouvelle étude »', () => expect(hasNewButton(SystemRole.CTC_MANAGER)).toBeTrue());
+    it('PHARMACIST ne voit pas « Nouvelle étude »', () => expect(hasNewButton(SystemRole.PHARMACIST)).toBeFalse());
+  });
 
   it('envoie le filtre de champ à la liste et revient à la première page', () => {
     const c = create();
