@@ -15,6 +15,6 @@ class BillingCustomFieldsConformanceTest extends CustomFieldsConformanceTest {
 
     @Override
     protected String lockedGuardValue() {
-        return "ISSUED";
+        return null;  // décision D4 : la comptabilité peut corriger après émission, pas de garde d'état
     }
 }

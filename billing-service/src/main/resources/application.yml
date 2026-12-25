@@ -28,8 +28,7 @@ clinitrak:
       INVOICE: invoices
     write-roles:
       INVOICE: "ROLE_CTC_COFI,ROLE_CTC_PM"
-    write-guards:
-      INVOICE: "status=DRAFT"
+    # Décision D4 : la comptabilité peut corriger les champs d'une facture après émission (aucune garde d'état)
   billing:
     # Clé AES-256 (exactement 32 caractères) qui chiffre les jetons des destinations d'export ; vide = jetons refusés
     secret-key: ${BILLING_SECRET_KEY:}

@@ -142,7 +142,7 @@ import {
           </table>
         </section>
 
-        <app-custom-values-panel objectType="INVOICE" [objectId]="inv.id" [editable]="inv.status === 'DRAFT' && canManage()" />
+        <app-custom-values-panel objectType="INVOICE" [objectId]="inv.id" [editable]="canManage()" />
 
         @if (inv.creditedInvoiceId) {
           <p class="tw-text-sm">

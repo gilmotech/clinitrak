@@ -68,6 +68,19 @@ Brancher un nouvel objet ne doit demander **qu'une déclaration + une recette fi
 - **Pas de lecture directe de la base** par les hôpitaux : ils passent par l'application et les exports. Conséquences : **pas de vues SQL de reporting** à générer ; la valeur des champs configurables passe par les **exports** (Excel des études/avis, profils d'export comptable) et par la **recherche/filtre dans l'application** — ils montent en priorité dans la phase D. Un index n'est créé que sur les rares champs filtrés souvent (migration contrôlée).
 - Un champ devenu indispensable à tous les établissements est promu en colonne native par une migration normale.
 
+## 1 quater. Décisions validées (2026-12-25) — réponses aux questions D1 à D9
+
+- **D1** : le périmètre s'étend aux **demandes d'échange** (portail externe) ; l'administration (utilisateurs, tenants) reste exclue.
+- **D2** : la création de champs reste réservée à l'option `CUSTOM_FIELDS` (proposition par défaut maintenue).
+- **D3** : hub unique « Personnalisation » ; libellés fixes via `LabelService`, champs ajoutés via `custom-fields` (proposition par défaut maintenue).
+- **D4** : **la comptabilité peut corriger les champs d'une facture après émission** (plus de garde d'état sur `INVOICE`) ; un champ obligatoire ajouté après coup reste non rétroactif. *Fait.*
+- **D5** : les champs configurables peuvent figurer sur le **PDF de facture et dans les e-mails** (par champ, option « imprimable » à ajouter ; jamais pour un champ sensible). La validation comptable des mentions reste à faire.
+- **D6** : un champ configurable peut être colonne d'un profil d'export comptable. *Fait.*
+- **D7** : un administrateur peut marquer un champ comme **sensible** librement (le drapeau est honoré).
+- **D8** : le portail d'échange devient personnalisable aussi en v2 (champs visibles et saisissables par des externes quand l'administrateur le décide).
+- **D9** : définitions **par service**, unification côté frontend.
+- Autres : exports Excel des études, avis et dossiers CTC **à créer** avec champs personnalisés en colonnes ; filtre par champ sur **toute** la liste des études (critère de recherche côté serveur) ; la bibliothèque `custom-fields` **livre ses migrations** ; boutons d'écriture des membres du comité masqués au secrétariat ; **pas d'exception** pour les champs sensibles dans les envois automatiques d'export.
+
 ## 2. Principes (proposés)
 
 1. **Un seul moteur** : `custom-fields` partout ; pas de mécanisme parallèle.
