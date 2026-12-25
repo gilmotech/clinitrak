@@ -71,6 +71,8 @@ export enum AlertType {
  * <p>Correspond à l'entité {@code InvestigationalDrug} côté pharmacy-service.
  */
 export interface InvestigationalDrug {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   id: string;
   studyId: string;
   drugName: string;

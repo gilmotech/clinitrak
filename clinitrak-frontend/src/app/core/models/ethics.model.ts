@@ -69,6 +69,8 @@ export enum TemplateType {
  * Réponse complète d'un avis CE.
  */
 export interface EthicsReviewResponse {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   id: string;
   tenantId: string;
   studyId: string;
@@ -192,6 +194,8 @@ export interface EthicsDashboardResponse {
  * Requête de création d'un avis CE.
  */
 export interface EthicsReviewCreateRequest {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   studyId: string;
   reviewType: ReviewType;
   submissionDate: string;

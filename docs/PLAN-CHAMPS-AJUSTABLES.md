@@ -1,6 +1,6 @@
 # Plan global — champs ajustables sur tous les modules (v2)
 
-Statut : **plan à valider**, rien n'est codé au-delà de l'existant décrit ci-dessous.
+Statut : **plan à valider**. **Phase A livrée en grande partie** (registre transposable, composant `app-dynamic-fields`, administration des champs, hub « Personnalisation », règle gateway générique ; branchée sur le formulaire/la fiche d'étude et la création d'un avis CE). Restent de la phase A : pas de formulaire existant pour créer un médicament ni un dossier CTC, et l'avis CE n'a pas d'écran de modification. Phases B à E non commencées.
 
 ## 1. Point de départ réel
 

@@ -66,8 +66,8 @@ Erreurs : 400 ProblemDetail listant les champs en cause **sans écho des valeurs
 
 - Migration et mapping JSONB jamais exécutés sur PostgreSQL (pas de Docker) ; tests unitaires seulement
   (validation, définitions, service d'étude).
-- Pas de recherche/tri sur les champs configurables, pas de versionnage des *valeurs*, pas de formulaires dynamiques
-  côté frontend (contrat ci-dessus ; à faire dans le chantier 4).
+- Pas de recherche/tri sur les champs configurables, pas de versionnage des *valeurs*.
+- Frontend : composant générique et administration livrés (voir ci-dessous) ; branchés sur le formulaire et la fiche d'étude et sur la création d'un avis CE. **Pas de formulaire existant** pour créer un médicament ni un dossier CTC (les modèles acceptent `customFields`, mais aucun écran ne les saisit), et pas d'écran de mise à jour de l'avis CE (le backend n'accepte les valeurs qu'à la création).
 - Le chemin des définitions dépend du module vendu : `/api/v1/studies/**` est protégé par CTC.
 
 ## Option payante `CUSTOM_FIELDS`
@@ -79,3 +79,21 @@ Module vendable autonome du catalogue (auth V5). La **modification des définiti
 - aucun champ nouveau ne peut être créé, ni modifié ou désactivé.
 Le contrôle est fait par la gateway : un appel direct à un service interne ne le contourne pas parce que les services
 ne sont pas exposés, mais les services eux-mêmes ne revérifient pas l'option.
+
+## Frontend transposable (registre)
+
+Tout est piloté par un **registre** : ni l'écran d'administration ni le composant de saisie ne connaissent les modules.
+
+1. **Déclarer** le type d'objet dans un fichier du module, ex. `features/studies/studies.custom-objects.ts` :
+   `{ objectType: 'STUDY', title: 'Études cliniques', module: ModuleCode.CTC, definitionsPath: '/v1/studies/field-definitions' }`,
+   puis l'ajouter à `provideCustomObjectTypes(...)` dans `app.config.ts`. L'objet apparaît seul dans **Administration → Personnalisation → Champs configurables**
+   (visible si le module vendable est actif).
+2. **Saisir** : `<app-dynamic-fields objectType="STUDY" [(values)]="customFields" (validChange)="valid.set($event)" />` à placer dans le formulaire
+   (hors d'un `<form [formGroup]>` n'est pas nécessaire : les champs sont autonomes). Inclure `customFields` dans la requête de création/mise à jour.
+3. **Afficher** : `<app-dynamic-fields objectType="STUDY" [values]="obj.customFields" [readonly]="true" />`.
+4. Côté serveur : recette « Brancher un nouvel objet » ci-dessus. La **gateway** protège déjà tout `/api/v1/<module>/field-definitions/**` (écriture = option `CUSTOM_FIELDS`) sans nouvelle règle.
+
+Comportement : seuls les champs **ajoutés et actifs** sont affichés (les champs natifs gardent leur place dans le formulaire) ; la validation (obligatoire, longueurs, bornes, format, choix)
+reprend celle du serveur pour guider la saisie, **le serveur fait foi** ; un champ dont l'utilisateur n'a pas le droit d'écriture s'affiche en lecture seule ; une erreur de
+chargement n'empêche pas d'enregistrer l'objet. L'administration est en lecture seule sans l'option `CUSTOM_FIELDS` ou sans rôle administrateur ; le marquage « sensible » n'y est pas proposé
+(non pris en compte par les exports et l'audit) et une valeur existante est conservée.

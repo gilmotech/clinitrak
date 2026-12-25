@@ -227,6 +227,8 @@ export interface StatisticsRequest {
 
 /** Étude dont le CUSL est promoteur. */
 export interface SponsorStudy {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   id: string;
   studyId: string;
   projectManagerId?: string;

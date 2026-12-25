@@ -1,3 +1,4 @@
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
 import { LabelPipe } from '../../../core/labels/labels.service';
 import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
@@ -38,7 +39,7 @@ import {
 @Component({
   selector: 'app-ethics-review-form',
   standalone: true,
-  imports: [LabelPipe, 
+  imports: [DynamicFieldsComponent, LabelPipe, 
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,
@@ -313,6 +314,8 @@ import {
 
                 </form>
 
+                <app-dynamic-fields objectType="ETHICS_REVIEW" [(values)]="customFields" (validChange)="customFieldsValid.set($event)" />
+
                 <div class="tw-flex tw-justify-between tw-pt-2">
                   <p-button
                     label="Précédent"
@@ -324,7 +327,7 @@ import {
                     label="Soumettre l'avis"
                     icon="pi pi-check"
                     [loading]="isSubmitting()"
-                    [disabled]="createForm.invalid"
+                    [disabled]="createForm.invalid || !customFieldsValid()"
                     (onClick)="onCreateSubmit()"
                   />
                 </div>
@@ -339,6 +342,10 @@ import {
   `,
 })
 export class EthicsReviewFormComponent implements OnInit {
+  /** Champs configurables de l'avis (saisie à la création). */
+  protected readonly customFields = signal<Record<string, unknown>>({});
+  protected readonly customFieldsValid = signal(true);
+
   /** Libellés du module (personnalisables par établissement). */
   protected readonly labels = registerEthicsLabels();
 
@@ -457,6 +464,7 @@ export class EthicsReviewFormComponent implements OnInit {
       submissionDate: this.formatDate(raw.submissionDate),
       rapporteurName: raw.rapporteurName || undefined,
       comments:       raw.comments || undefined,
+      customFields:   this.customFields(),
     };
 
     this.isSubmitting.set(true);

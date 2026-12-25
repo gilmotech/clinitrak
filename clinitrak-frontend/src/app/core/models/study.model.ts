@@ -107,6 +107,8 @@ export interface StudySummaryResponse {
 
 /** Détail complet d'une étude. */
 export interface StudyResponse {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   id: string;
   tenantId: string;
   studyNumber: string;
@@ -241,6 +243,8 @@ export interface StudySearchCriteria {
 
 /** Corps de requête pour créer une étude. */
 export interface StudyCreateRequest {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   title: string;
   acronym?: string;
   studyType: StudyType;

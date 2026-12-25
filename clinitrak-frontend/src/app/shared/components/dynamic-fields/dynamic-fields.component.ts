@@ -36,22 +36,22 @@ import { SystemRole } from '../../../core/models/user.model';
               @switch (f.type) {
                 @case ('LONG_TEXT') {
                   <textarea class="tw-w-full tw-border tw-rounded tw-p-2" rows="3" [id]="'cf-' + f.fieldKey"
-                            [ngModel]="text(f)" (ngModelChange)="set(f, $event)"></textarea>
+                            [ngModel]="text(f)" [ngModelOptions]=\"{ standalone: true }\" (ngModelChange)="set(f, $event)"></textarea>
                 }
                 @case ('NUMBER') {
                   <input class="tw-w-full tw-border tw-rounded tw-p-2" type="number" [id]="'cf-' + f.fieldKey"
-                         [ngModel]="text(f)" (ngModelChange)="setNumber(f, $event)" />
+                         [ngModel]="text(f)" [ngModelOptions]=\"{ standalone: true }\" (ngModelChange)="setNumber(f, $event)" />
                 }
                 @case ('DATE') {
                   <input class="tw-w-full tw-border tw-rounded tw-p-2" type="date" [id]="'cf-' + f.fieldKey"
-                         [ngModel]="text(f)" (ngModelChange)="set(f, $event)" />
+                         [ngModel]="text(f)" [ngModelOptions]=\"{ standalone: true }\" (ngModelChange)="set(f, $event)" />
                 }
                 @case ('BOOLEAN') {
-                  <div><input type="checkbox" [id]="'cf-' + f.fieldKey" [ngModel]="values()[f.fieldKey] === true"
+                  <div><input type="checkbox" [id]="'cf-' + f.fieldKey" [ngModel]="values()[f.fieldKey] === true" [ngModelOptions]=\"{ standalone: true }\"
                               (ngModelChange)="set(f, $event)" /></div>
                 }
                 @case ('SELECT') {
-                  <select class="tw-w-full tw-border tw-rounded tw-p-2" [id]="'cf-' + f.fieldKey" [ngModel]="text(f)"
+                  <select class="tw-w-full tw-border tw-rounded tw-p-2" [id]="'cf-' + f.fieldKey" [ngModel]="text(f)" [ngModelOptions]=\"{ standalone: true }\"
                           (ngModelChange)="set(f, $event)">
                     <option value="">—</option>
                     @for (c of f.choices ?? []; track c) { <option [value]="c">{{ c }}</option> }
@@ -68,7 +68,7 @@ import { SystemRole } from '../../../core/models/user.model';
                 }
                 @default {
                   <input class="tw-w-full tw-border tw-rounded tw-p-2" type="text" [id]="'cf-' + f.fieldKey"
-                         [ngModel]="text(f)" (ngModelChange)="set(f, $event)" />
+                         [ngModel]="text(f)" [ngModelOptions]=\"{ standalone: true }\" (ngModelChange)="set(f, $event)" />
                 }
               }
               @if (f.helpText) { <p class="tw-text-xs tw-text-gray-500">{{ f.helpText }}</p> }

@@ -1,3 +1,4 @@
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
 import { LabelPipe } from '../../../core/labels/labels.service';
 import { registerStudyLabels } from '../../../core/labels/study.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
@@ -85,7 +86,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-study-detail',
   standalone: true,
-  imports: [LabelPipe, 
+  imports: [DynamicFieldsComponent, LabelPipe, 
     CommonModule,
     DatePipe,
     FormsModule,
@@ -285,6 +286,9 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
               </p-card>
 
             </div>
+            @if (study()!.customFields) {
+              <app-dynamic-fields objectType="STUDY" [values]="study()!.customFields!" [readonly]="true" />
+            }
           </p-tabPanel>
 
           <!-- ─── Onglet 2 : Contacts ─── -->

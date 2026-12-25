@@ -136,6 +136,13 @@ class ModuleAccessFilterTest {
         passed.set(false);
         call("/api/v1/studies/field-definitions", Set.of("ETHICS"));
         assertThat(passed).isFalse();  // la lecture exige toujours le module de l'objet (CTC)
+
+        // règle générique : un module futur qui branche ses champs configurables est protégé sans nouvelle règle
+        passed.set(false);
+        call(HttpMethod.POST, "/api/v1/billing/field-definitions", Set.of("BILLING"));
+        assertThat(passed).isFalse();
+        call(HttpMethod.POST, "/api/v1/billing/field-definitions", Set.of("BILLING", "CUSTOM_FIELDS"));
+        assertThat(passed).isTrue();
     }
 
     @Test

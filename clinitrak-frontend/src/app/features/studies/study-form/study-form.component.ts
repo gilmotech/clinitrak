@@ -1,3 +1,4 @@
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
 import { LabelPipe } from '../../../core/labels/labels.service';
 import { registerStudyLabels } from '../../../core/labels/study.labels';
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
@@ -48,7 +49,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
 @Component({
   selector: 'app-study-form',
   standalone: true,
-  imports: [LabelPipe, 
+  imports: [DynamicFieldsComponent, LabelPipe, 
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,
@@ -288,6 +289,8 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                   ></textarea>
                 </p-card>
 
+                <app-dynamic-fields objectType="STUDY" [(values)]="customFields" (validChange)="customFieldsValid.set($event)" />
+
                 <div class="tw-flex tw-justify-between">
                   <p-button
                     label="Précédent"
@@ -426,7 +429,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                     [label]="isEditMode() ? 'Enregistrer les modifications' : submitLabel"
                     [icon]="isEditMode() ? 'pi pi-save' : 'pi pi-plus'"
                     [loading]="isSubmitting()"
-                    [disabled]="studyForm.invalid"
+                    [disabled]="studyForm.invalid || !customFieldsValid()"
                     (onClick)="onSubmit()"
                   />
                 </div>
@@ -470,6 +473,9 @@ export class StudyFormComponent implements OnInit {
   protected readonly isSubmitting   = signal(false);
   /** Index de l'étape active du stepper (0-based). */
   protected activeStepIndex         = 0;
+  /** Champs configurables de l'étude (saisie). */
+  protected readonly customFields      = signal<Record<string, unknown>>({});
+  protected readonly customFieldsValid = signal(true);
 
   private studyId: string | null = null;
 
@@ -541,6 +547,7 @@ export class StudyFormComponent implements OnInit {
     this.studyService.getStudy(id).subscribe({
       next: (study) => {
         this.studyData.set(study);
+        this.customFields.set({ ...(study.customFields ?? {}) });
         this.studyForm.patchValue({
           title:                 study.title,
           acronym:               study.acronym ?? '',
@@ -649,6 +656,7 @@ export class StudyFormComponent implements OnInit {
       ethicsNumber:          values.ethicsNumber || undefined,
       eudractNumber:         values.eudractNumber || undefined,
       ctisNumber:            values.ctisNumber || undefined,
+      customFields:          this.customFields(),
     };
 
     this.isSubmitting.set(true);
