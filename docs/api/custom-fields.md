@@ -139,7 +139,7 @@ chargement n'empêche pas d'enregistrer l'objet. L'administration est en lecture
 
 ## Champs imprimables (PDF, e-mails)
 
-`CustomValuesService.printableFields(objectType, id)` (ou `CustomFields.printable(objectType, valeursStockées)` quand l'objet est déjà chargé) renvoie `List<PrintableField(label, value)>` pour **un** objet : champs actifs, non système, `printable`, jamais `sensitive`, lisibles par l'utilisateur courant (sans utilisateur authentifié, seuls les champs sans restriction de lecture), renseignés, dans l'ordre d'affichage. Valeur formatée en texte : booléen `Oui`/`Non`, liste jointe par `, `, nombre sans notation scientifique ni zéros inutiles, date au format ISO `AAAA-MM-JJ`. Objet d'un autre tenant : 404. Le PDF de facture et les e-mails ne sont pas encore branchés (la validation comptable des mentions reste à faire, §D5).
+`CustomValuesService.printableFields(objectType, id)` (ou `CustomFields.printable(objectType, valeursStockées)` quand l'objet est déjà chargé) renvoie `List<PrintableField(label, value)>` pour **un** objet : champs actifs, non système, `printable`, jamais `sensitive`, lisibles par l'utilisateur courant (sans utilisateur authentifié, seuls les champs sans restriction de lecture), renseignés, dans l'ordre d'affichage. Valeur formatée en texte : booléen `Oui`/`Non`, liste jointe par `, `, nombre sans notation scientifique ni zéros inutiles, date (type `DATE`) au format `jj/MM/aaaa` (valeur non reconnue : texte tel quel). Objet d'un autre tenant : 404. Branché sur le PDF de facture (bloc « Informations complémentaires », voir `billing-service.md`) ; aucun e-mail n'est branché (aucun e-mail ne concerne une seule facture). La validation comptable reste à faire (§D5).
 
 ## API générique de valeurs (`custom-values`) — brancher un objet sans code
 
@@ -256,7 +256,7 @@ Un objet est branché quand toutes les cases sont cochées :
 6. **Intégration SQL** : si la table a une particularité (suppression logique, verrou, type du tenant), une sous-classe de `AbstractJdbcStoresIntegrationTest` (exécutée quand Docker est disponible).
 7. **Écrans** : `<app-dynamic-fields>` (formulaires) ou `<app-custom-values-panel>` (fiches) posé, avec `[editable]` aligné sur les droits et la garde d'état.
 8. **Liste/filtre/export** (si pertinent) : colonnes `custom:<clé>` et recherche branchées ; ne jamais exporter un champ `sensitive` vers l'extérieur.
-9. **Sécurité** : aucun log ni audit du corps de requête, aucun `[innerHTML]`, `sensitive` non proposé tant que l'audit n'est pas revu.
+9. **Sécurité** : aucun log ni audit du corps de requête, aucun `[innerHTML]`, le drapeau `sensitive` est proposé dans l'administration et honoré (lecture et écriture limitées aux administrateurs et aux rôles listés, jamais imprimable).
 10. **Documentation** : ligne dans le tableau des objets branchés + `CHANGELOG.md`.
 
 ## Désabonnement de l'option `CUSTOM_FIELDS`

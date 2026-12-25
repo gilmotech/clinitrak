@@ -79,6 +79,16 @@ une facture **émise ou payée** sans la modifier. Choix par défaut, **à valid
   échéance, vendeur et client (avec TVA), étude, lignes (quantité, prix HT, taux de TVA, total HT), totaux HT/TVA/TTC, mention
   d'exonération, conditions et coordonnées bancaires, communication structurée. Une note de crédit imprime des montants
   précédés de « − », le motif et la référence de la facture corrigée, sans coordonnées de paiement.
+- **Informations complémentaires (D5)** : les champs configurables `INVOICE` marqués `printable` (actifs, non système, jamais sensibles,
+  lisibles par l'appelant, renseignés) sont imprimés, libellé : valeur, dans un bloc distinct « Informations complémentaires »
+  placé après les mentions de paiement et avant le pied de page ; il n'est rendu que s'il y a au moins un champ. Les mentions légales
+  ne sont ni modifiées ni déplacées (**validation comptable du bloc non faite**). Libellés et valeurs sont échappés, les retours à la
+  ligne conservés, les mots longs coupés ; dates `jj/MM/aaaa`. **Le PDF n'est jamais stocké : il est régénéré à chaque appel de
+  `GET /{id}/pdf`**, donc modifier un champ après l'émission change le PDF suivant (décision D4). Les champs sont lus pour le tenant
+  courant avec les rôles de l'appelant ; sans utilisateur authentifié, seuls les champs sans restriction de lecture seraient retenus
+  (le PDF n'est aujourd'hui généré que dans une requête authentifiée). Les e-mails de facturation existants (brouillons créés, échec
+  d'export) sont agrégés et ne reçoivent aucun champ ; il n'existe pas d'e-mail pour une facture précise (rappel de paiement,
+  envoi du PDF).
 - **Communication structurée** : 10 chiffres (année + numéro sur 6 chiffres) + 2 chiffres de contrôle (modulo 97, 97 si reste nul),
   `+++xxx/xxxx/xxxxx+++`. Dérivée du numéro, donc propre à chaque tenant. **À valider** avec la banque/comptabilité.
 - **À valider par la comptabilité** : liste exacte des mentions légales (art. 53 du Code de la TVA et usages), régimes de TVA

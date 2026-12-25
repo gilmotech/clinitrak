@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
+import be.clinitrak.fields.PrintableField;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -97,5 +99,27 @@ class InvoicePdfServiceTest {
         byte[] out = pdf.render(doc(DocumentType.INVOICE, "21"), null, settings());
         assertThat(new String(out, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
         assertThat(out.length).isGreaterThan(1000);
+    }
+
+    @Test
+    @DisplayName("Sans champ imprimable, aucun bloc « Informations complémentaires »")
+    void noExtraBlockWithoutFields() {
+        assertThat(pdf.html(doc(DocumentType.INVOICE, "21"), null, settings(), List.of())).doesNotContain("Informations complémentaires");
+        assertThat(pdf.html(doc(DocumentType.INVOICE, "21"), null, settings())).doesNotContain("Informations complémentaires");
+    }
+
+    @Test
+    @DisplayName("Les champs imprimables forment un bloc distinct, échappé, après les mentions de paiement")
+    void extraBlock() {
+        var extra = List.of(new PrintableField("N° de commande", "PO-<script>alert(1)</script>"),
+            new PrintableField("Remarque & plus", "ligne 1\nligne 2 " + "x".repeat(300)));
+        String html = pdf.html(doc(DocumentType.INVOICE, "21"), null, settings(), extra);
+        assertThat(html).contains("Informations complémentaires").contains("N° de commande")
+            .contains("PO-&lt;script&gt;alert(1)&lt;/script&gt;").contains("Remarque &amp; plus").contains("ligne 1<br/>ligne 2")
+            .doesNotContain("<script>");
+        assertThat(html.indexOf("Informations complémentaires")).isGreaterThan(html.indexOf("Communication : +++"))
+            .isGreaterThan(html.indexOf("Total TTC"));
+        byte[] out = pdf.render(doc(DocumentType.INVOICE, "21"), null, settings(), extra);
+        assertThat(new String(out, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
     }
 }

@@ -35,13 +35,15 @@ class InvoiceServiceTest {
     BillingSettingsRepository settingsRepo = mock(BillingSettingsRepository.class);
     Clock clock = Clock.fixed(Instant.parse("2026-12-24T10:00:00Z"), ZoneOffset.UTC);
     InvoiceService service;
+    InvoicePdfService pdfService = org.mockito.Mockito.spy(new InvoicePdfService());
+    be.clinitrak.fields.CustomValuesService customValues = mock(be.clinitrak.fields.CustomValuesService.class);
     be.clinitrak.billing.client.ContractClient contractClient = mock(be.clinitrak.billing.client.ContractClient.class);
     java.util.Map<String, InvoiceSequence> seqs = new java.util.HashMap<>();
     java.util.List<Invoice> saved = new java.util.ArrayList<>();
 
     @BeforeEach
     void setUp() {
-        service = new InvoiceService(repo, seqRepo, clock, contractClient, settingsRepo, new InvoicePdfService());
+        service = new InvoiceService(repo, seqRepo, clock, contractClient, settingsRepo, pdfService, customValues);
         TenantContext.set("t1");
         when(repo.save(any())).thenAnswer(i -> {
             Invoice inv = i.getArgument(0);
@@ -275,6 +277,24 @@ class InvoiceServiceTest {
         UUID note = service.createCreditNote(id, credit("Remise", "10"), "u").id();
         service.issue(note, null);
         assertThat(service.pdf(note).filename()).isEqualTo("note-de-credit-NC-2026-00001.pdf");
+    }
+
+    @Test
+    @DisplayName("PDF : les champs imprimables de la facture courante sont lus à chaque génération et transmis au rendu")
+    void pdfCarriesPrintableFields() {
+        UUID id = issued("100");
+        BillingSettings st = new BillingSettings();
+        st.setTenantId("t1");
+        st.setSellerName("CHU");
+        st.setSellerAddress("Rue 1");
+        st.setSellerVat("BE0123456789");
+        when(settingsRepo.findForTenant("t1")).thenReturn(Optional.of(st));
+        var fields = List.of(new be.clinitrak.fields.PrintableField("N° de commande", "PO-1"));
+        when(customValues.printableFields("INVOICE", id)).thenReturn(fields);
+        service.pdf(id);
+        service.pdf(id);
+        org.mockito.Mockito.verify(customValues, org.mockito.Mockito.times(2)).printableFields("INVOICE", id);
+        org.mockito.Mockito.verify(pdfService, org.mockito.Mockito.times(2)).render(any(), any(), any(), eq(fields));
     }
 
     @Test

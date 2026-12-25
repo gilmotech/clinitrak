@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.xhtmlrenderer.pdf.ITextRenderer;
 import be.clinitrak.billing.exception.BillingException;
+import be.clinitrak.fields.PrintableField;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
@@ -26,13 +27,28 @@ public class InvoicePdfService {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /**
+     * Rend le PDF sans champ configurable.
+     *
      * @param doc      facture ou note de crédit émise
      * @param original facture d'origine (notes de crédit) ou null
      * @param s        paramètres du vendeur
      * @return le PDF
      */
     public byte[] render(Invoice doc, Invoice original, BillingSettings s) {
-        String html = html(doc, original, s);
+        return render(doc, original, s, List.of());
+    }
+
+    /**
+     * Rend le PDF avec, le cas échéant, le bloc « Informations complémentaires ».
+     *
+     * @param doc      facture ou note de crédit émise
+     * @param original facture d'origine (notes de crédit) ou null
+     * @param s        paramètres du vendeur
+     * @param extra    champs configurables imprimables (déjà filtrés : actifs, imprimables, non sensibles, lisibles) ; vide = pas de bloc
+     * @return le PDF
+     */
+    public byte[] render(Invoice doc, Invoice original, BillingSettings s, List<PrintableField> extra) {
+        String html = html(doc, original, s, extra);
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             ITextRenderer renderer = new ITextRenderer();
             renderer.setDocumentFromString(html);
@@ -46,6 +62,15 @@ public class InvoicePdfService {
 
     /** XHTML du document (visible pour les tests). */
     String html(Invoice d, Invoice original, BillingSettings s) {
+        return html(d, original, s, List.of());
+    }
+
+    /**
+     * XHTML du document avec le bloc « Informations complémentaires » (visible pour les tests). Ce bloc suit les lignes et
+     * totaux, est distinct des mentions légales (qui ne sont ni modifiées ni déplacées) et n'est rendu que s'il y a au moins
+     * un champ ; libellés et valeurs sont échappés, les retours à la ligne conservés, les mots trop longs coupés.
+     */
+    String html(Invoice d, Invoice original, BillingSettings s, List<PrintableField> extra) {
         boolean credit = d.getDocType() == DocumentType.CREDIT_NOTE;
         String sign = credit ? "− " : "";
         StringBuilder h = new StringBuilder();
@@ -56,6 +81,8 @@ public class InvoicePdfService {
             .append("h1{font-size:18pt;margin:0 0 6pt 0}table{width:100%;border-collapse:collapse}")
             .append("th{background:#eee;text-align:left;padding:4pt;border-bottom:1pt solid #999}")
             .append("td{padding:4pt;border-bottom:0.5pt solid #ddd}.r{text-align:right}.small{font-size:8pt;color:#555}")
+            .append(".extra{margin-top:10pt;table-layout:fixed}.extra th{width:30%;background:none;border:none;padding:2pt 4pt 2pt 0;vertical-align:top}")
+            .append(".extra td{border:none;padding:2pt 0;word-wrap:break-word;overflow-wrap:break-word}")
             .append(".box{width:48%;vertical-align:top}.tot td{border:none;padding:2pt 4pt}")
             .append("</style></head><body>");
         h.append("<h1>").append(credit ? "Note de crédit" : "Facture").append(" ").append(e(d.getInvoiceNumber())).append("</h1>");
@@ -112,6 +139,13 @@ public class InvoicePdfService {
                 h.append("Communication : ").append(structuredCommunication(d.getInvoiceNumber()));
             }
             h.append("</p>");
+        }
+        if (extra != null && !extra.isEmpty()) {
+            h.append("<h2 style=\"font-size:11pt;margin:12pt 0 2pt 0\">Informations complémentaires</h2><table class=\"extra\">");
+            for (PrintableField f : extra) {
+                h.append("<tr><th>").append(e(f.label())).append("</th><td>").append(nl(f.value())).append("</td></tr>");
+            }
+            h.append("</table>");
         }
         if (s.getFooterNote() != null) {
             h.append("<p class=\"small\">").append(e(s.getFooterNote())).append("</p>");

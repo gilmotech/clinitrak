@@ -7,6 +7,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ## [Non publié] — Champs configurables JSON sur 15 objets
 
+- feat(billing): champs configurables imprimables (`printable`, jamais sensibles) de la facture dans un bloc distinct « Informations complémentaires » du PDF (échappé, retours à la ligne, mots longs coupés, absent sans champ), lus à chaque génération (PDF jamais stocké) ; les mentions légales ne changent pas. Aucun e-mail de facturation ne concerne une seule facture : rien ajouté aux e-mails agrégés. `PrintableField` formate les dates en `jj/MM/aaaa`. Tests unitaires, aucune base ni SMTP.
+
 - feat(custom-fields): la bibliothèque livre ses migrations : `db/changelog/custom-fields/field_definitions.sql` (formatted SQL, `IF NOT EXISTS`) incluse par les masters de study, ctc, pharmacy, ethics, billing, document et exchange à la place des copies du DDL (aucune de ces migrations n'était sur `main` ni déployée ; les fichiers par service ne gardent que `ALTER TABLE … ADD COLUMN IF NOT EXISTS custom_fields` + index GIN). Une base de développement déjà migrée doit être recréée (checksums modifiés). Test de conformité : le master du service inclut le changelog de la bibliothèque. **Non exécuté** : Liquibase sur PostgreSQL.
 - feat(custom-fields): drapeau « imprimable » (`printable`, défaut faux, décision D5) sur les définitions : colonne et changeset d'ajout idempotent, DTO, dépôt JDBC, 400 si cumulé avec `sensitive` ; `CustomValuesService.printableFields(type, id)` / `CustomFields.printable(...)` renvoient `List<PrintableField(label, value)>` (Oui/Non, listes jointes par `, `, nombres sans notation scientifique). PDF de facture et e-mails non encore branchés.
 

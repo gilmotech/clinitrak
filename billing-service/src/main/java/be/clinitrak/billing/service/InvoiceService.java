@@ -41,6 +41,7 @@ public class InvoiceService {
     private final be.clinitrak.billing.client.ContractClient contracts;
     private final BillingSettingsRepository settings;
     private final InvoicePdfService pdfService;
+    private final be.clinitrak.fields.CustomValuesService customValues;
 
     /**
      * Génère le brouillon de la prochaine échéance d'un contrat CTC actif. Le montant du contrat est pris pour un
@@ -299,7 +300,8 @@ public class InvoiceService {
 
     /**
      * Rend le PDF d'une facture ou note de crédit émise. Refusé pour un brouillon ou une facture annulée, et tant que
-     * les coordonnées du vendeur ne sont pas renseignées (une facture sans identité du vendeur n'est pas valable).
+     * les coordonnées du vendeur ne sont pas renseignées (une facture sans identité du vendeur n'est pas valable). Le PDF est
+     * régénéré à chaque appel (jamais stocké) : le bloc « Informations complémentaires » reflète les champs configurables actuels.
      *
      * @return nom de fichier et contenu PDF
      */
@@ -314,7 +316,10 @@ public class InvoiceService {
             "Renseignez d'abord les coordonnées du vendeur (paramètres de facturation)", HttpStatus.CONFLICT));
         Invoice original = doc.getCreditedInvoiceId() == null ? null : find(doc.getCreditedInvoiceId());
         String name = (doc.getDocType() == DocumentType.CREDIT_NOTE ? "note-de-credit-" : "facture-") + doc.getInvoiceNumber() + ".pdf";
-        return new PdfDocument(name, pdfService.render(doc, original, s));
+        // Champs configurables imprimables (D5) lus à chaque génération, pour le tenant courant et avec les rôles de l'appelant :
+        // le PDF n'est pas stocké, il reflète les valeurs actuelles (D4).
+        var extra = customValues.printableFields(InvoiceCustomColumns.OBJECT_TYPE, doc.getId());
+        return new PdfDocument(name, pdfService.render(doc, original, s, extra));
     }
 
     /** Document PDF prêt à être servi. */

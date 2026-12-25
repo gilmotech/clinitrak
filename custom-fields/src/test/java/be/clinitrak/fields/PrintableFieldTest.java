@@ -39,7 +39,7 @@ class PrintableFieldTest {
             printable("date", FieldType.DATE));
         var out = PrintableField.select(defs, v, Set.of());
         assertThat(out).extracting(PrintableField::value)
-            .containsExactly("Oui", "Non", "a, b", "10000000", "12.5", "3", "0", "bonjour", "2026-03-01");
+            .containsExactly("Oui", "Non", "a, b", "10000000", "12.5", "3", "0", "bonjour", "01/03/2026");
         assertThat(out.get(0).label()).isEqualTo("L-yes");
     }
 
@@ -65,5 +65,12 @@ class PrintableFieldTest {
             .containsExactly("L-first", "L-restricted", "L-last");
         assertThat(PrintableField.select(defs, Map.of(), Set.of())).isEmpty();
         assertThat(PrintableField.select(defs, null, Set.of())).isEmpty();
+    }
+
+    @Test
+    void formatsDatesAsDayMonthYearAndKeepsUnparsableValues() {
+        var defs = List.of(printable("d", FieldType.DATE), printable("bad", FieldType.DATE), printable("txt", FieldType.TEXT));
+        var out = PrintableField.select(defs, Map.of("d", "2026-12-05", "bad", "bientôt", "txt", "2026-12-05"), Set.of());
+        assertThat(out).extracting(PrintableField::value).containsExactly("05/12/2026", "bientôt", "2026-12-05");
     }
 }

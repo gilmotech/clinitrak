@@ -9,7 +9,7 @@ import java.util.Map;
  * Champ configurable destiné à un document imprimé (PDF) ou à un e-mail : libellé et valeur déjà formatée en texte.
  *
  * @param label libellé du champ
- * @param value valeur lisible (booléen « Oui »/« Non », liste jointe par {@code ", "}, nombre sans notation scientifique)
+ * @param value valeur lisible (booléen « Oui »/« Non », liste jointe par {@code ", "}, nombre sans notation scientifique, date {@code jj/MM/aaaa})
  */
 public record PrintableField(String label, String value) {
 
@@ -19,7 +19,7 @@ public record PrintableField(String label, String value) {
     /**
      * Sélectionne et formate les champs imprimables d'un objet. Sont retenus, dans l'ordre d'affichage : les champs non système,
      * actifs, marqués imprimables, non sensibles (garde-fou même si une donnée ancienne cumule les deux drapeaux), que l'appelant
-     * a le droit de lire et dont la valeur est renseignée. Les dates restent au format ISO {@code AAAA-MM-JJ}.
+     * a le droit de lire et dont la valeur est renseignée. Les champs de type DATE sont formatés {@code jj/MM/aaaa} (valeur non reconnue : texte tel quel).
      *
      * @param definitions définitions de l'objet (déjà triées)
      * @param stored      valeurs stockées de l'objet
@@ -34,9 +34,28 @@ public record PrintableField(String label, String value) {
         return definitions.stream()
             .filter(d -> !d.systemField() && d.active() && d.printable() && !d.sensitive()
                 && FieldValidator.canRead(d, roles) && stored.get(d.fieldKey()) != null)
-            .map(d -> new PrintableField(d.label(), format(stored.get(d.fieldKey()))))
+            .map(d -> new PrintableField(d.label(), d.type() == FieldType.DATE
+                ? formatDate(stored.get(d.fieldKey())) : format(stored.get(d.fieldKey()))))
             .filter(f -> !f.value().isBlank())
             .toList();
+    }
+
+    /** Format d'affichage des dates. */
+    private static final java.time.format.DateTimeFormatter DATE_FORMAT = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    /**
+     * Formate une date stockée au format ISO en {@code jj/MM/aaaa} ; toute autre valeur est rendue telle quelle.
+     *
+     * @param value valeur stockée
+     * @return date lisible ; vide pour {@code null}
+     */
+    static String formatDate(Object value) {
+        String text = format(value);
+        try {
+            return java.time.LocalDate.parse(text.trim()).format(DATE_FORMAT);
+        } catch (java.time.format.DateTimeParseException e) {
+            return text;
+        }
     }
 
     /**
