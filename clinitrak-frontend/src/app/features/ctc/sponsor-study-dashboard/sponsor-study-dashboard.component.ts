@@ -7,6 +7,7 @@ import { TagModule } from 'primeng/tag';
 import { SystemRole } from '../../../core/models/user.model';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { CtcService } from '../../../core/services/ctc.service';
+import { FileDownloadService } from '../../../core/services/file-download.service';
 import {
   REGULATORY_STATUS_SEVERITY,
   SponsorStudy,
@@ -43,6 +44,10 @@ import {
           <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Études dont le CUSL est promoteur</p>
         </div>
         <div class="tw-flex tw-gap-2">
+          @if (canExport()) {
+            <p-button label="Exporter (Excel)" icon="pi pi-file-excel" severity="secondary" [outlined]="true"
+                      [loading]="isExporting()" (onClick)="exportExcel()" />
+          }
           @if (canCreate()) {
             <p-button label="Nouvelle étude promoteur" icon="pi pi-plus" routerLink="/ctc/sponsor-studies/new" />
           }
@@ -55,6 +60,10 @@ import {
           />
         </div>
       </div>
+
+      @if (exportError()) {
+        <p class="tw-text-sm tw-text-red-600" role="alert">{{ exportError() }}</p>
+      }
 
       <!-- Chargement -->
       @if (isLoading()) {
@@ -167,9 +176,19 @@ import {
 export class SponsorStudyDashboardComponent implements OnInit {
 
   private readonly ctcService = inject(CtcService);
+  private readonly downloads = inject(FileDownloadService);
 
   /** Création et modification d'un dossier : gestion CTC (aligné sur le serveur). */
   protected readonly canCreate = hasAnyRole(SystemRole.CTC_MANAGER);
+
+  /** Export Excel : gestion CTC et super admin (aligné sur le serveur). */
+  protected readonly canExport = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.SUPER_ADMIN);
+
+  /** Export en cours. */
+  protected readonly isExporting = signal(false);
+
+  /** Message d'erreur du dernier export, ou {@code null}. */
+  protected readonly exportError = signal<string | null>(null);
 
   /** Liste des études promoteur. */
   protected readonly studies = signal<SponsorStudy[]>([]);
@@ -181,6 +200,22 @@ export class SponsorStudyDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadStudies();
+  }
+
+  /** Télécharge l'export Excel des dossiers CTC. */
+  protected exportExcel(): void {
+    this.isExporting.set(true);
+    this.exportError.set(null);
+    this.ctcService.exportSponsorStudies().subscribe({
+      next: (response) => {
+        this.downloads.saveResponse(response, 'dossiers-ctc.xlsx');
+        this.isExporting.set(false);
+      },
+      error: async (err) => {
+        this.exportError.set(await this.downloads.errorDetail(err, 'Export impossible.'));
+        this.isExporting.set(false);
+      },
+    });
   }
 
   /**

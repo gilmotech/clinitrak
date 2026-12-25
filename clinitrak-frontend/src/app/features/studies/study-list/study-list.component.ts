@@ -15,6 +15,9 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { StudyService } from '../../../core/services/study.service';
+import { FileDownloadService } from '../../../core/services/file-download.service';
+import { CustomFieldFilterComponent, CustomFieldSelection } from '../../../shared/components/custom-field-filter/custom-field-filter.component';
+import { HttpErrorResponse } from '@angular/common/http';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
 import {
@@ -69,6 +72,7 @@ interface TableSortEvent {
     TagModule,
     ToastModule,
     StudyStatusBadgeComponent,
+    CustomFieldFilterComponent,
   ],
   providers: [MessageService],
   template: `
@@ -84,6 +88,15 @@ interface TableSortEvent {
             {{ totalRecords() }} étude(s) trouvée(s)
           </p>
         </div>
+        <div class="tw-flex tw-gap-2">
+          <p-button
+            label="Exporter (Excel)"
+            icon="pi pi-file-excel"
+            severity="secondary"
+            [outlined]="true"
+            [loading]="isExporting()"
+            (onClick)="exportExcel()"
+          />
         @if (canCreate()) {
           <p-button
             label="Nouvelle étude"
@@ -92,7 +105,12 @@ interface TableSortEvent {
             severity="primary"
           />
         }
+        </div>
       </div>
+
+      @if (errorMessage()) {
+        <p class="tw-text-sm tw-text-red-600" role="alert">{{ errorMessage() }}</p>
+      }
 
       <!-- Panneau de recherche -->
       <p-panel header="Recherche avancée" [toggleable]="true" [collapsed]="false"
@@ -211,6 +229,11 @@ interface TableSortEvent {
             </label>
           </div>
 
+        </div>
+
+        <!-- Filtre par champ personnalisé (côté serveur) -->
+        <div class="tw-mt-4">
+          <app-custom-field-filter objectType="STUDY" [serverSide]="true" (selection)="onCustomSelection($event)" />
         </div>
 
         <!-- Boutons d'action -->
@@ -362,6 +385,7 @@ export class StudyListComponent implements OnInit {
 
   private readonly studyService = inject(StudyService);
   private readonly router = inject(Router);
+  private readonly downloads = inject(FileDownloadService);
 
   // ─── Options de dropdowns ───────────────────────────────────
   protected readonly studyTypeOptions    = STUDY_TYPE_OPTIONS;
@@ -389,6 +413,12 @@ export class StudyListComponent implements OnInit {
   protected readonly isLoading     = signal(false);
   /** Critères de recherche courants. */
   protected readonly searchCriteria = signal<StudySearchCriteria>({});
+  /** Export en cours. */
+  protected readonly isExporting   = signal(false);
+  /** Message d'erreur de la liste ou de l'export (champ personnalisé invalide, trop de lignes...), ou {@code null}. */
+  protected readonly errorMessage  = signal<string | null>(null);
+  /** Filtre par champ personnalisé choisi (appliqué à la liste et à l'export), ou {@code null}. */
+  private readonly customSelection = signal<CustomFieldSelection | null>(null);
   /** Page courante (0-based). */
   protected readonly currentPage   = signal(0);
   /** Nombre d'éléments par page. */
@@ -410,6 +440,7 @@ export class StudyListComponent implements OnInit {
    */
   loadStudies(): void {
     this.isLoading.set(true);
+    this.errorMessage.set(null);
 
     const criteria: StudySearchCriteria = {
       ...this.searchCriteria(),
@@ -424,9 +455,10 @@ export class StudyListComponent implements OnInit {
         this.totalRecords.set(page.totalElements);
         this.isLoading.set(false);
       },
-      error: (err) => {
+      error: async (err) => {
         console.error('Erreur chargement études', err);
         this.isLoading.set(false);
+        this.errorMessage.set(await this.listErrorMessage(err));
       },
     });
   }
@@ -447,17 +479,72 @@ export class StudyListComponent implements OnInit {
     if (this.searchForm.sponsorType)  criteria.sponsorType  = this.searchForm.sponsorType;
     if (this.searchForm.isSponsorCusl != null) criteria.isSponsorCusl = this.searchForm.isSponsorCusl;
 
+    const custom = this.customSelection();
+    if (custom) {
+      criteria.customKey = custom.key;
+      criteria.customValue = custom.value;
+    }
+
     this.searchCriteria.set(criteria);
     this.currentPage.set(0);
     this.loadStudies();
   }
 
   /**
-   * Réinitialise le formulaire de recherche et recharge la liste.
+   * Reçoit le filtre par champ personnalisé : il est envoyé au serveur ({@code customKey}/{@code customValue}),
+   * la liste repart de la première page.
+   *
+   * @param selection champ et valeur, ou {@code null} quand le filtre est retiré
+   */
+  protected onCustomSelection(selection: CustomFieldSelection | null): void {
+    this.customSelection.set(selection);
+    const criteria: StudySearchCriteria = { ...this.searchCriteria() };
+    delete criteria.customKey;
+    delete criteria.customValue;
+    if (selection) {
+      criteria.customKey = selection.key;
+      criteria.customValue = selection.value;
+    }
+    this.searchCriteria.set(criteria);
+    this.currentPage.set(0);
+    this.loadStudies();
+  }
+
+  /** Télécharge l'export Excel des études avec les critères courants (y compris le filtre de champ). */
+  protected exportExcel(): void {
+    this.isExporting.set(true);
+    this.errorMessage.set(null);
+    this.studyService.exportStudies(this.searchCriteria()).subscribe({
+      next: (response) => {
+        this.downloads.saveResponse(response, 'etudes.xlsx');
+        this.isExporting.set(false);
+      },
+      error: async (err) => {
+        this.errorMessage.set(await this.downloads.errorDetail(err, 'Export impossible.'));
+        this.isExporting.set(false);
+      },
+    });
+  }
+
+  /** Message pour une erreur de liste : 400/404 liés au filtre de champ personnalisé, sinon message générique. */
+  private async listErrorMessage(err: unknown): Promise<string> {
+    const status = err instanceof HttpErrorResponse ? err.status : 0;
+    if (status === 400 || status === 404) {
+      const fallback = status === 404
+        ? 'Champ personnalisé inconnu ou non lisible.'
+        : 'Filtre invalide : renseignez le champ et la valeur.';
+      return this.downloads.errorDetail(err, fallback);
+    }
+    return 'Impossible de charger les études.';
+  }
+
+  /**
+   * Réinitialise le formulaire de recherche (le filtre de champ personnalisé reste actif tant qu'on ne l'efface pas) et recharge la liste.
    */
   protected onReset(): void {
     this.searchForm = {};
-    this.searchCriteria.set({});
+    const custom = this.customSelection();
+    this.searchCriteria.set(custom ? { customKey: custom.key, customValue: custom.value } : {});
     this.currentPage.set(0);
     this.currentSort.set(undefined);
     this.loadStudies();

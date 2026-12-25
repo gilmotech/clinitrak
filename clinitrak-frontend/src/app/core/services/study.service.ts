@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -54,6 +54,22 @@ export class StudyService {
    * @returns page de résumés d'études
    */
   searchStudies(criteria: StudySearchCriteria): Observable<PageResponse<StudySummaryResponse>> {
+    return this.http.get<PageResponse<StudySummaryResponse>>(this.API, { params: this.toParams(criteria) });
+  }
+
+  /**
+   * Exporte au format Excel (.xlsx) les études correspondant aux critères (y compris le filtre par champ personnalisé).
+   * La pagination et le tri sont ignorés par le serveur.
+   *
+   * @param criteria critères de recherche courants
+   * @returns la réponse complète (corps blob et {@code Content-Disposition}) ; 400 si plus de 10 000 lignes
+   */
+  exportStudies(criteria: StudySearchCriteria): Observable<HttpResponse<Blob>> {
+    const { page: _page, size: _size, sort: _sort, ...filters } = criteria;
+    return this.http.get(`${this.API}/export`, { params: this.toParams(filters), responseType: 'blob', observe: 'response' });
+  }
+
+  private toParams(criteria: StudySearchCriteria): HttpParams {
     let params = new HttpParams();
     const entries = Object.entries(criteria) as [string, unknown][];
     for (const [key, value] of entries) {
@@ -61,7 +77,7 @@ export class StudyService {
         params = params.set(key, String(value));
       }
     }
-    return this.http.get<PageResponse<StudySummaryResponse>>(this.API, { params });
+    return params;
   }
 
   /**

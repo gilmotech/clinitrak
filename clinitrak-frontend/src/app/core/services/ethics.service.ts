@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -270,6 +270,15 @@ export class EthicsService {
   getCorrespondenceByStudy(studyId: string, page = 0, size = 20): Observable<PageResponse<CorrespondenceResponse>> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<PageResponse<CorrespondenceResponse>>(`${this.API}/correspondence/by-study/${studyId}`, { params });
+  }
+
+  /**
+   * Exporte au format Excel (.xlsx) tous les avis du comité, avec leurs champs personnalisés lisibles.
+   *
+   * @returns la réponse complète (corps blob et {@code Content-Disposition}) ; 400 au-delà de 10 000 avis
+   */
+  exportReviews(): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.API}/reviews/export`, { responseType: 'blob', observe: 'response' });
   }
 
   /**

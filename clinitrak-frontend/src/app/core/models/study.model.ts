@@ -232,6 +232,10 @@ export interface StudySearchCriteria {
   /** Date ISO yyyy-MM-dd */
   startDateTo?: string;
   isSponsorCusl?: boolean;
+  /** Clé d'un champ personnalisé (égalité exacte) ; à fournir avec {@code customValue}. */
+  customKey?: string;
+  /** Valeur recherchée du champ personnalisé ; à fournir avec {@code customKey}. */
+  customValue?: string;
   page?: number;
   size?: number;
   sort?: string;

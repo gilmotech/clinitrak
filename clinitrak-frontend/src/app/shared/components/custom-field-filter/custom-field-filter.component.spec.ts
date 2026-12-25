@@ -3,7 +3,7 @@ import { of, throwError } from 'rxjs';
 import { CustomFieldsApiService } from '../../../core/custom-fields/custom-fields-api.service';
 import { FieldDefinition } from '../../../core/custom-fields/custom-fields.model';
 import { CustomValuesApiService } from '../../../core/custom-fields/custom-values-api.service';
-import { CustomFieldFilterComponent, CustomFieldFilterResult } from './custom-field-filter.component';
+import { CustomFieldFilterComponent, CustomFieldFilterResult, CustomFieldSelection } from './custom-field-filter.component';
 
 const def = (fieldKey: string, over: Partial<FieldDefinition> = {}): FieldDefinition => ({
   id: fieldKey, objectType: 'DOCUMENT', fieldKey, label: fieldKey, type: 'TEXT', required: false, displayOrder: 1,
@@ -14,7 +14,7 @@ describe('CustomFieldFilterComponent', () => {
   let defs: jasmine.SpyObj<CustomFieldsApiService>;
   let values: jasmine.SpyObj<CustomValuesApiService>;
 
-  function create(supported = true) {
+  function create(supported = true, serverSide = false) {
     defs = jasmine.createSpyObj('CustomFieldsApiService', ['definitions']);
     values = jasmine.createSpyObj('CustomValuesApiService', ['supports', 'search']);
     values.supports.and.returnValue(supported);
@@ -24,10 +24,13 @@ describe('CustomFieldFilterComponent', () => {
     });
     const fixture = TestBed.createComponent(CustomFieldFilterComponent);
     fixture.componentRef.setInput('objectType', 'DOCUMENT');
+    fixture.componentRef.setInput('serverSide', serverSide);
     fixture.detectChanges();
     const emitted: (CustomFieldFilterResult | null)[] = [];
     fixture.componentInstance.filtered.subscribe(v => emitted.push(v));
-    return { c: fixture.componentInstance, emitted };
+    const selections: (CustomFieldSelection | null)[] = [];
+    fixture.componentInstance.selection.subscribe(v => selections.push(v));
+    return { c: fixture.componentInstance, emitted, selections };
   }
 
   it('ne propose que les champs actifs et non système', () => {
@@ -64,5 +67,27 @@ describe('CustomFieldFilterComponent', () => {
     c.apply();
     expect(c.error()).toBeTruthy();
     expect(emitted).toEqual([]);
+  });
+
+  it('émet aussi la sélection en mode ids', () => {
+    const { c, selections } = create();
+    values.search.and.returnValue(of({ ids: ['1'], page: 0, size: 100, hasMore: false }));
+    c.selectField('a');
+    c.value.set('x');
+    c.apply();
+    expect(selections).toEqual([{ key: 'a', value: 'x' }]);
+  });
+
+  it('en mode serveur n interroge pas la recherche et émet seulement la sélection', () => {
+    const { c, emitted, selections } = create(true, true);
+    c.selectField('a');
+    c.value.set('x');
+    c.apply();
+    expect(values.search).not.toHaveBeenCalled();
+    expect(emitted).toEqual([]);
+    expect(selections).toEqual([{ key: 'a', value: 'x' }]);
+    c.clear();
+    expect(selections[1]).toBeNull();
+    expect(emitted[0]).toBeNull();
   });
 });

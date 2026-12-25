@@ -17,6 +17,9 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
 import { EthicsService } from '../../../core/services/ethics.service';
+import { FileDownloadService } from '../../../core/services/file-download.service';
+import { SystemRole } from '../../../core/models/user.model';
+import { hasAnyRole } from '../../../core/store/auth.store';
 import {
   DECISION_SEVERITY,
   REVIEW_DECISION_OPTIONS,
@@ -68,13 +71,22 @@ import {
             {{ totalRecords() }} avis trouvé(s)
           </p>
         </div>
-        <p-button
-          label="Nouvel avis"
-          icon="pi pi-plus"
-          routerLink="/ethics/reviews/new"
-          severity="primary"
-        />
+        <div class="tw-flex tw-gap-2">
+          @if (canExport()) {
+            <p-button label="Exporter (Excel)" icon="pi pi-file-excel" severity="secondary" [outlined]="true"
+                      [loading]="isExporting()" (onClick)="exportExcel()" />
+          }
+          <p-button
+            label="Nouvel avis"
+            icon="pi pi-plus"
+            routerLink="/ethics/reviews/new"
+            severity="primary"
+          />
+        </div>
       </div>
+      @if (exportError()) {
+        <p class="tw-text-sm tw-text-red-600" role="alert">{{ exportError() }}</p>
+      }
 
       <!-- Table des avis CE -->
       <p-table
@@ -289,6 +301,7 @@ export class EthicsStudyListComponent implements OnInit {
 
 
   private readonly ethicsService = inject(EthicsService);
+  private readonly downloads = inject(FileDownloadService);
   private readonly fb = inject(FormBuilder);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
@@ -302,6 +315,14 @@ export class EthicsStudyListComponent implements OnInit {
   protected readonly decisionOptions = REVIEW_DECISION_OPTIONS;
 
   // ─── État réactif ──────────────────────────────────────────
+  /** Export Excel : secrétariat, coordination, admin tenant et super admin (le serveur reste juge). */
+  protected readonly canExport = hasAnyRole(
+    SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
+  );
+  /** Export en cours. */
+  protected readonly isExporting = signal(false);
+  /** Message d'erreur du dernier export, ou {@code null}. */
+  protected readonly exportError = signal<string | null>(null);
   /** Liste des avis CE de la page courante. */
   protected readonly reviews = signal<EthicsReviewResponse[]>([]);
   /** Nombre total d'avis correspondant aux critères. */
@@ -326,6 +347,22 @@ export class EthicsStudyListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadReviews();
+  }
+
+  /** Télécharge l'export Excel des avis du comité. */
+  protected exportExcel(): void {
+    this.isExporting.set(true);
+    this.exportError.set(null);
+    this.ethicsService.exportReviews().subscribe({
+      next: (response) => {
+        this.downloads.saveResponse(response, 'avis-ce.xlsx');
+        this.isExporting.set(false);
+      },
+      error: async (err) => {
+        this.exportError.set(await this.downloads.errorDetail(err, 'Export impossible.'));
+        this.isExporting.set(false);
+      },
+    });
   }
 
   /**

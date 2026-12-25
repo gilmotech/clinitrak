@@ -8,6 +8,12 @@ export interface CustomFieldFilterResult {
   ids: string[];
 }
 
+/** Sélection d'un champ et d'une valeur (égalité exacte), pour un filtrage fait par le serveur. */
+export interface CustomFieldSelection {
+  key: string;
+  value: string;
+}
+
 /** Taille d'une page de recherche (plafond serveur). */
 const PAGE_SIZE = 100;
 /** Nombre maximal de pages lues (garde-fou : 2 000 ids). */
@@ -72,6 +78,13 @@ export class CustomFieldFilterComponent {
   readonly objectType = input.required<string>();
   /** Émet les ids correspondants, ou {@code null} quand le filtre est retiré. */
   readonly filtered = output<CustomFieldFilterResult | null>();
+  /**
+   * Mode serveur : si vrai, {@link apply} n'interroge pas la recherche générique et n'émet que {@link selection}
+   * (l'écran hôte envoie {@code customKey}/{@code customValue} à son API). Faux par défaut : comportement par ids.
+   */
+  readonly serverSide = input(false);
+  /** Émet le champ et la valeur choisis à l'application du filtre, ou {@code null} quand il est retiré. */
+  readonly selection = output<CustomFieldSelection | null>();
 
   /** Champs filtrables du type. */
   readonly fields = signal<FieldDefinition[]>([]);
@@ -108,8 +121,13 @@ export class CustomFieldFilterComponent {
     if (!key || value === '') {
       return;
     }
-    this.busy.set(true);
     this.error.set(null);
+    if (this.serverSide()) {
+      this.active.set(true);
+      this.selection.emit({ key, value });
+      return;
+    }
+    this.busy.set(true);
     const ids: string[] = [];
     const next = (page: number): void => {
       this.values.search(this.objectType(), key, value, page, PAGE_SIZE).subscribe({
@@ -121,6 +139,7 @@ export class CustomFieldFilterComponent {
             this.busy.set(false);
             this.active.set(true);
             this.filtered.emit({ ids });
+            this.selection.emit({ key, value });
           }
         },
         error: () => {
@@ -139,6 +158,7 @@ export class CustomFieldFilterComponent {
     this.error.set(null);
     this.active.set(false);
     this.filtered.emit(null);
+    this.selection.emit(null);
   }
 
   private loadFields(type: string): void {

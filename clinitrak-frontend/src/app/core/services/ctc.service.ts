@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -206,6 +206,15 @@ export class CtcService {
    */
   getSponsorStudies(): Observable<SponsorStudy[]> {
     return this.http.get<SponsorStudy[]>(`${this.API}/sponsor-studies`);
+  }
+
+  /**
+   * Exporte au format Excel (.xlsx) tous les dossiers CTC, avec leurs champs personnalisés lisibles.
+   *
+   * @returns la réponse complète (corps blob et {@code Content-Disposition}) ; 400 au-delà de 10 000 dossiers
+   */
+  exportSponsorStudies(): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.API}/sponsor-studies/export`, { responseType: 'blob', observe: 'response' });
   }
 
   /**
