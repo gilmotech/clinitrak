@@ -1,0 +1,98 @@
+# Plan global — champs ajustables sur tous les modules (v2)
+
+Statut : **plan à valider**, rien n'est codé au-delà de l'existant décrit ci-dessous.
+
+## 1. Point de départ réel
+
+**Existe (backend uniquement)** — bibliothèque `custom-fields` (voir `docs/api/custom-fields.md`) : définitions par tenant, 7 types, règles de validation, droits de lecture/écriture par rôle, valeurs en JSONB, option vendable `CUSTOM_FIELDS`. Branchée sur 4 objets :
+
+| Objet | Service | Valeurs modifiables après création ? |
+|---|---|---|
+| `STUDY` (étude) | study-service | oui |
+| `ETHICS_REVIEW` (avis CE) | ethics-service | **non** (création seule) |
+| `DRUG` (médicament) | pharmacy-service | **non** (création seule) |
+| `CTC_STUDY` (dossier CTC) | ctc-service | oui |
+
+**N'existe pas** :
+- **Aucun écran** : ni pour définir un champ, ni pour le saisir ou l'afficher dans les formulaires et fiches (à ce jour un champ configuré n'est visible que par l'API). C'est le plus gros manque.
+- Objets non couverts : factures, lignes, contrats financiers, plans de facturation, documents, dispensations, réunions et rapports annuels du CE, demandes d'échange, utilisateurs/tenants (admin).
+- `sensitive` n'est pas honoré (export, audit). Pas de recherche/tri/filtre sur ces champs. Pas dans les exports Excel, les profils d'export comptable, les PDF, les e-mails.
+- Une table de définitions **par service** : pas de vue unique des champs d'un tenant.
+- Migrations et mapping JSONB jamais exécutés sur PostgreSQL.
+
+**Lien avec les libellés (déjà livrés)** : le renommage des textes fixes (`LabelService`) est séparé des champs ajoutables (définis par l'établissement). Les champs *système* d'`custom-fields` ont leur propre libellé réglable : il faut éviter deux endroits pour renommer la même chose (voir décision D3).
+
+## 2. Principes (proposés)
+
+1. **Un seul moteur** : `custom-fields` partout ; pas de mécanisme parallèle.
+2. **Écran générique avant tout nouvel objet** : un composant « champs dynamiques » (saisie + affichage) et un écran d'administration des définitions, réutilisés par tous les modules.
+3. **Brancher un objet = recette fixe** (déjà documentée) + endpoint de mise à jour si absent + composant dans les écrans concernés.
+4. **Jamais de perte de données** : désactiver un champ ne supprime pas ses valeurs (déjà le cas). Désabonnement à l'option : lecture conservée.
+5. **Documents financiers figés** : sur une facture émise/payée/annulée, les valeurs ne se modifient plus ; un champ obligatoire ajouté après coup ne s'applique pas aux documents existants.
+6. **Rien de légal sans validation** : un champ ne figure sur le PDF d'une facture ou dans un e-mail que sur décision explicite et validation comptable.
+7. **Données de santé** : tant que `sensitive` n'est pas honoré, interdire dans l'écran d'administration de marquer un champ comme contenant des données de santé nominatives (avertissement), ou ne pas proposer le champ à l'export.
+
+## 3. Phases
+
+### Phase 0 — Décisions (bloquant) : voir §5
+
+### Phase A — Fondation frontend (la plus utile, aucun nouveau backend)
+- `CustomFieldsApiService` (définitions par type d'objet et par chemin de service), modèles TypeScript.
+- Composant `app-dynamic-fields` : formulaire généré depuis les définitions (7 types, obligatoire, règles, aide, choix, restriction par rôle), et mode lecture seule pour les fiches.
+- Écran d'administration « Champs » : lister, créer, modifier (libellé, aide, ordre, règles, rôles), désactiver ; visible avec l'option `CUSTOM_FIELDS`.
+- Branchement sur les 4 objets existants (formulaire + fiche d'étude, avis CE, médicament, dossier CTC).
+- Hub unique « Personnalisation » : onglets *Libellés* (existant) et *Champs*.
+- Tests Angular (génération du formulaire par type, validation, droits).
+
+### Phase B — Compléter les 4 objets existants (backend)
+- Endpoints de mise à jour des valeurs pour avis CE et médicament (aujourd'hui création seule), avec droits.
+- Honorer `sensitive` : exclu des exports et masqué sauf rôle autorisé ; journal d'audit sans valeur.
+- Tests d'intégration Testcontainers des migrations JSONB (à exécuter quand Docker est disponible).
+
+### Phase C — Nouveaux objets, par ordre de valeur (un lot = backend + écrans + tests)
+1. **Facturation** : facture et contrat financier (+ plan de facturation) — figés après émission (principe 5).
+2. **Pharmacie** : dispensation, réception de stock.
+3. **Éthique** : réunion, rapport annuel, correspondance.
+4. **Documents** : métadonnées d'un document.
+5. **Échange** (demandes externes) : à part, car portail externe (droits et exposition aux externes à définir).
+6. **Admin** : utilisateur, tenant — à décider (sensible).
+
+### Phase D — Transverses
+- Recherche, tri et filtre sur les champs configurables (index GIN déjà en place) ; colonnes ajoutables dans les listes.
+- Exports : Excel des études/avis, **profils d'export comptable** (champs configurables comme colonnes), à la demande.
+- PDF et e-mails : variables optionnelles, uniquement sur décision (principe 6).
+- Notifications/templates : disponibles comme variables.
+
+### Phase E — Durcissement
+- Tests d'intégration complets, jeu de données de démonstration, documentation d'administration, procédure de désabonnement, revue sécurité (droits par rôle, XSS sur libellés/aides, tailles).
+
+## 4. Ordre recommandé et taille
+
+| Lot | Contenu | Taille indicative |
+|---|---|---|
+| A | Fondation frontend + 4 objets | 1 session longue (la plus visible pour l'utilisateur) |
+| B | Mise à jour avis/médicament, `sensitive` | 1 session |
+| C1 | Facturation (facture, contrat) | 1 session |
+| C2–C4 | Pharmacie, éthique, documents | 1 session chacun |
+| D | Recherche/exports/PDF | 1 à 2 sessions |
+| E | Durcissement | 1 session, dès que Docker est disponible |
+
+Recommandation : **A d'abord** (sans elle, rien n'est utilisable), puis B, puis C1 (facturation, déjà bien avancée), le reste selon vos priorités.
+
+## 5. Décisions à prendre (proposition entre parenthèses)
+
+- **D1 — Périmètre v2** : tous les objets de la liste C, ou seulement 1 à 3 ? (1 à 4 d'abord ; échange et admin plus tard)
+- **D2 — Option vendable** : la création de champs reste-t-elle réservée à l'option `CUSTOM_FIELDS` ? (oui, comme aujourd'hui)
+- **D3 — Où renomme-t-on ?** : un seul hub « Personnalisation » (Libellés + Champs) ? Les champs système gardent leur libellé dans `custom-fields` ou passent par `LabelService` ? (hub unique ; libellés fixes par `LabelService`, champs ajoutés par `custom-fields`)
+- **D4 — Documents financiers** : valeurs figées après émission et champ obligatoire non rétroactif ? (oui)
+- **D5 — PDF facture / e-mails** : jamais pour l'instant ? (oui, jusqu'à validation comptable)
+- **D6 — Export comptable** : un champ configurable peut devenir une colonne d'un profil d'export ? (oui, phase D)
+- **D7 — Données de santé** : interdire `sensitive` tant qu'il n'est pas honoré, ou le laisser à l'appréciation de l'administrateur ? (avertissement bloquant jusqu'à la phase B)
+- **D8 — Portail externe (échange)** : des champs ajustables visibles par des externes ? (non en v2)
+
+## 6. Risques
+
+- Migrations JSONB non exécutées : un défaut éventuel apparaîtra au premier démarrage réel.
+- Tables de définitions par service : un tenant doit configurer ses champs dans chaque service (l'écran d'administration masque cette complexité côté interface, mais pas côté données).
+- Écrans déjà longs (fiche d'étude ≈ 1000 lignes) : l'intégration doit rester modulaire.
+- Performance : filtres sur JSONB à surveiller au-delà de quelques dizaines de milliers de lignes.
