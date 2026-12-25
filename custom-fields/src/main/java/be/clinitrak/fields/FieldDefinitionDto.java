@@ -28,11 +28,12 @@ public final class FieldDefinitionDto {
      * @param readRoles    rôles de lecture (vide = tous)
      * @param writeRoles   rôles d'écriture (vide = tous)
      * @param sensitive    donnée sensible (RGPD)
+     * @param printable    peut figurer sur le PDF de facture et les e-mails (refusé si {@code sensitive})
      */
     public record Create(@NotBlank String objectType, @NotBlank @Size(max = 50) String fieldKey,
                          @NotBlank @Size(max = 150) String label, @Size(max = 500) String helpText,
                          FieldType type, boolean required, List<String> choices, FieldRules rules, int displayOrder,
-                         Set<String> readRoles, Set<String> writeRoles, boolean sensitive) {
+                         Set<String> readRoles, Set<String> writeRoles, boolean sensitive, boolean printable) {
     }
 
     /**
@@ -48,22 +49,24 @@ public final class FieldDefinitionDto {
      * @param readRoles    rôles de lecture
      * @param writeRoles   rôles d'écriture
      * @param sensitive    donnée sensible
+     * @param printable    imprimable (refusé si {@code sensitive})
      */
     public record Update(@NotBlank @Size(max = 150) String label, @Size(max = 500) String helpText, boolean required,
                          List<String> choices, FieldRules rules, int displayOrder, boolean active,
-                         Set<String> readRoles, Set<String> writeRoles, boolean sensitive) {
+                         Set<String> readRoles, Set<String> writeRoles, boolean sensitive, boolean printable) {
     }
 
     /** Représentation d'un champ. */
     public record View(UUID id, String objectType, String fieldKey, String label, String helpText, FieldType type,
                        boolean required, List<String> choices, FieldRules rules, int displayOrder, boolean systemField,
-                       boolean active, Set<String> readRoles, Set<String> writeRoles, boolean sensitive, int version) {
+                       boolean active, Set<String> readRoles, Set<String> writeRoles, boolean sensitive, boolean printable,
+                       int version) {
 
         /** @return la vue d'une définition */
         public static View of(FieldDefinition d) {
             return new View(d.id(), d.objectType(), d.fieldKey(), d.label(), d.helpText(), d.type(), d.required(),
                 d.choices(), d.rules(), d.displayOrder(), d.systemField(), d.active(), d.readRoles(), d.writeRoles(),
-                d.sensitive(), d.version());
+                d.sensitive(), d.printable(), d.version());
         }
     }
 }

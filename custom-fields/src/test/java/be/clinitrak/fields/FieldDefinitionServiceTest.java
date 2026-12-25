@@ -30,7 +30,7 @@ class FieldDefinitionServiceTest {
         public FieldDefinition insert(FieldDefinition d) {
             var n = new FieldDefinition(UUID.randomUUID(), d.tenantId(), d.objectType(), d.fieldKey(), d.label(), d.helpText(),
                 d.type(), d.required(), d.choices(), d.rules(), d.displayOrder(), d.systemField(), d.active(), d.readRoles(),
-                d.writeRoles(), d.sensitive(), 1, null);
+                d.writeRoles(), d.sensitive(), d.printable(), 1, null);
             rows.add(n);
             return n;
         }
@@ -39,7 +39,7 @@ class FieldDefinitionServiceTest {
             rows.remove(old);
             var n = new FieldDefinition(d.id(), d.tenantId(), d.objectType(), d.fieldKey(), d.label(), d.helpText(), d.type(),
                 d.required(), d.choices(), d.rules(), d.displayOrder(), d.systemField(), d.active(), d.readRoles(),
-                d.writeRoles(), d.sensitive(), old.version() + 1, null);
+                d.writeRoles(), d.sensitive(), d.printable(), old.version() + 1, null);
             rows.add(n);
             return n;
         }
@@ -109,5 +109,35 @@ class FieldDefinitionServiceTest {
         assertThat(after.active()).isFalse();
         assertThat(after.version()).isEqualTo(2);
         assertThatThrownBy(() -> service.create("a", draft("phase", FieldType.TEXT, List.of()))).hasMessageContaining("existe déjà");
+    }
+
+    private FieldDefinition draftPrintable(String key, boolean sensitive, boolean printable) {
+        return new FieldDefinition(null, null, "STUDY", key, "Libellé", null, FieldType.TEXT, false, List.of(),
+            FieldRules.NONE, 5, false, true, Set.of(), Set.of(), sensitive, printable, 1, null);
+    }
+
+    @Test
+    void printableIsStoredAndKeptByUpdateAndDeactivate() {
+        var f = service.create("a", draftPrintable("mention", false, true));
+        assertThat(f.printable()).isTrue();
+        assertThat(service.create("a", draft("autre", FieldType.TEXT, List.of())).printable()).isFalse();
+        var updated = service.update("a", f.id(), draftPrintable("mention", false, false));
+        assertThat(updated.printable()).isFalse();
+        var again = service.update("a", f.id(), draftPrintable("mention", false, true));
+        assertThat(again.printable()).isTrue();
+        service.deactivate("a", f.id());
+        assertThat(repo.findById("a", f.id()).orElseThrow().printable()).isTrue();
+    }
+
+    @Test
+    void sensitiveFieldCannotBePrintable() {
+        assertThatThrownBy(() -> service.create("a", draftPrintable("secret", true, true)))
+            .isInstanceOfSatisfying(FieldException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(400))
+            .hasMessageContaining("sensible");
+        var f = service.create("a", draftPrintable("mention", false, true));
+        assertThatThrownBy(() -> service.update("a", f.id(), draftPrintable("mention", true, true)))
+            .isInstanceOfSatisfying(FieldException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
+        // rendre sensible en retirant imprimable reste possible
+        assertThat(service.update("a", f.id(), draftPrintable("mention", true, false)).sensitive()).isTrue();
     }
 }

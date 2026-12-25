@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Persistance des définitions de champs (une table par service, voir {@code db/fields/field_definitions.sql}). */
+/** Persistance des définitions de champs (une table par service, voir {@code db/changelog/custom-fields/field_definitions.sql}, incluse par le master du service). */
 public interface FieldDefinitionRepository {
 
     /**

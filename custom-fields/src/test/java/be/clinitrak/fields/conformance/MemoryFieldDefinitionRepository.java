@@ -36,7 +36,7 @@ public class MemoryFieldDefinitionRepository implements FieldDefinitionRepositor
     public FieldDefinition insert(FieldDefinition d) {
         var n = new FieldDefinition(d.id() != null ? d.id() : UUID.randomUUID(), d.tenantId(), d.objectType(), d.fieldKey(),
             d.label(), d.helpText(), d.type(), d.required(), d.choices(), d.rules(), d.displayOrder(), d.systemField(),
-            d.active(), d.readRoles(), d.writeRoles(), d.sensitive(), 1, null);
+            d.active(), d.readRoles(), d.writeRoles(), d.sensitive(), d.printable(), 1, null);
         rows.add(n);
         return n;
     }
@@ -47,7 +47,7 @@ public class MemoryFieldDefinitionRepository implements FieldDefinitionRepositor
         rows.remove(old);
         var n = new FieldDefinition(d.id(), d.tenantId(), d.objectType(), d.fieldKey(), d.label(), d.helpText(), d.type(),
             d.required(), d.choices(), d.rules(), d.displayOrder(), d.systemField(), d.active(), d.readRoles(),
-            d.writeRoles(), d.sensitive(), old.version() + 1, null);
+            d.writeRoles(), d.sensitive(), d.printable(), old.version() + 1, null);
         rows.add(n);
         return n;
     }

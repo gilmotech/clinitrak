@@ -17,4 +17,9 @@ class SampleConformanceTest extends CustomFieldsConformanceTest {
     protected String configurationLocation() {
         return "conformance-sample.yml";
     }
+
+    @Override
+    protected String masterChangelogLocation() {
+        return "conformance-sample-master.xml";
+    }
 }

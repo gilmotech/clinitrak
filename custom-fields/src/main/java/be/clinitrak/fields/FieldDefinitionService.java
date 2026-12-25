@@ -71,7 +71,7 @@ public class FieldDefinitionService {
         for (SystemField f : systemFields) {
             if (f.objectType().equals(objectType) && repository.findByKey(tenantId, objectType, f.key()).isEmpty()) {
                 repository.insert(new FieldDefinition(null, tenantId, objectType, f.key(), f.label(), null, f.type(),
-                    f.required(), List.of(), FieldRules.NONE, f.order(), true, true, Set.of(), Set.of(), false, 1, null));
+                    f.required(), List.of(), FieldRules.NONE, f.order(), true, true, Set.of(), Set.of(), false, false, 1, null));
             }
         }
         return repository.findAll(tenantId, objectType);
@@ -98,13 +98,14 @@ public class FieldDefinitionService {
         }
         requireTexts(draft.label(), draft.helpText());
         requireRoom(tenantId, draft.objectType());
+        requirePrintableAllowed(draft.sensitive(), draft.printable());
         List<String> choices = draft.choices() == null ? List.of() : draft.choices();
         validateChoices(draft.type(), choices);
         validateRules(draft);
         return repository.insert(new FieldDefinition(null, tenantId, draft.objectType(), draft.fieldKey(), draft.label().trim(),
             draft.helpText(), draft.type(), draft.required(), choices,
             draft.rules() == null ? FieldRules.NONE : draft.rules(), draft.displayOrder(), false, true,
-            nullSafe(draft.readRoles()), nullSafe(draft.writeRoles()), draft.sensitive(), 1, null));
+            nullSafe(draft.readRoles()), nullSafe(draft.writeRoles()), draft.sensitive(), draft.printable(), 1, null));
     }
 
     /**
@@ -127,20 +128,22 @@ public class FieldDefinitionService {
             return repository.update(new FieldDefinition(id, tenantId, current.objectType(), current.fieldKey(),
                 changes.label().trim(), changes.helpText(), current.type(), current.required(), current.choices(),
                 current.rules(), changes.displayOrder(), true, true, current.readRoles(), current.writeRoles(),
-                current.sensitive(), current.version(), null));
+                current.sensitive(), current.printable(), current.version(), null));
         }
         requireTexts(changes.label(), changes.helpText());
+        requirePrintableAllowed(changes.sensitive(), changes.printable());
         if (changes.active() && !current.active()) {
             requireRoom(tenantId, current.objectType());
         }
         List<String> choices = changes.choices() == null ? List.of() : changes.choices();
         validateChoices(current.type(), choices);
         validateRules(new FieldDefinition(null, null, null, null, null, null, current.type(), false, choices,
-            changes.rules(), 0, false, true, Set.of(), Set.of(), false, 0, null));
+            changes.rules(), 0, false, true, Set.of(), Set.of(), false, false, 0, null));
         return repository.update(new FieldDefinition(id, tenantId, current.objectType(), current.fieldKey(),
             changes.label().trim(), changes.helpText(), current.type(), changes.required(), choices,
             changes.rules() == null ? FieldRules.NONE : changes.rules(), changes.displayOrder(), false, changes.active(),
-            nullSafe(changes.readRoles()), nullSafe(changes.writeRoles()), changes.sensitive(), current.version(), null));
+            nullSafe(changes.readRoles()), nullSafe(changes.writeRoles()), changes.sensitive(), changes.printable(),
+            current.version(), null));
     }
 
     /**
@@ -159,7 +162,13 @@ public class FieldDefinitionService {
         repository.update(new FieldDefinition(id, tenantId, current.objectType(), current.fieldKey(), current.label(),
             current.helpText(), current.type(), current.required(), current.choices(), current.rules(),
             current.displayOrder(), false, false, current.readRoles(), current.writeRoles(), current.sensitive(),
-            current.version(), null));
+            current.printable(), current.version(), null));
+    }
+
+    private static void requirePrintableAllowed(boolean sensitive, boolean printable) {
+        if (sensitive && printable) {
+            throw new FieldException(HttpStatus.BAD_REQUEST, "Un champ sensible ne peut pas être imprimable");
+        }
     }
 
     private void requireType(String objectType) {

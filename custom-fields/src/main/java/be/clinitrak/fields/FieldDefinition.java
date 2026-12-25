@@ -28,6 +28,7 @@ import java.util.UUID;
  * @param readRoles    rôles autorisés en lecture (vide = tous)
  * @param writeRoles   rôles autorisés en écriture (vide = tous ceux qui peuvent modifier l'objet)
  * @param sensitive    donnée personnelle sensible (RGPD) : à traiter avec précaution (export, journalisation)
+ * @param printable    peut figurer sur les documents imprimés (PDF) et les e-mails ; jamais pour un champ {@code sensitive}
  * @param version      numéro de version de la définition, incrémenté à chaque modification
  * @param updatedAt    date de dernière modification
  */
@@ -35,6 +36,15 @@ public record FieldDefinition(
     UUID id, String tenantId, String objectType, String fieldKey, String label, String helpText,
     FieldType type, boolean required, List<String> choices, FieldRules rules, int displayOrder,
     boolean systemField, boolean active, Set<String> readRoles, Set<String> writeRoles, boolean sensitive,
-    int version, Instant updatedAt
+    boolean printable, int version, Instant updatedAt
 ) {
+
+    /** Constructeur sans le drapeau {@code printable} (faux) : compatibilité avec les appelants antérieurs. */
+    public FieldDefinition(UUID id, String tenantId, String objectType, String fieldKey, String label, String helpText,
+                           FieldType type, boolean required, List<String> choices, FieldRules rules, int displayOrder,
+                           boolean systemField, boolean active, Set<String> readRoles, Set<String> writeRoles,
+                           boolean sensitive, int version, Instant updatedAt) {
+        this(id, tenantId, objectType, fieldKey, label, helpText, type, required, choices, rules, displayOrder,
+            systemField, active, readRoles, writeRoles, sensitive, false, version, updatedAt);
+    }
 }

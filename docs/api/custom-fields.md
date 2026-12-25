@@ -45,7 +45,7 @@ Base : `/api/v1/studies/field-definitions` (propriété `clinitrak.fields.base-p
 | DELETE | `/{id}` | SUPER_ADMIN, ADMIN_TENANT | désactive (204) ; 409 pour un champ système |
 
 Corps de création : `objectType, fieldKey (^[a-z][a-z0-9_]{1,49}$), label, helpText, type, required, choices, rules
-{minLength,maxLength,min,max,pattern}, displayOrder, readRoles[], writeRoles[], sensitive`.
+{minLength,maxLength,min,max,pattern}, displayOrder, readRoles[], writeRoles[], sensitive, printable`. `printable` (défaut `false`, décision D5) : le champ peut figurer sur le PDF de facture et dans les e-mails ; **400** si `sensitive` et `printable` sont vrais ensemble. Colonne `printable BOOLEAN NOT NULL DEFAULT FALSE`, renvoyée dans la vue.
 
 Sur les objets : `POST/PUT /api/v1/studies` acceptent `customFields: { "<clé>": valeur }`; la réponse renvoie
 `customFields` filtré. À la mise à jour, `customFields` absent = valeurs conservées ; une clé à `null` supprime la valeur.
@@ -83,8 +83,15 @@ Détail : `study-service.md`. SQL de recherche non exécuté sur PostgreSQL.
 ## Brancher un nouvel objet (ethics, pharmacy, ctc…)
 
 1. Dépendance `be.clinitrak:custom-fields` dans le pom du service.
-2. Migration : table `field_definitions` (copie de `custom-fields/src/main/resources/db/fields/field_definitions.sql`) et
-   `ALTER TABLE <objet> ADD COLUMN custom_fields JSONB NOT NULL DEFAULT '{}'::jsonb`.
+2. Migration : la bibliothèque **livre** le DDL de `field_definitions` (colonne `printable` comprise) dans
+   `custom-fields/src/main/resources/db/changelog/custom-fields/field_definitions.sql` (formatted SQL, `IF NOT EXISTS`, idempotent).
+   Dans le master Liquibase du service : `<include file="classpath:db/changelog/custom-fields/field_definitions.sql" relativeToChangelogFile="false"/>`
+   puis une migration propre au service : `ALTER TABLE <objet> ADD COLUMN IF NOT EXISTS custom_fields JSONB NOT NULL DEFAULT '{}'::jsonb;`
+   + `CREATE INDEX IF NOT EXISTS idx_<objet>_custom_fields ON <objet> USING GIN (custom_fields);`. Ne jamais éditer un changeset de la
+   bibliothèque une fois publié : en ajouter un à la suite. Services déjà branchés (study, ctc, pharmacy, ethics, billing, document,
+   exchange) : l'include remplace l'ancienne copie du DDL (ces migrations n'avaient jamais été fusionnées sur `main` ni déployées ;
+   une base de développement déjà migrée avec l'ancien contenu doit être recréée, le checksum des anciens fichiers ayant changé).
+   Le test de conformité vérifie que le master du service inclut ce changelog.
 3. Entité : `@JdbcTypeCode(SqlTypes.JSON) Map<String,Object> customFields`.
 4. Configuration : un bean `FieldTenantResolver`, un bean `FieldDefinitionService.SystemField` par champ natif,
    `clinitrak.fields.base-path` et `clinitrak.fields.object-types`.
@@ -130,11 +137,15 @@ reprend celle du serveur pour guider la saisie, **le serveur fait foi** ; un cha
 chargement n'empêche pas d'enregistrer l'objet. L'administration est en lecture seule sans l'option `CUSTOM_FIELDS` ou sans rôle administrateur ; le marquage « sensible » n'y est pas proposé
 (non pris en compte par les exports et l'audit) et une valeur existante est conservée.
 
+## Champs imprimables (PDF, e-mails)
+
+`CustomValuesService.printableFields(objectType, id)` (ou `CustomFields.printable(objectType, valeursStockées)` quand l'objet est déjà chargé) renvoie `List<PrintableField(label, value)>` pour **un** objet : champs actifs, non système, `printable`, jamais `sensitive`, lisibles par l'utilisateur courant (sans utilisateur authentifié, seuls les champs sans restriction de lecture), renseignés, dans l'ordre d'affichage. Valeur formatée en texte : booléen `Oui`/`Non`, liste jointe par `, `, nombre sans notation scientifique ni zéros inutiles, date au format ISO `AAAA-MM-JJ`. Objet d'un autre tenant : 404. Le PDF de facture et les e-mails ne sont pas encore branchés (la validation comptable des mentions reste à faire, §D5).
+
 ## API générique de valeurs (`custom-values`) — brancher un objet sans code
 
 Pour un objet qui n'a pas d'écran/DTO propre, il suffit de **déclarer** l'objet (aucune classe Java) :
 
-1. Migration : `ALTER TABLE <table> ADD COLUMN custom_fields JSONB NOT NULL DEFAULT '{}'::jsonb;` + index GIN (et la table `field_definitions` si le service n'en a pas encore).
+1. Migration : `ALTER TABLE <table> ADD COLUMN custom_fields JSONB NOT NULL DEFAULT '{}'::jsonb;` + index GIN (la table `field_definitions` vient de l'include du changelog de la bibliothèque, voir « Brancher un nouvel objet »).
 2. `application.yml` du service :
 
 ```yaml
@@ -176,7 +187,7 @@ Un administrateur qui ouvre un champ aux externes doit aussi lister les rôles i
 `CustomValuesService` sur des stockages en mémoire). Elle prouve : déclaration de l'objet, cycle de vie des définitions (désactivation sans perte de
 valeur), écriture valide des 7 types, rejet des valeurs invalides **sans écho de la valeur** dans le message, champ inconnu/non modifiable
 refusé, lecture filtrée par rôle, valeurs conservées quand un autre rôle met à jour, champ `sensitive` masqué (lecture, écriture, recherche, export),
-garde d'état (409), verrou de version incrémenté seulement par une écriture réussie, isolation par tenant, objet supprimé introuvable, limites de taille.
+garde d'état (409), champs imprimables (jamais sensibles), master Liquibase incluant le changelog de la bibliothèque, verrou de version incrémenté seulement par une écriture réussie, isolation par tenant, objet supprimé introuvable, limites de taille.
 
 Brancher le test dans un service (2 fichiers) :
 

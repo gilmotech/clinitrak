@@ -17,7 +17,7 @@ public class JdbcFieldDefinitionRepository implements FieldDefinitionRepository 
 
     private static final String COLUMNS = "id, tenant_id, object_type, field_key, label, help_text, data_type, required, "
         + "choices::text AS choices, rules::text AS rules, display_order, system_field, active, "
-        + "read_roles::text AS read_roles, write_roles::text AS write_roles, sensitive, version, updated_at";
+        + "read_roles::text AS read_roles, write_roles::text AS write_roles, sensitive, printable, version, updated_at";
 
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
@@ -56,14 +56,14 @@ public class JdbcFieldDefinitionRepository implements FieldDefinitionRepository 
     public FieldDefinition insert(FieldDefinition d) {
         UUID id = d.id() != null ? d.id() : UUID.randomUUID();
         jdbc.sql("INSERT INTO field_definitions (id, tenant_id, object_type, field_key, label, help_text, data_type, required, "
-                + "choices, rules, display_order, system_field, active, read_roles, write_roles, sensitive, version) "
+                + "choices, rules, display_order, system_field, active, read_roles, write_roles, sensitive, printable, version) "
                 + "VALUES (:id, :t, :o, :k, :l, :h, :dt, :r, CAST(:c AS jsonb), CAST(:ru AS jsonb), :ord, :sys, :act, "
-                + "CAST(:rr AS jsonb), CAST(:wr AS jsonb), :sens, 1)")
+                + "CAST(:rr AS jsonb), CAST(:wr AS jsonb), :sens, :prt, 1)")
             .param("id", id).param("t", d.tenantId()).param("o", d.objectType()).param("k", d.fieldKey())
             .param("l", d.label()).param("h", d.helpText()).param("dt", d.type().name()).param("r", d.required())
             .param("c", json(d.choices())).param("ru", json(d.rules())).param("ord", d.displayOrder())
             .param("sys", d.systemField()).param("act", d.active()).param("rr", json(d.readRoles()))
-            .param("wr", json(d.writeRoles())).param("sens", d.sensitive()).update();
+            .param("wr", json(d.writeRoles())).param("sens", d.sensitive()).param("prt", d.printable()).update();
         return findById(d.tenantId(), id).orElseThrow();
     }
 
@@ -71,12 +71,12 @@ public class JdbcFieldDefinitionRepository implements FieldDefinitionRepository 
     public FieldDefinition update(FieldDefinition d) {
         jdbc.sql("UPDATE field_definitions SET label = :l, help_text = :h, required = :r, choices = CAST(:c AS jsonb), "
                 + "rules = CAST(:ru AS jsonb), display_order = :ord, active = :act, read_roles = CAST(:rr AS jsonb), "
-                + "write_roles = CAST(:wr AS jsonb), sensitive = :sens, version = version + 1, updated_at = NOW() "
+                + "write_roles = CAST(:wr AS jsonb), sensitive = :sens, printable = :prt, version = version + 1, updated_at = NOW() "
                 + "WHERE tenant_id = :t AND id = :id")
             .param("l", d.label()).param("h", d.helpText()).param("r", d.required()).param("c", json(d.choices()))
             .param("ru", json(d.rules())).param("ord", d.displayOrder()).param("act", d.active())
             .param("rr", json(d.readRoles())).param("wr", json(d.writeRoles())).param("sens", d.sensitive())
-            .param("t", d.tenantId()).param("id", d.id()).update();
+            .param("prt", d.printable()).param("t", d.tenantId()).param("id", d.id()).update();
         return findById(d.tenantId(), d.id()).orElseThrow();
     }
 
@@ -90,7 +90,7 @@ public class JdbcFieldDefinitionRepository implements FieldDefinitionRepository 
             rs.getInt("display_order"), rs.getBoolean("system_field"), rs.getBoolean("active"),
             new LinkedHashSet<>(read(rs.getString("read_roles"), new TypeReference<List<String>>() { }, List.<String>of())),
             new LinkedHashSet<>(read(rs.getString("write_roles"), new TypeReference<List<String>>() { }, List.<String>of())),
-            rs.getBoolean("sensitive"), rs.getInt("version"), ts != null ? ts.toInstant() : null);
+            rs.getBoolean("sensitive"), rs.getBoolean("printable"), rs.getInt("version"), ts != null ? ts.toInstant() : null);
     }
 
     private String json(Object value) {

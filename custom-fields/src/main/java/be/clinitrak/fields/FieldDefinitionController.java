@@ -68,7 +68,7 @@ public class FieldDefinitionController {
         FieldDefinition created = service.create(tenantResolver.tenantId(), new FieldDefinition(null, null,
             body.objectType(), body.fieldKey(), body.label(), body.helpText(), body.type(), body.required(),
             body.choices(), body.rules(), body.displayOrder(), false, true, body.readRoles(), body.writeRoles(),
-            body.sensitive(), 1, null));
+            body.sensitive(), body.printable(), 1, null));
         return ResponseEntity.status(HttpStatus.CREATED).body(FieldDefinitionDto.View.of(created));
     }
 
@@ -84,7 +84,8 @@ public class FieldDefinitionController {
     public FieldDefinitionDto.View update(@PathVariable UUID id, @Valid @RequestBody FieldDefinitionDto.Update body) {
         return FieldDefinitionDto.View.of(service.update(tenantResolver.tenantId(), id, new FieldDefinition(id, null,
             null, null, body.label(), body.helpText(), null, body.required(), body.choices(), body.rules(),
-            body.displayOrder(), false, body.active(), body.readRoles(), body.writeRoles(), body.sensitive(), 0, null)));
+            body.displayOrder(), false, body.active(), body.readRoles(), body.writeRoles(), body.sensitive(),
+            body.printable(), 0, null)));
     }
 
     /**

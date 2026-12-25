@@ -54,6 +54,21 @@ public class CustomFields {
         return FieldValidator.readable(definitions.list(tenantResolver.tenantId(), objectType), stored, roles());
     }
 
+    /**
+     * Champs imprimables d'un objet (PDF, e-mails), avec leurs valeurs formatées, pour l'utilisateur courant.
+     *
+     * @param objectType type d'objet
+     * @param stored     valeurs stockées de l'objet
+     * @return champs actifs, imprimables, non sensibles et lisibles, dans l'ordre d'affichage
+     * @see PrintableField#select
+     */
+    public List<PrintableField> printable(String objectType, Map<String, Object> stored) {
+        if (stored == null || stored.isEmpty()) {
+            return List.of();
+        }
+        return PrintableField.select(definitions.list(tenantResolver.tenantId(), objectType), stored, roles());
+    }
+
     /** @return les définitions de l'objet pour le tenant courant */
     public List<FieldDefinition> definitions(String objectType) {
         return definitions.list(tenantResolver.tenantId(), objectType);

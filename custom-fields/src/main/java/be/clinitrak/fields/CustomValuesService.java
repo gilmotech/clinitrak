@@ -102,6 +102,22 @@ public class CustomValuesService {
         return customFields.read(objectType, merged);
     }
 
+    /**
+     * Champs imprimables d'<b>un</b> objet (libellé + valeur formatée), à insérer dans un PDF ou un e-mail : champs actifs
+     * marqués imprimables, jamais sensibles, lisibles par l'utilisateur courant (sans utilisateur, seuls les champs sans
+     * restriction de lecture), renseignés, dans l'ordre d'affichage. Booléen « Oui »/« Non », liste jointe par {@code ", "},
+     * nombre sans notation scientifique. L'objet doit appartenir au tenant courant, sinon 404.
+     *
+     * @param objectType type d'objet
+     * @param id         identifiant de l'objet
+     * @return champs à imprimer (vide si aucun)
+     */
+    public List<PrintableField> printableFields(String objectType, UUID id) {
+        Type t = type(objectType);
+        var row = store.find(t.table(), id, tenant(), null).orElseThrow(() -> notFound());
+        return customFields.printable(objectType, row.values());
+    }
+
     /** Taille de page maximale de la recherche. */
     public static final int MAX_PAGE_SIZE = 100;
 

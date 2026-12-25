@@ -300,6 +300,20 @@ public abstract class AbstractJdbcStoresIntegrationTest {
         assertThat(repository.findAll(tenantB, objectType())).isEmpty();
     }
 
+    /** Le drapeau {@code printable} fait l'aller-retour en base et vaut faux par défaut. */
+    @Test
+    public void definitionPrintableRoundTrips() {
+        FieldDefinition plain = repository.insert(new FieldDefinition(null, tenantA, objectType(), "plain_one", "Simple", null,
+            FieldType.TEXT, false, List.of(), FieldRules.NONE, 1, false, true, Set.of(), Set.of(), false, 1, null));
+        assertThat(plain.printable()).isFalse();
+        FieldDefinition print = repository.insert(new FieldDefinition(null, tenantA, objectType(), "print_one", "Imprimable", null,
+            FieldType.TEXT, false, List.of(), FieldRules.NONE, 2, false, true, Set.of(), Set.of(), false, true, 1, null));
+        assertThat(print.printable()).isTrue();
+        FieldDefinition off = repository.update(new FieldDefinition(print.id(), tenantA, objectType(), "print_one", "Imprimable",
+            null, FieldType.TEXT, false, List.of(), FieldRules.NONE, 2, false, true, Set.of(), Set.of(), false, false, 1, null));
+        assertThat(off.printable()).isFalse();
+    }
+
     /** Mise à jour : champs modifiés, version +1 à chaque fois, clé et type inchangés. */
     @Test
     public void definitionUpdateBumpsVersion() {

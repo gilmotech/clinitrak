@@ -60,6 +60,10 @@ public abstract class CustomFieldsConformanceTest {
     private static final String ADMIN = "ROLE_ADMIN_TENANT";
     private static final String SUPER = "ROLE_SUPER_ADMIN";
     private static final String TENANT = "tenant-a";
+    /** Changelog Liquibase livré par la bibliothèque (chemin classpath). */
+    private static final String LIBRARY_CHANGELOG = "db/changelog/custom-fields/field_definitions.sql";
+    /** Master Liquibase attendu dans le service hôte. */
+    private static final String HOST_MASTER_CHANGELOG = "db/changelog/db.changelog-master.xml";
     private static final String CANARY = "CANARY-valeur-confidentielle-7f3a91";
 
     private MemoryFieldDefinitionRepository repo;
@@ -84,6 +88,11 @@ public abstract class CustomFieldsConformanceTest {
     /** @return emplacement du fichier de configuration du service dans le classpath */
     protected String configurationLocation() {
         return "application.yml";
+    }
+
+    /** @return master Liquibase du service hôte dans le classpath (à surcharger si le service n'utilise pas l'emplacement standard) */
+    protected String masterChangelogLocation() {
+        return HOST_MASTER_CHANGELOG;
     }
 
     private String writerRole() {
@@ -281,6 +290,48 @@ public abstract class CustomFieldsConformanceTest {
             .isInstanceOfSatisfying(FieldException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
         as(ADMIN);
         assertThat(service.search(objectType(), "cf_secret", CANARY, 0, 10).ids()).containsExactly(objectId);
+    }
+
+    /** Champs imprimables d'un objet : formatés, sans champ sensible, non imprimable ni illisible pour le rôle courant. */
+    @Test
+    public void printableFieldsAreFormattedAndNeverSensitive() {
+        definitions.create(TENANT, new FieldDefinition(null, null, objectType(), "cf_p_flag", "Urgent", null,
+            FieldType.BOOLEAN, false, List.of(), FieldRules.NONE, 20, false, true, Set.of(), Set.of(), false, true, 1, null));
+        definitions.create(TENANT, new FieldDefinition(null, null, objectType(), "cf_p_multi", "Options", null,
+            FieldType.MULTI_SELECT, false, List.of("x", "y"), FieldRules.NONE, 21, false, true, Set.of(), Set.of(), false, true, 1, null));
+        definitions.create(TENANT, new FieldDefinition(null, null, objectType(), "cf_p_restricted", "Réservé", null,
+            FieldType.TEXT, false, List.of(), FieldRules.NONE, 22, false, true, Set.of(RESTRICTED_READER), Set.of(), false, true, 1, null));
+        assertThatThrownBy(() -> definitions.create(TENANT, new FieldDefinition(null, null, objectType(), "cf_p_secret", "Secret",
+            null, FieldType.TEXT, false, List.of(), FieldRules.NONE, 23, false, true, Set.of(), Set.of(), true, true, 1, null)))
+            .isInstanceOfSatisfying(FieldException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        write(Map.of("cf_text", "non imprimable", "cf_secret", CANARY, "cf_p_flag", true, "cf_p_multi", List.of("x", "y"),
+            "cf_p_restricted", "réservé"), ADMIN);
+        as(writerRole());
+        assertThat(service.printableFields(objectType(), objectId)).containsExactly(
+            new be.clinitrak.fields.PrintableField("Urgent", "Oui"),
+            new be.clinitrak.fields.PrintableField("Options", "x, y"));
+        as(ADMIN, RESTRICTED_READER);
+        assertThat(service.printableFields(objectType(), objectId)).extracting(be.clinitrak.fields.PrintableField::label)
+            .containsExactly("Urgent", "Options", "Réservé");
+        tenant = "tenant-b";
+        assertThatThrownBy(() -> service.printableFields(objectType(), objectId))
+            .isInstanceOfSatisfying(FieldException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    /**
+     * Migrations : la bibliothèque livre le changelog de {@code field_definitions} (avec la colonne {@code printable}) et le master
+     * Liquibase du service l'inclut (ou, à défaut, crée lui-même la table).
+     */
+    @Test
+    public void hostChangelogReferencesTheLibraryChangelog() throws IOException {
+        String library = new ClassPathResource(LIBRARY_CHANGELOG).getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(library).contains("CREATE TABLE IF NOT EXISTS field_definitions").contains("printable BOOLEAN NOT NULL DEFAULT FALSE")
+            .contains("--changeset");
+        String master = new ClassPathResource(masterChangelogLocation()).getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(master.contains("classpath:" + LIBRARY_CHANGELOG)
+            || (master.contains("field_definitions") && master.contains("printable")))
+            .as("%s doit inclure classpath:%s", masterChangelogLocation(), LIBRARY_CHANGELOG).isTrue();
     }
 
     /** Recherche et export : seuls les champs lisibles, uniquement pour les objets du tenant. */
