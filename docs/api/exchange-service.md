@@ -33,8 +33,10 @@ investigateurs extérieurs). Il expose deux plans d'authentification distincts :
 
 ### POST /api/v1/exchange/auth/register
 
-**Description** : Inscription d'un utilisateur externe. Déclenche l'envoi d'un email de
-vérification (via MailHog en développement).
+**Description** : Inscription d'un utilisateur externe. Après validation de la transaction, un e-mail de
+vérification est envoyé de façon asynchrone (MailHog en développement) ; une panne SMTP n'annule pas
+l'inscription (utiliser `resend-verification`). Le lien est `<portal-url>/exchange/verify?token=<jeton>`, valable
+24 h, à usage unique ; le mot de passe et le jeton ne sont jamais journalisés.
 **Accès** : Public (pas de JWT requis)
 **Request Body** :
 ```json
@@ -116,7 +118,24 @@ vérification (via MailHog en développement).
 }
 ```
 **Erreurs** :
-- `404` : Token invalide ou expiré
+- `404` : Token invalide, expiré (24 h par défaut) ou déjà utilisé
+
+---
+
+### POST /api/v1/exchange/auth/resend-verification
+
+**Description** : Renvoie le courriel de vérification avec un **nouveau** jeton (l'ancien est invalidé).
+**Accès** : Public
+**Request Body** : `{ "email": "string" }`
+**Response 202** (identique que l'adresse existe, soit déjà vérifiée ou inconnue) :
+```json
+{ "message": "Si un compte non vérifié existe pour cette adresse, un nouveau courriel vient d'être envoyé." }
+```
+**Limite de débit** : un envoi par adresse et par 60 s (en mémoire, par instance) ; les appels suivants reçoivent la même réponse 202 sans envoi.
+
+**Configuration** (exchange-service) : `MAIL_HOST` (défaut `localhost`), `MAIL_PORT` (`1025`), `MAIL_USERNAME`, `MAIL_PASSWORD`,
+`MAIL_SMTP_AUTH`, `MAIL_STARTTLS`, `EXCHANGE_PORTAL_URL` (`clinitrak.exchange.portal-url`, défaut `http://localhost:4200`),
+`EXCHANGE_MAIL_FROM` (`no-reply@clinitrak.be`), `EXCHANGE_VERIFICATION_TTL` (`24h`).
 
 ---
 
@@ -317,7 +336,7 @@ Cette API générique est **fermée aux externes** (règle `SecurityConfig` : el
 
 ### Limites connues
 
-- **L'e-mail de vérification n'est pas envoyé** (`notification-service` non branché) : tant que ce n'est pas fait, un compte externe ne peut pas être vérifié, donc pas se connecter.
+- **E-mail de vérification** : envoyé par exchange-service lui-même (JavaMail, comme ethics-service), pas par notification-service. Aucun SMTP réel testé ; la limite de débit du renvoi est en mémoire (par instance).
 - **Les comptes externes ne sont pas rattachés à un tenant** : un même compte peut agir sur tout établissement qui a le module EXCHANGE (le tenant vient de l'en-tête `X-Tenant-ID`). Décision de rattachement à prendre.
 - Aucun endpoint de dépôt/téléchargement de documents (l'entité `ExchangeDocument` existe, sans API).
 - Les rôles internes `CTC_MANAGER`, `CE_MEMBER` ne sont pas segmentés par module cible (un membre CE voit aussi les demandes CTC).

@@ -19,4 +19,7 @@
     <include file="classpath:db/changelog/custom-fields/field_definitions.sql" relativeToChangelogFile="false"/>
     <include file="V2__custom_fields.sql" relativeToChangelogFile="true"/>
 
+    <!-- V3 : expiration du jeton de vérification d'e-mail des comptes externes -->
+    <include file="V3__email_verification_expiry.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

@@ -131,7 +131,7 @@ class ExchangeRulesTest {
     @Test
     @DisplayName("Connexion : compte inconnu et mot de passe faux donnent la même réponse 401")
     void loginDoesNotRevealAccounts() {
-        ExternalUserService service = new ExternalUserService(users, encoder, jwt);
+        ExternalUserService service = new ExternalUserService(users, encoder, jwt, org.mockito.Mockito.mock(ExternalUserMailer.class), java.time.Duration.ofHours(24));
         ExternalUser u = new ExternalUser();
         u.setPasswordHash("hash");
         when(users.findByEmailIgnoreCaseAndDeletedFalse("inconnu@x.be")).thenReturn(Optional.empty());

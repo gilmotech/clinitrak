@@ -4,6 +4,14 @@ server:
 spring:
   application:
     name: exchange-service
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${EXCHANGE_DB_NAME:clinitrak_exchange}
     username: ${DB_USERNAME:clinitrak}
@@ -19,6 +27,11 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.xml
 
 clinitrak:
+  exchange:
+    # URL publique du portail (le courriel de vérification pointe vers <portal-url>/exchange/verify?token=...)
+    portal-url: ${EXCHANGE_PORTAL_URL:http://localhost:4200}
+    mail-from: ${EXCHANGE_MAIL_FROM:no-reply@clinitrak.be}
+    verification-token-ttl: ${EXCHANGE_VERIFICATION_TTL:24h}
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
@@ -48,6 +61,9 @@ clinitrak:
       EXCHANGE_REQUEST: "ROLE_CTC_MANAGER,ROLE_CE_MEMBER"
 
 management:
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:

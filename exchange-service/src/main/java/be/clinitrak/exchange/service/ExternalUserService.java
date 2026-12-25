@@ -12,8 +12,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Service métier pour la gestion des utilisateurs externes du portail d'échange.
@@ -23,7 +30,6 @@ import java.util.UUID;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class ExternalUserService {
 
     /** Message unique pour un compte inconnu ou un mot de passe faux (évite de révéler quels e-mails existent). */
@@ -32,13 +38,38 @@ public class ExternalUserService {
     private final ExternalUserRepository externalUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final ExchangeJwtService exchangeJwtService;
+    private final ExternalUserMailer mailer;
+    private final Duration tokenTtl;
+
+    /** Délai minimal entre deux renvois pour une même adresse (limite de débit simple, en mémoire). */
+    static final Duration RESEND_COOLDOWN = Duration.ofSeconds(60);
+    private static final int COOLDOWN_MAP_MAX = 10_000;
+    private final ConcurrentHashMap<String, Instant> lastResend = new ConcurrentHashMap<>();
+
+    /**
+     * @param externalUserRepository dépôt des comptes externes
+     * @param passwordEncoder        encodeur BCrypt
+     * @param exchangeJwtService     émetteur du JWT externe
+     * @param mailer                 envoi du courriel de vérification
+     * @param tokenTtl               durée de validité du jeton ({@code clinitrak.exchange.verification-token-ttl})
+     */
+    public ExternalUserService(ExternalUserRepository externalUserRepository, PasswordEncoder passwordEncoder,
+                               ExchangeJwtService exchangeJwtService, ExternalUserMailer mailer,
+                               @Value("${clinitrak.exchange.verification-token-ttl:24h}") Duration tokenTtl) {
+        this.externalUserRepository = externalUserRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.exchangeJwtService = exchangeJwtService;
+        this.mailer = mailer;
+        this.tokenTtl = tokenTtl;
+    }
 
     /**
      * Enregistre un nouvel utilisateur externe.
      *
      * <p>Vérifie l'unicité de l'email, hache le mot de passe en BCrypt,
      * génère un token de vérification d'email et sauvegarde l'utilisateur.
-     * L'envoi de l'email de vérification est délégué au notification-service.
+     * Le courriel de vérification est envoyé après validation de la transaction, de façon asynchrone ;
+     * une panne SMTP n'annule pas l'inscription (voir {@link #resendVerification(String)}).
      *
      * @param req données d'enregistrement
      * @return représentation de l'utilisateur créé
@@ -62,13 +93,13 @@ public class ExternalUserService {
         user.setPasswordHash(hashedPassword);
         user.setVerifiedEmail(false);
         user.setEmailVerificationToken(verificationToken);
+        user.setEmailVerificationExpiresAt(LocalDateTime.now().plus(tokenTtl));
         user.setCreatedAtLocal(LocalDateTime.now());
 
         ExternalUser saved = externalUserRepository.save(user);
 
-        // TODO : l'e-mail de vérification doit être envoyé via notification-service ; le jeton n'est volontairement
-        // jamais journalisé (secret). Tant que l'envoi n'est pas branché, la vérification n'est pas possible.
-        log.info("Compte externe {} créé, e-mail de vérification en attente d'envoi", saved.getId());
+        log.info("Compte externe {} créé", saved.getId());
+        sendAfterCommit(saved.getEmail(), saved.getFirstName(), verificationToken);
 
         return toResponse(saved);
     }
@@ -118,12 +149,71 @@ public class ExternalUserService {
             .orElseThrow(() -> new ExchangeNotFoundException(
                 "Token de vérification invalide ou déjà utilisé"));
 
+        LocalDateTime expiresAt = user.getEmailVerificationExpiresAt();
+        if (expiresAt == null || expiresAt.isBefore(LocalDateTime.now())) {
+            // Jeton périmé : on l'invalide, l'utilisateur doit en demander un nouveau.
+            user.setEmailVerificationToken(null);
+            user.setEmailVerificationExpiresAt(null);
+            externalUserRepository.save(user);
+            throw new ExchangeNotFoundException("Token de vérification invalide ou déjà utilisé");
+        }
+
         user.setVerifiedEmail(true);
         user.setEmailVerificationToken(null);
+        user.setEmailVerificationExpiresAt(null);
         ExternalUser saved = externalUserRepository.save(user);
 
         log.info("E-mail vérifié pour le compte externe {}", saved.getId());
         return toResponse(saved);
+    }
+
+    /**
+     * Renvoie le courriel de vérification d'un compte non vérifié, avec un nouveau jeton (l'ancien est invalidé).
+     *
+     * <p>Ne révèle rien : adresse inconnue, compte déjà vérifié ou renvoi trop rapproché ne produisent ni erreur ni
+     * différence visible pour l'appelant (réponse neutre côté contrôleur). Un seul renvoi par adresse et par
+     * 60 secondes.
+     *
+     * @param email adresse saisie par l'appelant
+     */
+    @Transactional
+    public void resendVerification(String email) {
+        String normalized = email.toLowerCase().trim();
+        Instant now = Instant.now();
+        if (lastResend.size() > COOLDOWN_MAP_MAX) {
+            lastResend.values().removeIf(t -> t.plus(RESEND_COOLDOWN).isBefore(now));
+        }
+        Instant previous = lastResend.putIfAbsent(normalized, now);
+        if (previous != null) {
+            if (previous.plus(RESEND_COOLDOWN).isAfter(now)) {
+                return;
+            }
+            lastResend.put(normalized, now);
+        }
+
+        externalUserRepository.findByEmailIgnoreCaseAndDeletedFalse(normalized)
+            .filter(u -> !u.isVerifiedEmail())
+            .ifPresent(u -> {
+                String token = UUID.randomUUID().toString();
+                u.setEmailVerificationToken(token);
+                u.setEmailVerificationExpiresAt(LocalDateTime.now().plus(tokenTtl));
+                externalUserRepository.save(u);
+                sendAfterCommit(u.getEmail(), u.getFirstName(), token);
+            });
+    }
+
+    /** Déclenche l'envoi après validation de la transaction (ou immédiatement hors transaction). */
+    private void sendAfterCommit(String email, String firstName, String token) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    mailer.sendVerification(email, firstName, token);
+                }
+            });
+        } else {
+            mailer.sendVerification(email, firstName, token);
+        }
     }
 
     /**

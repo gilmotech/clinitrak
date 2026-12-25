@@ -51,6 +51,10 @@ public class ExternalUser extends BaseEntity {
     @Column(name = "email_verification_token", length = 255)
     private String emailVerificationToken;
 
+    /** Date limite de validité du jeton de vérification ({@code null} = jeton absent ou expiré). */
+    @Column(name = "email_verification_expires_at")
+    private LocalDateTime emailVerificationExpiresAt;
+
     /** Mot de passe haché en BCrypt (force 12). */
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
