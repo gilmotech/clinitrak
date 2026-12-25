@@ -7,128 +7,131 @@ spring:
 
   cloud:
     gateway:
-      routes:
-        # Auth Service — rate limiting renforcé sur les endpoints d'authentification
-        - id: auth-service
-          uri: http://${AUTH_SERVICE_HOST:clinitrak-auth}:8081
-          predicates:
-            - Path=/api/v1/auth/**
-          filters:
-            - name: RequestRateLimiter
-              args:
-                redis-rate-limiter.replenishRate: 20
-                redis-rate-limiter.burstCapacity: 40
-                redis-rate-limiter.requestedTokens: 1
-                key-resolver: "#{@ipKeyResolver}"
+      # Spring Cloud Gateway 5 (Boot 4) : les propriétés vivent sous server.webflux (l'ancien préfixe est ignoré sans erreur)
+      server:
+        webflux:
+          routes:
+            # Auth Service — rate limiting renforcé sur les endpoints d'authentification
+            - id: auth-service
+              uri: http://${AUTH_SERVICE_HOST:clinitrak-auth}:8081
+              predicates:
+                - Path=/api/v1/auth/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@ipKeyResolver}"
 
-        # Auth Service — modules vendables et droits par tenant
-        - id: auth-modules
-          uri: http://${AUTH_SERVICE_HOST:clinitrak-auth}:8081
-          predicates:
-            - Path=/api/v1/modules/**,/api/v1/tenants/**,/api/v1/license/**
+            # Auth Service — modules vendables et droits par tenant
+            - id: auth-modules
+              uri: http://${AUTH_SERVICE_HOST:clinitrak-auth}:8081
+              predicates:
+                - Path=/api/v1/modules/**,/api/v1/tenants/**,/api/v1/license/**
 
-        # Study Service
-        - id: study-service
-          uri: http://${STUDY_SERVICE_HOST:localhost}:${STUDY_SERVICE_PORT:8092}
-          predicates:
-            - Path=/api/v1/studies/**
+            # Study Service
+            - id: study-service
+              uri: http://${STUDY_SERVICE_HOST:localhost}:${STUDY_SERVICE_PORT:8092}
+              predicates:
+                - Path=/api/v1/studies/**
 
-        # Ethics Service
-        - id: ethics-service
-          uri: http://${ETHICS_SERVICE_HOST:localhost}:${ETHICS_SERVICE_PORT:8093}
-          predicates:
-            - Path=/api/v1/ethics/**
+            # Ethics Service
+            - id: ethics-service
+              uri: http://${ETHICS_SERVICE_HOST:localhost}:${ETHICS_SERVICE_PORT:8093}
+              predicates:
+                - Path=/api/v1/ethics/**
 
-        # CTC Service
-        - id: ctc-service
-          uri: http://${CTC_SERVICE_HOST:clinitrak-ctc}:8084
-          predicates:
-            - Path=/api/v1/ctc/**
+            # CTC Service
+            - id: ctc-service
+              uri: http://${CTC_SERVICE_HOST:clinitrak-ctc}:8084
+              predicates:
+                - Path=/api/v1/ctc/**
 
-        # Pharmacy Service
-        - id: pharmacy-service
-          uri: http://${PHARMACY_SERVICE_HOST:clinitrak-pharmacy}:8085
-          predicates:
-            - Path=/api/v1/pharmacy/**
+            # Pharmacy Service
+            - id: pharmacy-service
+              uri: http://${PHARMACY_SERVICE_HOST:clinitrak-pharmacy}:8085
+              predicates:
+                - Path=/api/v1/pharmacy/**
 
-        # Exchange Service — comptes externes (inscription, connexion) : même limitation de débit que l'auth interne
-        - id: exchange-auth
-          uri: http://${EXCHANGE_SERVICE_HOST:clinitrak-exchange}:8086
-          predicates:
-            - Path=/api/v1/exchange/auth/**
-          filters:
-            - name: RequestRateLimiter
-              args:
-                redis-rate-limiter.replenishRate: 20
-                redis-rate-limiter.burstCapacity: 40
-                redis-rate-limiter.requestedTokens: 1
-                key-resolver: "#{@ipKeyResolver}"
+            # Exchange Service — comptes externes (inscription, connexion) : même limitation de débit que l'auth interne
+            - id: exchange-auth
+              uri: http://${EXCHANGE_SERVICE_HOST:clinitrak-exchange}:8086
+              predicates:
+                - Path=/api/v1/exchange/auth/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@ipKeyResolver}"
 
-        # Exchange Service
-        - id: exchange-service
-          uri: http://${EXCHANGE_SERVICE_HOST:clinitrak-exchange}:8086
-          predicates:
-            - Path=/api/v1/exchange/**
+            # Exchange Service
+            - id: exchange-service
+              uri: http://${EXCHANGE_SERVICE_HOST:clinitrak-exchange}:8086
+              predicates:
+                - Path=/api/v1/exchange/**
 
-        # Document Service
-        - id: document-service
-          uri: http://${DOCUMENT_SERVICE_HOST:clinitrak-document}:8088
-          predicates:
-            - Path=/api/v1/documents/**
+            # Document Service
+            - id: document-service
+              uri: http://${DOCUMENT_SERVICE_HOST:clinitrak-document}:8088
+              predicates:
+                - Path=/api/v1/documents/**
 
-        # Billing Service
-        - id: billing-service
-          uri: http://${BILLING_SERVICE_HOST:clinitrak-billing}:8087
-          predicates:
-            - Path=/api/v1/billing/**
+            # Billing Service
+            - id: billing-service
+              uri: http://${BILLING_SERVICE_HOST:clinitrak-billing}:8087
+              predicates:
+                - Path=/api/v1/billing/**
 
-        # Notification Service — le flux SSE (/stream) reste ouvert : pas de délai de réponse sur cette route
-        - id: notification-service
-          uri: http://${NOTIFICATION_SERVICE_HOST:clinitrak-notification}:8090
-          predicates:
-            - Path=/api/v1/notifications/**
-          metadata:
-            response-timeout: -1
+            # Notification Service — le flux SSE (/stream) reste ouvert : pas de délai de réponse sur cette route
+            - id: notification-service
+              uri: http://${NOTIFICATION_SERVICE_HOST:clinitrak-notification}:8090
+              predicates:
+                - Path=/api/v1/notifications/**
+              metadata:
+                response-timeout: -1
 
-        # Batch Service
-        - id: batch-service
-          uri: http://${BATCH_SERVICE_HOST:clinitrak-batch}:8089
-          predicates:
-            - Path=/api/v1/batch/**
+            # Batch Service
+            - id: batch-service
+              uri: http://${BATCH_SERVICE_HOST:clinitrak-batch}:8089
+              predicates:
+                - Path=/api/v1/batch/**
 
-        # Admin Service
-        - id: admin-service
-          uri: http://${ADMIN_SERVICE_HOST:clinitrak-admin}:8091
-          predicates:
-            - Path=/api/v1/admin/**
+            # Admin Service
+            - id: admin-service
+              uri: http://${ADMIN_SERVICE_HOST:clinitrak-admin}:8091
+              predicates:
+                - Path=/api/v1/admin/**
 
-      # Configuration CORS globale
-      globalcors:
-        corsConfigurations:
-          '[/**]':
-            allowedOriginPatterns:
-              - "https://clinitrak.gilmotech.be"
-              - "http://clinitrak.gilmotech.be"
-              - "http://localhost:4200"
-              - "http://localhost:[*]"
-            allowedMethods:
-              - GET
-              - POST
-              - PUT
-              - PATCH
-              - DELETE
-              - OPTIONS
-            allowedHeaders:
-              - "*"
-            allowCredentials: true
-            maxAge: 3600
+          # Configuration CORS globale
+          globalcors:
+            corsConfigurations:
+              '[/**]':
+                allowedOriginPatterns:
+                  - "https://clinitrak.gilmotech.be"
+                  - "http://clinitrak.gilmotech.be"
+                  - "http://localhost:4200"
+                  - "http://localhost:[*]"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:
+                  - "*"
+                allowCredentials: true
+                maxAge: 3600
 
-      # Activation du load balancer réactif
-      httpclient:
-        connect-timeout: 5000
-        response-timeout: 30s
+          # Activation du load balancer réactif
+          httpclient:
+            connect-timeout: 5000
+            response-timeout: 30s
 
-  # Redis pour le rate limiting
+      # Redis pour le rate limiting
   data:
     redis:
       host: ${REDIS_HOST:localhost}
