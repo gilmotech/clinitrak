@@ -62,4 +62,44 @@ class GlobalJwtFilterPathTest {
         assertThat(headers.containsHeader("X-User-Modules")).isFalse();
         assertThat(headers.getFirst("X-Tenant-ID")).isEqualTo("saintluc");   // nécessaire au login
     }
+
+    @Test
+    @DisplayName("Portail externe : seuls les chemins des demandes sont ouverts aux jetons non internes")
+    void externalPortalPaths() {
+        for (String ok : new String[]{"/api/v1/exchange/requests", "/api/v1/exchange/requests/abc", "/api/v1/exchange/requests/abc/custom-values",
+            "/api/v1/exchange/requests/custom-field-definitions"}) {
+            assertThat(GlobalJwtFilter.isExternalPortalPath(ok)).as(ok).isTrue();
+        }
+        for (String no : new String[]{"/api/v1/exchange/internal/requests", "/api/v1/exchange/admin/tenant-reattachment",
+            "/api/v1/exchange/field-definitions", "/api/v1/exchange/custom-values/EXCHANGE_REQUEST/abc", "/api/v1/exchange/requestsX",
+            "/api/v1/ctc/requests", "/api/v1/studies"}) {
+            assertThat(GlobalJwtFilter.isExternalPortalPath(no)).as(no).isFalse();
+        }
+    }
+
+    @Test
+    @DisplayName("Un jeton non interne est transmis sans identité sur les demandes du portail, refusé en 401 ailleurs")
+    void foreignTokenOnlyPassesOnPortalPaths() {
+        var filter = new GlobalJwtFilter();
+        org.springframework.test.util.ReflectionTestUtils.setField(filter, "jwtSecret", "test-secret-test-secret-test-secret-test-secret-123456");
+        org.springframework.test.util.ReflectionTestUtils.setField(filter, "jwtPublicKey", "");
+
+        var portal = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/exchange/requests/abc/custom-values")
+            .header("Authorization", "Bearer not-an-internal-token").header("X-User-Roles", "ROLE_SUPER_ADMIN").header("X-User-Id", "x")
+            .header("X-Tenant-ID", "saintluc").build());
+        AtomicReference<ServerWebExchange> seen = new AtomicReference<>();
+        GatewayFilterChain chain = mock(GatewayFilterChain.class);
+        when(chain.filter(any())).thenAnswer(inv -> { seen.set(inv.getArgument(0)); return Mono.empty(); });
+        filter.filter(portal, chain).block();
+        assertThat(seen.get()).isNotNull();
+        assertThat(seen.get().getRequest().getHeaders().containsKey("X-User-Roles")).isFalse();
+        assertThat(seen.get().getRequest().getHeaders().containsKey("X-User-Id")).isFalse();
+        assertThat(seen.get().getRequest().getHeaders().getFirst("X-Tenant-ID")).isEqualTo("saintluc");
+
+        for (String internal : new String[]{"/api/v1/exchange/internal/requests", "/api/v1/exchange/custom-values/EXCHANGE_REQUEST/abc", "/api/v1/studies"}) {
+            var denied = MockServerWebExchange.from(MockServerHttpRequest.get(internal).header("Authorization", "Bearer not-an-internal-token").build());
+            filter.filter(denied, mock(GatewayFilterChain.class)).block();
+            assertThat(denied.getResponse().getStatusCode()).as(internal).isEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+    }
 }

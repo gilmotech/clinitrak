@@ -157,6 +157,13 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
             return chain.filter(mutatedExchange);
 
         } catch (JwtException ex) {
+            // Portail externe (ADR-002) : le jeton d'un utilisateur externe est signé avec une autre clé et n'est pas valide ici.
+            // Sur les seuls chemins réservés aux externes, la requête est transmise SANS identité propagée ; exchange-service
+            // valide lui-même le jeton externe (ExchangeJwtFilter) et refuse toute requête non authentifiée.
+            if (isExternalPortalPath(path)) {
+                log.debug("Jeton non interne sur un chemin du portail externe, validation déléguée à exchange-service : {}", path);
+                return chain.filter(withoutIdentityHeaders(exchange));
+            }
             log.warn("JWT invalide pour le path {} : {}", path, ex.getMessage());
             return unauthorized(exchange, "Token JWT invalide ou expiré");
         } catch (Exception ex) {
@@ -216,6 +223,33 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
             }
         }
         return false;
+    }
+
+    /**
+     * Chemins que les utilisateurs externes (jeton distinct, ADR-002) appellent : uniquement les demandes du portail.
+     * Les chemins internes d'exchange ({@code /internal}, {@code /admin}, {@code /field-definitions},
+     * {@code /custom-values}) exigent toujours un jeton interne valide.
+     *
+     * @param path chemin de la requête
+     * @return vrai si le chemin est réservé aux demandes du portail externe
+     */
+    static boolean isExternalPortalPath(String path) {
+        return path != null && (path.equals("/api/v1/exchange/requests") || path.startsWith("/api/v1/exchange/requests/"));
+    }
+
+    /**
+     * Retire les en-têtes d'identité que le gateway propage (et qu'un client pourrait forger).
+     *
+     * @param exchange échange courant
+     * @return échange dont la requête n'a plus d'en-têtes {@code X-User-*}
+     */
+    private static ServerWebExchange withoutIdentityHeaders(ServerWebExchange exchange) {
+        return exchange.mutate().request(r -> r.headers(h -> {
+            h.remove("X-User-Email");
+            h.remove("X-User-Id");
+            h.remove("X-User-Roles");
+            h.remove("X-User-Modules");
+        })).build();
     }
 
     private boolean isPublicPath(String path) {
