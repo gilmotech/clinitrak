@@ -21,7 +21,10 @@ import javax.sql.DataSource;
  * Types d'objet : {@code clinitrak.fields.object-types} (liste séparée par des virgules) ; champs système :
  * beans {@link FieldDefinitionService.SystemField}.
  */
-@AutoConfiguration
+// Doit être évaluée APRÈS l'auto-configuration du DataSource : sinon @ConditionalOnBean(DataSource) est faux
+// (le DataSource n'est pas encore défini) et aucun bean n'est créé (« CustomFields introuvable » au démarrage).
+@AutoConfiguration(afterName = {"org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
+    "org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration"})
 @ConditionalOnBean({FieldTenantResolver.class, DataSource.class})
 @EnableConfigurationProperties(CustomValuesProperties.class)
 @Import({FieldDefinitionController.class, CustomValuesController.class})
