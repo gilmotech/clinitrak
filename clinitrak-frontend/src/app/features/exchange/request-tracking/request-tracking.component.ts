@@ -90,7 +90,7 @@ interface StatusTimelineEntry {
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="body" let-req>
-                    <tr [class.tw-bg-blue-50]="selectedRequest()?.id === req.id" class="tw-cursor-pointer">
+                    <tr [pSelectableRow]="req" [class.tw-bg-blue-50]="selectedRequest()?.id === req.id" class="tw-cursor-pointer">
                       <td class="tw-font-medium tw-text-gray-800 tw-max-w-xs tw-truncate">{{ req.title }}</td>
                       <td class="tw-text-gray-600">{{ req.targetModuleLabel }}</td>
                       <td class="tw-text-gray-600">{{ req.requestTypeLabel }}</td>
