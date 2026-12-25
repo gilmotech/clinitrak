@@ -1,0 +1,125 @@
+import { expect, Page } from '@playwright/test';
+import { api, isoDate } from './api';
+import { StudyRef } from './state';
+import { choose, dropdown, idFromUrl } from './ui';
+
+/** Données saisies dans le formulaire de création d'étude. */
+export interface StudyInput {
+  title: string;
+  sponsor: string;
+  principalInvestigator: string;
+  /** Valeurs de champs configurables (clé -> texte), saisies à l'étape « Détails scientifiques ». */
+  customValues?: Record<string, string>;
+}
+
+/**
+ * Crée une étude par le formulaire en 3 étapes de `/studies/new` (rôle CTC_PM) et retourne sa référence.
+ * La page doit déjà être connectée.
+ */
+export async function createStudyViaUi(page: Page, input: StudyInput): Promise<StudyRef> {
+  await page.goto('/studies/new');
+  await expect(page.getByRole('heading', { name: 'Nouvelle étude clinique' })).toBeVisible();
+
+  // Étape 1 — Identification (les libellés ne sont pas reliés aux champs : placeholders et ordre des listes)
+  await page.getByPlaceholder("Titre officiel de l'étude...").fill(input.title);
+  await choose(page, dropdown(page, 0), 'Interventionnelle');
+  await choose(page, dropdown(page, 1), 'Commercial');
+  await page.getByRole('button', { name: 'Suivant' }).click();
+
+  // Étape 2 — Détails scientifiques
+  await page.getByPlaceholder('Nom du sponsor...').fill(input.sponsor);
+  await page.getByPlaceholder('Dr. ...').fill(input.principalInvestigator);
+  for (const [key, value] of Object.entries(input.customValues ?? {})) {
+    await page.locator(`#cf-${key}`).fill(value);
+  }
+  await page.getByRole('button', { name: 'Suivant' }).click();
+
+  // Étape 3 — Confirmation
+  await expect(page.getByText(input.title).first()).toBeVisible();
+  await page.getByRole('button', { name: "Créer l'étude" }).click();
+  await expect(page).toHaveURL(/\/studies\/[0-9a-f-]{36}$/);
+  const id = idFromUrl(page);
+  const study = await api().getStudy('CTC_PM', id);
+  return { id, number: study.studyNumber, title: input.title };
+}
+
+/**
+ * Change le statut d'une étude par la fiche (`Modifier le statut`) et vérifie le résultat côté API.
+ *
+ * @param targetLabel libellé de l'option (Soumis, Approuvé, En cours...)
+ * @param expected code du statut attendu en retour
+ */
+export async function changeStudyStatusViaUi(page: Page, studyId: string, targetLabel: string, expected: string, comment = 'Recette E2E'): Promise<void> {
+  await page.goto(`/studies/${studyId}`);
+  await page.getByRole('button', { name: 'Modifier le statut' }).click();
+  const dialog = page.getByRole('dialog', { name: "Modifier le statut de l'étude" });
+  await expect(dialog).toBeVisible();
+  await choose(page, dialog.locator('p-dropdown'), targetLabel);
+  await dialog.locator('input[type="date"]').fill(isoDate());
+  await dialog.getByPlaceholder('Motif du changement...').fill(comment);
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Statut mis à jour.')).toBeVisible();
+  const study = await api().getStudy('CTC_PM', studyId);
+  expect(study.currentStatus, `Statut de l'étude ${studyId} après « ${targetLabel} »`).toBe(expected);
+}
+
+/**
+ * Prépare par l'API une étude au statut demandé quand le scénario précédent n'a pas laissé de donnée
+ * (permet de relancer un fichier seul). Retourne la référence de l'étude.
+ */
+export async function arrangeStudyViaApi(title: string, finalStatus: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'ONGOING'): Promise<StudyRef> {
+  const study = await api().createStudy('CTC_PM', {
+    title, studyType: 'INTERVENTIONAL', sponsorType: 'COMMERCIAL', sponsor: 'Sponsor E2E',
+    principalInvestigator: 'Dr. E2E', phase: 'PHASE_2', isSponsorCusl: false,
+  });
+  const path = ['SUBMITTED', 'APPROVED', 'ONGOING'];
+  for (const status of path.slice(0, path.indexOf(finalStatus) + 1)) {
+    await api().setStudyStatus('CTC_PM', study.id, status, 'Préparation E2E');
+  }
+  return { id: study.id, number: study.studyNumber, title };
+}
+
+/**
+ * Étude de départ de la suite du flux (comité, contrat, pharmacie). Prend celle des scénarios A ou B ;
+ * à défaut (fichier lancé seul), en prépare une par l'API et le signale dans le rapport.
+ */
+export async function flowStudy(info: { annotations: { type: string; description?: string }[] }, status: 'SUBMITTED' | 'APPROVED' | 'ONGOING'): Promise<StudyRef> {
+  const { loadState, saveState, uniq } = await import('./state');
+  const existing = loadState().flowStudy;
+  if (existing) {
+    return existing;
+  }
+  const arranged = await arrangeStudyViaApi(uniq('Étude préparée par API'), status);
+  info.annotations.push({ type: 'préparation', description: `Aucune étude des scénarios A/B : étude ${arranged.id} préparée par l'API (statut ${status})` });
+  saveState({ flowStudy: arranged });
+  return arranged;
+}
+
+/**
+ * Contrat financier actif avec plan de deux échéances (une échue hier, une dans 30 jours) pour la facturation.
+ * Prend celui du scénario C2 ; à défaut le prépare par l'API et le signale dans le rapport.
+ */
+export async function activeContract(info: { annotations: { type: string; description?: string }[] }) {
+  const { loadState, saveState, uniq } = await import('./state');
+  const existing = loadState().contract;
+  if (existing) {
+    return existing;
+  }
+  const study = await flowStudy(info, 'ONGOING');
+  const customer = uniq('Sponsor facturé');
+  const created = await api().createContract('CTC_MANAGER', {
+    studyId: study.id, contractType: 'CONVENTION', contractDate: isoDate(-1), amount: 10000, currency: 'EUR',
+  });
+  await api().setBillingPlan('CTC_MANAGER', created.id, {
+    customerName: customer, vatRate: 21,
+    installments: [
+      { label: 'Acompte E2E', dueDate: isoDate(-1), amount: 6000 },
+      { label: 'Solde E2E', dueDate: isoDate(30), amount: 4000 },
+    ],
+  });
+  await api().setContractStatus('CTC_MANAGER', created.id, 'ACTIVE');
+  info.annotations.push({ type: 'préparation', description: `Aucun contrat du scénario C2 : contrat ${created.id} préparé par l'API` });
+  const contract = { id: created.id, studyId: study.id, customer, amount: 10000 };
+  saveState({ contract });
+  return contract;
+}

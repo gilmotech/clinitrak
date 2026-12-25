@@ -1,81 +1,116 @@
-# Recette — flux de bout en bout (étude → comité d'éthique → contrat → facturation → pharmacie)
+# Recette — flux de bout en bout (demande d'étude → comité d'éthique → contrat → facturation → pharmacie)
 
-Document de recette **à dérouler à la main** sur un environnement démarré (base, services, frontend). Il a été écrit
-**sans pouvoir exécuter l'application** (aucun Docker ici) : les routes, rôles et statuts viennent du code, mais les libellés exacts des
-boutons et les messages sont à confirmer pendant la première exécution. Chaque étape dit quoi faire, qui le fait, et ce qu'on doit voir.
+Document de recette **à dérouler à la main** ou **par les scénarios Playwright** du dossier [`e2e/`](../e2e/README.md) sur un environnement démarré
+(base, services, frontend). Les routes, rôles et statuts viennent du code ; les scénarios Playwright ont été écrits **sans pouvoir
+exécuter l'application** (aucun Docker là où ils ont été écrits) : les libellés exacts des boutons et les messages sont à confirmer
+au premier passage réel. Chaque étape dit quoi faire, qui le fait, et ce qu'on doit voir. Les titres des étapes reprennent les
+`test.step` des scénarios ; la table de correspondance est en section 3.
 
 ## 0. Préparation
 
 | Élément | Valeur |
 |---|---|
-| Environnement | `docker compose up -d` (postgres, redis, minio, mailhog) + services + `npm start` (frontend `http://localhost:4200`) |
-| Établissement | un tenant de test avec les modules **CTC, ETHICS, PHARMACY, BILLING, DOCUMENT, EXCHANGE** et l'option **CUSTOM_FIELDS** |
-| Courriels | MailHog `http://localhost:8025` (courriels du comité, des brouillons de facture) |
-| Comptes de test (un par rôle) | `ADMIN_TENANT`, `CTC_PM`, `CTC_MANAGER`, `CTC_COFI`, `CE_SECRETARY`, `CE_COORDINATOR`, `PHARMACIST` ; un compte **externe** (sponsor) créé via `/exchange/register` |
-| Données | un sponsor « Sponsor Test », une étude « Étude démo A », un médicament « Médicament démo » |
+| Environnement | `scripts/dev/up.sh` (base, Redis, MinIO, MailHog, services, frontend `http://localhost:4200`) puis `scripts/dev/seed.sh` |
+| Établissement | le tenant `saintluc` avec les modules **CTC, ETHICS, PHARMACY, BILLING, DOCUMENT, EXCHANGE** et l'option **CUSTOM_FIELDS** (activés par `seed.sh`) |
+| Courriels | MailHog `http://localhost:8025` (courriels du comité, des brouillons de facture, de vérification du portail) |
+| Comptes de test (un par rôle) | `ADMIN_TENANT`, `CTC_PM`, `CTC_MANAGER`, `CTC_COFI`, `CE_SECRETARY`, `CE_COORDINATOR`, `CE_MEMBER`, `PHARMACIST` (`<rôle>@dev.clinitrak.local`, listés dans `scripts/dev/.generated/dev-accounts.json`) ; un compte **externe** (sponsor) créé via `/exchange/register` |
+| Données | créées par les scénarios, avec un suffixe unique par exécution (sponsor, étude, contrat, médicament) |
 
-Notes : se connecter avec un navigateur par rôle (fenêtres privées) pour passer d'un rôle à l'autre sans se déconnecter.
+Notes : à la main, se connecter avec un navigateur par rôle (fenêtres privées) pour passer d'un rôle à l'autre sans se déconnecter.
+Les scénarios automatisés se reconnectent à chaque changement de rôle par le vrai formulaire de connexion.
 
 ## 1. Flux à tester
 
-### Étape 1 — Définir les champs personnalisés (ADMIN_TENANT)
-1. Menu **Administration → Personnalisation → Champs**.
-2. Créer pour l'objet « Études cliniques » le champ `numero_interne` (texte, obligatoire). Pour « Factures » : `bon_commande` (texte), coché **imprimable**. Pour « Études » : un champ **sensible** `commentaire_confidentiel`.
-3. Voir : les champs apparaissent dans la liste avec les badges « Sensible » / « Imprimable » ; la case « imprimable » est impossible sur un champ sensible.
+### Étape 1 — Définir les champs personnalisés (ADMIN_TENANT) — scénario D
+1. **Administration → Personnalisation → Champs configurables** (`/admin/personalization/fields`).
+2. Créer pour l'objet « Études cliniques » un champ texte (ex. `numero_interne`). Pour « Factures » : `bon_commande` (texte), coché **Imprimable**. Pour « Études cliniques » : un champ **sensible** `commentaire_confidentiel`, lisible et modifiable par `ctc pm` seulement.
+3. Voir : les champs apparaissent dans la liste avec les badges « Sensible » / « Imprimable » ; la case « Imprimable » est impossible (désactivée) sur un champ sensible.
+4. **Saisie et visibilité** : CTC_PM crée une étude en remplissant les deux champs à l'étape 2 du formulaire ; la fiche affiche les valeurs. CTC_COFI (rôle non listé) ouvre la même fiche : la valeur ordinaire est lisible, le champ sensible est absent (écran et API).
 
-### Étape 2 — Demande de création d'étude (CTC_PM)
-1. **Études → Nouvelle étude** (`/studies/new`) : remplir les informations ; à l'étape 2, remplir `numero_interne`.
-2. Enregistrer : statut **Brouillon**, puis passer l'étude en **Soumis** (changement de statut sur la fiche).
-3. Voir : la fiche affiche `numero_interne` ; le champ sensible n'est pas visible pour un rôle non listé.
+### Étape 2 — Demande d'étude (deux entrées), création de l'étude, soumission
+Une demande d'étude arrive **soit** du portail externe (2A), **soit** d'une saisie interne (2B). Dans les deux cas, l'étude est ensuite créée puis soumise.
 
-### Étape 3 — Demande d'avis au comité d'éthique (CE_SECRETARY)
-1. **Éthique → Avis → Nouvel avis** (`/ethics/reviews/new`) : choisir l'étude, le type d'avis, la date de soumission.
-2. Voir : un numéro CE est généré (séquence) ; l'avis est **En attente**.
-3. Planifier une **réunion** (`/ethics/meetings`), y rattacher l'avis, ouvrir le détail (`/ethics/meetings/:id`) et saisir un champ personnalisé de réunion si défini.
+**2A — Demande d'étude via le portail externe (sponsor)** — scénario A
+1. *Inscription* sur `/exchange/register` (prénom, nom, e-mail, organisation, rôle « Firme pharmaceutique », mot de passe) : message « Vérifiez votre email ».
+2. *Valider l'e-mail* : le courriel de vérification est lu dans MailHog (`GET /api/v2/messages`) ; le jeton du lien valide le compte (`GET /api/v1/exchange/auth/verify/{jeton}`). **Il n'existe aucun écran de validation** dans le frontend.
+3. *Connexion* sur `/exchange/login` (le tenant `saintluc` est envoyé en en-tête) : redirection vers `/exchange/tracking`.
+4. *Dépôt de la demande* sur `/exchange/submit` : module cible « Centre de Thérapie Cellulaire (CTC) », type « Nouvelle étude », titre, équipe, documents (facultatifs), déclarations ; **Soumettre la demande**. La demande est `SUBMITTED`.
+5. *Suivi* sur `/exchange/tracking` : la demande est listée avec son statut ; la sélectionner affiche son détail ; messagerie `/exchange/messages/:id`.
+6. **Traitement par le personnel — par l'API faute d'écran** (rôle `CTC_MANAGER`, ou `CE_MEMBER`) :
+   `GET /api/v1/exchange/internal/requests` pour retrouver la demande, puis `PATCH /api/v1/exchange/internal/requests/{id}/status` avec `{"status":"UNDER_REVIEW"}` puis `{"status":"ACCEPTED"}`. Le sponsor voit alors « Acceptée » côté portail.
+7. **CTC_PM crée l'étude** par `/studies/new` (identification, détails scientifiques, confirmation).
+8. **Lier l'étude à la demande** (API, la demande doit être `ACCEPTED`) : `PATCH /api/v1/exchange/internal/requests/{id}/link-study` avec `{"studyId":"<uuid de l'étude>"}`.
+9. **Soumettre l'étude** : fiche étude → **Modifier le statut** → « Soumis » (statut `SUBMITTED`). Le bouton existe dans l'interface ; aucune API n'est nécessaire.
 
-### Étape 4 — Décision du comité (CE_COORDINATOR)
-1. **Éthique → Avis → Décision** (`/ethics/reviews/:id/decision`) : choisir **Approuvé** (tester aussi « Informations complémentaires requises » puis re-soumettre).
-2. Voir : l'avis passe à **Approuvé** ; il n'est plus modifiable (garde d'état sur les champs personnalisés) ; un courrier peut être généré (`/ethics/correspondence`, PDF).
-3. Repasser sur l'étude (CTC_PM) : la passer à **Approuvé** puis **En cours**.
+**2B — Demande d'étude interne** — scénario B
+1. CTC_PM : **Études → Nouvelle étude** (`/studies/new`) : titre, type, sponsor, investigateur ; à l'étape 2, remplir le champ configurable.
+2. **Créer l'étude** : statut **Brouillon**, la fiche affiche le champ configurable.
+3. **Modifier le statut** → « Soumis ».
 
-### Étape 5 — Dossier CTC et contrat financier (CTC_MANAGER, CTC_COFI)
-1. **CTC → Études promoteur → Nouvelle** (`/ctc/sponsor-studies/new`) : créer le dossier (chef de projet, budget).
-2. **CTC → Financier** (`/ctc/financials`) : créer le **contrat** (type, date, montant = **total HT à étaler**), puis ouvrir **Plan** : saisir client, TVA, échéances (leur somme doit égaler le montant) et enregistrer ; **activer** le contrat.
-3. Voir : le contrat passe **Actif** ; l'avenant exige un motif ; les échéances déjà facturées ne peuvent plus changer.
+À la fin de l'étape 2, une étude est au statut `SUBMITTED` : c'est le point de départ des étapes suivantes.
 
-### Étape 6 — Facturation (CTC_COFI)
-1. Le job quotidien crée les **brouillons de facture** des échéances échues (en recette : le déclencher via l'endpoint batch ou attendre le job) ; un courriel « brouillons à valider » arrive dans MailHog.
-2. **Facturation** (`/billing`) : ouvrir un brouillon, remplir `bon_commande`, **Émettre** (numéro continu), télécharger le **PDF**.
-3. Voir : le PDF contient les mentions légales inchangées **et** un bloc « Informations complémentaires » avec le bon de commande ; marquer la facture **Payée** ; créer une **note de crédit** partielle.
-4. **Facturation → Exports** (`/billing/exports`) : créer un profil avec la colonne « Champs personnalisés → bon_commande », exporter en CSV : la colonne apparaît.
+### Étape 3 — Demande d'avis au comité d'éthique (CE_SECRETARY) — scénario C1
+1. **Éthique → Avis → Nouvel avis** (`/ethics/reviews/new`) : saisir l'**identifiant (UUID)** de l'étude (le formulaire n'offre pas de liste), type d'avis « Initial », rapporteur ; **Suivant** ; date de soumission ; **Soumettre l'avis**.
+2. Voir : « Avis CE soumis avec succès. », un numéro CE est généré (séquence), l'avis est **En attente** dans la liste `/ethics/reviews`.
+3. Facultatif (manuel) : planifier une **réunion** (`/ethics/meetings`), y rattacher l'avis, ouvrir le détail (`/ethics/meetings/:id`) et saisir un champ personnalisé de réunion si défini.
 
-### Étape 7 — Pharmacie (PHARMACIST)
-1. **Pharmacie → Médicaments → Nouveau** (`/pharmacy/drugs/new`) : créer « Médicament démo » (avec champs personnalisés si définis).
-2. **Réception de stock** (`/pharmacy/receive`) puis **Stocks** (`/pharmacy/stocks`).
-3. **Dispensations** (`/pharmacy/dispensations`) : dispenser à un patient (code patient, visite, quantité) ; saisir un champ personnalisé sur la dispensation créée.
-4. Voir : le stock diminue ; une alerte de péremption/stock critique apparaît sur le tableau de bord si les seuils sont atteints.
+### Étape 4 — Décision du comité (CE_COORDINATOR), puis étude approuvée et en cours (CTC_PM) — scénario C1
+1. **Éthique → Avis → Décision** (`/ethics/reviews/:id/decision`) : choisir **Approuvé**, date de décision ; **Enregistrer la décision** (tester aussi « Informations complémentaires » puis re-soumettre, à la main).
+2. Voir : « Décision enregistrée. », l'avis passe à **Approuvé** ; il n'est plus modifiable (garde d'état sur les champs personnalisés) ; un courrier peut être généré (`/ethics/correspondence`, PDF).
+3. CTC_PM, fiche de l'étude : **Modifier le statut** → « Approuvé » puis « En cours ».
 
-### Étape 8 — Portail externe (sponsor)
-1. `/exchange/register` : créer le compte externe, vérifier l'e-mail (MailHog), se connecter (`/exchange/login`).
-2. **Nouvelle demande** (`/exchange/submit`) : renseigner la demande ; les champs personnalisés **ouverts aux externes** apparaissent (à configurer à l'étape 1 en cochant un rôle externe en lecture/écriture).
-3. Suivi (`/exchange/tracking`) ; messagerie (`/exchange/messages/:id`).
-4. Côté personnel : la demande doit être retrouvée (voir « Points à surveiller »).
+### Étape 5 — Dossier CTC et contrat financier (CTC_MANAGER) — scénario C2
+1. **CTC → Études promoteur → Nouvelle** (`/ctc/sponsor-studies/new`) : UUID de l'étude, chef de projet, budget ; **Créer** ; la fiche « Dossier CTC de l'étude » s'ouvre.
+2. **CTC → Contrats financiers** (`/ctc/financials`) : **Nouveau contrat** (étude, type « Convention », date, montant = **total HT à étaler**, devise).
+3. Ouvrir **Plan** : client à facturer, TVA, échéances (leur somme doit égaler le montant ; « Somme conforme » s'affiche) ; **Enregistrer le plan** ; le tableau indique « 2 échéance(s) ».
+4. **Activer** le contrat : **il n'existe pas de bouton** ; par l'API `PATCH /api/v1/ctc/financial-contracts/{id}/status` avec `{"status":"ACTIVE"}`.
+5. Voir : le contrat passe **Actif** ; le bouton devient **Avenant** ; l'avenant exige un motif ; les échéances déjà facturées ne peuvent plus changer.
 
-### Étape 9 — Recherche, filtre et exports
+### Étape 6 — Facturation (CTC_COFI) — scénario C3
+1. **Brouillons** : le job quotidien `billingDueJob` crée les brouillons des échéances échues. En recette, le déclencher par l'API batch (`POST /api/v1/batch/jobs/billingDueJob/trigger`, rôle `ADMIN_TENANT`) ; un courriel « brouillon(s) de facture à relire » arrive dans MailHog si le rôle destinataire est réglé dans **Facturation → Paramètres**. À défaut, créer la facture à la main par `/billing/new` (scénario C3.6).
+2. **Facturation** (`/billing`) : ouvrir le brouillon, remplir `bon_commande` (panneau « Champs personnalisés » → **Enregistrer**), **Émettre** (confirmer ; numéro continu attribué).
+3. **PDF** : bouton **PDF**, fichier `facture-<numéro>.pdf`. Voir : le PDF contient les mentions légales inchangées **et** un bloc « Informations complémentaires » avec le bon de commande (absent si aucun champ imprimable n'est actif).
+4. **Marquer payée** ; créer une **note de crédit** partielle (motif, ligne, montant HT, TVA) : un brouillon de note est créé.
+5. **Facturation → Profils d'export** (`/billing/exports`) : créer un profil avec la colonne « Champs personnalisés → bon_commande », exporter la période en CSV : la colonne et la valeur apparaissent.
+
+### Étape 7 — Pharmacie (PHARMACIST) — scénario C4
+1. **Pharmacie → Médicaments → Nouveau** (`/pharmacy/drugs/new`) : créer « Médicament démo » (étude, nom, forme, catégorie, lot ; champs personnalisés si définis).
+2. **Réception de stock** (`/pharmacy/receive`) puis **Stocks** (`/pharmacy/stocks`) : le lot reçu est listé.
+3. **Dispensations** (`/pharmacy/dispensations`) : dispenser à un patient (code patient, étude, médicament, visite, quantité, UUID du pharmacien et du prescripteur) ; saisir un champ personnalisé sur la dispensation créée si défini.
+4. Voir : « Dispensation enregistrée avec succès. », le stock diminue de la quantité dispensée ; une alerte de péremption/stock critique apparaît sur le tableau de bord si les seuils sont atteints (manuel).
+
+### Étape 8 — Recherche, filtre et exports (manuel, hors scénarios Playwright)
 1. **Études** : filtrer par `numero_interne = …` (filtre par champ) ; **Exporter (Excel)** : la colonne du champ est présente ; le champ sensible est absent pour un rôle non autorisé.
 2. **Éthique → Avis** et **CTC → Études promoteur** : **Exporter (Excel)**.
 3. **Documents** : filtre par champ personnalisé (sur la page chargée).
+4. **Portail externe** : champs personnalisés **ouverts aux externes** dans l'assistant de demande (à configurer à l'étape 1 en cochant un rôle externe) ; messagerie avec le personnel (`/exchange/messages/:id`, côté personnel par l'API interne).
 
 ## 2. Points à surveiller (risques connus)
 
 - **Aucune migration n'a jamais tourné sur PostgreSQL** : le premier démarrage réel peut échouer sur une migration ; commencer par démarrer les services un à un et lire les logs Liquibase.
-- **Portail externe** : un correctif de passerelle vient d'être posé (jeton externe accepté sur `/api/v1/exchange/requests/**`) mais n'a jamais été essayé ; si le suivi du sponsor répond 401, c'est le premier endroit à regarder.
+- **Courriel de vérification du portail non envoyé** : `ExternalUserService.register()` contient un TODO, aucun courriel n'est produit ; un compte externe ne peut donc pas être vérifié (donc pas se connecter). Le scénario A1 échoue en le disant ; `E2E_VERIFY_COMMAND` (voir `e2e/README.md`) permet de poursuivre. De plus, le frontend n'a aucun écran de validation et son service appelle `GET /exchange/auth/verify-email?token=` alors que le backend expose `GET /exchange/auth/verify/{jeton}`.
+- **Suivi du sponsor** : le frontend appelle `GET /api/v1/exchange/requests/my`, le backend expose `GET /api/v1/exchange/requests` (`/my` serait lu comme un identifiant). La liste « Mes demandes » risque de rester vide ; le scénario A2 le vérifie. Si le suivi répond 401, regarder aussi le correctif de passerelle (jeton externe accepté sur `/api/v1/exchange/requests/**`), jamais essayé.
+- **Garde de routes `/ctc` et CTC_MANAGER** : la route `/ctc` n'autorise que `CTC_DESK, CTC_CRA, CTC_PM, CTC_COFI, ADMIN_TENANT, SUPER_ADMIN`, alors que les écrans de création (dossier promoteur, contrat) et les API sont réservés à `CTC_MANAGER`. Le rôle `CTC_MANAGER` risque d'être renvoyé vers `/forbidden` : le scénario C2 échoue alors à l'ouverture de `/ctc/...` avec ce message.
+- **Contrat financier : pas de bouton d'activation** ; la facturation exige un contrat `ACTIVE` (étape 5.4 par l'API).
 - **Demandes d'échange existantes** : appeler une fois `POST /api/v1/exchange/admin/tenant-reattachment` (ADMIN_TENANT) pour rattacher les anciennes demandes au tenant canonique.
-- **Écran du personnel pour les demandes d'échange** : il n'existe pas ; les statuts et la messagerie ne se testent que par l'API interne.
-- **Mentions légales du PDF** : non validées par la comptabilité.
+- **Écran du personnel pour les demandes d'échange** : il n'existe pas ; les statuts, la liaison à l'étude et la messagerie interne ne se testent que par l'API interne.
+- **Connexion et tenant** : le formulaire de connexion déduit le tenant du domaine de l'e-mail (`x@dev.clinitrak.local` → `dev`) et le mémorise ; le tenant de recette est `saintluc`. Les scénarios forcent l'en-tête `X-Tenant-ID` quand les deux diffèrent.
+- **Mentions légales du PDF** : non validées par la comptabilité (le scénario ne contrôle que le numéro, le client et le bloc « Informations complémentaires »).
 
-## 3. Une recette en vidéo
+## 3. Scénarios Playwright (`e2e/`)
 
-Je ne peux pas filmer l'application tant qu'elle ne tourne pas ici. Deux options une fois l'environnement démarré :
-1. **Enregistrement manuel** (le plus rapide) : dérouler les étapes 1 à 9 avec un enregistreur d'écran, un rôle par fenêtre.
-2. **Scénario Playwright** : un test de bout en bout reprenant ces étapes, avec l'option `video: 'on'` de Playwright, rejouable à chaque version. Je peux l'écrire à partir de ce document ; il ne pourra être exécuté que sur un environnement démarré.
+Installation et lancement : voir [`e2e/README.md`](../e2e/README.md). Une vidéo par test est enregistrée (`e2e/test-results/`), le rapport HTML est dans `e2e/playwright-report/`.
+
+| Étape du document | Fichier de test | Tests |
+|---|---|---|
+| 1 — Champs personnalisés | `e2e/tests/01-champs-personnalises.spec.ts` | D1 champ texte, D2 champ imprimable, D3 champ sensible, D4 saisie et visibilité |
+| 2A — Demande d'étude via le portail | `e2e/tests/02-demande-etude-portail.spec.ts` | A1 inscription + e-mail + connexion, A2 dépôt + suivi, A3 traitement (API), A4 création de l'étude, A5 liaison (API), A6 soumission |
+| 2B — Demande d'étude interne | `e2e/tests/03-demande-etude-interne.spec.ts` | B1 création + soumission |
+| 3 et 4 — Comité d'éthique | `e2e/tests/04-comite-ethique.spec.ts` | C1.1 avis, C1.2 décision, C1.3 étude Approuvé puis En cours |
+| 5 — Dossier CTC et contrat | `e2e/tests/05-contrat-financier.spec.ts` | C2.1 dossier promoteur, C2.2 contrat, C2.3 plan, C2.4 activation (API) + avenant |
+| 6 — Facturation | `e2e/tests/06-facturation.spec.ts` | C3.1 job batch → brouillon, C3.2 champ + émission, C3.3 PDF, C3.4 paiement + note de crédit, C3.5 profil d'export, C3.6 facture manuelle |
+| 7 — Pharmacie | `e2e/tests/07-pharmacie.spec.ts` | C4.1 médicament, C4.2 réception, C4.3 dispensation |
+| 8 — Recherche, filtre, exports | — (manuel) | — |
+
+Les fichiers s'exécutent dans l'ordre 01 → 07 et partagent leurs données ; lancés seuls, ils préparent leurs prérequis par l'API (annotation « préparation » dans le rapport).
+Ce que les scénarios font **par l'API faute d'écran** : traitement et liaison de la demande d'échange (A3, A5), activation du contrat (C2.4), déclenchement du job de brouillons (C3.1), lecture du jeton dans MailHog puis validation par l'API (A1).
