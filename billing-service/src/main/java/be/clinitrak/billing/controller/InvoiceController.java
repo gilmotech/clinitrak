@@ -6,6 +6,7 @@ import be.clinitrak.billing.dto.CreditNoteRequest;
 import be.clinitrak.billing.dto.InvoiceActionRequest;
 import be.clinitrak.billing.dto.InvoiceRequest;
 import be.clinitrak.billing.dto.InvoiceResponse;
+import be.clinitrak.billing.service.InvoiceExportService;
 import be.clinitrak.billing.service.InvoiceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ import java.util.UUID;
 public class InvoiceController {
 
     private final InvoiceService service;
+    private final InvoiceExportService exports;
 
     /** Recherche paginée. */
     @GetMapping
@@ -45,6 +47,25 @@ public class InvoiceController {
     @GetMapping("/overdue-count")
     public Map<String, Long> overdue() {
         return Map.of("overdue", service.overdueCount());
+    }
+
+    /** Formats d'export comptable disponibles. */
+    @GetMapping("/exports")
+    public List<String> exportFormats() {
+        return exports.formats();
+    }
+
+    /** Export comptable des documents numérotés dont la date d'émission est dans [from, to] (un an maximum). */
+    @GetMapping("/exports/{format}")
+    public ResponseEntity<byte[]> export(@PathVariable String format,
+                                         @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+                                         @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
+        InvoiceExportService.ExportFile file = exports.export(format, from, to);
+        return ResponseEntity.ok()
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                org.springframework.http.ContentDisposition.attachment().filename(file.filename()).build().toString())
+            .contentType(org.springframework.http.MediaType.parseMediaType(file.contentType()))
+            .body(file.content());
     }
 
     /** Détail. */

@@ -16,7 +16,7 @@ describe('InvoiceListComponent', () => {
   let router: Router;
 
   function setup() {
-    billing = jasmine.createSpyObj<BillingService>('BillingService', ['search', 'overdueCount', 'createFromContract', 'generateDue']);
+    billing = jasmine.createSpyObj<BillingService>('BillingService', ['search', 'overdueCount', 'createFromContract', 'generateDue', 'exportFormats', 'exportDocuments']);
     billing.overdueCount.and.returnValue(of({ overdue: 2 }));
     TestBed.configureTestingModule({
       imports: [InvoiceListComponent],
@@ -115,5 +115,30 @@ describe('InvoiceListComponent', () => {
     billing.generateDue.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'Pas d\'échéancier' } })));
     c.generateDue();
     expect(c.dialogError()).toBe('Pas d\'échéancier');
+  });
+
+  it('export : période par défaut = année civile, formats chargés depuis le serveur', () => {
+    const c = setup();
+    billing.exportFormats.and.returnValue(of(['json', 'csv']));
+    c.openExport();
+    const year = new Date().getFullYear();
+    expect(c.exportFrom).toBe(`${year}-01-01`);
+    expect(c.exportTo).toBe(`${year}-12-31`);
+    expect(c.exportFormats()).toEqual(['json', 'csv']);
+    expect(c.exportFormat).toBe('csv');
+    expect(c.exportDialog()).toBeTrue();
+  });
+
+  it('export : lit le détail JSON d\'une erreur reçue sous forme de Blob', async () => {
+    const c = setup();
+    c.exportFrom = '2026-01-01';
+    c.exportTo = '2027-12-31';
+    const body = new Blob([JSON.stringify({ detail: 'Période trop longue (366 jours maximum)' })]);
+    billing.exportDocuments.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: body })));
+    c.runExport();
+    await new Promise(r => setTimeout(r, 200));
+    expect(billing.exportDocuments).toHaveBeenCalledWith('csv', '2026-01-01', '2027-12-31');
+    expect(c.exportError()).toBe('Période trop longue (366 jours maximum)');
+    expect(c.exporting()).toBeFalse();
   });
 });

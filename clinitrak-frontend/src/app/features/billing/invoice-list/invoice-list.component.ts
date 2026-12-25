@@ -43,6 +43,7 @@ import {
           </p>
         </div>
         <div class="tw-flex tw-gap-2">
+          <p-button label="Exporter" icon="pi pi-download" severity="secondary" [text]="true" (onClick)="openExport()" />
           <p-button label="Paramètres" icon="pi pi-cog" severity="secondary" [text]="true" routerLink="/billing/settings" />
           <p-button label="Depuis un contrat" icon="pi pi-file-import" severity="secondary" [outlined]="true"
                     (onClick)="contractDialog.set(true)" />
@@ -88,6 +89,40 @@ import {
         </ng-template>
       </p-table>
     </div>
+
+    <p-dialog header="Export comptable" [visible]="exportDialog()" (visibleChange)="exportDialog.set($event)"
+              [modal]="true" [style]="{ width: '30rem' }">
+      <div class="tw-space-y-3">
+        <p class="tw-text-xs tw-text-gray-500">
+          Documents numérotés (factures et notes de crédit) dont la date d'émission est dans la période, un an maximum.
+          CSV : notes de crédit en négatif ; JSON : montants positifs avec le type de document.
+        </p>
+        <div class="tw-grid tw-grid-cols-3 tw-gap-2">
+          <div>
+            <label class="tw-text-xs tw-text-gray-500">Format</label>
+            <select [(ngModel)]="exportFormat" class="tw-w-full tw-border tw-rounded tw-p-2">
+              @for (f of exportFormats(); track f) { <option [value]="f">{{ f }}</option> }
+            </select>
+          </div>
+          <div>
+            <label class="tw-text-xs tw-text-gray-500">Du</label>
+            <input pInputText type="date" [(ngModel)]="exportFrom" class="tw-w-full" />
+          </div>
+          <div>
+            <label class="tw-text-xs tw-text-gray-500">Au</label>
+            <input pInputText type="date" [(ngModel)]="exportTo" class="tw-w-full" />
+          </div>
+        </div>
+        @if (exportError()) {
+          <div class="tw-p-2 tw-rounded tw-bg-red-50 tw-text-red-700 tw-text-sm">{{ exportError() }}</div>
+        }
+        <div class="tw-flex tw-justify-end tw-gap-2">
+          <p-button label="Retour" severity="secondary" [text]="true" (onClick)="exportDialog.set(false)" />
+          <p-button label="Télécharger" icon="pi pi-download" [disabled]="!exportFrom || !exportTo || exporting()"
+                    [loading]="exporting()" (onClick)="runExport()" />
+        </div>
+      </div>
+    </p-dialog>
 
     <p-dialog header="Générer une échéance depuis un contrat CTC" [visible]="contractDialog()"
               (visibleChange)="contractDialog.set($event)" [modal]="true" [style]="{ width: '34rem' }">
@@ -155,6 +190,13 @@ export class InvoiceListComponent implements OnInit {
   readonly generating = signal(false);
   readonly dialogError = signal<string | null>(null);
   readonly dueMessage = signal<string | null>(null);
+  readonly exportDialog = signal(false);
+  readonly exportFormats = signal<string[]>(['csv']);
+  readonly exporting = signal(false);
+  readonly exportError = signal<string | null>(null);
+  exportFormat = 'csv';
+  exportFrom = '';
+  exportTo = '';
 
   private page = 0;
 
@@ -219,6 +261,57 @@ export class InvoiceListComponent implements OnInit {
       error: (e: HttpErrorResponse) => {
         this.generating.set(false);
         this.dialogError.set(e.error?.detail ?? 'Génération impossible');
+      },
+    });
+  }
+
+  /** Ouvre le dialogue d'export (période par défaut : année civile en cours) et charge les formats disponibles. */
+  openExport(): void {
+    const year = new Date().getFullYear();
+    this.exportFrom = this.exportFrom || `${year}-01-01`;
+    this.exportTo = this.exportTo || `${year}-12-31`;
+    this.exportError.set(null);
+    this.exportDialog.set(true);
+    this.billing.exportFormats().subscribe({
+      next: f => {
+        if (f.length > 0) {
+          this.exportFormats.set(f);
+          if (!f.includes(this.exportFormat)) {
+            this.exportFormat = f[0];
+          }
+        }
+      },
+      error: () => {},
+    });
+  }
+
+  /** Télécharge l'export de la période choisie. */
+  runExport(): void {
+    this.exporting.set(true);
+    this.exportError.set(null);
+    this.billing.exportDocuments(this.exportFormat, this.exportFrom, this.exportTo).subscribe({
+      next: blob => {
+        this.exporting.set(false);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `export-facturation-${this.exportFrom}_${this.exportTo}.${this.exportFormat}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.exporting.set(false);
+        if (e.error instanceof Blob) {
+          e.error.text().then(t => {
+            try {
+              this.exportError.set(JSON.parse(t).detail ?? 'Export impossible');
+            } catch {
+              this.exportError.set('Export impossible');
+            }
+          });
+        } else {
+          this.exportError.set('Export impossible');
+        }
       },
     });
   }

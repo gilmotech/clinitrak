@@ -86,6 +86,10 @@ public class Invoice extends BaseEntity {
     @Column(name = "created_by")
     private String createdBy;
 
+    /** Numéro de la facture corrigée (notes de crédit), renseigné à la volée pour les exports ; non persisté. */
+    @Transient
+    private String creditedInvoiceNumber;
+
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
     private List<InvoiceLine> lines = new ArrayList<>();

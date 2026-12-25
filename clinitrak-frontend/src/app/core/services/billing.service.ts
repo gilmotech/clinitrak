@@ -80,6 +80,17 @@ export class BillingService {
     return this.http.put<BillingSettings>(`${environment.apiBaseUrl}/v1/billing/settings`, settings);
   }
 
+  /** @returns formats d'export comptable disponibles (ex. csv, json) */
+  exportFormats(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.API}/exports`);
+  }
+
+  /** @param format format @param from première date d'émission (AAAA-MM-JJ) @param to dernière date incluse @returns le fichier */
+  exportDocuments(format: string, from: string, to: string): Observable<Blob> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.get(`${this.API}/exports/${format}`, { params, responseType: 'blob' });
+  }
+
   /** @param id facture ou note de crédit émise @returns le PDF */
   pdf(id: string): Observable<Blob> {
     return this.http.get(`${this.API}/${id}/pdf`, { responseType: 'blob' });

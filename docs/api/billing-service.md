@@ -29,6 +29,8 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
 | POST | `/{id}/credit-notes` | Crée le **brouillon** d'une note de crédit (201) : `{ reason, lines? }` |
 | GET | `/{id}/credit-notes` | Notes de crédit de la facture (annulées comprises) |
 | GET | `/{id}/pdf` | PDF d'une facture ou note de crédit **émise** (`application/pdf`, pièce jointe) |
+| GET | `/exports` | Formats d'export comptable disponibles (`csv`, `json`) |
+| GET | `/exports/{format}?from=&to=` | Export des documents numérotés dont la date d'émission est dans la période (un an maximum), pièce jointe |
 | GET / PUT | `/api/v1/billing/settings` | Paramètres du vendeur : lecture rôles financiers (204 si absents), écriture ADMIN_TENANT/SUPER_ADMIN |
 
 ## Règles (à valider par le métier et la comptabilité)
@@ -73,6 +75,24 @@ une facture **émise ou payée** sans la modifier. Choix par défaut, **à valid
 - **À valider par la comptabilité** : liste exacte des mentions légales (art. 53 du Code de la TVA et usages), régimes de TVA
   particuliers (autoliquidation, exonérations), langue du document (français seulement), mise en page.
 
+## Export comptable (SAP et autres)
+
+Architecture **modulaire** : chaque format est un bean `InvoiceExporter` (`format()`, `contentType()`, `extension()`, `export(documents)`) ;
+ajouter un format (fichier plat SAP, IDoc, UBL/Peppol, autre logiciel) = écrire une classe, sans toucher au reste. Le contrôleur ne
+connaît que le nom du format. Documents exportés : tous ceux qui ont un **numéro** (émis, payés, ou annulés après émission : ils
+restent comptablement pertinents) dont la date d'émission est dans `[from, to]`, triés par date puis numéro.
+
+| Format | Contenu |
+|---|---|
+| `csv` | une ligne par ligne de document, `;`, décimale `.`, UTF-8 avec BOM, en-tête ; **notes de crédit en négatif** ; cellules texte commençant par `= + - @` préfixées d'une apostrophe (injection de formules) |
+| `json` | un objet par document, lignes imbriquées ; montants **positifs**, le sens est porté par `docType` |
+
+- **Non fait, faute de spécification** : l'import SAP réel (IDoc `INVOIC02`, fichier de saisie FI avec comptes généraux, centres de coût,
+  codes TVA SAP) et l'UBL/Peppol (obligatoire en Belgique pour le B2B depuis 2026) : tous deux exigent des données que le service
+  n'a pas (adresses structurées, identifiant Peppol, plan comptable du client). Le CSV peut servir de base à un import SAP configuré
+  par l'intégrateur ; sinon écrire un exporteur dédié dès que le format cible est connu.
+- Pas de marquage « déjà exporté » : l'export est rejouable par période (à cadrer avec la comptabilité).
+
 ## Génération depuis un contrat CTC (`POST /from-contract`)
 
 Corps : `{ contractId, installments (1–120), customerName, customerVat?, customerAddress?, vatRate, dueDate? }`.
@@ -107,5 +127,5 @@ Le plan de facturation du contrat (ctc-service, `PUT /financial-contracts/{id}/b
 - Génération planifiée : job batch à écrire ; `MonthlyBillingJob` reste désactivé ; pas de lien retour contrat → factures ; pas d'écran CTC pour saisir le plan de facturation (API seulement) ; avenant (modifier le plan d'un contrat actif) non géré.
 - Envoi du PDF par e-mail, rappels de paiement ; suivi du remboursement d'une note de crédit ; facture rectificative.
 - Mentions légales belges (communication structurée, coordonnées du vendeur, régimes de TVA particuliers) : à cadrer avec la comptabilité.
-- Export comptable ; tests d'intégration sur PostgreSQL (non exécutés : pas de Docker) ; la migration `V1__init_billing.sql` n'a jamais tourné.
+- Tests d'intégration sur PostgreSQL (non exécutés : pas de Docker) ; la migration `V1__init_billing.sql` n'a jamais tourné.
 - Frontend : écrans livrés (`clinitrak-frontend/src/app/features/billing`), jamais compilés ni exécutés ; pas de téléchargement PDF, pas de recherche par client.
