@@ -64,13 +64,27 @@ export class ExchangeService {
   }
 
   /**
-   * Vérifie l'adresse email via le token reçu par email.
+   * Vérifie l'adresse email via le jeton reçu par e-mail ({@code GET /auth/verify/{token}}).
    *
-   * @param token Token de vérification
+   * <p>Le serveur répond 404 si le jeton est inconnu, expiré ou déjà utilisé.
+   *
+   * @param token Jeton de vérification
    * @returns L'utilisateur mis à jour
    */
   verifyEmail(token: string): Observable<ExternalUser> {
-    return this.http.get<ExternalUser>(`${this.base}/auth/verify-email`, { params: { token } });
+    return this.http.get<ExternalUser>(`${this.base}/auth/verify/${encodeURIComponent(token)}`);
+  }
+
+  /**
+   * Demande le renvoi du courriel de vérification ({@code POST /auth/resend-verification}).
+   *
+   * <p>Réponse neutre (202) : elle ne révèle pas si l'adresse correspond à un compte non vérifié.
+   *
+   * @param email Adresse e-mail du compte
+   * @returns Le message neutre du serveur
+   */
+  resendVerification(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.base}/auth/resend-verification`, { email });
   }
 
   // ─────────────────────── Demandes ───────────────────────
@@ -88,12 +102,12 @@ export class ExchangeService {
   }
 
   /**
-   * Récupère toutes les demandes de l'utilisateur connecté.
+   * Récupère toutes les demandes de l'utilisateur connecté ({@code GET /requests}, tableau simple non paginé).
    *
    * @returns Liste des demandes
    */
   getMyRequests(): Observable<ExchangeRequest[]> {
-    return this.http.get<ExchangeRequest[]>(`${this.base}/requests/my`, {
+    return this.http.get<ExchangeRequest[]>(`${this.base}/requests`, {
       headers: this.authHeaders(),
     });
   }

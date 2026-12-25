@@ -49,12 +49,16 @@ import { EXTERNAL_ROLE_OPTIONS } from '../../../core/models/exchange.model';
           @if (submitted()) {
             <div class="tw-text-center tw-py-8">
               <div class="tw-text-5xl tw-mb-4">📧</div>
-              <h2 class="tw-text-xl tw-font-semibold tw-text-gray-800 tw-mb-2">
-                Vérifiez votre email
+              <h2 class="tw-text-xl tw-font-semibold tw-text-gray-800 tw-mb-2" data-testid="register-done">
+                Un e-mail de vérification vous a été envoyé
               </h2>
-              <p class="tw-text-gray-600 tw-mb-6">
-                Un lien de confirmation a été envoyé à votre adresse email.
-                Cliquez sur ce lien pour activer votre compte.
+              <p class="tw-text-gray-600 tw-mb-2">
+                Ouvrez le message reçu à votre adresse et cliquez sur le lien pour activer votre compte.
+                Vous ne pourrez vous connecter qu'après cette vérification.
+              </p>
+              <p class="tw-text-gray-500 tw-text-sm tw-mb-6">
+                Rien reçu ? Vérifiez vos courriers indésirables. Le lien est valable pour une durée limitée ;
+                s'il a expiré, vous pourrez en demander un nouveau depuis la page du lien.
               </p>
               <a routerLink="../login" pButton label="Retour à la connexion" severity="secondary"></a>
             </div>

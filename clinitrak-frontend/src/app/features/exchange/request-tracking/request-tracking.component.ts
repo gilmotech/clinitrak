@@ -58,6 +58,11 @@ interface StatusTimelineEntry {
                   <i class="pi pi-spin pi-spinner tw-text-2xl"></i>
                   <p class="tw-mt-2">Chargement des demandes...</p>
                 </div>
+              } @else if (loadError()) {
+                <div class="tw-text-center tw-py-8" data-testid="tracking-error">
+                  <p class="tw-text-red-600 tw-mb-3">{{ loadError() }}</p>
+                  <a routerLink="/exchange/login" pButton label="Se connecter" severity="secondary"></a>
+                </div>
               } @else if (requests().length === 0) {
                 <div class="tw-text-center tw-py-12">
                   <i class="pi pi-inbox tw-text-5xl tw-text-gray-300 tw-block tw-mb-4"></i>
@@ -207,6 +212,9 @@ export class RequestTrackingComponent implements OnInit {
   /** Indique si le chargement est en cours. */
   protected readonly isLoading = signal(false);
 
+  /** Message d'erreur de chargement (session expirée ou service indisponible). */
+  protected readonly loadError = signal('');
+
   /** Sévérité PrimeNG par statut. */
   protected getStatusSeverity(status: ExchangeStatus): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
     return EXCHANGE_STATUS_SEVERITY[status] ?? 'secondary';
@@ -230,7 +238,12 @@ export class RequestTrackingComponent implements OnInit {
           }
         }
       },
-      error: () => this.isLoading.set(false),
+      error: (err: { status?: number }) => {
+        this.isLoading.set(false);
+        this.loadError.set(err.status === 401 || err.status === 403
+          ? 'Votre session a expiré ou vous n\'êtes pas connecté. Connectez-vous pour voir vos demandes.'
+          : 'Impossible de charger vos demandes pour le moment.');
+      },
     });
   }
 
