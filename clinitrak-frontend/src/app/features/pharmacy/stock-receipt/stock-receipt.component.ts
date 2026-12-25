@@ -250,6 +250,8 @@ export class StockReceiptComponent implements OnInit {
 
   /** Options dropdown des médicaments disponibles. */
   protected readonly drugOptions = signal<{ label: string; value: string }[]>([]);
+  /** Étude de chaque médicament (le serveur exige `studyId` à la réception d'un lot). */
+  private readonly drugStudy = new Map<string, string>();
 
   /** Fichier sélectionné pour l'import. */
   protected readonly selectedFile = signal<File | null>(null);
@@ -281,12 +283,20 @@ export class StockReceiptComponent implements OnInit {
   private loadDrugs(): void {
     this.pharmacyService.getDrugs().subscribe({
       next: (drugs: InvestigationalDrug[]) => {
+        drugs.forEach(d => this.drugStudy.set(d.id, d.studyId));
         this.drugOptions.set(
           drugs.map(d => ({ label: `${d.drugName} (${d.formLabel})`, value: d.id })),
         );
       },
       error: err => console.error('Erreur chargement médicaments', err),
     });
+  }
+
+  /** Date locale au format AAAA-MM-JJ (toISOString décalerait d'un jour en fuseau positif). */
+  private isoLocalDate(d: Date | null): string | null {
+    if (!d) { return null; }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 
   /**
@@ -300,11 +310,12 @@ export class StockReceiptComponent implements OnInit {
     const value = this.form.value;
     const payload: Record<string, unknown> = {
       drugId:       value.drugId,
+      studyId:      this.drugStudy.get(value.drugId as string) ?? null,
       batchNumber:  value.batchNumber,
       quantity:     value.quantity,
       unit:         value.unit,
-      receivedDate: (value.receivedDate as Date | null)?.toISOString().slice(0, 10) ?? null,
-      expiryDate:   (value.expiryDate as Date | null)?.toISOString().slice(0, 10) ?? null,
+      receivedDate: this.isoLocalDate(value.receivedDate as Date | null),
+      expiryDate:   this.isoLocalDate(value.expiryDate as Date | null),
       location:     value.location ?? null,
     };
 
