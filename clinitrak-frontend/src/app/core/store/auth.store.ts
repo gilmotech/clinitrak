@@ -134,3 +134,12 @@ export function setLoading(loading: boolean): void {
 export function setAuthError(error: string): void {
   authState.update(state => ({ ...state, isLoading: false, error }));
 }
+
+/**
+ * Vrai si l'utilisateur peut créer une facture : module BILLING souscrit et rôle financier, pharmacie ou comité d'éthique
+ * (les deux derniers ne créent que des brouillons qu'ils sont seuls à voir ; le serveur fait foi).
+ */
+export const canCreateInvoice = (): boolean =>
+  hasModule(ModuleCode.BILLING) && hasAnyRole(
+    SystemRole.CTC_COFI, SystemRole.CTC_PM, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN,
+    SystemRole.PHARMACIST, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR)();

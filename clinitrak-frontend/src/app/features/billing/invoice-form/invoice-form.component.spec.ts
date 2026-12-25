@@ -23,7 +23,7 @@ describe('InvoiceFormComponent', () => {
   let billing: jasmine.SpyObj<BillingService>;
   let router: Router;
 
-  function setup(id: string | null): ComponentFixture<InvoiceFormComponent> {
+  function setup(id: string | null, query: Record<string, string> = {}): ComponentFixture<InvoiceFormComponent> {
     billing = jasmine.createSpyObj<BillingService>('BillingService', ['get', 'create', 'update']);
     TestBed.configureTestingModule({
       imports: [InvoiceFormComponent],
@@ -31,7 +31,7 @@ describe('InvoiceFormComponent', () => {
         provideNoopAnimations(),
         provideRouter([]),
         { provide: BillingService, useValue: billing },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}), queryParamMap: convertToParamMap(query) } } },
       ],
     });
     router = TestBed.inject(Router);
@@ -117,5 +117,12 @@ describe('InvoiceFormComponent', () => {
     billing.get.and.returnValue(of(invoice({ status: 'ISSUED' })));
     f.detectChanges();
     expect(router.navigate).toHaveBeenCalledWith(['/billing', 'inv-1']);
+  });
+
+  it('arrivée depuis la pharmacie : étude et description de la première ligne pré-remplies', () => {
+    const f = setup(null, { studyId: 'S-42', description: 'Prestation pharmacie' });
+    f.detectChanges();
+    expect(f.componentInstance.form.controls.studyId.value).toBe('S-42');
+    expect(f.componentInstance.lines.at(0).value.description).toBe('Prestation pharmacie');
   });
 });

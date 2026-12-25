@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { canCreateInvoice } from '../../../core/store/auth.store';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { TagModule } from 'primeng/tag';
@@ -24,9 +25,15 @@ import { PharmacyDashboard } from '../../../core/models/pharmacy.model';
     <div class="tw-space-y-6">
 
       <!-- En-tête -->
-      <div>
-        <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Pharmacie</h2>
-        <p class="tw-text-gray-500 tw-mt-1">Gestion des médicaments expérimentaux</p>
+      <div class="tw-flex tw-items-center tw-justify-between">
+        <div>
+          <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Pharmacie</h2>
+          <p class="tw-text-gray-500 tw-mt-1">Gestion des médicaments expérimentaux</p>
+        </div>
+        @if (canBill()) {
+          <p-button label="Facturer" icon="pi pi-euro" severity="secondary" [outlined]="true"
+                    routerLink="/billing/new" [queryParams]="{ description: 'Prestation pharmacie' }" />
+        }
       </div>
 
       <!-- KPIs -->
@@ -155,6 +162,9 @@ import { PharmacyDashboard } from '../../../core/models/pharmacy.model';
 export class PharmacyDashboardComponent implements OnInit {
 
   private readonly pharmacyService = inject(PharmacyService);
+
+  /** Affiche le bouton « Facturer » (module BILLING et rôle autorisé). */
+  protected readonly canBill = canCreateInvoice;
 
   /** Indicateur de chargement en cours. */
   protected readonly isLoading = signal(false);

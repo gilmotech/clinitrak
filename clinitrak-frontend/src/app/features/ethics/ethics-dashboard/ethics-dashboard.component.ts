@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { canCreateInvoice } from '../../../core/store/auth.store';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { MessageModule } from 'primeng/message';
@@ -45,12 +46,18 @@ import {
           <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Comité d'Éthique</h2>
           <p class="tw-text-sm tw-text-gray-500 tw-mt-1">Vue d'ensemble et indicateurs clés</p>
         </div>
+        <div class="tw-flex tw-gap-2">
+        @if (canBill()) {
+          <p-button label="Facturer" icon="pi pi-euro" severity="secondary" [outlined]="true"
+                    routerLink="/billing/new" [queryParams]="{ description: 'Prestation comité d’éthique' }" />
+        }
         <p-button
           label="Nouvel avis CE"
           icon="pi pi-plus"
           routerLink="/ethics/reviews/new"
           severity="primary"
         />
+        </div>
       </div>
 
       <!-- Chargement -->
@@ -262,6 +269,9 @@ export class EthicsDashboardComponent implements OnInit {
 
   private readonly ethicsService = inject(EthicsService);
   private readonly router = inject(Router);
+
+  /** Affiche le bouton « Facturer » (module BILLING et rôle autorisé). */
+  protected readonly canBill = canCreateInvoice;
 
   /** Données du tableau de bord CE, null pendant le chargement. */
   protected readonly dashboard = signal<EthicsDashboardResponse | null>(null);

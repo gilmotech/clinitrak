@@ -164,6 +164,18 @@ export class InvoiceFormComponent implements OnInit {
   ngOnInit(): void {
     this.form.valueChanges.subscribe(() => this.tick.update(n => n + 1));
     const id = this.route.snapshot.paramMap.get('id');
+    if (!id) {
+      // Arrivée depuis la pharmacie ou l'éthique (bouton « Facturer ») : étude et libellé de la première ligne pré-remplis
+      const q = this.route.snapshot.queryParamMap;
+      const studyId = q.get('studyId');
+      const description = q.get('description');
+      if (studyId) {
+        this.form.controls.studyId.setValue(studyId);
+      }
+      if (description) {
+        this.lines.at(0).patchValue({ description });
+      }
+    }
     if (id) {
       this.editingId.set(id);
       this.billing.get(id).subscribe({
