@@ -151,6 +151,7 @@ declare -A OVERRIDE=(
   [JWT_PUBLIC_KEY]="$JWT_PUBLIC_KEY"
   [EXCHANGE_JWT_SECRET]="$(rand_alnum 64)"
   [PHARMACY_ENCRYPTION_KEY]="$(rand_alnum 32)"
+  [BILLING_SECRET_KEY]="$(rand_alnum 32)"
   [MINIO_ACCESS_KEY]="$(rand_alnum 20)"
   [MINIO_SECRET_KEY]="$(rand_alnum 40)"
   [BATCH_CLIENT_SECRET]="$BATCH_CLIENT_SECRET"

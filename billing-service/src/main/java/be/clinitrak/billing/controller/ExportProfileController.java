@@ -30,6 +30,7 @@ import java.util.UUID;
 public class ExportProfileController {
 
     private final ExportProfileService service;
+    private final be.clinitrak.billing.service.ExportDeliveryService deliveries;
 
     /** Colonnes exportables. */
     @GetMapping("/columns")
@@ -61,6 +62,22 @@ public class ExportProfileController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
         service.delete(id);
+    }
+
+    /**
+     * Envoie l'export d'une période vers une destination webhook. Renvoie la trace de l'envoi (statut SENT ou FAILED) ;
+     * un échec du serveur distant n'est pas une erreur de cette API.
+     */
+    @PostMapping("/{id}/send")
+    public be.clinitrak.billing.dto.ExportDeliveryResponse send(@PathVariable UUID id,
+                                                                @Valid @RequestBody be.clinitrak.billing.dto.ExportSendRequest request) {
+        return deliveries.send(id, request.destinationId(), request.from(), request.to());
+    }
+
+    /** Historique des derniers envois. */
+    @GetMapping("/deliveries")
+    public List<be.clinitrak.billing.dto.ExportDeliveryResponse> history() {
+        return deliveries.history();
     }
 
     /** Fichier d'export d'une période (un an maximum) selon le profil. */

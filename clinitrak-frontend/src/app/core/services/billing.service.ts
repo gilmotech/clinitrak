@@ -11,6 +11,9 @@ import {
   InvoiceStatus,
   Page,
   ExportColumnInfo,
+  ExportDelivery,
+  ExportDestination,
+  ExportDestinationRequest,
   ExportProfile,
 } from '../models/billing.model';
 
@@ -26,6 +29,7 @@ export class BillingService {
 
   /** URL de base des factures. */
   private readonly API = `${environment.apiBaseUrl}/v1/billing/invoices`;
+  private readonly DESTINATIONS = `${environment.apiBaseUrl}/v1/billing/export-destinations`;
   private readonly PROFILES = `${environment.apiBaseUrl}/v1/billing/export-profiles`;
 
   /**
@@ -114,6 +118,31 @@ export class BillingService {
   runExportProfile(id: string, from: string, to: string): Observable<Blob> {
     const params = new HttpParams().set('from', from).set('to', to);
     return this.http.get(`${this.PROFILES}/${id}/file`, { params, responseType: 'blob' });
+  }
+
+  /** @returns destinations webhook de l'établissement */
+  exportDestinations(): Observable<ExportDestination[]> {
+    return this.http.get<ExportDestination[]>(this.DESTINATIONS);
+  }
+
+  /** @param id destination existante ou absent pour créer @param body valeurs @returns la destination enregistrée */
+  saveExportDestination(id: string | undefined, body: ExportDestinationRequest): Observable<ExportDestination> {
+    return id ? this.http.put<ExportDestination>(`${this.DESTINATIONS}/${id}`, body) : this.http.post<ExportDestination>(this.DESTINATIONS, body);
+  }
+
+  /** @param id destination à supprimer */
+  deleteExportDestination(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.DESTINATIONS}/${id}`);
+  }
+
+  /** @param profileId profil @param destinationId destination @param from début @param to fin @returns la trace de l'envoi */
+  sendExport(profileId: string, destinationId: string, from: string, to: string): Observable<ExportDelivery> {
+    return this.http.post<ExportDelivery>(`${this.PROFILES}/${profileId}/send`, { destinationId, from, to });
+  }
+
+  /** @returns derniers envois d'export */
+  exportDeliveries(): Observable<ExportDelivery[]> {
+    return this.http.get<ExportDelivery[]>(`${this.PROFILES}/deliveries`);
   }
 
   /** @param format format @param from première date d'émission (AAAA-MM-JJ) @param to dernière date incluse @returns le fichier */

@@ -19,5 +19,7 @@
     <include file="classpath:db/changelog/V6__draft_notification.sql" relativeToChangelogFile="false"/>
     <!-- Profils d'export comptable -->
     <include file="classpath:db/changelog/V7__export_profiles.sql" relativeToChangelogFile="false"/>
+    <!-- Destinations webhook et historique des envois -->
+    <include file="classpath:db/changelog/V8__export_destinations.sql" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

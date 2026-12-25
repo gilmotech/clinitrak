@@ -131,6 +131,39 @@ export interface ExportProfile {
   columns: ExportProfileColumn[];
 }
 
+/** Destination webhook d'un export (le jeton n'est jamais relu : seulement son existence). */
+export interface ExportDestination {
+  id?: string;
+  name: string;
+  url: string;
+  headerName: string;
+  hasToken?: boolean;
+}
+
+/** Corps d'enregistrement d'une destination : jeton absent = conservé, clearToken = supprimé. */
+export interface ExportDestinationRequest {
+  name: string;
+  url: string;
+  headerName: string | null;
+  token: string | null;
+  clearToken: boolean;
+}
+
+/** Trace d'un envoi d'export. */
+export interface ExportDelivery {
+  id: string;
+  profileName: string;
+  destinationName: string;
+  periodFrom: string;
+  periodTo: string;
+  status: 'SENT' | 'FAILED';
+  httpStatus: number | null;
+  bytesSent: number;
+  error: string | null;
+  sentBy: string | null;
+  createdAt: string;
+}
+
 /** Page Spring Data. */
 export interface Page<T> {
   content: T[];

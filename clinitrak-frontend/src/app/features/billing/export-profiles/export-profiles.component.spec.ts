@@ -5,7 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { ExportProfilesComponent } from './export-profiles.component';
 import { BillingService } from '../../../core/services/billing.service';
-import { ExportColumnInfo, ExportProfile } from '../../../core/models/billing.model';
+import { ExportColumnInfo, ExportDelivery, ExportProfile } from '../../../core/models/billing.model';
 
 const CATALOGUE: ExportColumnInfo[] = [
   { code: 'number', label: 'Numéro', level: 'DOCUMENT', kind: 'TEXT' },
@@ -19,7 +19,10 @@ describe('ExportProfilesComponent', () => {
 
   beforeEach(() => {
     billing = jasmine.createSpyObj<BillingService>('BillingService',
-      ['exportColumns', 'exportProfiles', 'saveExportProfile', 'deleteExportProfile', 'runExportProfile']);
+      ['exportColumns', 'exportProfiles', 'saveExportProfile', 'deleteExportProfile', 'runExportProfile',
+        'exportDestinations', 'saveExportDestination', 'deleteExportDestination', 'sendExport', 'exportDeliveries']);
+    billing.exportDestinations.and.returnValue(of([]));
+    billing.exportDeliveries.and.returnValue(of([]));
     billing.exportColumns.and.returnValue(of(CATALOGUE));
     billing.exportProfiles.and.returnValue(of([]));
     TestBed.configureTestingModule({
@@ -98,5 +101,50 @@ describe('ExportProfilesComponent', () => {
     billing.runExportProfile.and.returnValue(of(new Blob(['x'])));
     c.run();
     expect(billing.runExportProfile).toHaveBeenCalledWith('p1', c.from, c.to);
+  });
+
+  it('destination : le jeton saisi part au serveur, vide = null (conservé), jamais relu', () => {
+    c.newDestination();
+    c.destDraft.update(d => ({ ...d!, name: 'ERP', url: 'https://erp.example.org/hook' }));
+    c.destToken = ' Bearer abc ';
+    billing.saveExportDestination.and.returnValue(of({ id: 'd1', name: 'ERP', url: 'https://erp.example.org/hook', headerName: 'Authorization', hasToken: true }));
+    c.saveDestination();
+    const [id, body] = billing.saveExportDestination.calls.mostRecent().args;
+    expect(id).toBeUndefined();
+    expect(body.token).toBe('Bearer abc');
+    expect(c.destToken).toBe('');
+    c.editDestination({ id: 'd1', name: 'ERP', url: 'https://erp.example.org/hook', headerName: 'Authorization', hasToken: true });
+    expect(c.destToken).toBe('');
+    c.saveDestination();
+    expect(billing.saveExportDestination.calls.mostRecent().args[1].token).toBeNull();
+  });
+
+  it('envoi : demande confirmation, annulation = rien d\'envoyé', () => {
+    c.profiles.set([{ id: 'p1', name: 'SAP', description: null, format: 'csv', granularity: 'LINE', delimiter: ';', decimalSeparator: '.', creditNoteNegative: true, columns: [] }]);
+    c.destinations.set([{ id: 'd1', name: 'ERP', url: 'https://erp.example.org/hook', headerName: 'Authorization', hasToken: true }]);
+    c.runProfileId = 'p1';
+    c.sendDestinationId = 'd1';
+    spyOn(window, 'confirm').and.returnValue(false);
+    c.send();
+    expect(billing.sendExport).not.toHaveBeenCalled();
+    (window.confirm as jasmine.Spy).and.returnValue(true);
+    const ok: ExportDelivery = { id: 'x', profileName: 'SAP', destinationName: 'ERP', periodFrom: c.from, periodTo: c.to, status: 'SENT', httpStatus: 200, bytesSent: 10, error: null, sentBy: 'u', createdAt: '2026-12-25T10:00:00' };
+    billing.sendExport.and.returnValue(of(ok));
+    c.send();
+    expect(billing.sendExport).toHaveBeenCalledWith('p1', 'd1', c.from, c.to);
+    expect(c.message()).toBe('Export envoyé');
+    expect(c.isError()).toBeFalse();
+  });
+
+  it('envoi échoué côté distant : signalé comme erreur avec le motif', () => {
+    c.profiles.set([{ id: 'p1', name: 'SAP', description: null, format: 'csv', granularity: 'LINE', delimiter: ';', decimalSeparator: '.', creditNoteNegative: true, columns: [] }]);
+    c.destinations.set([{ id: 'd1', name: 'ERP', url: 'https://erp.example.org/hook', headerName: 'Authorization', hasToken: false }]);
+    c.runProfileId = 'p1';
+    c.sendDestinationId = 'd1';
+    spyOn(window, 'confirm').and.returnValue(true);
+    billing.sendExport.and.returnValue(of({ id: 'x', profileName: 'SAP', destinationName: 'ERP', periodFrom: c.from, periodTo: c.to, status: 'FAILED', httpStatus: 401, bytesSent: 0, error: 'Le serveur distant a répondu 401', sentBy: 'u', createdAt: '2026-12-25T10:00:00' }));
+    c.send();
+    expect(c.isError()).toBeTrue();
+    expect(c.message()).toContain('401');
   });
 });

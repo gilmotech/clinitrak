@@ -1,11 +1,15 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { BillingService } from '../../../core/services/billing.service';
-import { ExportColumnInfo, ExportProfile, ExportProfileColumn } from '../../../core/models/billing.model';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
+import {
+  ExportColumnInfo, ExportDelivery, ExportDestination, ExportProfile, ExportProfileColumn,
+} from '../../../core/models/billing.model';
 
 /** Séparateurs de colonnes proposés (le serveur n'en admet pas d'autres). */
 export const DELIMITERS = [
@@ -22,7 +26,7 @@ export const DELIMITERS = [
 @Component({
   selector: 'app-export-profiles',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ButtonModule],
+  imports: [CommonModule, DatePipe, FormsModule, RouterLink, ButtonModule],
   template: `
     <div class="tw-space-y-6 tw-max-w-5xl">
       <div class="tw-flex tw-items-center tw-justify-between">
@@ -155,6 +159,87 @@ export const DELIMITERS = [
         </div>
         <p class="tw-text-xs tw-text-gray-500">Documents numérotés dont la date d'émission est dans la période (un an maximum).</p>
       </section>
+
+      <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-3">
+        <div class="tw-flex tw-items-center tw-justify-between">
+          <h3 class="tw-font-semibold tw-text-gray-700">Destinations (webhook HTTPS)</h3>
+          @if (isAdmin()) {
+            <p-button label="Nouvelle destination" icon="pi pi-plus" size="small" severity="secondary" [outlined]="true" (onClick)="newDestination()" />
+          }
+        </div>
+        <p class="tw-text-xs tw-text-gray-500">
+          Le fichier est envoyé en POST vers l'adresse indiquée. Le jeton est chiffré côté serveur et ne s'affiche plus après enregistrement.
+          Seules les adresses https publiques sont acceptées (réseau interne refusé sauf réglage serveur).
+        </p>
+        @for (d of destinations(); track d.id) {
+          <div class="tw-flex tw-items-center tw-justify-between tw-border-b tw-py-2 tw-text-sm">
+            <span><b>{{ d.name }}</b> — {{ d.url }} <span class="tw-text-xs tw-text-gray-500">({{ d.hasToken ? 'jeton enregistré' : 'sans jeton' }})</span></span>
+            @if (isAdmin()) {
+              <span class="tw-flex tw-gap-1">
+                <p-button label="Modifier" size="small" severity="secondary" [text]="true" (onClick)="editDestination(d)" />
+                <p-button label="Supprimer" size="small" severity="danger" [text]="true" (onClick)="removeDestination(d)" />
+              </span>
+            }
+          </div>
+        } @empty {
+          <p class="tw-text-sm tw-text-gray-500">Aucune destination.</p>
+        }
+
+        @if (destDraft(); as dd) {
+          <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-3 tw-border tw-rounded tw-p-3">
+            <div>
+              <label class="tw-text-sm tw-font-medium">Nom *</label>
+              <input class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="dd.name" />
+            </div>
+            <div>
+              <label class="tw-text-sm tw-font-medium">URL (https) *</label>
+              <input class="tw-w-full tw-border tw-rounded tw-p-2" placeholder="https://…" [(ngModel)]="dd.url" />
+            </div>
+            <div>
+              <label class="tw-text-sm tw-font-medium">En-tête d'authentification</label>
+              <input class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="dd.headerName" />
+            </div>
+            <div>
+              <label class="tw-text-sm tw-font-medium">Valeur / jeton {{ dd.id && dd.hasToken ? '(laisser vide = conserver)' : '' }}</label>
+              <input class="tw-w-full tw-border tw-rounded tw-p-2" type="password" autocomplete="off" placeholder="Bearer …" [(ngModel)]="destToken" />
+            </div>
+            @if (dd.id && dd.hasToken) {
+              <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm md:tw-col-span-2">
+                <input type="checkbox" [(ngModel)]="destClearToken" /> Supprimer le jeton enregistré
+              </label>
+            }
+            <div class="md:tw-col-span-2 tw-flex tw-justify-end tw-gap-2">
+              <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="destDraft.set(null)" />
+              <p-button label="Enregistrer" icon="pi pi-save" [disabled]="!dd.name.trim() || !dd.url.trim() || busy()" (onClick)="saveDestination()" />
+            </div>
+          </div>
+        }
+
+        <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-4 tw-gap-3 tw-items-end tw-pt-2">
+          <div class="md:tw-col-span-3">
+            <label class="tw-text-sm tw-font-medium">Envoyer le profil et la période ci-dessus vers</label>
+            <select class="tw-w-full tw-border tw-rounded tw-p-2" [(ngModel)]="sendDestinationId">
+              <option value="">— choisir une destination —</option>
+              @for (d of destinations(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+            </select>
+          </div>
+          <p-button label="Envoyer" icon="pi pi-send" [disabled]="!runProfileId || !sendDestinationId || !from || !to || busy()" (onClick)="send()" />
+        </div>
+      </section>
+
+      <section class="tw-bg-white tw-rounded-xl tw-border tw-border-gray-200 tw-p-5 tw-space-y-2">
+        <h3 class="tw-font-semibold tw-text-gray-700">Derniers envois</h3>
+        @for (x of deliveries(); track x.id) {
+          <div class="tw-text-sm tw-flex tw-justify-between tw-border-b tw-py-1">
+            <span>{{ x.createdAt | date:'dd/MM/yyyy HH:mm' }} — {{ x.profileName }} → {{ x.destinationName }} ({{ x.periodFrom }} au {{ x.periodTo }})</span>
+            <span [class]="x.status === 'SENT' ? 'tw-text-green-700' : 'tw-text-red-700'">
+              {{ x.status === 'SENT' ? 'Envoyé' : 'Échec' }}{{ x.httpStatus ? ' (HTTP ' + x.httpStatus + ')' : '' }}{{ x.error ? ' — ' + x.error : '' }}
+            </span>
+          </div>
+        } @empty {
+          <p class="tw-text-sm tw-text-gray-500">Aucun envoi pour l'instant.</p>
+        }
+      </section>
     </div>
   `,
 })
@@ -169,6 +254,14 @@ export class ExportProfilesComponent implements OnInit {
   readonly busy = signal(false);
   readonly message = signal<string | null>(null);
   readonly isError = signal(false);
+  readonly destinations = signal<ExportDestination[]>([]);
+  readonly deliveries = signal<ExportDelivery[]>([]);
+  readonly destDraft = signal<ExportDestination | null>(null);
+  /** La création et la modification des destinations (secret, sortie de données) sont réservées aux administrateurs ; le serveur fait foi. */
+  readonly isAdmin = hasAnyRole(SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN);
+  destToken = '';
+  destClearToken = false;
+  sendDestinationId = '';
   runProfileId = '';
   from = '';
   to = '';
@@ -189,6 +282,18 @@ export class ExportProfilesComponent implements OnInit {
     this.to = `${year}-12-31`;
     this.billing.exportColumns().subscribe({ next: c => this.catalogue.set(c), error: e => this.fail(e, 'Catalogue indisponible') });
     this.reload();
+    this.reloadDestinations();
+    this.reloadDeliveries();
+  }
+
+  /** Recharge les destinations. */
+  reloadDestinations(): void {
+    this.billing.exportDestinations().subscribe({ next: d => this.destinations.set(d), error: e => this.fail(e, 'Destinations indisponibles') });
+  }
+
+  /** Recharge l'historique des envois. */
+  reloadDeliveries(): void {
+    this.billing.exportDeliveries().subscribe({ next: d => this.deliveries.set(d), error: () => this.deliveries.set([]) });
   }
 
   /** Recharge les profils. */
@@ -305,6 +410,74 @@ export class ExportProfilesComponent implements OnInit {
         URL.revokeObjectURL(url);
       },
       error: e => { this.busy.set(false); this.fail(e, 'Export impossible'); },
+    });
+  }
+
+  /** Démarre une destination vide. */
+  newDestination(): void {
+    this.destToken = '';
+    this.destClearToken = false;
+    this.destDraft.set({ name: '', url: '', headerName: 'Authorization' });
+  }
+
+  /** @param d destination à modifier (le jeton n'est jamais relu) */
+  editDestination(d: ExportDestination): void {
+    this.destToken = '';
+    this.destClearToken = false;
+    this.destDraft.set({ ...d });
+  }
+
+  /** Enregistre la destination en cours. */
+  saveDestination(): void {
+    const d = this.destDraft();
+    if (!d) {
+      return;
+    }
+    this.busy.set(true);
+    this.billing.saveExportDestination(d.id, {
+      name: d.name.trim(), url: d.url.trim(), headerName: d.headerName?.trim() || null,
+      token: this.destToken.trim() || null, clearToken: this.destClearToken,
+    }).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.destToken = '';
+        this.destDraft.set(null);
+        this.show('Destination enregistrée', false);
+        this.reloadDestinations();
+      },
+      error: e => { this.busy.set(false); this.fail(e, 'Enregistrement impossible'); },
+    });
+  }
+
+  /** @param d destination à supprimer */
+  removeDestination(d: ExportDestination): void {
+    if (!d.id || !window.confirm(`Supprimer la destination « ${d.name} » ?`)) {
+      return;
+    }
+    this.billing.deleteExportDestination(d.id).subscribe({
+      next: () => { this.show('Destination supprimée', false); this.reloadDestinations(); },
+      error: e => this.fail(e, 'Suppression impossible'),
+    });
+  }
+
+  /** Envoie l'export de la période, après confirmation (les données quittent CliniTrak). */
+  send(): void {
+    const p = this.profiles().find(x => x.id === this.runProfileId);
+    const d = this.destinations().find(x => x.id === this.sendDestinationId);
+    if (!p?.id || !d?.id) {
+      return;
+    }
+    if (!window.confirm(`Envoyer l'export « ${p.name} » du ${this.from} au ${this.to} vers « ${d.name} » ?`)) {
+      return;
+    }
+    this.busy.set(true);
+    this.billing.sendExport(p.id, d.id, this.from, this.to).subscribe({
+      next: r => {
+        this.busy.set(false);
+        this.show(r.status === 'SENT' ? 'Export envoyé' : `Envoi échoué : ${r.error ?? 'erreur inconnue'}`, r.status !== 'SENT');
+        this.reloadDeliveries();
+      },
+      error: e => { this.busy.set(false); this.fail(e, 'Envoi impossible'); },
     });
   }
 

@@ -119,6 +119,30 @@ au catalogue (numéro, statut, dates, client, TVA client, étude, contrat, devis
 Les codes de colonne sont stockés dans les profils : ne jamais les renommer. Mêmes protections CSV que le format fixe (formules neutralisées,
 guillemets). Écran : « Profils d'export » dans la liste de facturation. **Pas encore** : envoi automatique du fichier (e-mail, webhook, SFTP).
 
+### Envoi par webhook HTTPS
+
+Le fichier d'un profil peut être envoyé en `POST` à une application externe. **Toujours à la demande d'un utilisateur** (bouton « Envoyer »
+après confirmation) : rien ne part automatiquement.
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/api/v1/billing/export-destinations` | Destinations (jamais le jeton, seulement `hasToken`) — rôles financiers |
+| POST / PUT / DELETE | `/api/v1/billing/export-destinations[/{id}]` | Créer / modifier / supprimer — **ADMIN_TENANT, SUPER_ADMIN** |
+| POST | `/api/v1/billing/export-profiles/{id}/send` | `{destinationId, from, to}` : envoie et renvoie la trace (`SENT`/`FAILED`, code HTTP) — rôles financiers |
+| GET | `/api/v1/billing/export-profiles/deliveries` | 50 derniers envois |
+
+- **Requête envoyée** : corps = fichier, `Content-Type` du format, `X-CliniTrak-Filename`, plus l'en-tête d'authentification configuré
+  (`Authorization` par défaut, valeur saisie telle quelle, ex. `Bearer …`). Succès = réponse 2xx ; la réponse distante n'est ni lue ni stockée.
+- **Secret** : le jeton est chiffré en AES-256-GCM avec `BILLING_SECRET_KEY` (32 caractères ; générée par `deploy/install.sh`, **à sauvegarder
+  avec le `.env`** : clé perdue = jetons à ressaisir). Sans clé, l'enregistrement d'un jeton est refusé (409). Jamais renvoyé par l'API ni journalisé.
+  À la modification, jeton absent = conservé, `clearToken` = supprimé.
+- **Protection SSRF** : URL `https` obligatoire, sans identifiants dans l'URL ; adresses localhost, liens locaux, réseaux privés (10/8, 172.16/12,
+  192.168/16, fc00::/7), multicast refusées, aucune redirection suivie, délais de 10 s (connexion) et 30 s. `BILLING_EXPORT_ALLOW_PRIVATE_HOSTS=true`
+  lève l'interdiction du réseau interne (on-premise). Limite connue : l'adresse est vérifiée à l'enregistrement et à l'envoi, mais Java la résout
+  à nouveau à la connexion (rebinding DNS théorique).
+- **Historique** (`export_deliveries`, V8) : profil, destination, période, statut, code HTTP, taille, motif court, auteur ; ni fichier ni jeton.
+- **Pas encore** : envoi planifié, nouvelle tentative automatique, signature HMAC du corps, SFTP, e-mail. Succès jamais testé contre un vrai serveur HTTPS.
+
 - Pas de marquage « déjà exporté » : l'export est rejouable par période (à cadrer avec la comptabilité).
 
 ## Génération depuis un contrat CTC (`POST /from-contract`)

@@ -274,6 +274,7 @@ write_service "batch" "8089" "clinitrak_batch" \
 write_service "billing" "8087" "clinitrak_billing" \
   "${COMMON_DB} \
   -DBILLING_DB_NAME=clinitrak_billing \
+  -DBILLING_SECRET_KEY=${BILLING_SECRET_KEY:-} \
   -DCTC_SERVICE_URL=http://localhost:8084"
 
 # admin-service — ADMIN_DB_NAME + DB_USERNAME

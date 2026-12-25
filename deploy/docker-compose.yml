@@ -343,6 +343,8 @@ services:
     environment:
       <<: [*db-env, *jwt-env]
       BILLING_DB_NAME: clinitrak_billing
+      BILLING_SECRET_KEY: ${BILLING_SECRET_KEY:-}
+      BILLING_EXPORT_ALLOW_PRIVATE_HOSTS: ${BILLING_EXPORT_ALLOW_PRIVATE_HOSTS:-false}
       # Génération depuis un contrat CTC : sans le bundle CTC, cet appel répond 502
       CTC_SERVICE_URL: http://ctc:8084
     depends_on:
