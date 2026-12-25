@@ -242,8 +242,17 @@ export class InvoiceDetailComponent implements OnInit {
   creditAmount: number | null = null;
   creditVat: number | null = null;
 
+  /**
+   * Charge le document de l'URL et le recharge quand l'identifiant change : après « Note de crédit », la navigation de
+   * /billing/A vers /billing/B réutilise ce composant (un instantané de route afficherait toujours la facture d'origine).
+   */
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id')!;
+    this.route.paramMap.subscribe(params => this.load(params.get('id')!));
+  }
+
+  private load(id: string): void {
+    this.error.set(null);
+    this.creditNotes.set([]);
     this.billing.get(id).subscribe({
       next: inv => {
         this.invoice.set(inv);
