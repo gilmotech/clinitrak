@@ -31,6 +31,7 @@ ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -Dspring.datasource.hikari.idle-timeout=300000 \
   -DCTC_DB_NAME=clinitrak_ctc \
   -DSTUDY_SERVICE_URL=http://localhost:8092 \
+  -DBILLING_SERVICE_URL=http://localhost:8087 \
   -jar /home/claude-worker/clinitrak/jars/ctc-service.jar
 
 Restart=always

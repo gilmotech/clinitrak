@@ -52,6 +52,13 @@ public class InvoiceController {
         return Map.of("overdue", service.overdueCount());
     }
 
+    /** Rangs des échéances d'un contrat déjà facturées (appelé par ctc-service pour un avenant au plan). */
+    @GetMapping("/contracts/{contractId}/installments")
+    @PreAuthorize("hasAnyAuthority('ROLE_CTC_MANAGER','ROLE_CTC_COFI','ROLE_CTC_PM','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")
+    public List<Integer> invoicedInstallments(@PathVariable UUID contractId) {
+        return service.invoicedInstallments(contractId);
+    }
+
     /** Formats d'export comptable disponibles. */
     @GetMapping("/exports")
     @PreAuthorize("hasAnyAuthority('ROLE_CTC_COFI','ROLE_CTC_PM','ROLE_ADMIN_TENANT','ROLE_SUPER_ADMIN')")

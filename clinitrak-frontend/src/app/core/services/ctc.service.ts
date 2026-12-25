@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   CTCDashboard,
   BillingPlanRequest,
+  PlanAmendmentRequest,
   FinancialContract,
   MonitoringVisit,
   Priority,
@@ -158,6 +159,17 @@ export class CtcService {
    */
   setBillingPlan(id: string, plan: BillingPlanRequest): Observable<FinancialContract> {
     return this.http.put<FinancialContract>(`${this.API}/financial-contracts/${id}/billing-plan`, plan);
+  }
+
+  /**
+   * Avenant au plan d'un contrat actif (les échéances déjà facturées sont figées côté serveur).
+   *
+   * @param id contrat
+   * @param plan plan complet, motif et éventuel nouveau montant
+   * @returns contrat mis à jour
+   */
+  amendBillingPlan(id: string, plan: PlanAmendmentRequest): Observable<FinancialContract> {
+    return this.http.put<FinancialContract>(`${this.API}/financial-contracts/${id}/billing-plan/amendment`, plan);
   }
 
   // ─────────────────────────────────────────────────────────────

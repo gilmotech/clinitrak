@@ -214,6 +214,8 @@ services:
       <<: [*db-env, *jwt-env]
       CTC_DB_NAME: clinitrak_ctc
       STUDY_SERVICE_URL: http://study:8092
+      # Avenant au plan de facturation : vide si billing n'est pas déployé (voir deploy/bundles/full.env)
+      BILLING_SERVICE_URL: ${CTC_BILLING_SERVICE_URL:-}
     depends_on:
       postgres: { condition: service_healthy }
       study: { condition: service_healthy }

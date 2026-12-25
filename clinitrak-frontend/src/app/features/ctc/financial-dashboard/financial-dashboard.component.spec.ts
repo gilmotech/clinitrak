@@ -17,7 +17,7 @@ describe('FinancialDashboardComponent — plan de facturation', () => {
 
   beforeAll(() => registerAppLocales());
   beforeEach(() => {
-    ctc = jasmine.createSpyObj('CtcService', ['getFinancialContracts', 'createFinancialContract', 'setBillingPlan']);
+    ctc = jasmine.createSpyObj('CtcService', ['getFinancialContracts', 'createFinancialContract', 'setBillingPlan', 'amendBillingPlan']);
     ctc.getFinancialContracts.and.returnValue(of([]));
     TestBed.configureTestingModule({ imports: [FinancialDashboardComponent], providers: [{ provide: CtcService, useValue: ctc }] });
     c = TestBed.createComponent(FinancialDashboardComponent).componentInstance;
@@ -43,7 +43,7 @@ describe('FinancialDashboardComponent — plan de facturation', () => {
   });
 
   it('plan en lecture seule hors brouillon', () => {
-    c.openPlan(contract({ status: ContractStatus.ACTIVE, installments: [{ dueDate: '2027-01-01', amount: 1000 }] }));
+    c.openPlan(contract({ status: ContractStatus.COMPLETED, installments: [{ dueDate: '2027-01-01', amount: 1000 }] }));
     expect(c.planEditable()).toBeFalse();
   });
 
@@ -68,5 +68,54 @@ describe('FinancialDashboardComponent — plan de facturation', () => {
     c.savePlan();
     expect(c.planError()).toBe('Contrat non modifiable');
     expect(c.isSubmitting()).toBeFalse();
+  });
+
+  const active = () => contract({
+    status: ContractStatus.ACTIVE,
+    installments: [{ position: 1, dueDate: '2027-01-01', amount: 600 }, { position: 2, dueDate: '2027-06-01', amount: 400 }],
+  });
+
+  it('avenant : contrat actif avec plan = modifiable, motif obligatoire, rangs conservés', () => {
+    c.openPlan(active());
+    c.planCustomer = 'Promoteur';
+    expect(c.planAmend()).toBeTrue();
+    expect(c.planEditable()).toBeTrue();
+    expect(c.planRows().map((r: { position?: number }) => r.position)).toEqual([1, 2]);
+    expect(c.planValid()).toBeFalse();   // motif manquant
+    c.planReason = 'Avenant n°1';
+    expect(c.planValid()).toBeTrue();
+  });
+
+  it('avenant : changement de montant, nouvelle échéance sans rang, appel de l\'endpoint d\'avenant', () => {
+    c.contracts.set([active()]);
+    c.openPlan(active());
+    c.planCustomer = 'Promoteur';
+    c.planReason = 'Avenant n°1';
+    c.planAmount.set(1200);
+    c.addRow();
+    c.updateRow(2, { dueDate: '2027-12-01', amount: 200 });
+    expect(c.planGap()).toBe(0);
+    ctc.amendBillingPlan.and.returnValue(of(active()));
+    c.savePlan();
+    const sent = ctc.amendBillingPlan.calls.mostRecent().args[1];
+    expect(sent.contractAmount).toBe(1200);
+    expect(sent.reason).toBe('Avenant n°1');
+    expect(sent.installments.map((i: { position?: number }) => i.position)).toEqual([1, 2, undefined]);
+    expect(ctc.setBillingPlan).not.toHaveBeenCalled();
+  });
+
+  it('avenant : erreur « déjà facturée » du serveur affichée', () => {
+    c.openPlan(active());
+    c.planCustomer = 'P';
+    c.planReason = 'x';
+    ctc.amendBillingPlan.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: "L'échéance 1 est déjà facturée" } })));
+    c.savePlan();
+    expect(c.planError()).toContain('déjà facturée');
+  });
+
+  it('contrat actif sans plan : pas d\'avenant (lecture seule)', () => {
+    c.openPlan(contract({ status: ContractStatus.ACTIVE }));
+    expect(c.planAmend()).toBeFalse();
+    expect(c.planEditable()).toBeFalse();
   });
 });

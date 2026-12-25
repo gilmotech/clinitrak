@@ -222,6 +222,7 @@ write_service "ethics" "8093" "clinitrak_ethics" \
 write_service "ctc" "8084" "clinitrak_ctc" \
   "${COMMON_DB} \
   -DCTC_DB_NAME=clinitrak_ctc \
+  -DBILLING_SERVICE_URL=http://localhost:8087 \
   -DSTUDY_SERVICE_URL=http://localhost:8092"
 
 # pharmacy-service — PHARMACY_DB_NAME + DB_USERNAME

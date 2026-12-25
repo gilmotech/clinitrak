@@ -202,12 +202,12 @@ const CURRENCY_OPTIONS = [
                     <span class="tw-text-gray-600">{{ contract.installments.length }} échéance(s)</span>
                   }
                   <p-button
-                    [label]="contract.installments?.length ? (contract.status === 'DRAFT' ? 'Modifier' : 'Voir') : 'Plan'"
+                    [label]="contract.installments?.length ? (contract.status === 'DRAFT' ? 'Modifier' : contract.status === 'ACTIVE' ? 'Avenant' : 'Voir') : 'Plan'"
                     icon="pi pi-calendar"
                     severity="secondary"
                     [text]="true"
                     size="small"
-                    [disabled]="contract.status !== 'DRAFT' && !contract.installments?.length"
+                    [disabled]="contract.status !== 'DRAFT' && contract.status !== 'ACTIVE' || (contract.status === 'ACTIVE' && !contract.installments?.length)"
                     (onClick)="openPlan(contract)"
                   />
                 </td>
@@ -230,8 +230,27 @@ const CURRENCY_OPTIONS = [
           <div class="tw-space-y-3 tw-pt-2">
             <p class="tw-text-xs tw-text-gray-500">
               Le montant du contrat ({{ pc.amount | number:'1.2-2' }}) est le total HT à étaler : la somme des échéances doit lui être égale.
-              Le plan n'est modifiable que tant que le contrat est en brouillon ; il sert à générer les brouillons de facture à chaque échéance.
+              Le plan sert à générer les brouillons de facture à chaque échéance.
+              @if (planAmend()) {
+                <b>Avenant :</b> les échéances déjà facturées ne peuvent plus changer de date ni de montant (le serveur le vérifie) ;
+                les autres peuvent être modifiées, supprimées ou ajoutées. Les factures déjà créées ne sont pas modifiées.
+              } @else if (!planEditable()) {
+                Lecture seule : ce contrat n'est plus modifiable.
+              }
             </p>
+            @if (planAmend()) {
+              <div class="tw-grid tw-grid-cols-3 tw-gap-3">
+                <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
+                  <label class="tw-text-sm tw-font-medium tw-text-gray-700">Motif de l'avenant *</label>
+                  <input class="tw-border tw-rounded tw-p-2" [(ngModel)]="planReason" placeholder="Ex. : avenant n°1, prolongation de l'étude" />
+                </div>
+                <div class="tw-flex tw-flex-col tw-gap-1">
+                  <label class="tw-text-sm tw-font-medium tw-text-gray-700">Nouveau montant HT</label>
+                  <input class="tw-border tw-rounded tw-p-2" type="number" min="0.01" step="0.01"
+                         [ngModel]="planAmount()" (ngModelChange)="planAmount.set(+$event)" />
+                </div>
+              </div>
+            }
             <div class="tw-grid tw-grid-cols-3 tw-gap-3">
               <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
                 <label class="tw-text-sm tw-font-medium tw-text-gray-700">Client à facturer *</label>
@@ -287,7 +306,7 @@ const CURRENCY_OPTIONS = [
           <div class="tw-flex tw-justify-end tw-gap-2">
             <p-button label="Fermer" severity="secondary" (onClick)="showPlanDialog = false" />
             @if (planEditable()) {
-              <p-button label="Enregistrer le plan" icon="pi pi-check" [loading]="isSubmitting()"
+              <p-button [label]="planAmend() ? 'Enregistrer l’avenant' : 'Enregistrer le plan'" icon="pi pi-check" [loading]="isSubmitting()"
                         [disabled]="!planValid()" (onClick)="savePlan()" />
             }
           </div>
@@ -423,8 +442,16 @@ export class FinancialDashboardComponent implements OnInit {
   protected planAddress = '';
   protected planVatRate: number | null = 21;
 
-  /** Le plan n'est modifiable que sur un contrat en brouillon. */
-  protected readonly planEditable = computed(() => this.planContract()?.status === ContractStatus.DRAFT);
+  /** Montant visé par le plan (celui du contrat ; modifiable dans un avenant). */
+  protected readonly planAmount = signal(0);
+  protected planReason = '';
+
+  /** Avenant : contrat actif qui a déjà un plan. */
+  protected readonly planAmend = computed(() =>
+    this.planContract()?.status === ContractStatus.ACTIVE && (this.planContract()?.installments?.length ?? 0) > 0);
+
+  /** Le plan se modifie sur un brouillon, ou par avenant sur un contrat actif. */
+  protected readonly planEditable = computed(() => this.planContract()?.status === ContractStatus.DRAFT || this.planAmend());
 
   /** Somme des échéances saisies, arrondie au centime. */
   protected readonly planTotal = computed(() =>
@@ -432,13 +459,14 @@ export class FinancialDashboardComponent implements OnInit {
 
   /** Écart entre la somme des échéances et le montant du contrat (0 = conforme). */
   protected readonly planGap = computed(() =>
-    Math.round((this.planTotal() - (this.planContract()?.amount ?? 0)) * 100) / 100);
+    Math.round((this.planTotal() - this.planAmount()) * 100) / 100);
 
   /** Plan complet et cohérent, prêt à être envoyé. */
-  protected readonly planValid = computed(() =>
-    this.planCustomer.trim().length > 0 && this.planVatRate !== null && this.planVatRate >= 0 && this.planVatRate <= 100
+  protected planValid(): boolean {
+    return this.planCustomer.trim().length > 0 && this.planVatRate !== null && this.planVatRate >= 0 && this.planVatRate <= 100
     && this.planRows().length > 0 && this.planRows().every(r => !!r.dueDate && Number(r.amount) >= 0.01)
-    && this.planGap() === 0);
+    && this.planGap() === 0 && this.planAmount() > 0 && (!this.planAmend() || this.planReason.trim().length > 0);
+  }
 
   // Options de dropdowns
   protected readonly contractTypeOptions = CONTRACT_TYPE_OPTIONS;
@@ -554,8 +582,10 @@ export class FinancialDashboardComponent implements OnInit {
     this.planVat = contract.billingCustomerVat ?? '';
     this.planAddress = contract.billingCustomerAddress ?? '';
     this.planVatRate = contract.billingVatRate ?? 21;
+    this.planAmount.set(contract.amount);
+    this.planReason = '';
     this.planRows.set(contract.installments?.length
-      ? contract.installments.map(i => ({ label: i.label ?? '', dueDate: i.dueDate, amount: i.amount }))
+      ? contract.installments.map(i => ({ position: i.position, label: i.label ?? '', dueDate: i.dueDate, amount: i.amount }))
       : [{ label: '', dueDate: '', amount: contract.amount }]);
     this.planError.set(null);
     this.showPlanDialog = true;
@@ -563,7 +593,7 @@ export class FinancialDashboardComponent implements OnInit {
 
   /** Ajoute une échéance vide. */
   protected addRow(): void {
-    this.planRows.update(rows => [...rows, { label: '', dueDate: '', amount: 0 }]);
+    this.planRows.update(rows => [...rows, { label: '', dueDate: '', amount: 0 }]);   // sans rang : nouvelle échéance
   }
 
   /** @param index rang de l'échéance à retirer */
@@ -587,13 +617,22 @@ export class FinancialDashboardComponent implements OnInit {
     }
     this.isSubmitting.set(true);
     this.planError.set(null);
-    this.ctcService.setBillingPlan(contract.id, {
+    const base = {
       customerName: this.planCustomer.trim(),
       customerVat: this.planVat.trim() || undefined,
       customerAddress: this.planAddress.trim() || undefined,
       vatRate: this.planVatRate!,
-      installments: this.planRows().map(r => ({ label: r.label?.trim() || undefined, dueDate: r.dueDate, amount: r.amount })),
-    }).subscribe({
+    };
+    const rows = this.planRows().map(r => ({ label: r.label?.trim() || undefined, dueDate: r.dueDate, amount: r.amount }));
+    const call = this.planAmend()
+      ? this.ctcService.amendBillingPlan(contract.id, {
+          ...base,
+          reason: this.planReason.trim(),
+          contractAmount: this.planAmount() !== contract.amount ? this.planAmount() : undefined,
+          installments: this.planRows().map((r, i) => ({ ...rows[i], position: r.position })),
+        })
+      : this.ctcService.setBillingPlan(contract.id, { ...base, installments: rows });
+    call.subscribe({
       next: updated => {
         this.contracts.update(list => list.map(c => (c.id === updated.id ? updated : c)));
         this.isSubmitting.set(false);

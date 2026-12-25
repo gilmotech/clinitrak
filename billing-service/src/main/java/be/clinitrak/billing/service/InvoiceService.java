@@ -321,6 +321,18 @@ public class InvoiceService {
     public record PdfDocument(String filename, byte[] content) {
     }
 
+    /**
+     * Rangs des échéances d'un contrat déjà facturées (brouillons et documents non annulés). Sert à ctc-service pour figer ces
+     * échéances lors d'un avenant au plan ; ne révèle ni montant ni client.
+     *
+     * @param contractId contrat
+     * @return rangs triés, sans doublon
+     */
+    @Transactional(readOnly = true)
+    public java.util.List<Integer> invoicedInstallments(UUID contractId) {
+        return invoices.findInvoicedInstallments(tenant(), contractId.toString()).stream().distinct().sorted().toList();
+    }
+
     /** Nombre de factures émises en retard. */
     @Transactional(readOnly = true)
     public long overdueCount() {

@@ -200,6 +200,14 @@ export interface BillingPlanRequest {
   installments: ContractInstallment[];
 }
 
+/** Avenant au plan d'un contrat actif : plan complet ; les échéances déjà facturées gardent leur rang, date et montant. */
+export interface PlanAmendmentRequest extends BillingPlanRequest {
+  /** Nouveau montant HT du contrat (absent = inchangé). */
+  contractAmount?: number;
+  /** Motif de l'avenant. */
+  reason: string;
+}
+
 /** Demande d'analyse statistique. */
 export interface StatisticsRequest {
   id: string;

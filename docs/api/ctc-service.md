@@ -59,6 +59,20 @@ triées par date et numérotées `position` 1..n (référence stable utilisée p
 contrat ne se modifie plus par `PUT /{id}` (409). `FinancialContractResponse` expose `billingCustomer*`, `billingVatRate`, `installments`.
 Réponse 200: FinancialContractResponse
 
+#### PUT /api/v1/ctc/financial-contracts/{id}/billing-plan/amendment
+Rôles: ROLE_CTC_MANAGER, ROLE_CTC_COFI, ROLE_CTC_PM, ROLE_ADMIN_TENANT, ROLE_SUPER_ADMIN
+Body: { contractAmount?, customerName, customerVat?, customerAddress?, vatRate, reason, installments: [{ position?, label?, dueDate, amount }] }
+Avenant au plan d'un contrat **`ACTIVE`** ayant déjà un plan (409 sinon). Le plan complet est renvoyé. ctc-service demande à billing-service
+(`GET /api/v1/billing/invoices/contracts/{id}/installments`, JWT de l'appelant transmis) quelles échéances sont déjà facturées
+(brouillons et documents non annulés) : celles-ci doivent rester présentes avec le **même `position`, la même date et le même montant**
+(409 sinon ; le libellé peut changer). Les autres sont modifiables, supprimables ; une échéance sans `position` est nouvelle et reçoit
+le rang suivant le plus grand existant (les rangs ne sont plus forcément contigus ; l'ordre d'affichage suit la date). `contractAmount`
+(optionnel) change le montant du contrat ; la somme des échéances doit l'égaler. `reason` est obligatoire et journalisé. Client et TVA
+ne valent que pour les échéances à venir : les factures déjà créées ne sont pas modifiées.
+Si `BILLING_SERVICE_URL` est renseigné mais que billing-service ne répond pas : **503** (refus plutôt que risque d'écraser une échéance
+facturée). Si la variable est vide (billing non déployé) : aucun contrôle, aucune échéance n'est figée.
+Réponse 200: FinancialContractResponse
+
 ### Statistiques
 
 #### GET /api/v1/ctc/statistics-requests

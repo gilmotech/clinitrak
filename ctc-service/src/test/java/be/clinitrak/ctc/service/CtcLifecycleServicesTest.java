@@ -99,7 +99,7 @@ class CtcLifecycleServicesTest {
         FinancialContract c = new FinancialContract();
         when(contractRepo.findByIdAndTenantIdAndDeletedFalse(ID, TENANT)).thenReturn(Optional.of(c));
         when(contractRepo.save(c)).thenReturn(c);
-        FinancialContractService service = new FinancialContractService(contractRepo, mapper);
+        FinancialContractService service = new FinancialContractService(contractRepo, mapper, mock(be.clinitrak.ctc.client.BillingClient.class));
 
         service.update(ID, new FinancialContractUpdateRequest(ContractType.values()[0], LocalDate.now(),
             new BigDecimal("1200.50"), null, null, "30 jours"), TENANT);

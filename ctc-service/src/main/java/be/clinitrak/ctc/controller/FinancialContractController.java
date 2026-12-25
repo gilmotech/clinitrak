@@ -116,6 +116,22 @@ public class FinancialContractController {
     }
 
     /**
+     * Avenant au plan de facturation d'un contrat actif : les échéances déjà facturées sont figées.
+     *
+     * @param id      identifiant
+     * @param request plan complet, motif et éventuel nouveau montant
+     * @return 200 OK avec le contrat
+     */
+    @PutMapping("/{id}/billing-plan/amendment")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Avenant au plan", description = "Contrat ACTIVE ; échéances déjà facturées inchangées ; somme = montant (éventuellement modifié)")
+    public ResponseEntity<FinancialContractResponse> amendBillingPlan(
+        @PathVariable java.util.UUID id, @Valid @RequestBody be.clinitrak.ctc.dto.PlanAmendmentRequest request
+    ) {
+        return ResponseEntity.ok(service.amendBillingPlan(id, request, TenantContext.getTenantId()));
+    }
+
+    /**
      * Change le statut (contrat financier). Un statut terminal est définitif (409).
      *
      * @param id      identifiant

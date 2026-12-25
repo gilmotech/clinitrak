@@ -31,6 +31,9 @@ clinitrak:
   services:
     study-service:
       url: ${STUDY_SERVICE_URL:http://localhost:8092}
+    billing-service:
+      # vide = billing-service non déployé (aucune échéance facturée, avenant sans contrôle)
+      url: ${BILLING_SERVICE_URL:}
 
 management:
   endpoints:

@@ -37,6 +37,7 @@ bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requ�
 | POST | `/{id}/credit-notes` | Crée le **brouillon** d'une note de crédit (201) : `{ reason, lines? }` |
 | GET | `/{id}/credit-notes` | Notes de crédit de la facture (annulées comprises) |
 | GET | `/{id}/pdf` | PDF d'une facture ou note de crédit **émise** (`application/pdf`, pièce jointe) |
+| GET | `/contracts/{contractId}/installments` | Rangs des échéances d'un contrat déjà facturées (appelé par ctc-service pour un avenant ; CTC_MANAGER, COFI, PM, ADMIN_TENANT, SUPER_ADMIN) |
 | GET | `/exports` | Formats d'export comptable disponibles (`csv`, `json`) |
 | GET | `/exports/{format}?from=&to=` | Export des documents numérotés dont la date d'émission est dans la période (un an maximum), pièce jointe |
 | GET / PUT | `/api/v1/billing/settings` | Paramètres du vendeur : lecture rôles financiers (204 si absents), écriture ADMIN_TENANT/SUPER_ADMIN |
@@ -132,7 +133,7 @@ Le plan de facturation du contrat (ctc-service, `PUT /financial-contracts/{id}/b
 
 ## À faire / limites
 
-- Génération planifiée : job batch à écrire ; `MonthlyBillingJob` reste désactivé ; pas de lien retour contrat → factures ; pas d'écran CTC pour saisir le plan de facturation (API seulement) ; avenant (modifier le plan d'un contrat actif) non géré.
+- Génération planifiée : job batch à écrire ; `MonthlyBillingJob` reste désactivé ; pas de lien retour contrat → factures. Avenant : une échéance déjà facturée est figée ; pour la corriger, annuler son brouillon/facture ou créer une note de crédit puis ajouter une échéance (aucune réémission automatique).
 - Envoi du PDF par e-mail, rappels de paiement ; suivi du remboursement d'une note de crédit ; facture rectificative.
 - Mentions légales belges (communication structurée, coordonnées du vendeur, régimes de TVA particuliers) : à cadrer avec la comptabilité.
 - Tests d'intégration sur PostgreSQL (non exécutés : pas de Docker) ; la migration `V1__init_billing.sql` n'a jamais tourné.
