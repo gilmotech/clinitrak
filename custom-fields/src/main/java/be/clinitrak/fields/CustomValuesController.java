@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -34,6 +35,24 @@ public class CustomValuesController {
     /** @param service lecture et écriture des valeurs */
     public CustomValuesController(CustomValuesService service) {
         this.service = service;
+    }
+
+    /**
+     * Recherche par valeur exacte d'un champ lisible ; renvoie des identifiants (page de 100 au plus).
+     *
+     * @param objectType type d'objet
+     * @param key        clé du champ
+     * @param value      valeur recherchée
+     * @param page       page à partir de 0
+     * @param size       taille de page (plafonnée à 100)
+     * @return identifiants correspondants
+     */
+    @GetMapping("/{objectType}/search")
+    @PreAuthorize("isAuthenticated()")
+    public CustomValuesService.SearchResult search(@PathVariable String objectType, @RequestParam String key,
+                                                   @RequestParam String value, @RequestParam(defaultValue = "0") int page,
+                                                   @RequestParam(defaultValue = "50") int size) {
+        return service.search(objectType, key, value, page, size);
     }
 
     /**

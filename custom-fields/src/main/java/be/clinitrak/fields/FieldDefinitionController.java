@@ -52,7 +52,7 @@ public class FieldDefinitionController {
         boolean admin = isAdmin(auth);
         var roles = auth.getAuthorities().stream().map(a -> a.getAuthority()).toList();
         return service.list(tenantResolver.tenantId(), objectType).stream()
-            .filter(d -> admin || (d.active() && (d.readRoles().isEmpty() || roles.stream().anyMatch(d.readRoles()::contains))))
+            .filter(d -> admin || (d.active() && FieldValidator.canRead(d, roles)))
             .map(FieldDefinitionDto.View::of).toList();
     }
 

@@ -102,6 +102,68 @@ public class CustomValuesService {
         return customFields.read(objectType, merged);
     }
 
+    /** Taille de page maximale de la recherche. */
+    public static final int MAX_PAGE_SIZE = 100;
+
+    /** Plafond d'identifiants par appel de {@link #valuesFor}. */
+    public static final int MAX_EXPORT_IDS = 5000;
+
+    /**
+     * Page de résultats de recherche.
+     *
+     * @param ids     identifiants de la page
+     * @param page    numéro de page (à partir de 0)
+     * @param size    taille effective (plafonnée)
+     * @param hasMore vrai s'il existe une page suivante
+     */
+    public record SearchResult(List<UUID> ids, int page, int size, boolean hasMore) {
+    }
+
+    /**
+     * Recherche les objets du tenant dont un champ configurable vaut exactement une valeur (comparaison textuelle :
+     * {@code true}, {@code 12.5}, {@code 2026-03-01}). La clé doit être un champ actif que l'appelant peut lire, sinon
+     * 404 : la recherche ne révèle pas l'existence d'un champ illisible.
+     *
+     * @param objectType type d'objet
+     * @param key        clé du champ
+     * @param value      valeur recherchée
+     * @param page       page à partir de 0
+     * @param size       taille demandée, plafonnée à {@value #MAX_PAGE_SIZE}
+     * @return identifiants de la page
+     */
+    public SearchResult search(String objectType, String key, String value, int page, int size) {
+        Type t = type(objectType);
+        if (key == null || value == null) {
+            throw new FieldException(HttpStatus.BAD_REQUEST, "Paramètres key et value requis");
+        }
+        customFields.readableField(objectType, key)
+            .orElseThrow(() -> new FieldException(HttpStatus.NOT_FOUND, "Champ inconnu"));
+        int p = Math.max(page, 0);
+        int s = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        List<UUID> found = store.searchIds(t.table(), tenant(), key, value, p * s, s + 1);
+        boolean more = found.size() > s;
+        return new SearchResult(more ? List.copyOf(found.subList(0, s)) : List.copyOf(found), p, s, more);
+    }
+
+    /**
+     * Valeurs lisibles de plusieurs objets, pour ajouter des colonnes à un export (Excel, profil d'export). Seules les
+     * valeurs que l'appelant peut lire sont renvoyées (champs inactifs, illisibles et {@code sensitive} non autorisés exclus) ;
+     * les objets absents, supprimés ou d'un autre tenant n'apparaissent pas. À appeler une fois par export, pas par ligne.
+     *
+     * @param objectType type d'objet
+     * @param ids        identifiants (au plus {@value #MAX_EXPORT_IDS})
+     * @return valeurs par identifiant
+     */
+    public Map<UUID, Map<String, Object>> valuesFor(String objectType, Collection<UUID> ids) {
+        Type t = type(objectType);
+        if (ids.size() > MAX_EXPORT_IDS) {
+            throw new FieldException(HttpStatus.BAD_REQUEST, "Trop d'objets pour un seul appel");
+        }
+        Map<UUID, Map<String, Object>> out = new java.util.LinkedHashMap<>();
+        store.findMany(t.table(), ids, tenant()).forEach((id, v) -> out.put(id, customFields.read(objectType, v)));
+        return out;
+    }
+
     private Type type(String objectType) {
         Type t = types.get(objectType);
         if (t == null) {

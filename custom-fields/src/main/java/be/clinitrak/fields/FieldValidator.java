@@ -24,6 +24,9 @@ public final class FieldValidator {
     /** Rôle exempté des restrictions de lecture/écriture par champ. */
     public static final String SUPER_ADMIN = "ROLE_SUPER_ADMIN";
 
+    /** Rôle administrateur du tenant : seul avec SUPER_ADMIN à accéder par défaut aux champs {@code sensitive}. */
+    public static final String ADMIN_TENANT = "ROLE_ADMIN_TENANT";
+
     private FieldValidator() {
     }
 
@@ -54,7 +57,7 @@ public final class FieldValidator {
                     errors.add("champ inconnu : " + e.getKey());
                     continue;
                 }
-                if (!allowed(def.writeRoles(), roles)) {
+                if (!canWrite(def, roles)) {
                     errors.add("champ non modifiable avec vos droits : " + e.getKey());
                     continue;
                 }
@@ -72,7 +75,7 @@ public final class FieldValidator {
         }
         for (FieldDefinition def : byKey.values()) {
             if (def.active() && def.required() && !merged.containsKey(def.fieldKey())
-                && allowed(def.writeRoles(), roles)) {
+                && canWrite(def, roles)) {
                 errors.add(def.fieldKey() + " : valeur obligatoire");
             }
         }
@@ -98,11 +101,39 @@ public final class FieldValidator {
         }
         for (FieldDefinition def : definitions) {
             if (!def.systemField() && def.active() && values.containsKey(def.fieldKey())
-                && allowed(def.readRoles(), roles)) {
+                && canRead(def, roles)) {
                 out.put(def.fieldKey(), values.get(def.fieldKey()));
             }
         }
         return out;
+    }
+
+    /**
+     * Droit de lecture d'un champ. Un champ {@code sensitive} n'est lisible que par SUPER_ADMIN, ADMIN_TENANT ou un rôle
+     * explicitement listé dans {@code readRoles} (une liste vide ne signifie plus « tous » pour un champ sensible).
+     *
+     * @param def   définition
+     * @param roles rôles de l'appelant
+     * @return vrai si l'appelant peut lire le champ
+     */
+    public static boolean canRead(FieldDefinition def, Collection<String> roles) {
+        return def.sensitive() ? allowedSensitive(def.readRoles(), roles) : allowed(def.readRoles(), roles);
+    }
+
+    /**
+     * Droit d'écriture d'un champ (mêmes règles que {@link #canRead} avec {@code writeRoles}).
+     *
+     * @param def   définition
+     * @param roles rôles de l'appelant
+     * @return vrai si l'appelant peut écrire le champ
+     */
+    public static boolean canWrite(FieldDefinition def, Collection<String> roles) {
+        return def.sensitive() ? allowedSensitive(def.writeRoles(), roles) : allowed(def.writeRoles(), roles);
+    }
+
+    private static boolean allowedSensitive(Set<String> explicit, Collection<String> roles) {
+        return roles.contains(SUPER_ADMIN) || roles.contains(ADMIN_TENANT)
+            || (explicit != null && roles.stream().anyMatch(explicit::contains));
     }
 
     private static boolean allowed(Set<String> required, Collection<String> roles) {

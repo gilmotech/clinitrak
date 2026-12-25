@@ -58,6 +58,54 @@ public class JdbcCustomValuesStore implements CustomValuesStore {
         return spec.update() == 1;
     }
 
+    @Override
+    public Map<UUID, Map<String, Object>> findMany(String table, Collection<UUID> ids, String tenantId) {
+        Map<UUID, Map<String, Object>> out = new LinkedHashMap<>();
+        if (ids.isEmpty()) {
+            return out;
+        }
+        Set<String> cols = columns(table);
+        List<UUID> list = List.copyOf(ids);
+        jdbc.sql(findManySql(table, cols, list.size())).params(manyParams(list, tenantId))
+            .query((rs, n) -> {
+                out.put(rs.getObject("id", UUID.class), parse(rs.getString("custom_fields")));
+                return null;
+            }).list();
+        return out;
+    }
+
+    @Override
+    public List<UUID> searchIds(String table, String tenantId, String key, String value, int offset, int limit) {
+        return jdbc.sql(searchSql(table, columns(table)))
+            .param("t", tenantId).param("k", key).param("v", value).param("lim", limit).param("off", offset)
+            .query((rs, n) -> rs.getObject("id", UUID.class)).list();
+    }
+
+    private static Map<String, Object> manyParams(List<UUID> ids, String tenantId) {
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("t", tenantId);
+        for (int i = 0; i < ids.size(); i++) {
+            p.put("i" + i, ids.get(i));
+        }
+        return p;
+    }
+
+    /** @return SELECT de plusieurs lignes (visible pour les tests) */
+    static String findManySql(String table, Set<String> cols, int count) {
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            names.add(":i" + i);
+        }
+        return "SELECT id, custom_fields FROM " + table + " WHERE CAST(tenant_id AS VARCHAR) = :t AND id IN ("
+            + String.join(", ", names) + ")" + notDeleted(cols);
+    }
+
+    /** @return recherche paramétrée : la clé et la valeur sont des paramètres liés, jamais concaténés (visible pour les tests) */
+    static String searchSql(String table, Set<String> cols) {
+        return "SELECT id FROM " + table + " WHERE CAST(tenant_id AS VARCHAR) = :t AND custom_fields ->> CAST(:k AS TEXT) = :v"
+            + notDeleted(cols) + " ORDER BY id LIMIT :lim OFFSET :off";
+    }
+
     /** @return SELECT de la ligne (visible pour les tests) */
     static String selectSql(String table, Set<String> cols, String guardColumn) {
         return "SELECT custom_fields" + (guardColumn != null ? ", CAST(" + guardColumn + " AS VARCHAR) AS guard_value" : "")

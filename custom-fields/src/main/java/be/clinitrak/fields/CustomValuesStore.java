@@ -39,4 +39,27 @@ public interface CustomValuesStore {
      */
     boolean update(String table, UUID id, String tenantId, Map<String, Object> values, String guardColumn,
                    Collection<String> guardValues);
+
+    /**
+     * Valeurs de plusieurs lignes du tenant (les lignes absentes, supprimées ou d'un autre tenant sont omises).
+     *
+     * @param table    table
+     * @param ids      identifiants demandés
+     * @param tenantId tenant courant
+     * @return valeurs par identifiant
+     */
+    Map<UUID, Map<String, Object>> findMany(String table, Collection<UUID> ids, String tenantId);
+
+    /**
+     * Identifiants des lignes du tenant dont {@code custom_fields ->> key} vaut {@code value}.
+     *
+     * @param table    table
+     * @param tenantId tenant courant
+     * @param key      clé du champ (déjà validée contre une définition active)
+     * @param value    valeur recherchée, comparée sous forme de texte
+     * @param offset   décalage
+     * @param limit    nombre maximum de résultats
+     * @return identifiants triés, sans les lignes supprimées
+     */
+    java.util.List<UUID> searchIds(String table, String tenantId, String key, String value, int offset, int limit);
 }

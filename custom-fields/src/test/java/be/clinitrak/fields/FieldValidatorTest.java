@@ -81,4 +81,18 @@ class FieldValidatorTest {
         assertThatThrownBy(() -> FieldValidator.apply(List.of(inactive), null, Map.of("old", "v"), USER))
             .hasMessageContaining("champ inconnu");
     }
+
+    @Test
+    void sensitiveFieldNeedsAdminOrExplicitRole() {
+        var open = new FieldDefinition(null, "t", "STUDY", "dx", "dx", null, FieldType.TEXT, false, List.of(),
+            FieldRules.NONE, 0, false, true, Set.of(), Set.of(), true, 1, null);
+        var explicit = new FieldDefinition(null, "t", "STUDY", "dx", "dx", null, FieldType.TEXT, false, List.of(),
+            FieldRules.NONE, 0, false, true, Set.of("ROLE_DPO"), Set.of("ROLE_DPO"), true, 1, null);
+        assertThat(FieldValidator.canRead(open, USER)).isFalse();
+        assertThat(FieldValidator.canWrite(open, USER)).isFalse();
+        assertThat(FieldValidator.canRead(open, List.of("ROLE_ADMIN_TENANT"))).isTrue();
+        assertThat(FieldValidator.canWrite(open, List.of("ROLE_SUPER_ADMIN"))).isTrue();
+        assertThat(FieldValidator.canRead(explicit, List.of("ROLE_DPO"))).isTrue();
+        assertThat(FieldValidator.canWrite(explicit, USER)).isFalse();
+    }
 }

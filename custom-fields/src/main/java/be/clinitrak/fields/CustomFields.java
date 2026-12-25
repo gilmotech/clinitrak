@@ -59,6 +59,20 @@ public class CustomFields {
         return definitions.list(tenantResolver.tenantId(), objectType);
     }
 
+    /**
+     * Définition active d'un champ non système, si l'utilisateur courant peut le lire.
+     *
+     * @param objectType type d'objet
+     * @param fieldKey   clé du champ
+     * @return la définition, ou vide (inconnu, inactif, système ou illisible)
+     */
+    public java.util.Optional<FieldDefinition> readableField(String objectType, String fieldKey) {
+        Set<String> roles = roles();
+        return definitions(objectType).stream()
+            .filter(d -> !d.systemField() && d.active() && d.fieldKey().equals(fieldKey) && FieldValidator.canRead(d, roles))
+            .findFirst();
+    }
+
     private static Set<String> roles() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth == null ? Set.of()

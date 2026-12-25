@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - Passerelle : règle `/api/v1/*/custom-values/**` (écriture = option `CUSTOM_FIELDS`).
 - Frontend : `CustomValuesApiService`, `app-custom-values-panel`, déclarations de 15 types ; saisie livrée sur le détail de facture (brouillon).
 - Décision : stockage JSON partout, pas de lecture directe de la base par les hôpitaux.
+- `custom-fields` : `sensitive` honoré (lecture/écriture réservées à ADMIN_TENANT, SUPER_ADMIN ou rôles explicites) ; recherche `GET …/custom-values/{type}/search?key=&value=&page=&size=` (JSONB `->>`, paramétrée, 100 max) ; `CustomValuesService.valuesFor` pour ajouter des colonnes aux exports (non branché). Tests unitaires ; SQL jamais exécuté.
 
 ## [Unreleased]
 

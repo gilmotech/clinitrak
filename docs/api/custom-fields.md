@@ -49,8 +49,21 @@ Erreurs : 400 ProblemDetail listant les champs en cause **sans écho des valeurs
 
 - `readRoles` / `writeRoles` : vide = tous ; `ROLE_SUPER_ADMIN` n'est jamais restreint. Un champ illisible n'apparaît pas
   dans les réponses et reste intact quand un autre utilisateur modifie l'objet.
-- `sensitive` : drapeau déclaratif (donnée personnelle sensible). **Non exploité en v1** : export et journal d'audit ne
-  l'honorent pas encore ; à traiter avant d'accepter des données de santé nominatives dans des champs libres.
+- `sensitive` : honoré pour la lecture et l'écriture. Un champ sensible n'est lu/écrit que par `ROLE_ADMIN_TENANT`,
+  `ROLE_SUPER_ADMIN` ou un rôle listé explicitement dans `readRoles`/`writeRoles` (une liste vide ne veut plus dire « tous »).
+  Il est absent des réponses, de la recherche et de `valuesFor` pour les autres, et aucune valeur n'est journalisée.
+  Restent à traiter hors bibliothèque : le journal d'audit des services et les exports existants (non branchés).
+
+## Recherche et export (API générique `custom-values`)
+
+- `GET <values-path>/{objectType}/search?key=<clé>&value=<v>&page=0&size=50` : renvoie `{ids, page, size, hasMore}`
+  (taille plafonnée à 100). Objets du tenant courant, non supprimés, dont `custom_fields ->> key` égale `value`
+  (comparaison textuelle exacte : `true`, `12.5`, `2026-03-01`). `key` doit être un champ actif lisible par l'appelant,
+  sinon 404 ; la clé et la valeur sont des paramètres liés, jamais concaténées au SQL.
+- Export : `CustomValuesService.valuesFor(objectType, Collection<UUID> ids)` renvoie `Map<UUID, Map<String,Object>>`
+  filtrée par les rôles de lecture de l'appelant (max 5000 ids). Usage : un seul appel par export avec les ids des lignes,
+  puis une colonne par `customFields.definitions(type)` lisible ; ne pas l'appeler ligne par ligne. Les exports existants
+  (Excel, profils comptables) ne sont pas encore branchés.
 
 ## Brancher un nouvel objet (ethics, pharmacy, ctc…)
 
@@ -66,7 +79,7 @@ Erreurs : 400 ProblemDetail listant les champs en cause **sans écho des valeurs
 
 - Migration et mapping JSONB jamais exécutés sur PostgreSQL (pas de Docker) ; tests unitaires seulement
   (validation, définitions, service d'étude).
-- Pas de recherche/tri sur les champs configurables, pas de versionnage des *valeurs*.
+- Recherche par égalité exacte seulement (pas de tri, de plage ni de recherche partielle) ; pas de versionnage des *valeurs*. SQL de recherche jamais exécuté sur PostgreSQL.
 - Frontend : composant générique et administration livrés (voir ci-dessous) ; branchés sur le formulaire et la fiche d'étude et sur la création d'un avis CE. **Pas de formulaire existant** pour créer un médicament ni un dossier CTC (les modèles acceptent `customFields`, mais aucun écran ne les saisit), et pas d'écran de mise à jour de l'avis CE (le backend n'accepte les valeurs qu'à la création).
 - Le chemin des définitions dépend du module vendu : `/api/v1/studies/**` est protégé par CTC.
 
