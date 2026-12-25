@@ -14,6 +14,8 @@ export interface CustomObjectType {
   module?: string;
   /** Chemin des définitions, relatif à l'URL de base de l'API (ex. {@code /v1/studies/field-definitions}). */
   definitionsPath: string;
+  /** Chemin des valeurs d'un objet, relatif à l'URL de base (ex. {@code /v1/billing/custom-values}) ; absent = valeurs gérées par l'écran de l'objet. */
+  valuesPath?: string;
 }
 
 /** Jeton multi-fournisseurs des types d'objets personnalisables. */

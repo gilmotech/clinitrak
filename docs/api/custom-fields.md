@@ -97,3 +97,28 @@ Comportement : seuls les champs **ajoutés et actifs** sont affichés (les champ
 reprend celle du serveur pour guider la saisie, **le serveur fait foi** ; un champ dont l'utilisateur n'a pas le droit d'écriture s'affiche en lecture seule ; une erreur de
 chargement n'empêche pas d'enregistrer l'objet. L'administration est en lecture seule sans l'option `CUSTOM_FIELDS` ou sans rôle administrateur ; le marquage « sensible » n'y est pas proposé
 (non pris en compte par les exports et l'audit) et une valeur existante est conservée.
+
+## API générique de valeurs (`custom-values`) — brancher un objet sans code
+
+Pour un objet qui n'a pas d'écran/DTO propre, il suffit de **déclarer** l'objet (aucune classe Java) :
+
+1. Migration : `ALTER TABLE <table> ADD COLUMN custom_fields JSONB NOT NULL DEFAULT '{}'::jsonb;` + index GIN (et la table `field_definitions` si le service n'en a pas encore).
+2. `application.yml` du service :
+
+```yaml
+clinitrak:
+  fields:
+    base-path: /api/v1/billing/field-definitions
+    object-types: INVOICE
+    values-path: /api/v1/billing/custom-values
+    tables:      { INVOICE: invoices }
+    write-roles: { INVOICE: "ROLE_CTC_COFI,ROLE_CTC_PM" }   # en plus d'ADMIN_TENANT et SUPER_ADMIN
+    write-guards: { INVOICE: "status=DRAFT" }              # écriture seulement si colonne = valeur(s)
+```
+
+3. Service sans `custom-fields` : dépendance Maven + un `FieldTenantResolver` (voir `billing.config.CustomFieldsConfig`).
+4. Frontend : une ligne dans `<module>.custom-objects.ts` avec `valuesPath`, puis `<app-custom-values-panel objectType="INVOICE" [objectId]="id" [editable]="…" />` dans l'écran de détail.
+
+Endpoints : `GET /api/v1/<module>/custom-values/{objectType}/{id}` ; `PUT` avec `{ "customFields": { clé: valeur|null } }`. Le tenant est toujours celui du JWT (autre tenant, supprimé ou inconnu = 404), le nom de table vient de la configuration (validé au démarrage, jamais de la requête), la garde d'état refuse l'écriture (409) et l'UPDATE est conditionné à la garde, `updated_at` et le verrou de version sont incrémentés pour qu'une sauvegarde JPA obsolète échoue au lieu d'écraser. L'écriture exige l'option `CUSTOM_FIELDS` (passerelle).
+
+Objets branchés : facture (`INVOICE`, brouillon seulement), CTC (contrat, demande Trial Desk, visite de monitoring, événement qualité, demande de statistiques), pharmacie (dispensation, stock), éthique (réunion, rapport annuel, courrier, membre du comité), étude (contact, soumission), document. **Écran de saisie livré pour la facture seulement** ; les autres objets ont l'API, les définitions (administration) et le composant prêt à poser. Volontairement non branchés : patients (données de santé), levée d'aveugle, séquences, historiques.

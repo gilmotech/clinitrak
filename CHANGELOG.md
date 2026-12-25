@@ -5,6 +5,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ---
 
+## [Non publié] — Champs configurables JSON sur 15 objets
+
+- `custom-fields` : API générique `GET/PUT /api/v1/<module>/custom-values/{type}/{id}` pilotée par la configuration (`clinitrak.fields.tables`, `write-roles`, `write-guards`), sans code par objet ; tenant, garde d'état, verrou de version, rôles par champ.
+- Migrations `custom_fields` JSONB + index GIN : billing V10 (+ `field_definitions`), ctc V4, pharmacy V5, ethics V7, study V3, document V3 (+ `field_definitions`). **Jamais exécutées sur une vraie base.**
+- Passerelle : règle `/api/v1/*/custom-values/**` (écriture = option `CUSTOM_FIELDS`).
+- Frontend : `CustomValuesApiService`, `app-custom-values-panel`, déclarations de 15 types ; saisie livrée sur le détail de facture (brouillon).
+- Décision : stockage JSON partout, pas de lecture directe de la base par les hôpitaux.
+
 ## [Unreleased]
 
 ### Added

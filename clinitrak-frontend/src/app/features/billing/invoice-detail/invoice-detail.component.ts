@@ -12,6 +12,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { TagModule } from 'primeng/tag';
 import { ConfirmationService } from 'primeng/api';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
 import { BillingService } from '../../../core/services/billing.service';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
@@ -29,7 +30,7 @@ import {
 @Component({
   selector: 'app-invoice-detail',
   standalone: true,
-  imports: [LabelPipe, 
+  imports: [LabelPipe, CustomValuesPanelComponent, 
     CommonModule, CurrencyPipe, DatePipe, FormsModule, RouterLink,
     ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, InputNumberModule, TagModule,
   ],
@@ -140,6 +141,8 @@ import {
             </tfoot>
           </table>
         </section>
+
+        <app-custom-values-panel objectType="INVOICE" [objectId]="inv.id" [editable]="inv.status === 'DRAFT' && canManage()" />
 
         @if (inv.creditedInvoiceId) {
           <p class="tw-text-sm">
