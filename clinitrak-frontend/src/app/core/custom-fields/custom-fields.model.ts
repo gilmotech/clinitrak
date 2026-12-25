@@ -41,6 +41,8 @@ export interface FieldDefinition {
   writeRoles?: string[] | null;
   sensitive: boolean;
   version: number;
+  /** Renseigné par l'API du portail externe : vrai si le rôle externe de l'appelant peut saisir ce champ. */
+  writable?: boolean;
 }
 
 /** Corps de création d'un champ. */

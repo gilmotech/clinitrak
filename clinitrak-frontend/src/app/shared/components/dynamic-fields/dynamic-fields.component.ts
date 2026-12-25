@@ -27,7 +27,7 @@ import { SystemRole } from '../../../core/models/user.model';
   template: `
     @if (fields().length > 0) {
       <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-3">
-        @for (f of fields(); track f.id) {
+        @for (f of fields(); track f.fieldKey) {
           <div [class]="f.type === 'LONG_TEXT' || f.type === 'MULTI_SELECT' ? 'md:tw-col-span-2' : ''">
             <label class="tw-text-sm tw-font-medium" [attr.for]="'cf-' + f.fieldKey">{{ f.label }}@if (f.required && !readonly()) { * }</label>
             @if (readonly() || !writable(f)) {
@@ -85,6 +85,11 @@ export class DynamicFieldsComponent {
 
   /** Type d'objet déclaré dans le registre (ex. {@code STUDY}). */
   readonly objectType = input.required<string>();
+  /**
+   * Définitions fournies par l'appelant (ex. portail externe, dont l'API de définitions est distincte). Absent : elles sont
+   * chargées par le registre à partir de {@code objectType}.
+   */
+  readonly definitions = input<FieldDefinition[] | null>(null);
   /** Valeurs saisies (clé du champ → valeur) ; liaison bidirectionnelle. */
   readonly values = model<CustomFieldValues>({});
   /** Affichage en lecture seule (fiche). */
@@ -113,7 +118,8 @@ export class DynamicFieldsComponent {
   constructor() {
     effect(() => {
       const type = this.objectType();
-      untracked(() => this.load(type));
+      const provided = this.definitions();
+      untracked(() => (provided ? this.fields.set(this.visibleOnly(provided)) : this.load(type)));
     });
     effect(() => {
       this.validChange.emit(Object.keys(this.errors()).length === 0);
@@ -122,6 +128,9 @@ export class DynamicFieldsComponent {
 
   /** @param f champ @returns vrai si l'utilisateur peut le modifier (le serveur reste juge) */
   writable(f: FieldDefinition): boolean {
+    if (f.writable !== undefined) {
+      return f.writable;
+    }
     const roles = f.writeRoles ?? [];
     const mine = currentUser()?.roles ?? [];
     return roles.length === 0 || mine.includes(SystemRole.SUPER_ADMIN) || roles.some(r => mine.includes(r as SystemRole));
@@ -170,8 +179,13 @@ export class DynamicFieldsComponent {
 
   private load(objectType: string): void {
     this.api.definitions(objectType).subscribe({
-      next: defs => this.fields.set(defs.filter(d => d.active && !d.systemField).sort((a, b) => a.displayOrder - b.displayOrder)),
+      next: defs => this.fields.set(this.visibleOnly(defs)),
       error: () => this.fields.set([]),
     });
+  }
+
+  /** Les définitions du portail n'ont ni {@code active} ni {@code systemField} : absents, ils valent actif et ajouté. */
+  private visibleOnly(defs: FieldDefinition[]): FieldDefinition[] {
+    return defs.filter(d => d.active !== false && !d.systemField).sort((a, b) => a.displayOrder - b.displayOrder);
   }
 }

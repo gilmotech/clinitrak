@@ -68,6 +68,8 @@ export interface ExchangeRequest {
   statusLabel: string;
   internalStudyId?: string;
   documents: ExchangeDocument[];
+  /** Champs configurables visibles pour le rôle externe de l'appelant (clé du champ → valeur). */
+  customFields?: Record<string, unknown>;
   createdAt: string;
 }
 

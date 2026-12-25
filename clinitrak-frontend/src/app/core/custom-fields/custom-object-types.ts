@@ -16,6 +16,11 @@ export interface CustomObjectType {
   definitionsPath: string;
   /** Chemin des valeurs d'un objet, relatif à l'URL de base (ex. {@code /v1/billing/custom-values}) ; absent = valeurs gérées par l'écran de l'objet. */
   valuesPath?: string;
+  /**
+   * Rôles externes (portail) auxquels un administrateur peut ouvrir explicitement un champ de ce type. Pour ces rôles, une
+   * liste vide ne veut pas dire « tous » : le champ reste invisible tant que le rôle n'est pas coché.
+   */
+  externalRoles?: string[];
 }
 
 /** Jeton multi-fournisseurs des types d'objets personnalisables. */

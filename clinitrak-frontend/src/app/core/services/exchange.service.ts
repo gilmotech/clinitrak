@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { CustomFieldValues, FieldDefinition } from '../custom-fields/custom-fields.model';
 import { tap } from 'rxjs/operators';
 import {
   ExchangeLoginResponse,
@@ -119,6 +120,36 @@ export class ExchangeService {
     return this.http.post<ExchangeRequest>(`${this.base}/requests/${id}/submit`, {}, {
       headers: this.authHeaders(),
     });
+  }
+
+  // ─────────────────────── Champs configurables (portail) ───────────────────────
+
+  /**
+   * Champs configurables ouverts au rôle externe de l'appelant (vide par défaut : l'administrateur doit les ouvrir).
+   *
+   * @returns les définitions, avec {@code writable} selon le rôle
+   */
+  getCustomFieldDefinitions(): Observable<FieldDefinition[]> {
+    return this.http.get<FieldDefinition[]>(`${this.base}/requests/custom-field-definitions`, { headers: this.authHeaders() });
+  }
+
+  /**
+   * @param id identifiant de la demande (la sienne : 403 sinon)
+   * @returns les valeurs des champs visibles pour le rôle externe
+   */
+  getCustomValues(id: string): Observable<CustomFieldValues> {
+    return this.http.get<CustomFieldValues>(`${this.base}/requests/${id}/custom-values`, { headers: this.authHeaders() });
+  }
+
+  /**
+   * Écrit les champs du rôle externe ; le serveur refuse (409) hors statut brouillon ou informations demandées.
+   *
+   * @param id identifiant de la demande
+   * @param customFields valeurs soumises (une clé à {@code null} supprime la valeur)
+   * @returns les valeurs enregistrées
+   */
+  putCustomValues(id: string, customFields: CustomFieldValues): Observable<CustomFieldValues> {
+    return this.http.put<CustomFieldValues>(`${this.base}/requests/${id}/custom-values`, { customFields }, { headers: this.authHeaders() });
   }
 
   // ─────────────────────── Messagerie ───────────────────────

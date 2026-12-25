@@ -6,6 +6,7 @@ import { TagModule } from 'primeng/tag';
 import { TimelineModule } from 'primeng/timeline';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { RequestCustomFieldsComponent } from '../request-custom-fields/request-custom-fields.component';
 import { ExchangeService } from '../../../core/services/exchange.service';
 import {
   EXCHANGE_STATUS_SEVERITY,
@@ -31,7 +32,7 @@ interface StatusTimelineEntry {
 @Component({
   selector: 'app-request-tracking',
   standalone: true,
-  imports: [SlicePipe, RouterLink, TableModule, TagModule, TimelineModule, ButtonModule, CardModule],
+  imports: [SlicePipe, RouterLink, TableModule, TagModule, TimelineModule, ButtonModule, CardModule, RequestCustomFieldsComponent],
   template: `
     <div class="tw-min-h-screen tw-bg-gray-50 tw-p-6">
       <div class="tw-max-w-6xl tw-mx-auto">
@@ -141,6 +142,8 @@ interface StatusTimelineEntry {
                     <span class="tw-font-medium">{{ selectedRequest()!.documents.length }}</span>
                   </div>
                 </div>
+
+                <app-request-custom-fields [requestId]="selectedRequest()!.id" [status]="selectedRequest()!.status" />
 
                 <!-- Timeline statuts -->
                 <p class="tw-text-xs tw-text-gray-500 tw-uppercase tw-font-semibold tw-mb-3">Historique</p>

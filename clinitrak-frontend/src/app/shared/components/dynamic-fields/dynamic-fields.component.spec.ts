@@ -103,4 +103,20 @@ describe('DynamicFieldsComponent', () => {
     http.expectOne(r => r.url.endsWith('/v1/studies/field-definitions')).flush('x', { status: 500, statusText: 'KO' });
     expect(fixture.componentInstance.fields()).toEqual([]);
   });
+
+  it('définitions fournies (portail externe) : aucune requête, writable du serveur respecté', () => {
+    const fixture = TestBed.createComponent(DynamicFieldsComponent);
+    fixture.componentRef.setInput('objectType', 'STUDY');
+    fixture.componentRef.setInput('definitions', [
+      { fieldKey: 'a', label: 'A', type: 'TEXT', required: false, displayOrder: 1, sensitive: false, version: 1, writable: true },
+      { fieldKey: 'b', label: 'B', type: 'TEXT', required: false, displayOrder: 2, sensitive: false, version: 1, writable: false },
+    ]);
+    fixture.componentRef.setInput('values', { b: 'lu' });
+    fixture.detectChanges();
+    http.expectNone(r => r.url.includes('field-definitions'));
+    expect(fixture.componentInstance.fields().map(x => x.fieldKey)).toEqual(['a', 'b']);
+    expect(fixture.componentInstance.writable(fixture.componentInstance.fields()[0])).toBeTrue();
+    expect(fixture.componentInstance.writable(fixture.componentInstance.fields()[1])).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-field="b"]').textContent).toContain('lu');
+  });
 });

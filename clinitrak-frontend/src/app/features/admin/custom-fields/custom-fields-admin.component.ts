@@ -136,17 +136,17 @@ export const FIELD_KEY_PATTERN = /^[a-z][a-z0-9_]{1,49}$/;
             <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm"><input type="checkbox" [(ngModel)]="d.active" /> Actif</label>
           }
           <fieldset class="md:tw-col-span-2 tw-border tw-rounded tw-p-3">
-            <legend class="tw-text-sm tw-font-medium">Qui peut lire ce champ ? (aucun coché = tous)</legend>
+            <legend class="tw-text-sm tw-font-medium">Qui peut lire ce champ ? (aucun coché = tous les rôles internes{{ externalHint() }})</legend>
             <div class="tw-flex tw-flex-wrap tw-gap-3">
-              @for (r of roles; track r) {
+              @for (r of availableRoles(); track r) {
                 <label class="tw-flex tw-items-center tw-gap-1 tw-text-sm"><input type="checkbox" [checked]="d.readRoles.includes(r)" (change)="toggleRole(d.readRoles, r)" /> {{ roleLabel(r) }}</label>
               }
             </div>
           </fieldset>
           <fieldset class="md:tw-col-span-2 tw-border tw-rounded tw-p-3">
-            <legend class="tw-text-sm tw-font-medium">Qui peut le modifier ? (aucun coché = tous)</legend>
+            <legend class="tw-text-sm tw-font-medium">Qui peut le modifier ? (aucun coché = tous les rôles internes{{ externalHint() }})</legend>
             <div class="tw-flex tw-flex-wrap tw-gap-3">
-              @for (r of roles; track r) {
+              @for (r of availableRoles(); track r) {
                 <label class="tw-flex tw-items-center tw-gap-1 tw-text-sm"><input type="checkbox" [checked]="d.writeRoles.includes(r)" (change)="toggleRole(d.writeRoles, r)" /> {{ roleLabel(r) }}</label>
               }
             </div>
@@ -184,6 +184,8 @@ export class CustomFieldsAdminComponent implements OnInit {
   readonly roles = Object.values(SystemRole).filter(r => r !== SystemRole.SUPER_ADMIN);
 
   readonly selected = signal('');
+  /** Rôles proposés pour le type sélectionné : rôles internes, plus les rôles externes que le type ouvre au portail. */
+  readonly availableRoles = computed<string[]>(() => [...this.roles, ...(this.registry.find(this.selected())?.externalRoles ?? [])]);
   readonly definitions = signal<FieldDefinition[]>([]);
   readonly draft = signal<FieldDraft | null>(null);
   readonly busy = signal(false);
@@ -222,6 +224,11 @@ export class CustomFieldsAdminComponent implements OnInit {
   /** @param type type de champ @returns son libellé */
   typeLabel(type: FieldType): string {
     return this.typeOptions.find(o => o.value === type)?.label ?? type;
+  }
+
+  /** @returns la précision à ajouter aux légendes quand le type est ouvert au portail externe, sinon rien */
+  externalHint(): string {
+    return (this.registry.find(this.selected())?.externalRoles?.length ?? 0) > 0 ? ' ; les rôles externes ne voient que ce qui leur est coché' : '';
   }
 
   /** @param role code de rôle @returns libellé lisible (sans le préfixe ROLE_) */

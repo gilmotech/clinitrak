@@ -11,6 +11,8 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { ButtonModule } from 'primeng/button';
 import { MessagesModule } from 'primeng/messages';
 import { Message } from 'primeng/api';
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
+import { FieldDefinition } from '../../../core/custom-fields/custom-fields.model';
 import { ExchangeService } from '../../../core/services/exchange.service';
 import {
   ExchangeRequestType,
@@ -49,6 +51,7 @@ const STUDY_PHASE_OPTIONS = [
     CheckboxModule,
     ButtonModule,
     MessagesModule,
+    DynamicFieldsComponent,
   ],
   template: `
     <div class="tw-min-h-screen tw-bg-gray-50 tw-p-6">
@@ -163,6 +166,12 @@ const STUDY_PHASE_OPTIONS = [
                   />
                 </div>
               </div>
+              @if (customDefinitions().length > 0) {
+                <div class="tw-pt-2" data-testid="exchange-custom-fields">
+                  <app-dynamic-fields objectType="EXCHANGE_REQUEST" [definitions]="customDefinitions()"
+                                      [(values)]="customValues" (validChange)="customValid.set($event)" />
+                </div>
+              }
             </form>
           }
 
@@ -405,6 +414,20 @@ export class RequestWizardComponent {
   protected readonly requestTypeOptions = REQUEST_TYPE_OPTIONS;
   protected readonly studyPhaseOptions = STUDY_PHASE_OPTIONS;
 
+  /** Champs configurables ouverts au rôle externe (vide : aucun bloc affiché, ou chargement impossible). */
+  protected readonly customDefinitions = signal<FieldDefinition[]>([]);
+  /** Valeurs saisies pour les champs configurables. */
+  protected readonly customValues = signal<Record<string, unknown>>({});
+  /** Vrai quand les valeurs saisies respectent les définitions. */
+  protected readonly customValid = signal(true);
+
+  constructor() {
+    this.exchangeService.getCustomFieldDefinitions().subscribe({
+      next: defs => this.customDefinitions.set(defs),
+      error: () => this.customDefinitions.set([]),
+    });
+  }
+
   protected readonly protocolForm = this.fb.group({
     title:            ['', Validators.required],
     description:      [''],
@@ -444,6 +467,10 @@ export class RequestWizardComponent {
         this.messages.set([{ severity: 'warn', summary: 'Sélection requise', detail: 'Veuillez sélectionner le module cible et le type de demande.' }]);
         return;
       }
+    }
+    if (step === 1 && !this.customValid()) {
+      this.messages.set([{ severity: 'warn', summary: 'Champs invalides', detail: 'Veuillez corriger les champs complémentaires.' }]);
+      return;
     }
     if (step === 1 && this.protocolForm.invalid) {
       this.protocolForm.markAllAsTouched();
@@ -521,9 +548,14 @@ export class RequestWizardComponent {
       ...this.teamForm.value,
     };
     // Supprimer les valeurs null pour satisfaire Partial<ExchangeRequest>
-    const payload = Object.fromEntries(
+    const payload: Record<string, unknown> = Object.fromEntries(
       Object.entries(rawPayload).filter(([, v]) => v !== null)
     );
+
+    const customFields = Object.fromEntries(Object.entries(this.customValues()).filter(([, v]) => v !== null && v !== undefined));
+    if (Object.keys(customFields).length > 0) {
+      payload['customFields'] = customFields;
+    }
 
     this.exchangeService.createRequest(payload as Partial<import('../../../core/models/exchange.model').ExchangeRequest>).subscribe({
       next: (req) => {
