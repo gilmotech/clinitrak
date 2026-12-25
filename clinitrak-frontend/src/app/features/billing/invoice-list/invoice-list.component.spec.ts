@@ -7,11 +7,18 @@ import { InvoiceListComponent } from './invoice-list.component';
 import { BillingService } from '../../../core/services/billing.service';
 import { Invoice } from '../../../core/models/billing.model';
 import { registerAppLocales } from '../../../core/locale';
+import { clearAuthState, setAuthenticated } from '../../../core/store/auth.store';
+
+function login(role: string): void {
+  setAuthenticated({ id: 'u', email: 'a@b.c', firstName: '', lastName: '', tenantId: 't', roles: [role], displayName: '' }, 'tok', 'r');
+}
 
 const UUID = '123e4567-e89b-12d3-a456-426614174000';
 
 describe('InvoiceListComponent', () => {
   beforeAll(() => registerAppLocales());
+  beforeEach(() => login('ROLE_CTC_COFI'));
+  afterEach(() => clearAuthState());
   let billing: jasmine.SpyObj<BillingService>;
   let router: Router;
 
@@ -140,5 +147,13 @@ describe('InvoiceListComponent', () => {
     expect(billing.exportDocuments).toHaveBeenCalledWith('csv', '2026-01-01', '2027-12-31');
     expect(c.exportError()).toBe('Période trop longue (366 jours maximum)');
     expect(c.exporting()).toBeFalse();
+  });
+
+  it('pharmacie : pas de compteur de retards ni d\'actions financières', () => {
+    login('ROLE_PHARMACIST');
+    const c = setup();
+    c.ngOnInit();
+    expect(billing.overdueCount).not.toHaveBeenCalled();
+    expect(c.canManage()).toBeFalse();
   });
 });

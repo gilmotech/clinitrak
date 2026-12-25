@@ -313,4 +313,73 @@ class InvoiceServiceTest {
         assertThatThrownBy(() -> service.createFromContract(fromContract(plan.id(), 3), "u"))
             .satisfies(e -> assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
     }
+
+    // ── appelants restreints (pharmacie, éthique) ────────────────────────────
+
+    private void as(String user, String... roles) {
+        var authorities = java.util.Arrays.stream(roles).map(org.springframework.security.core.authority.SimpleGrantedAuthority::new).toList();
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+            new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(user, null, authorities));
+    }
+
+    @AfterEach
+    void clearSecurity() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @DisplayName("Pharmacie : le brouillon est créé avec l'origine PHARMACY, jamais pour un contrat")
+    void restrictedCreate() {
+        as("pharma@h.be", "ROLE_PHARMACIST");
+        InvoiceResponse r = service.create(request("1", "100", "21"), "pharma@h.be");
+        assertThat(r.origin()).isEqualTo(InvoiceOrigin.PHARMACY);
+        InvoiceRequest withContract = new InvoiceRequest("CHU", null, null, "S1", UUID.randomUUID().toString(), null, null, null,
+            List.of(new InvoiceLineRequest("x", BigDecimal.ONE, BigDecimal.TEN, BigDecimal.ZERO)));
+        assertThatThrownBy(() -> service.create(withContract, "pharma@h.be")).satisfies(e ->
+            assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        as("ce@h.be", "ROLE_CE_SECRETARY");
+        assertThat(service.create(request("1", "10", "21"), "ce@h.be").origin()).isEqualTo(InvoiceOrigin.ETHICS);
+    }
+
+    @Test
+    @DisplayName("Pharmacie/éthique : seulement ses propres brouillons (404 sinon) ; ni émission, ni paiement, ni annulation, ni PDF")
+    void restrictedVisibility() {
+        as("pharma@h.be", "ROLE_PHARMACIST");
+        UUID mine = service.create(request("1", "100", "21"), "pharma@h.be").id();
+        assertThat(service.get(mine).id()).isEqualTo(mine);
+        assertThat(service.update(mine, request("2", "50", "21")).totalExclVat()).isEqualByComparingTo("100.00");
+        as("autre@h.be", "ROLE_PHARMACIST");
+        assertThatThrownBy(() -> service.get(mine)).satisfies(e -> assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> service.update(mine, request("1", "1", "21"))).isInstanceOf(BillingException.class);
+        assertThatThrownBy(() -> service.deleteDraft(mine)).isInstanceOf(BillingException.class);
+        as("ce@h.be", "ROLE_CE_COORDINATOR");
+        assertThatThrownBy(() -> service.get(mine)).isInstanceOf(BillingException.class);   // autre origine
+        as("pharma@h.be", "ROLE_PHARMACIST");
+        for (Runnable forbidden : List.<Runnable>of(() -> service.issue(mine, null), () -> service.markPaid(mine, null),
+            () -> service.cancel(mine, new InvoiceActionRequest(null, "x")), () -> service.pdf(mine), service::overdueCount,
+            () -> service.createCreditNote(mine, credit("x", "1"), "u"))) {
+            assertThatThrownBy(forbidden::run).satisfies(e -> assertThat(((BillingException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        }
+        service.deleteDraft(mine);   // son propre brouillon : autorisé
+    }
+
+    @Test
+    @DisplayName("La comptabilité voit et émet tous les brouillons, quelle que soit leur origine")
+    void financialSeesAll() {
+        as("pharma@h.be", "ROLE_PHARMACIST");
+        UUID draft = service.create(request("1", "100", "21"), "pharma@h.be").id();
+        as("cofi@h.be", "ROLE_CTC_COFI");
+        assertThat(service.get(draft).origin()).isEqualTo(InvoiceOrigin.PHARMACY);
+        assertThat(service.issue(draft, null).invoiceNumber()).isEqualTo("2026-00001");
+    }
+
+    @Test
+    @DisplayName("Une facture générée depuis un contrat a l'origine CONTRACT")
+    void contractOrigin() {
+        var c = contract("ACTIVE", "1000.00");
+        when(contractClient.get(c.id())).thenReturn(c);
+        when(repo.countForContract(any(), any())).thenReturn(0L);
+        when(repo.sumExclForContract(any(), any())).thenReturn(BigDecimal.ZERO);
+        assertThat(service.createFromContract(fromContract(c.id(), 2), "u").origin()).isEqualTo(InvoiceOrigin.CONTRACT);
+    }
 }

@@ -49,6 +49,7 @@ public class InvoiceService {
      */
     @Transactional
     public InvoiceResponse createFromContract(be.clinitrak.billing.dto.InvoiceFromContractRequest r, String createdBy) {
+        Caller.requireFinancial();
         String tenant = tenant();
         var contract = contracts.get(r.contractId());
         if (!"ACTIVE".equals(contract.status())) {
@@ -76,7 +77,7 @@ public class InvoiceService {
         InvoiceRequest request = new InvoiceRequest(r.customerName(), r.customerVat(), r.customerAddress(), contract.studyId(),
             contractId, contract.currency(), r.dueDate(), null,
             List.of(new InvoiceLineRequest(label, BigDecimal.ONE, amount, r.vatRate())));
-        return create(request, createdBy);
+        return createDraft(request, createdBy, InvoiceOrigin.CONTRACT);
     }
 
     /**
@@ -90,6 +91,7 @@ public class InvoiceService {
      */
     @Transactional
     public InvoiceResponse createCreditNote(UUID invoiceId, CreditNoteRequest r, String createdBy) {
+        Caller.requireFinancial();
         Invoice original = find(invoiceId);
         if (original.getDocType() != DocumentType.INVOICE) {
             throw new BillingException("Une note de crédit ne peut pas être créditée", HttpStatus.CONFLICT);
@@ -131,6 +133,7 @@ public class InvoiceService {
     /** Notes de crédit (non supprimées) d'une facture. */
     @Transactional(readOnly = true)
     public List<InvoiceResponse> creditNotes(UUID invoiceId) {
+        Caller.requireFinancial();
         Invoice original = find(invoiceId);
         return invoices.findCreditNotes(original.getTenantId(), original.getId()).stream().map(this::view).toList();
     }
@@ -143,6 +146,7 @@ public class InvoiceService {
      */
     @Transactional
     public List<InvoiceResponse> createDueFromPlan(UUID contractId, java.time.LocalDate upTo, String createdBy) {
+        Caller.requireFinancial();
         String tenant = tenant();
         var contract = contracts.get(contractId);
         if (!"ACTIVE".equals(contract.status())) {
@@ -171,6 +175,7 @@ public class InvoiceService {
             draft.setTenantId(tenant);
             draft.setCreatedBy(createdBy);
             draft.setContractInstallment(inst.position());
+            draft.setOrigin(InvoiceOrigin.CONTRACT);
             apply(draft, request);
             created.add(view(invoices.save(draft)));
         }
@@ -180,9 +185,18 @@ public class InvoiceService {
     /** Création d'un brouillon. */
     @Transactional
     public InvoiceResponse create(InvoiceRequest request, String createdBy) {
+        InvoiceOrigin restricted = Caller.restrictedOrigin();
+        if (restricted != null && request.contractId() != null) {
+            throw new BillingException("La facturation d'un contrat est réservée à la comptabilité", HttpStatus.FORBIDDEN);
+        }
+        return createDraft(request, createdBy, restricted != null ? restricted : InvoiceOrigin.MANUAL);
+    }
+
+    private InvoiceResponse createDraft(InvoiceRequest request, String createdBy, InvoiceOrigin origin) {
         Invoice invoice = new Invoice();
         invoice.setTenantId(tenant());
         invoice.setCreatedBy(createdBy);
+        invoice.setOrigin(origin);
         apply(invoice, request);
         return view(invoices.save(invoice));
     }
@@ -190,7 +204,7 @@ public class InvoiceService {
     /** Remplacement du contenu d'un brouillon. */
     @Transactional
     public InvoiceResponse update(UUID id, InvoiceRequest request) {
-        Invoice invoice = find(id);
+        Invoice invoice = findVisible(id);
         requireStatus(invoice, InvoiceStatus.DRAFT, "Seul un brouillon est modifiable");
         if (invoice.getDocType() == DocumentType.CREDIT_NOTE) {
             throw new BillingException("Une note de crédit ne se modifie pas : supprimez le brouillon et recréez-le", HttpStatus.CONFLICT);
@@ -202,7 +216,7 @@ public class InvoiceService {
     /** Suppression d'un brouillon. */
     @Transactional
     public void deleteDraft(UUID id) {
-        Invoice invoice = find(id);
+        Invoice invoice = findVisible(id);
         requireStatus(invoice, InvoiceStatus.DRAFT, "Seul un brouillon peut être supprimé : annulez une facture émise");
         invoice.softDelete();
     }
@@ -210,18 +224,23 @@ public class InvoiceService {
     /** Lecture d'une facture. */
     @Transactional(readOnly = true)
     public InvoiceResponse get(UUID id) {
-        return view(find(id));
+        return view(findVisible(id));
     }
 
     /** Recherche paginée. */
     @Transactional(readOnly = true)
     public Page<InvoiceResponse> search(InvoiceStatus status, String studyId, DocumentType docType, Pageable pageable) {
+        InvoiceOrigin restricted = Caller.restrictedOrigin();
+        if (restricted != null) {
+            return invoices.searchOwn(tenant(), status, studyId, docType, restricted, Caller.name(), pageable).map(this::view);
+        }
         return invoices.search(tenant(), status, studyId, docType, pageable).map(this::view);
     }
 
     /** Émission : numéro attribué, facture figée. */
     @Transactional
     public InvoiceResponse issue(UUID id, InvoiceActionRequest action) {
+        Caller.requireFinancial();
         Invoice invoice = find(id);
         requireStatus(invoice, InvoiceStatus.DRAFT, "Seul un brouillon peut être émis");
         LocalDate issueDate = action != null && action.date() != null ? action.date() : today();
@@ -244,6 +263,7 @@ public class InvoiceService {
     /** Enregistrement du paiement d'une facture émise. */
     @Transactional
     public InvoiceResponse markPaid(UUID id, InvoiceActionRequest action) {
+        Caller.requireFinancial();
         Invoice invoice = find(id);
         if (invoice.getDocType() == DocumentType.CREDIT_NOTE) {
             throw new BillingException("Une note de crédit ne se paie pas", HttpStatus.CONFLICT);
@@ -261,6 +281,7 @@ public class InvoiceService {
     /** Annulation d'un brouillon ou d'une facture émise non payée ; motif obligatoire. */
     @Transactional
     public InvoiceResponse cancel(UUID id, InvoiceActionRequest action) {
+        Caller.requireFinancial();
         Invoice invoice = find(id);
         if (invoice.getDocType() == DocumentType.CREDIT_NOTE && invoice.getStatus() != InvoiceStatus.DRAFT) {
             throw new BillingException("Une note de crédit émise ne s'annule pas : émettez une facture rectificative", HttpStatus.CONFLICT);
@@ -284,6 +305,7 @@ public class InvoiceService {
      */
     @Transactional(readOnly = true)
     public PdfDocument pdf(UUID id) {
+        Caller.requireFinancial();
         Invoice doc = find(id);
         if (doc.getStatus() == InvoiceStatus.DRAFT || doc.getStatus() == InvoiceStatus.CANCELLED) {
             throw new BillingException("Seul un document émis peut être imprimé", HttpStatus.CONFLICT);
@@ -302,6 +324,7 @@ public class InvoiceService {
     /** Nombre de factures émises en retard. */
     @Transactional(readOnly = true)
     public long overdueCount() {
+        Caller.requireFinancial();
         return invoices.countOverdue(tenant(), today());
     }
 
@@ -365,6 +388,16 @@ public class InvoiceService {
         seq.setLastValue(seq.getLastValue() + 1);
         sequences.saveAndFlush(seq);
         return type.format(year, seq.getLastValue());
+    }
+
+    /** Facture que l'appelant a le droit de voir : tout pour la comptabilité, ses propres documents pour la pharmacie/l'éthique. */
+    private Invoice findVisible(UUID id) {
+        Invoice invoice = find(id);
+        InvoiceOrigin restricted = Caller.restrictedOrigin();
+        if (restricted != null && (invoice.getOrigin() != restricted || !java.util.Objects.equals(invoice.getCreatedBy(), Caller.name()))) {
+            throw new BillingException("Facture introuvable", HttpStatus.NOT_FOUND);   // 404 : on ne révèle pas son existence
+        }
+        return invoice;
     }
 
     private Invoice find(UUID id) {

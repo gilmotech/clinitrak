@@ -29,6 +29,11 @@ public class Invoice extends BaseEntity {
     @Column(name = "doc_type", nullable = false, length = 12, updatable = false)
     private DocumentType docType = DocumentType.INVOICE;
 
+    /** Origine du document ; détermine, pour la pharmacie et l'éthique, qui peut le voir et le modifier. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "origin", nullable = false, length = 12, updatable = false)
+    private InvoiceOrigin origin = InvoiceOrigin.MANUAL;
+
     /** Pour une note de crédit : la facture corrigée. */
     @Column(name = "credited_invoice_id", updatable = false)
     private java.util.UUID creditedInvoiceId;

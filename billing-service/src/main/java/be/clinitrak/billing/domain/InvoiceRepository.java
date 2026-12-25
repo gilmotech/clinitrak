@@ -28,6 +28,18 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     Page<Invoice> search(@Param("tenantId") String tenantId, @Param("status") InvoiceStatus status,
                          @Param("studyId") String studyId, @Param("docType") DocumentType docType, Pageable pageable);
 
+    /** Recherche limitée aux documents d'une origine créés par un utilisateur (pharmacie, éthique). */
+    @Query("""
+        SELECT i FROM Invoice i WHERE i.tenantId = :tenantId AND i.deletedAt IS NULL
+          AND i.origin = :origin AND i.createdBy = :createdBy
+          AND (:status IS NULL OR i.status = :status)
+          AND (:studyId IS NULL OR i.studyId = :studyId)
+          AND (:docType IS NULL OR i.docType = :docType)
+        ORDER BY i.createdAt DESC""")
+    Page<Invoice> searchOwn(@Param("tenantId") String tenantId, @Param("status") InvoiceStatus status,
+                            @Param("studyId") String studyId, @Param("docType") DocumentType docType,
+                            @Param("origin") InvoiceOrigin origin, @Param("createdBy") String createdBy, Pageable pageable);
+
     /** Notes de crédit non supprimées d'une facture (annulées comprises : à filtrer par l'appelant). */
     @Query("SELECT i FROM Invoice i WHERE i.tenantId = :tenantId AND i.creditedInvoiceId = :invoiceId "
         + "AND i.deletedAt IS NULL ORDER BY i.createdAt")

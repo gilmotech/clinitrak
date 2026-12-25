@@ -11,7 +11,10 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { TagModule } from 'primeng/tag';
 import { ConfirmationService } from 'primeng/api';
 import { BillingService } from '../../../core/services/billing.service';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
 import {
+  BILLING_MANAGER_ROLES,
   INVOICE_STATUS_LABEL,
   INVOICE_STATUS_SEVERITY,
   Invoice,
@@ -60,21 +63,23 @@ import {
             @if (inv.status === 'DRAFT') {
               <p-button label="Supprimer" icon="pi pi-trash" severity="danger" [outlined]="true"
                         (onClick)="confirmDelete(inv)" />
-              <p-button label="Émettre" icon="pi pi-send" [loading]="busy()" (onClick)="confirmIssue(inv)" />
+              @if (canManage()) {
+                <p-button label="Émettre" icon="pi pi-send" [loading]="busy()" (onClick)="confirmIssue(inv)" />
+              }
             }
-            @if (inv.status === 'ISSUED' || inv.status === 'PAID') {
+            @if (canManage() && (inv.status === 'ISSUED' || inv.status === 'PAID')) {
               <p-button label="PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" [loading]="busy()"
                         (onClick)="downloadPdf(inv)" />
             }
-            @if (inv.docType === 'INVOICE' && (inv.status === 'ISSUED' || inv.status === 'PAID')) {
+            @if (canManage() && inv.docType === 'INVOICE' && (inv.status === 'ISSUED' || inv.status === 'PAID')) {
               <p-button label="Note de crédit" icon="pi pi-minus-circle" severity="secondary" [outlined]="true"
                         (onClick)="openCreditDialog()" />
             }
-            @if (inv.status === 'ISSUED' && inv.docType === 'INVOICE') {
+            @if (canManage() && inv.status === 'ISSUED' && inv.docType === 'INVOICE') {
               <p-button label="Marquer payée" icon="pi pi-check" severity="success" [loading]="busy()"
                         (onClick)="pay(inv)" />
             }
-            @if (inv.status === 'DRAFT' || (inv.status === 'ISSUED' && inv.docType === 'INVOICE')) {
+            @if (canManage() && (inv.status === 'DRAFT' || (inv.status === 'ISSUED' && inv.docType === 'INVOICE'))) {
               <p-button label="Annuler" icon="pi pi-times" severity="danger" [text]="true"
                         (onClick)="cancelDialog.set(true)" />
             }
@@ -215,6 +220,9 @@ export class InvoiceDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmationService);
 
+  /** Vrai pour la comptabilité ; la pharmacie et l'éthique ne gèrent que leurs brouillons (le serveur fait foi). */
+  readonly canManage = hasAnyRole(...BILLING_MANAGER_ROLES as SystemRole[]);
+
   readonly invoice = signal<Invoice | null>(null);
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
@@ -317,7 +325,7 @@ export class InvoiceDetailComponent implements OnInit {
   }
 
   private loadCreditNotes(inv: Invoice): void {
-    if (inv.docType === 'INVOICE' && inv.status !== 'DRAFT' && inv.status !== 'CANCELLED') {
+    if (this.canManage() && inv.docType === 'INVOICE' && inv.status !== 'DRAFT' && inv.status !== 'CANCELLED') {
       this.billing.creditNotes(inv.id).subscribe({ next: n => this.creditNotes.set(n), error: () => this.creditNotes.set([]) });
     }
   }

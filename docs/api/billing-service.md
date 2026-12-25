@@ -3,10 +3,18 @@
 Facturation d'un établissement (tenant) : factures à un client (promoteur, sponsor…), liées optionnellement à une étude
 et à un contrat CTC. Module vendable `BILLING` (contrôlé au gateway sur `/api/v1/billing/**`). Base : `clinitrak_billing`.
 
-**Périmètre : factures manuelles, plus génération d'échéances à la demande depuis un contrat CTC (rien d'automatique).**
-pas de PDF, pas d'envoi par e-mail, pas de note de crédit, pas d'export comptable (voir « À faire »).
+**Périmètre : factures et notes de crédit, PDF, échéances de contrat (à la demande ou par le job batch quotidien), export comptable modulaire (csv, json), brouillons saisis par la pharmacie et l'éthique.**
+Pas d'envoi par e-mail, pas de SAP/Peppol natif (voir « À faire »).
 
 ## Droits
+
+> **Pharmacie et comité d'éthique** (`ROLE_PHARMACIST`, `ROLE_CE_SECRETARY`, `ROLE_CE_COORDINATOR`) peuvent **créer des brouillons de facture**
+> (origine `PHARMACY` / `ETHICS`, colonne `origin`, V5) mais uniquement **les leurs** : ils ne voient, modifient et suppriment que
+> les brouillons qu'ils ont créés (404 pour les autres), ne peuvent pas rattacher un contrat, et ne peuvent ni émettre, ni payer,
+> ni annuler, ni créditer, ni imprimer, ni exporter, ni voir les paramètres ou le compteur de retards (403). **L'émission reste à la
+> comptabilité**, qui voit tous les brouillons. Le module BILLING doit être souscrit par le tenant. Un utilisateur cumulant pharmacie
+> et éthique est rattaché à la pharmacie. Règle à valider par le métier (qui facture quoi, tarifs, validation).
+
 
 `ROLE_CTC_COFI`, `ROLE_CTC_PM`, `ROLE_ADMIN_TENANT`, `ROLE_SUPER_ADMIN` (lecture et écriture). Toutes les données sont
 bornées au tenant du JWT : une facture d'un autre tenant répond 404, une requête sans tenant 403.

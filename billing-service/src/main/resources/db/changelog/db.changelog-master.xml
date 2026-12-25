@@ -13,5 +13,7 @@
     <include file="classpath:db/changelog/V3__billing_settings.sql" relativeToChangelogFile="false"/>
     <!-- Échéances de contrat -->
     <include file="classpath:db/changelog/V4__contract_installment.sql" relativeToChangelogFile="false"/>
+    <!-- Origine des factures -->
+    <include file="classpath:db/changelog/V5__invoice_origin.sql" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

@@ -173,6 +173,10 @@ export class SidebarComponent {
         SystemRole.CTC_PM,
         SystemRole.ADMIN_TENANT,
         SystemRole.SUPER_ADMIN,
+        // pharmacie et comité d'éthique : leurs propres brouillons seulement (contrôlé par le serveur)
+        SystemRole.PHARMACIST,
+        SystemRole.CE_SECRETARY,
+        SystemRole.CE_COORDINATOR,
       ],
     },
     {

@@ -11,7 +11,10 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { BillingService } from '../../../core/services/billing.service';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
 import {
+  BILLING_MANAGER_ROLES,
   INVOICE_STATUS_LABEL,
   INVOICE_STATUS_OPTIONS,
   INVOICE_STATUS_SEVERITY,
@@ -37,16 +40,18 @@ import {
           <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900">Facturation</h2>
           <p class="tw-text-sm tw-text-gray-500 tw-mt-1">
             {{ total() }} facture(s)
-            @if (overdue() > 0) {
+            @if (canManage() && overdue() > 0) {
               <span class="tw-ml-2 tw-text-red-600 tw-font-semibold">· {{ overdue() }} en retard</span>
             }
           </p>
         </div>
         <div class="tw-flex tw-gap-2">
+          @if (canManage()) {
           <p-button label="Exporter" icon="pi pi-download" severity="secondary" [text]="true" (onClick)="openExport()" />
           <p-button label="Paramètres" icon="pi pi-cog" severity="secondary" [text]="true" routerLink="/billing/settings" />
           <p-button label="Depuis un contrat" icon="pi pi-file-import" severity="secondary" [outlined]="true"
                     (onClick)="contractDialog.set(true)" />
+          }
           <p-button label="Nouvelle facture" icon="pi pi-plus" routerLink="/billing/new" />
         </div>
       </div>
@@ -177,6 +182,9 @@ export class InvoiceListComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
 
+  /** Vrai pour la comptabilité ; la pharmacie et l'éthique ne gèrent que leurs brouillons (le serveur fait foi). */
+  readonly canManage = hasAnyRole(...BILLING_MANAGER_ROLES as SystemRole[]);
+
   readonly pageSize = 20;
   readonly statusOptions = INVOICE_STATUS_OPTIONS;
 
@@ -209,6 +217,9 @@ export class InvoiceListComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (!this.canManage()) {
+      return;   // le compteur de retards est financier ; la pharmacie et l'éthique ne voient que leurs brouillons
+    }
     this.billing.overdueCount().subscribe({ next: r => this.overdue.set(r.overdue), error: () => this.overdue.set(0) });
   }
 

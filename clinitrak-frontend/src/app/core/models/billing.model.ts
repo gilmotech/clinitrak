@@ -102,6 +102,9 @@ export interface Page<T> {
   size: number;
 }
 
+/** Rôles qui gèrent toute la facturation ; la pharmacie et l'éthique ne gèrent que leurs brouillons. */
+export const BILLING_MANAGER_ROLES: string[] = ['ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN'];
+
 /** Libellés français des statuts. */
 export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
   DRAFT: 'Brouillon',

@@ -8,6 +8,11 @@ import { InvoiceDetailComponent } from './invoice-detail.component';
 import { BillingService } from '../../../core/services/billing.service';
 import { Invoice } from '../../../core/models/billing.model';
 import { registerAppLocales } from '../../../core/locale';
+import { clearAuthState, setAuthenticated } from '../../../core/store/auth.store';
+
+function login(role: string): void {
+  setAuthenticated({ id: 'u', email: 'a@b.c', firstName: '', lastName: '', tenantId: 't', roles: [role], displayName: '' }, 'tok', 'r');
+}
 
 function invoice(status: Invoice['status'] = 'DRAFT', docType: Invoice['docType'] = 'INVOICE'): Invoice {
   return {
@@ -20,6 +25,8 @@ function invoice(status: Invoice['status'] = 'DRAFT', docType: Invoice['docType'
 
 describe('InvoiceDetailComponent', () => {
   beforeAll(() => registerAppLocales());
+  beforeEach(() => login('ROLE_CTC_COFI'));
+  afterEach(() => clearAuthState());
   let billing: jasmine.SpyObj<BillingService>;
   let confirmation: ConfirmationService;
   let router: Router;
@@ -195,5 +202,14 @@ describe('InvoiceDetailComponent', () => {
     await new Promise(r => setTimeout(r, 200));
     expect(f.componentInstance.error()).toBe('Renseignez d\'abord les coordonnées du vendeur');
     expect(f.componentInstance.busy()).toBeFalse();
+  });
+
+  it('éthique : ne charge pas les notes de crédit (réservées à la comptabilité)', () => {
+    login('ROLE_CE_SECRETARY');
+    const f = setup();
+    billing.get.and.returnValue(of(invoice('ISSUED')));
+    f.detectChanges();
+    expect(f.componentInstance.canManage()).toBeFalse();
+    expect(billing.creditNotes).not.toHaveBeenCalled();
   });
 });
