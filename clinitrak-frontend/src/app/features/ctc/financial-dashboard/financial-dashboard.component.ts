@@ -1,3 +1,4 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
 import { LabelPipe } from '../../../core/labels/labels.service';
 import { registerCtcLabels } from '../../../core/labels/ctc.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
@@ -44,7 +45,7 @@ const CURRENCY_OPTIONS = [
 @Component({
   selector: 'app-financial-dashboard',
   standalone: true,
-  imports: [LabelPipe, 
+  imports: [LabelPipe, CustomValuesPanelComponent, 
     CommonModule,
     DatePipe,
     ReactiveFormsModule,
@@ -230,6 +231,7 @@ const CURRENCY_OPTIONS = [
       >
         @if (planContract(); as pc) {
           <div class="tw-space-y-3 tw-pt-2">
+            <app-custom-values-panel objectType="CTC_CONTRACT" [objectId]="pc.id" [editable]="planEditable() || pc.status === 'ACTIVE'" />
             <p class="tw-text-xs tw-text-gray-500">
               Le montant du contrat ({{ pc.amount | number:'1.2-2' }}) est le total HT à étaler : la somme des échéances doit lui être égale.
               Le plan sert à générer les brouillons de facture à chaque échéance.

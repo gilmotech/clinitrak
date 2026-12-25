@@ -1,3 +1,4 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
 import { LabelPipe } from '../../../core/labels/labels.service';
 import { registerPharmacyLabels } from '../../../core/labels/pharmacy.labels';
 import {
@@ -34,7 +35,7 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 @Component({
   selector: 'app-dispensation-form',
   standalone: true,
-  imports: [LabelPipe, 
+  imports: [LabelPipe, CustomValuesPanelComponent, 
     CommonModule,
     DatePipe,
     RouterLink,
@@ -222,6 +223,9 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
               <i class="pi pi-check-circle tw-text-green-600"></i>
               <span class="tw-text-sm tw-text-green-700">Dispensation enregistrée avec succès.</span>
             </div>
+            @if (lastDispensationId(); as did) {
+              <app-custom-values-panel objectType="DISPENSATION" [objectId]="did" [editable]="true" />
+            }
           }
 
         </form>
@@ -303,6 +307,8 @@ export class DispensationFormComponent implements OnInit {
 
   /** Indicateur de succès après soumission. */
   protected readonly submitSuccess = signal(false);
+  /** Dernière dispensation créée : permet de compléter ses champs personnalisés. */
+  protected readonly lastDispensationId = signal<string | null>(null);
 
   /** Date d'aujourd'hui pour la borne max du calendrier. */
   protected readonly today = new Date();
@@ -381,9 +387,10 @@ export class DispensationFormComponent implements OnInit {
     };
 
     this.pharmacyService.createDispensation(payload).subscribe({
-      next: () => {
+      next: created => {
         this.isSubmitting.set(false);
         this.submitSuccess.set(true);
+        this.lastDispensationId.set((created as { id?: string } | null)?.id ?? null);
         this.form.reset({ quantity: 1 });
         this.patientHistory.set([]);
       },
