@@ -43,7 +43,7 @@ fi
 cd "${ROOT_DIR}/clinitrak-frontend"
 if [ "${FORCE_INSTALL}" -eq 1 ] || [ ! -d node_modules ]; then
   log_step "Installation des dépendances (npm ci)"
-  npm ci
+  npm ci || npm ci --legacy-peer-deps   # peerDependencies PrimeNG/Angular en conflit : repli documenté
 fi
 
 mkdir -p "${GENERATED_DIR}"
