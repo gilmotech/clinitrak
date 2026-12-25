@@ -166,17 +166,15 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
     });
   });
 
-  test('A4 · CTC_PM crée l\'étude depuis la demande (/studies/new?fromRequest) : liaison automatique', async ({ page }) => {
+  test('A4 · CTC_MANAGER crée l\'étude depuis la demande (/studies/new?fromRequest) : liaison automatique', async ({ page }) => {
     const portal = need(loadState().portal?.requestId ? loadState().portal : undefined, 'la demande du portail acceptée', `${PRODUCER} (A3)`);
-    await loginAs(page, 'CTC_PM');
+    await loginAs(page, 'CTC_MANAGER');
     const study = await createStudyViaUi(page, {
       title: portal.requestTitle!, sponsor: 'Pharma E2E', principalInvestigator: 'Dr. Portail', fromRequestId: portal.requestId!,
     });
     saveState({ portalStudy: study });
-    // Constat bloquant mais non fatal pour la suite : le rôle qui crée l'étude (CTC_PM) n'est pas autorisé à lier la demande
-    // (PATCH /exchange/internal/**) ; la liaison est alors faite à l'étape A5 par CTC_MANAGER.
     expect.soft(study.linkedToRequest, 'La liaison automatique après création a échoué : l\'écran est resté sur la fiche de l\'étude (avertissement « la demande n\'a pas pu y être liée »). ' +
-      'Créer l\'étude exige CTC_PM/CTC_CRA/ADMIN_TENANT, lier la demande exige CTC_MANAGER/CE_MEMBER/SUPER_ADMIN : aucun rôle de recette ne fait les deux.').toBe(true);
+      'Vérifier PATCH /exchange/internal/requests/{id}/link-study pour CTC_MANAGER ; A5 lie alors à la main.').toBe(true);
   });
 
   test('A5 · la demande est liée à l\'étude et l\'écran rappelle l\'étape suivante', async ({ page }) => {
@@ -190,7 +188,7 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
       if (current?.internalStudyId === study.id) {
         return;
       }
-      test.info().annotations.push({ type: 'contournement', description: 'Liaison automatique absente (voir A4) : liaison manuelle par l\'écran de la demande' });
+      test.info().annotations.push({ type: 'repli', description: 'Liaison automatique absente (échec signalé en A4) : liaison manuelle par l\'écran de la demande' });
       await openAs(page, 'CTC_MANAGER', `/exchange-requests/${requestId}`);
       await page.getByRole('button', { name: 'Lier à une étude existante' }).click();
       await page.locator('#xr-study-q').fill(study.title);
@@ -210,9 +208,9 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
     });
   });
 
-  test('A6 · CTC_PM soumet l\'étude (statut SUBMITTED) par la fiche étude', async ({ page }) => {
+  test('A6 · CTC_MANAGER soumet l\'étude (statut SUBMITTED) par la fiche étude', async ({ page }) => {
     const study = need(loadState().portalStudy, 'l\'étude issue du portail', `${PRODUCER} (A4)`);
-    await loginAs(page, 'CTC_PM');
+    await loginAs(page, 'CTC_MANAGER');
     await changeStudyStatusViaUi(page, study.id, 'Soumis', 'SUBMITTED', 'Soumission de l\'étude issue du portail');
     saveState({ flowStudy: study });
   });

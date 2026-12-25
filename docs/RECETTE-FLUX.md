@@ -37,9 +37,9 @@ Une demande d'étude arrive **soit** du portail externe (2A), **soit** d'une sai
 4. *Dépôt de la demande* sur `/exchange/submit` : module cible « Centre de Thérapie Cellulaire (CTC) », type « Nouvelle étude », titre, équipe, documents (facultatifs), déclarations ; **Soumettre la demande**. La demande est `SUBMITTED`.
 5. *Suivi* sur `/exchange/tracking` : la demande est listée avec son statut ; la sélectionner affiche son détail ; messagerie `/exchange/messages/:id`.
 6. **Traitement par le personnel** (rôle `CTC_MANAGER`, ou `CE_MEMBER`), écran **Demandes d'échange** (`/exchange-requests`) : la liste affiche la demande et le compteur « À traiter » ; ouvrir le détail par la référence `DE-…` ; **Prendre en charge** (confirmer : `UNDER_REVIEW`) ; écrire au demandeur dans la messagerie ; **Accepter** (confirmer : `ACCEPTED`). Il n'y a pas d'acceptation directe depuis `SUBMITTED`. Le sponsor voit « Acceptée » côté portail.
-7. **CTC_PM crée l'étude depuis la demande** : `/studies/new?fromRequest=<id>` (lien « Créer l'étude » du détail de la demande) ; la bannière indique la demande d'origine, titre et description sont préremplis ; à la création, le formulaire lie la demande à l'étude et revient sur la demande.
-8. **Liaison** : si la liaison automatique échoue (voir section 2), CTC_MANAGER utilise **Lier à une étude existante** (recherche par titre, « Lier cette étude »). Le détail affiche « Étape suivante : soumettre l'étude ».
-9. **Soumettre l'étude** : fiche étude → **Modifier le statut** → « Soumis » (statut `SUBMITTED`).
+7. **CTC_MANAGER crée l'étude depuis la demande** : `/studies/new?fromRequest=<id>` (lien « Créer l'étude » du détail de la demande) ; la bannière indique la demande d'origine, titre et description sont préremplis ; à la création, le formulaire lie la demande à l'étude et revient sur la demande.
+8. **Liaison** : normalement automatique. Si elle échoue (A4 le signale), CTC_MANAGER utilise **Lier à une étude existante** (recherche par titre, « Lier cette étude »). Le détail affiche « Étape suivante : soumettre l'étude ».
+9. **Soumettre l'étude** (CTC_MANAGER) : fiche étude → **Modifier le statut** → « Soumis » (statut `SUBMITTED`).
 
 **2B — Demande d'étude interne** — scénario B
 1. CTC_PM : **Études → Nouvelle étude** (`/studies/new`) : titre, type, sponsor, investigateur ; à l'étape 2, remplir le champ configurable.
@@ -87,7 +87,7 @@ Une demande d'étude arrive **soit** du portail externe (2A), **soit** d'une sai
 ## 2. Points à surveiller (risques connus)
 
 - **Aucune migration n'a jamais tourné sur PostgreSQL** : le premier démarrage réel peut échouer sur une migration ; commencer par démarrer les services un à un et lire les logs Liquibase.
-- **Rôles de la liaison demande-étude** : créer l'étude exige `CTC_PM`/`CTC_CRA`/`ADMIN_TENANT`/`SUPER_ADMIN` (study-service) ; lier la demande (`PATCH /exchange/internal/requests/{id}/link-study`) exige `CTC_MANAGER`/`CE_MEMBER`/`SUPER_ADMIN`. Aucun rôle de recette ne fait les deux : avec `CTC_PM`, la liaison automatique de `/studies/new?fromRequest` est refusée (avertissement, retour sur la fiche de l'étude) ; le scénario A4 le signale (assertion souple) et A5 lie à la main avec `CTC_MANAGER`. Seul `SUPER_ADMIN` boucle le flux sans aide.
+- **Un seul compte pour le flux demande → étude** : `CTC_MANAGER` accepte la demande, crée l'étude, la lie et la soumet (study-service et `/studies` lui sont ouverts). Si la liaison automatique échoue malgré tout, A4 échoue (assertion souple) avec un message clair et A5 lie à la main (annotation « repli »). B1 et la suite du comité restent faites par `CTC_PM`.
 - **Courriel de vérification** : envoyé par exchange-service (hôte SMTP et URL du portail à configurer) ; si MailHog reste vide, A1 échoue en le disant (repli `E2E_VERIFY_COMMAND`).
 - **Garde `/billing` et CTC_MANAGER** : la route `/billing` n'inclut pas `CTC_MANAGER` ; la facturation est faite par `CTC_COFI`, comme dans le flux.
 - **Contrat financier : pas de bouton d'activation** ; la facturation exige un contrat `ACTIVE` (étape 5.4 par l'API).
