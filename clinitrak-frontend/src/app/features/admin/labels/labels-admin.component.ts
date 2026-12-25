@@ -8,6 +8,8 @@ import { registerBillingLabels } from '../../../core/labels/billing.labels';
 import { registerCtcLabels } from '../../../core/labels/ctc.labels';
 import { registerPharmacyLabels } from '../../../core/labels/pharmacy.labels';
 import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
+import { registerStudyLabels } from '../../../core/labels/study.labels';
+import { registerDocumentLabels } from '../../../core/labels/document.labels';
 
 /** Longueur maximale d'un libellé (identique au serveur). */
 export const MAX_LABEL_LENGTH = 80;
@@ -22,7 +24,7 @@ export interface LabelRow {
 
 /**
  * Renommage des libellés des écrans par l'établissement. Seuls les libellés des modules déjà migrés vers le service central
- * sont proposés (facturation, contrats financiers du CTC, pharmacie et comité d'éthique pour l'instant). Un libellé vide ou identique au défaut n'est pas enregistré. Le serveur
+ * sont proposés (facturation, contrats financiers du CTC, pharmacie, comité d'éthique, études et documents pour l'instant). Un libellé vide ou identique au défaut n'est pas enregistré. Le serveur
  * revalide la forme ; aucune mention légale n'est concernée (PDF, e-mails et exports gardent leurs textes).
  */
 @Component({
@@ -63,6 +65,8 @@ export class LabelsAdminComponent implements OnInit {
   private readonly ctcLabels = registerCtcLabels();
   private readonly pharmacyLabels = registerPharmacyLabels();
   private readonly ethicsLabels = registerEthicsLabels();
+  private readonly studyLabels = registerStudyLabels();
+  private readonly documentLabels = registerDocumentLabels();
   private readonly api = inject(LabelsApiService);
   private readonly service = inject(LabelService);
 
@@ -143,4 +147,4 @@ export class LabelsAdminComponent implements OnInit {
 }
 
 /** Titres affichés des modules (préfixe de clé). */
-const GROUP_TITLES: Record<string, string> = { billing: 'Facturation', ctc: 'Contrats financiers (CTC)', pharmacy: 'Pharmacie', ethics: 'Comité d’éthique' };
+const GROUP_TITLES: Record<string, string> = { billing: 'Facturation', ctc: 'Contrats financiers (CTC)', pharmacy: 'Pharmacie', ethics: 'Comité d’éthique', study: 'Études cliniques', document: 'Documents' };

@@ -20,7 +20,7 @@ describe('LabelsAdminComponent', () => {
   });
 
   it('propose les libellés de facturation avec leur texte par défaut', () => {
-    expect(c.groups()).toEqual(['billing', 'ctc', 'ethics', 'pharmacy']);
+    expect(c.groups()).toEqual(['billing', 'ctc', 'document', 'ethics', 'pharmacy', 'study']);
     const customer = c.rows().find(r => r.key === 'billing.invoice.customer')!;
     expect(customer.defaultText).toBe('Client');
     expect(customer.custom).toBe('');

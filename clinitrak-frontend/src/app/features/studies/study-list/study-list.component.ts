@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerStudyLabels } from '../../../core/labels/study.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -52,7 +54,7 @@ interface TableSortEvent {
 @Component({
   selector: 'app-study-list',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     FormsModule,
@@ -99,7 +101,7 @@ interface TableSortEvent {
 
           <!-- Mot-clé titre -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Titre / Mot-clé</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.titleKeyword' | t }}</label>
             <input
               pInputText
               [(ngModel)]="searchForm.titleKeyword"
@@ -110,7 +112,7 @@ interface TableSortEvent {
 
           <!-- Acronyme -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Acronyme</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.acronym' | t }}</label>
             <input
               pInputText
               [(ngModel)]="searchForm.acronym"
@@ -121,7 +123,7 @@ interface TableSortEvent {
 
           <!-- Numéro éthique -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° Éthique</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.ethicsNumber' | t }}</label>
             <input
               pInputText
               [(ngModel)]="searchForm.ethicsNumber"
@@ -132,7 +134,7 @@ interface TableSortEvent {
 
           <!-- EudraCT -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° EudraCT</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.eudractNumber' | t }}</label>
             <input
               pInputText
               [(ngModel)]="searchForm.eudractNumber"
@@ -143,7 +145,7 @@ interface TableSortEvent {
 
           <!-- Type d'étude -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Type d'étude</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.studyType' | t }}</label>
             <p-dropdown
               [options]="studyTypeOptions"
               [(ngModel)]="searchForm.studyType"
@@ -157,7 +159,7 @@ interface TableSortEvent {
 
           <!-- Statut -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Statut</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.status' | t }}</label>
             <p-dropdown
               [options]="studyStatusOptions"
               [(ngModel)]="searchForm.status"
@@ -171,7 +173,7 @@ interface TableSortEvent {
 
           <!-- Phase -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Phase</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.phase' | t }}</label>
             <p-dropdown
               [options]="studyPhaseOptions"
               [(ngModel)]="searchForm.phase"
@@ -185,7 +187,7 @@ interface TableSortEvent {
 
           <!-- Type sponsor -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Type sponsor</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.sponsorType' | t }}</label>
             <p-dropdown
               [options]="sponsorTypeOptions"
               [(ngModel)]="searchForm.sponsorType"
@@ -250,15 +252,15 @@ interface TableSortEvent {
             <th pSortableColumn="title" class="tw-font-semibold">
               Titre <p-sortIcon field="title" />
             </th>
-            <th class="tw-font-semibold">Acronyme</th>
-            <th class="tw-font-semibold">Type</th>
-            <th class="tw-font-semibold">Statut</th>
-            <th class="tw-font-semibold">Investigateur principal</th>
+            <th class="tw-font-semibold">{{ 'study.core.acronym' | t }}</th>
+            <th class="tw-font-semibold">{{ 'study.core.type' | t }}</th>
+            <th class="tw-font-semibold">{{ 'study.core.status' | t }}</th>
+            <th class="tw-font-semibold">{{ 'study.core.principalInvestigator' | t }}</th>
             <th pSortableColumn="startDate" class="tw-font-semibold">
               Début <p-sortIcon field="startDate" />
             </th>
-            <th class="tw-font-semibold tw-text-center">Inclusion</th>
-            <th class="tw-font-semibold tw-text-center">CUSL</th>
+            <th class="tw-font-semibold tw-text-center">{{ 'study.core.enrollment' | t }}</th>
+            <th class="tw-font-semibold tw-text-center">{{ 'study.core.cusl' | t }}</th>
             <th class="tw-font-semibold tw-text-center">Actions</th>
           </tr>
         </ng-template>
@@ -354,6 +356,9 @@ interface TableSortEvent {
   `,
 })
 export class StudyListComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerStudyLabels();
+
 
   private readonly studyService = inject(StudyService);
   private readonly router = inject(Router);

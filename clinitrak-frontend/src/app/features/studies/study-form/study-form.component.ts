@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerStudyLabels } from '../../../core/labels/study.labels';
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -46,7 +48,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
 @Component({
   selector: 'app-study-form',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,
@@ -116,7 +118,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
 
                     <!-- Acronyme -->
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Acronyme</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.acronym' | t }}</label>
                       <input pInputText [formControl]="f['acronym']" placeholder="Ex: TRIAL-2025" />
                     </div>
 
@@ -171,15 +173,15 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                   <h3 class="tw-text-lg tw-font-semibold tw-text-gray-800 tw-mb-4">Numéros réglementaires</h3>
                   <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-4">
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° Éthique</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.ethicsNumber' | t }}</label>
                       <input pInputText [formControl]="f['ethicsNumber']" placeholder="Comité d'éthique..." />
                     </div>
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° EudraCT</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.eudractNumber' | t }}</label>
                       <input pInputText [formControl]="f['eudractNumber']" placeholder="EudraCT..." />
                     </div>
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° CTIS</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.ctisNumber' | t }}</label>
                       <input pInputText [formControl]="f['ctisNumber']" placeholder="CTIS..." />
                     </div>
                   </div>
@@ -207,22 +209,22 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                   <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-4">
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Sponsor</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.sponsor' | t }}</label>
                       <input pInputText [formControl]="f['sponsor']" placeholder="Nom du sponsor..." />
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Investigateur principal</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.principalInvestigator' | t }}</label>
                       <input pInputText [formControl]="f['principalInvestigator']" placeholder="Dr. ..." />
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Aire thérapeutique</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.therapeuticArea' | t }}</label>
                       <input pInputText [formControl]="f['therapeuticArea']" placeholder="Oncologie, Cardiologie..." />
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Phase</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.phase' | t }}</label>
                       <p-dropdown
                         [options]="studyPhaseOptions"
                         [formControl]="f['phase']"
@@ -241,7 +243,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                   <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-4">
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de début</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.startDate' | t }}</label>
                       <p-calendar
                         [formControl]="f['startDate']"
                         dateFormat="dd/mm/yy"
@@ -252,7 +254,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de fin prévue</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.plannedEndDate' | t }}</label>
                       <p-calendar
                         [formControl]="f['endDate']"
                         dateFormat="dd/mm/yy"
@@ -263,7 +265,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Objectif d'inclusion</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.enrollmentTarget' | t }}</label>
                       <p-inputNumber
                         [formControl]="f['targetEnrollment']"
                         [min]="0"
@@ -439,6 +441,9 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
   `,
 })
 export class StudyFormComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerStudyLabels();
+
 
   private readonly studyService   = inject(StudyService);
   private readonly route          = inject(ActivatedRoute);

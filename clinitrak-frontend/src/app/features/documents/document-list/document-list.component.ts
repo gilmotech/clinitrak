@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerDocumentLabels } from '../../../core/labels/document.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -43,7 +45,7 @@ interface SelectOption {
 @Component({
   selector: 'app-document-list',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     FormsModule,
     DatePipe,
@@ -95,7 +97,7 @@ interface SelectOption {
         <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-3 tw-gap-4 tw-mb-4">
           <!-- Type de document -->
           <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-600">Type de document</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-600">{{ 'document.file.type' | t }}</label>
             <p-dropdown
               [options]="documentTypeOptions"
               [(ngModel)]="uploadMetadata.documentType"
@@ -108,7 +110,7 @@ interface SelectOption {
 
           <!-- Module -->
           <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-600">Module</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-600">{{ 'document.file.module' | t }}</label>
             <p-dropdown
               [options]="moduleOptions"
               [(ngModel)]="uploadMetadata.module"
@@ -121,7 +123,7 @@ interface SelectOption {
 
           <!-- Description -->
           <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-600">Description (optionnel)</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-600">{{ 'document.file.description' | t }}</label>
             <input
               pInputText
               type="text"
@@ -220,14 +222,14 @@ interface SelectOption {
             <th pSortableColumn="originalFileName" class="tw-font-semibold">
               Nom du fichier <p-sortIcon field="originalFileName" />
             </th>
-            <th class="tw-font-semibold">Type</th>
-            <th class="tw-font-semibold">Module</th>
-            <th class="tw-font-semibold tw-text-center">Version</th>
-            <th class="tw-font-semibold">Taille</th>
+            <th class="tw-font-semibold">{{ 'document.file.typeShort' | t }}</th>
+            <th class="tw-font-semibold">{{ 'document.file.module' | t }}</th>
+            <th class="tw-font-semibold tw-text-center">{{ 'document.file.version' | t }}</th>
+            <th class="tw-font-semibold">{{ 'document.file.size' | t }}</th>
             <th pSortableColumn="uploadedAt" class="tw-font-semibold">
               Date <p-sortIcon field="uploadedAt" />
             </th>
-            <th class="tw-font-semibold">Depose par</th>
+            <th class="tw-font-semibold">{{ 'document.file.uploadedBy' | t }}</th>
             <th class="tw-font-semibold tw-text-center">Actions</th>
           </tr>
         </ng-template>
@@ -340,6 +342,9 @@ interface SelectOption {
   `,
 })
 export class DocumentListComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerDocumentLabels();
+
 
   protected readonly documentService = inject(DocumentService);
   private readonly exportService = inject(ExportService);
