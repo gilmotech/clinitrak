@@ -173,7 +173,7 @@ class ExportWebhookTest {
 
     private ExportDeliveryService deliveryService(WebhookSender mockSender, ExportDeliveryRepository repo, UUID profileId, UUID destId) {
         ExportProfileService profiles = mock(ExportProfileService.class);
-        when(profiles.run(eq(profileId), any(), any())).thenReturn(new ExportProfileService.ProfileFile("SAP_2026.csv", "text/csv", new byte[]{1, 2, 3}));
+        when(profiles.run(eq(profileId), any(), any(), eq(true))).thenReturn(new ExportProfileService.ProfileFile("SAP_2026.csv", "text/csv", new byte[]{1, 2, 3}));
         when(profiles.list()).thenReturn(List.of(new ExportProfileResponse(profileId, "SAP compta", null, "csv", "LINE", ";", ".", true, List.of())));
         ExportDestination d = new ExportDestination();
         d.setName("ERP");

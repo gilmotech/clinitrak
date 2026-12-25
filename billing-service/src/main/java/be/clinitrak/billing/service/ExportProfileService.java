@@ -44,10 +44,13 @@ public class ExportProfileService {
 
     private final ExportProfileRepository profiles;
     private final InvoiceExportService exports;
+    private final InvoiceCustomColumns customColumns;
 
-    /** @return le catalogue des colonnes exportables */
+    /** @return le catalogue des colonnes exportables, suivies des champs configurables de facture lisibles par l'appelant */
     public List<ExportColumnInfo> columns() {
-        return Arrays.stream(ExportColumn.values()).map(ExportColumnInfo::of).toList();
+        List<ExportColumnInfo> out = new ArrayList<>(Arrays.stream(ExportColumn.values()).map(ExportColumnInfo::of).toList());
+        customColumns.readableDefinitions().forEach(d -> out.add(ExportColumnInfo.ofCustom(d)));
+        return out;
     }
 
     /** @return les profils de l'établissement, par nom */
@@ -103,10 +106,30 @@ public class ExportProfileService {
      */
     @Transactional(readOnly = true)
     public ProfileFile run(UUID id, LocalDate from, LocalDate to) {
+        return run(id, from, to, false);
+    }
+
+    /**
+     * Rejoue un profil sur une période.
+     *
+     * @param id               profil
+     * @param from             première date d'émission incluse
+     * @param to               dernière date d'émission incluse
+     * @param excludeSensitive vrai pour un envoi automatique (webhook, envoi planifié) : les champs configurables
+     *                         {@code sensitive} ne sont jamais exportés (colonne vide) ; faux : les valeurs sont filtrées par
+     *                         les rôles de lecture de l'appelant
+     * @return le fichier
+     */
+    @Transactional(readOnly = true)
+    public ProfileFile run(UUID id, LocalDate from, LocalDate to, boolean excludeSensitive) {
         ExportProfile p = find(id);
         List<Invoice> documents = exports.documents(from, to);
         boolean json = "json".equals(p.getFormat());
-        byte[] content = ProfileExporter.render(spec(p), documents);
+        ProfileExporter.Spec spec = spec(p);
+        Set<String> keys = spec.columns().stream().filter(ProfileExporter.Col::custom).map(ProfileExporter.Col::customKey)
+            .collect(java.util.stream.Collectors.toSet());
+        var custom = customColumns.load(documents.stream().map(Invoice::getId).toList(), keys, excludeSensitive);
+        byte[] content = ProfileExporter.render(spec, documents, custom);
         String safe = p.getName().replaceAll("[^A-Za-z0-9._-]+", "_");
         log.info("Export « {} » ({} document(s)) du {} au {}", p.getName(), documents.size(), from, to);
         return new ProfileFile(safe + "_" + from + "_" + to + "." + p.getFormat(),
@@ -118,6 +141,11 @@ public class ExportProfileService {
         List<ExportProfileRequest.Column> cols = columnsOf(p);
         List<ProfileExporter.Col> resolved = new ArrayList<>();
         for (ExportProfileRequest.Column c : cols) {
+            if (isCustom(c.code())) {
+                String key = c.code().substring(ProfileExporter.CUSTOM_PREFIX.length());
+                resolved.add(new ProfileExporter.Col(null, key, c.header() == null || c.header().isBlank() ? key : c.header()));
+                continue;
+            }
             ExportColumn column = ExportColumn.byCode(c.code());
             if (column == null) {
                 throw new BillingException("Le profil référence une colonne inconnue : " + c.code(), HttpStatus.CONFLICT);
@@ -145,6 +173,17 @@ public class ExportProfileService {
         Set<String> headers = new HashSet<>();
         List<ExportProfileRequest.Column> cleaned = new ArrayList<>();
         for (ExportProfileRequest.Column c : r.columns()) {
+            if (isCustom(c.code())) {
+                String key = c.code().substring(ProfileExporter.CUSTOM_PREFIX.length());
+                var def = customColumns.definition(key);
+                require(def.isPresent(), "Champ personnalisé inconnu ou non disponible : " + key);
+                require(codes.add(c.code()), "Colonne en double : " + c.code());
+                String header = c.header() == null || c.header().isBlank() ? null : c.header().trim();
+                String effective = header == null ? def.get().label() : header;
+                require(headers.add(effective.toLowerCase(Locale.ROOT)), "En-tête en double : " + effective);
+                cleaned.add(new ExportProfileRequest.Column(c.code(), effective));
+                continue;
+            }
             ExportColumn column = ExportColumn.byCode(c.code());
             require(column != null, "Colonne inconnue : " + c.code());
             require(codes.add(column.code()), "Colonne en double : " + column.code());
@@ -168,6 +207,10 @@ public class ExportProfileService {
         p.setDecimalSeparator(r.decimalSeparator());
         p.setCreditNoteNegative(r.creditNoteNegative());
         p.setColumnsJson(MAPPER.writeValueAsString(cleaned));
+    }
+
+    private static boolean isCustom(String code) {
+        return code != null && code.startsWith(ProfileExporter.CUSTOM_PREFIX) && code.length() > ProfileExporter.CUSTOM_PREFIX.length();
     }
 
     private static List<ExportProfileRequest.Column> columnsOf(ExportProfile p) {

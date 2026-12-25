@@ -53,7 +53,7 @@ public class ExportDeliveryService {
      */
     public ExportDeliveryResponse send(UUID profileId, UUID destinationId, LocalDate from, LocalDate to, String trigger) {
         ExportDestination destination = destinations.find(destinationId);
-        ExportProfileService.ProfileFile file = profiles.run(profileId, from, to);
+        ExportProfileService.ProfileFile file = profiles.run(profileId, from, to, true);   // envoi sortant : jamais de champ sensible
         ExportProfileResponse profile = profiles.list().stream().filter(p -> p.id().equals(profileId)).findFirst()
             .orElseThrow(() -> new BillingException("Profil d'export introuvable", org.springframework.http.HttpStatus.NOT_FOUND));
         String headerValue = destination.getTokenEncrypted() == null ? null : cipher.decrypt(destination.getTokenEncrypted());

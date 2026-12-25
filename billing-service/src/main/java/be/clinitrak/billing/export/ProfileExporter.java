@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Produit un fichier à partir d'un profil : colonnes choisies et ordonnées, en-têtes personnalisés, format csv ou json, une
@@ -18,8 +19,27 @@ import java.util.Map;
  */
 public final class ProfileExporter {
 
-    /** Une colonne retenue et son en-tête. */
-    public record Col(ExportColumn column, String header) {
+    /** Préfixe du code d'une colonne « champ personnalisé » (ex. {@code custom:po_number}). */
+    public static final String CUSTOM_PREFIX = "custom:";
+
+    /**
+     * Une colonne retenue et son en-tête.
+     *
+     * @param column    colonne du catalogue, ou null pour un champ personnalisé
+     * @param customKey clé du champ personnalisé (null pour une colonne du catalogue)
+     * @param header    en-tête
+     */
+    public record Col(ExportColumn column, String customKey, String header) {
+
+        /** Colonne du catalogue. */
+        public Col(ExportColumn column, String header) {
+            this(column, null, header);
+        }
+
+        /** @return vrai pour une colonne « champ personnalisé » */
+        public boolean custom() {
+            return customKey != null;
+        }
     }
 
     /**
@@ -46,23 +66,39 @@ public final class ProfileExporter {
      * @return le contenu du fichier (UTF-8, avec BOM pour le csv)
      */
     public static byte[] render(Spec spec, List<Invoice> documents) {
+        return render(spec, documents, Map.of());
+    }
+
+    /**
+     * @param spec      réglages
+     * @param documents documents à exporter
+     * @param custom    valeurs des champs personnalisés par identifiant de document (obtenues en un seul appel groupé) ;
+     *                  une valeur absente donne une cellule vide
+     * @return le contenu du fichier (UTF-8, avec BOM pour le csv)
+     */
+    public static byte[] render(Spec spec, List<Invoice> documents, Map<UUID, Map<String, Object>> custom) {
         List<List<Object>> rows = new ArrayList<>();
         for (Invoice d : documents) {
             boolean negate = spec.creditNoteNegative() && d.getDocType() == DocumentType.CREDIT_NOTE;
             if (spec.lines()) {
                 for (InvoiceLine l : d.getLines()) {
-                    rows.add(row(spec, d, l, negate));
+                    rows.add(row(spec, d, l, negate, custom));
                 }
             } else {
-                rows.add(row(spec, d, null, negate));
+                rows.add(row(spec, d, null, negate, custom));
             }
         }
         return spec.json() ? json(spec, rows) : csv(spec, rows);
     }
 
-    private static List<Object> row(Spec spec, Invoice d, InvoiceLine l, boolean negate) {
+    private static List<Object> row(Spec spec, Invoice d, InvoiceLine l, boolean negate, Map<UUID, Map<String, Object>> custom) {
         List<Object> cells = new ArrayList<>();
         for (Col c : spec.columns()) {
+            if (c.custom()) {
+                Map<String, Object> values = d.getId() == null ? null : custom.get(d.getId());
+                cells.add(values == null ? null : values.get(c.customKey()));
+                continue;
+            }
             Object v = c.column().value(d, l);
             cells.add(negate && c.column().money() ? ExportColumn.negate(v) : v);
         }
@@ -111,6 +147,12 @@ public final class ProfileExporter {
         }
         if (v instanceof Number n) {
             return n.toString();
+        }
+        if (v instanceof Double || v instanceof Float) {
+            return BigDecimal.valueOf(((Number) v).doubleValue()).toPlainString().replace(".", spec.decimalSeparator());
+        }
+        if (v instanceof java.util.Collection<?> c) {
+            return text(c.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining("; ")), spec.delimiter());
         }
         return text(v.toString(), spec.delimiter());
     }

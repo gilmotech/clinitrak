@@ -119,6 +119,22 @@ au catalogue (numéro, statut, dates, client, TVA client, étude, contrat, devis
 Les codes de colonne sont stockés dans les profils : ne jamais les renommer. Mêmes protections CSV que le format fixe (formules neutralisées,
 guillemets). Écran : « Profils d'export » dans la liste de facturation. **Pas encore** : envoi automatique du fichier (e-mail, webhook, SFTP).
 
+**Colonnes « champ personnalisé »** : un champ configurable de facture (objectType `INVOICE`) peut être une colonne, avec le code
+`custom:<clé>` (ex. `custom:po_number`) ; `GET /export-profiles/columns` les liste après les colonnes fixes (niveau `DOCUMENT`, donc
+permises aussi en granularité `LINE` : valeur répétée sur chaque ligne). Règles :
+- À la création/modification, la clé doit correspondre à une définition **active, non système et lisible par l'appelant** ; sinon `400`
+  (champ inconnu et champ illisible ne se distinguent pas). Sans en-tête, le libellé du champ au moment de la saisie est enregistré.
+- À l'export, les valeurs sont lues en **un seul appel groupé** `CustomValuesService.valuesFor("INVOICE", ids)` (une tranche de 5000
+  documents au plus par appel, jamais un appel par ligne ; aucun appel si le profil n'a pas de colonne personnalisée), filtrées par les
+  rôles de lecture de l'appelant. Valeur absente, champ désactivé ou illisible : **cellule vide**. Ordre, en-têtes et protections CSV
+  (formules neutralisées, guillemets) inchangés ; liste (multi-choix) en csv : valeurs séparées par `; ` ; json : types conservés.
+- **Champs `sensitive`** : un administrateur peut les ajouter à un profil et les obtenir dans le téléchargement direct
+  (`GET /export-profiles/{id}/run`) puisque `valuesFor` filtre par ses rôles. Dans tout **envoi sortant** (webhook manuel ou planifié,
+  appelant technique `ROLE_SERVICE_BATCH`), ils ne sont **jamais exportés** (colonne vide), quel que soit l'auteur du profil : choix
+  par défaut conservateur. Les autres champs à rôles de lecture restreints ne sont pas lus par l'appelant technique, donc vides dans un envoi planifié
+  sauf si leur liste de rôles de lecture est vide ou contient `ROLE_SERVICE_BATCH`.
+- Aucune valeur de champ n'est journalisée.
+
 ### Envoi par webhook HTTPS
 
 Le fichier d'un profil peut être envoyé en `POST` à une application externe. **Toujours à la demande d'un utilisateur** (bouton « Envoyer »

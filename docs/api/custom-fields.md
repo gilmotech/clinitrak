@@ -52,7 +52,7 @@ Erreurs : 400 ProblemDetail listant les champs en cause **sans écho des valeurs
 - `sensitive` : honoré pour la lecture et l'écriture. Un champ sensible n'est lu/écrit que par `ROLE_ADMIN_TENANT`,
   `ROLE_SUPER_ADMIN` ou un rôle listé explicitement dans `readRoles`/`writeRoles` (une liste vide ne veut plus dire « tous »).
   Il est absent des réponses, de la recherche et de `valuesFor` pour les autres, et aucune valeur n'est journalisée.
-  Restent à traiter hors bibliothèque : le journal d'audit des services et les exports existants (non branchés).
+  Restent à traiter hors bibliothèque : le journal d'audit des services et les exports Excel (non branchés ; billing : fait).
 
 ## Recherche et export (API générique `custom-values`)
 
@@ -62,8 +62,9 @@ Erreurs : 400 ProblemDetail listant les champs en cause **sans écho des valeurs
   sinon 404 ; la clé et la valeur sont des paramètres liés, jamais concaténées au SQL.
 - Export : `CustomValuesService.valuesFor(objectType, Collection<UUID> ids)` renvoie `Map<UUID, Map<String,Object>>`
   filtrée par les rôles de lecture de l'appelant (max 5000 ids). Usage : un seul appel par export avec les ids des lignes,
-  puis une colonne par `customFields.definitions(type)` lisible ; ne pas l'appeler ligne par ligne. Les exports existants
-  (Excel, profils comptables) ne sont pas encore branchés.
+  puis une colonne par `customFields.definitions(type)` lisible ; ne pas l'appeler ligne par ligne. Branché : les **profils d'export comptable de billing**
+  (colonnes `custom:<clé>`, voir `billing-service.md`) ; envois sortants (webhook/planifiés) sans champ `sensitive`. Les exports Excel
+  (study, ethics, ctc) ne sont pas encore branchés.
 
 ## Brancher un nouvel objet (ethics, pharmacy, ctc…)
 

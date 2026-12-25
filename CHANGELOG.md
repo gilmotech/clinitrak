@@ -14,6 +14,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - Décision : stockage JSON partout, pas de lecture directe de la base par les hôpitaux.
 - `custom-fields` : `sensitive` honoré (lecture/écriture réservées à ADMIN_TENANT, SUPER_ADMIN ou rôles explicites) ; recherche `GET …/custom-values/{type}/search?key=&value=&page=&size=` (JSONB `->>`, paramétrée, 100 max) ; `CustomValuesService.valuesFor` pour ajouter des colonnes aux exports (non branché). Tests unitaires ; SQL jamais exécuté.
 
+- `billing` : colonnes « champ personnalisé » (`custom:<clé>`, champs INVOICE) dans les profils d'export : validation contre une définition active lisible (400 sinon), un seul appel groupé `valuesFor` par export, cellule vide si absent, filtrage par rôles de l'appelant, champs `sensitive` jamais exportés dans les envois sortants (webhook/planifiés). Tests unitaires, aucune base exécutée.
+
 ## [Unreleased]
 
 ### Added

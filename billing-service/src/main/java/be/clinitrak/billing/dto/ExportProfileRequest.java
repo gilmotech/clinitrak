@@ -34,6 +34,6 @@ public record ExportProfileRequest(
      * @param code   code de colonne du catalogue
      * @param header en-tête dans le fichier (libellé du catalogue si vide)
      */
-    public record Column(@NotBlank @Size(max = 50) String code, @Size(max = 100) String header) {
+    public record Column(@NotBlank @Size(max = 60) String code, @Size(max = 100) String header) {
     }
 }

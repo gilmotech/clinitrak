@@ -31,7 +31,8 @@ class ExportProfileTest {
 
     ExportProfileRepository repo = mock(ExportProfileRepository.class);
     InvoiceExportService exports = mock(InvoiceExportService.class);
-    ExportProfileService service = new ExportProfileService(repo, exports);
+    be.clinitrak.billing.service.InvoiceCustomColumns customColumns = mock(be.clinitrak.billing.service.InvoiceCustomColumns.class);
+    ExportProfileService service = new ExportProfileService(repo, exports, customColumns);
 
     @BeforeEach
     void setUp() {
