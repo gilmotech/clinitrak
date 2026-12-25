@@ -1,0 +1,65 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { ExchangeRequest, ExchangeRequestType, ExchangeStatus, TargetModule } from '../../../core/models/exchange.model';
+import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
+import { ExchangeRequestListComponent } from './exchange-request-list.component';
+
+function req(n: number, over: Partial<ExchangeRequest> = {}): ExchangeRequest {
+  return {
+    id: `0000000${n}-aaaa-bbbb-cccc-dddddddddddd`, externalUserId: 'x', externalUserName: `Demandeur ${n}`, targetModule: TargetModule.CE,
+    targetModuleLabel: 'CE', requestType: ExchangeRequestType.NEW_STUDY, requestTypeLabel: 'Nouvelle étude', title: `Titre ${n}`,
+    submissionDate: `2026-01-0${n}T10:00:00`, status: ExchangeStatus.SUBMITTED, statusLabel: 'Soumis', documents: [], createdAt: `2026-01-0${n}T09:00:00`, ...over,
+  };
+}
+
+describe('ExchangeRequestListComponent', () => {
+  function create(data: ExchangeRequest[] | 'error') {
+    const api = jasmine.createSpyObj<ExchangeRequestsService>('ExchangeRequestsService', ['list']);
+    api.list.and.returnValue(data === 'error' ? throwError(() => ({ status: 500 })) : of(data));
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ExchangeRequestsService, useValue: api }] });
+    const f = TestBed.createComponent(ExchangeRequestListComponent);
+    f.detectChanges();
+    return { f, c: f.componentInstance, el: f.nativeElement as HTMLElement };
+  }
+
+  it('écarte les brouillons et compte les demandes à traiter', () => {
+    const { c, el } = create([req(1), req(2, { status: ExchangeStatus.UNDER_REVIEW }), req(3, { status: ExchangeStatus.DRAFT })]);
+    expect(c.filtered().length).toBe(2);
+    expect(el.querySelector('[data-testid="to-process-count"]')?.textContent?.trim()).toBe('1');
+  });
+
+  it('filtre par statut, type, module et texte', () => {
+    const { c } = create([
+      req(1), req(2, { status: ExchangeStatus.ACCEPTED, targetModule: TargetModule.CTC }),
+      req(3, { requestType: ExchangeRequestType.AMENDMENT, title: 'Amendement foie' }),
+    ]);
+    c.setStatus('ACCEPTED');
+    expect(c.filtered().map(r => r.title)).toEqual(['Titre 2']);
+    c.setStatus(''); c.setModule('CTC');
+    expect(c.filtered().length).toBe(1);
+    c.setModule(''); c.setType('AMENDMENT');
+    expect(c.filtered().length).toBe(1);
+    c.setType(''); c.setText('foie');
+    expect(c.filtered().map(r => r.title)).toEqual(['Amendement foie']);
+  });
+
+  it('« À traiter » filtre sur les demandes soumises', () => {
+    const { c } = create([req(1), req(2, { status: ExchangeStatus.ACCEPTED })]);
+    c.showToProcess();
+    expect(c.filtered().length).toBe(1);
+  });
+
+  it('pagine par 10', () => {
+    const { c } = create(Array.from({ length: 12 }, (_, i) => req(i % 9 + 1, { id: `id-${i}` })));
+    expect(c.pageItems().length).toBe(10);
+    c.goTo(1);
+    expect(c.pageItems().length).toBe(2);
+  });
+
+  it('affiche un état vide et une erreur avec rechargement', () => {
+    expect(create([]).el.querySelector('[data-testid="empty"]')).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect(create('error').el.querySelector('[role="alert"]')?.textContent).toContain('Impossible de charger');
+  });
+});

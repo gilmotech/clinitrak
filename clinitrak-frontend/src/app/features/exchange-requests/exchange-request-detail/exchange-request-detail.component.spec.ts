@@ -1,0 +1,147 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { ExchangeMessage, ExchangeRequest, ExchangeRequestType, ExchangeStatus, SenderType, TargetModule } from '../../../core/models/exchange.model';
+import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
+import { StudyService } from '../../../core/services/study.service';
+import { ExchangeRequestDetailComponent } from './exchange-request-detail.component';
+
+function request(over: Partial<ExchangeRequest> = {}): ExchangeRequest {
+  return {
+    id: 'r1', externalUserId: 'x', externalUserName: 'Jean Sponsor', targetModule: TargetModule.CE, targetModuleLabel: 'CE',
+    requestType: ExchangeRequestType.NEW_STUDY, requestTypeLabel: 'Nouvelle étude', title: 'Étude X', status: ExchangeStatus.SUBMITTED,
+    statusLabel: 'Soumis', documents: [], createdAt: '2026-01-01T00:00:00', ...over,
+  };
+}
+
+describe('ExchangeRequestDetailComponent', () => {
+  function create(r: ExchangeRequest, messages: ExchangeMessage[] = []) {
+    const api = jasmine.createSpyObj<ExchangeRequestsService>('ExchangeRequestsService', ['get', 'messages', 'updateStatus', 'sendMessage', 'linkStudy']);
+    api.get.and.returnValue(of(r));
+    api.messages.and.returnValue(of(messages));
+    api.sendMessage.and.callFake((_id, content) => of({ id: 'm', requestId: 'r1', senderId: 's', senderType: SenderType.INTERNAL, senderTypeLabel: '', content, sentAt: '2026-01-02T00:00:00' }));
+    api.updateStatus.and.callFake((_id, status) => of({ ...r, status }));
+    const studies = jasmine.createSpyObj<StudyService>('StudyService', ['searchStudies']);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: ExchangeRequestsService, useValue: api }, { provide: StudyService, useValue: studies }],
+    });
+    const f = TestBed.createComponent(ExchangeRequestDetailComponent);
+    f.componentRef.setInput('id', 'r1');
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const labels = () => Array.from(el.querySelectorAll('section[aria-label="Traitement de la demande"] button')).map(b => b.textContent?.trim());
+    const click = (text: string) => {
+      (Array.from(el.querySelectorAll('button')).find(b => b.textContent?.trim() === text) as HTMLButtonElement).click();
+      f.detectChanges();
+    };
+    return { f, c: f.componentInstance, api, el, labels, click };
+  }
+
+  it('SUBMITTED : prendre en charge, demander des informations, rejeter (pas d\'acceptation directe)', () => {
+    expect(create(request()).labels()).toEqual(['Prendre en charge', 'Demander des informations', 'Rejeter']);
+  });
+
+  it('UNDER_REVIEW : accepter, demander des informations, rejeter', () => {
+    expect(create(request({ status: ExchangeStatus.UNDER_REVIEW })).labels()).toEqual(['Accepter', 'Demander des informations', 'Rejeter']);
+  });
+
+  it('MORE_INFO : reprendre en charge ou rejeter', () => {
+    expect(create(request({ status: ExchangeStatus.MORE_INFO })).labels()).toEqual(['Prendre en charge', 'Rejeter']);
+  });
+
+  it('statuts finaux : aucune action, messagerie fermée', () => {
+    const { labels, el } = create(request({ status: ExchangeStatus.REJECTED }));
+    expect(labels()).toEqual([]);
+    expect(el.textContent).toContain('La messagerie est fermée');
+  });
+
+  it('prendre en charge demande une confirmation puis change le statut', () => {
+    const { click, api, el, c } = create(request());
+    click('Prendre en charge');
+    expect(el.querySelector('[data-testid="confirm"]')).not.toBeNull();
+    expect(api.updateStatus).not.toHaveBeenCalled();
+    click('Confirmer');
+    expect(api.updateStatus).toHaveBeenCalledWith('r1', ExchangeStatus.UNDER_REVIEW);
+    expect(c.request()?.status).toBe(ExchangeStatus.UNDER_REVIEW);
+  });
+
+  it('le message de « Demander des informations » est obligatoire et envoyé avant le statut', () => {
+    const { click, api, f, el } = create(request());
+    click('Demander des informations');
+    const confirm = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Confirmer') as HTMLButtonElement;
+    expect(confirm.disabled).toBeTrue();
+    const area = el.querySelector('#xr-confirm-text') as HTMLTextAreaElement;
+    area.value = 'Merci de fournir le protocole';
+    area.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    expect(confirm.disabled).toBeFalse();
+    confirm.click();
+    expect(api.sendMessage).toHaveBeenCalledWith('r1', 'Merci de fournir le protocole');
+    expect(api.updateStatus).toHaveBeenCalledWith('r1', ExchangeStatus.MORE_INFO);
+  });
+
+  it('le motif du rejet est obligatoire et préfixé', () => {
+    const { click, api, c, f } = create(request());
+    click('Rejeter');
+    expect(c.textMissing()).toBeTrue();
+    c.confirm();
+    expect(api.updateStatus).not.toHaveBeenCalled();
+    c.confirmText.set('Hors périmètre');
+    f.detectChanges();
+    c.confirm();
+    expect(api.sendMessage).toHaveBeenCalledWith('r1', 'Motif du rejet : Hors périmètre');
+    expect(api.updateStatus).toHaveBeenCalledWith('r1', ExchangeStatus.REJECTED);
+  });
+
+  it('une transition refusée par le serveur affiche l\'erreur', () => {
+    const { click, api, el } = create(request());
+    api.updateStatus.and.returnValue(throwError(() => ({ status: 409, error: { detail: 'Transition interdite' } })));
+    click('Prendre en charge');
+    click('Confirmer');
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Transition interdite');
+  });
+
+  it('envoie un message au demandeur', () => {
+    const { c, api } = create(request());
+    c.draft.set('Bonjour');
+    c.send();
+    expect(api.sendMessage).toHaveBeenCalledWith('r1', 'Bonjour');
+    expect(c.messages().length).toBe(1);
+    expect(c.draft()).toBe('');
+  });
+
+  it('signale la réponse du demandeur sur MORE_INFO', () => {
+    const msg = { id: 'm', requestId: 'r1', senderId: 'x', senderType: SenderType.EXTERNAL, senderTypeLabel: '', content: 'Voici', sentAt: '2026-01-03T00:00:00' };
+    expect(create(request({ status: ExchangeStatus.MORE_INFO }), [msg]).el.querySelector('[data-testid="replied"]')).not.toBeNull();
+  });
+
+  it('ACCEPTED NEW_STUDY sans étude : « Créer l\'étude » et « Lier à une étude existante »', () => {
+    const { el } = create(request({ status: ExchangeStatus.ACCEPTED }));
+    const texts = Array.from(el.querySelectorAll('a, button')).map(e => e.textContent?.trim());
+    expect(texts).toContain('Créer l\'étude');
+    expect(texts).toContain('Lier à une étude existante');
+    const link = Array.from(el.querySelectorAll('a')).find(a => a.textContent?.trim() === 'Créer l\'étude')!;
+    expect(link.getAttribute('href')).toContain('/studies/new?fromRequest=r1');
+  });
+
+  it('un amendement accepté n\'offre pas « Créer l\'étude »', () => {
+    const { el } = create(request({ status: ExchangeStatus.ACCEPTED, requestType: ExchangeRequestType.AMENDMENT }));
+    expect(Array.from(el.querySelectorAll('a')).some(a => a.textContent?.trim() === 'Créer l\'étude')).toBeFalse();
+  });
+
+  it('ACCEPTED avec étude liée : lien vers la fiche et rappel de la soumission', () => {
+    const { el } = create(request({ status: ExchangeStatus.ACCEPTED, internalStudyId: 's9' }));
+    expect(el.querySelector('a[href="/studies/s9"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="next-step"]')?.textContent).toContain('soumettre l\'étude');
+  });
+
+  it('lie une étude existante', () => {
+    const { c, api } = create(request({ status: ExchangeStatus.ACCEPTED }));
+    api.linkStudy.and.returnValue(of(request({ status: ExchangeStatus.ACCEPTED, internalStudyId: 's1' })));
+    c.linkExisting({ id: 's1' } as never);
+    expect(api.linkStudy).toHaveBeenCalledWith('r1', 's1');
+    expect(c.request()?.internalStudyId).toBe('s1');
+  });
+});

@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgClass } from '@angular/common';
 import { currentUser, hasAnyRole, hasModule } from '../../core/store/auth.store';
 import { ModuleCode, SystemRole } from '../../core/models/user.model';
+import { EXCHANGE_STAFF_ROLES } from '../../features/exchange-requests/exchange-requests.permissions';
 
 /** Definition d'un item de navigation dans la sidebar. */
 interface NavItem {
@@ -191,6 +192,13 @@ export class SidebarComponent {
         SystemRole.ADMIN_TENANT,
         SystemRole.SUPER_ADMIN,
       ],
+    },
+    {
+      label: 'Demandes d\'échange',
+      icon: 'pi pi-inbox',
+      route: '/exchange-requests',
+      module: ModuleCode.EXCHANGE,
+      roles: EXCHANGE_STAFF_ROLES,
     },
     {
       label: 'Documents',

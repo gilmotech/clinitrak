@@ -102,6 +102,33 @@ export interface ExchangeLoginResponse {
   user: ExternalUser;
 }
 
+/** Libellés français des statuts d'une demande (vue du personnel). */
+export const EXCHANGE_STATUS_LABELS: Record<ExchangeStatus, string> = {
+  [ExchangeStatus.DRAFT]:        'Brouillon',
+  [ExchangeStatus.SUBMITTED]:    'Soumise',
+  [ExchangeStatus.UNDER_REVIEW]: 'En cours d\'examen',
+  [ExchangeStatus.ACCEPTED]:     'Acceptée',
+  [ExchangeStatus.REJECTED]:     'Rejetée',
+  [ExchangeStatus.MORE_INFO]:    'Informations demandées',
+};
+
+/**
+ * Transitions de statut que le personnel peut demander (miroir de {@code INTERNAL_TRANSITIONS} d'exchange-service ; le
+ * serveur reste juge et répond 409 sinon). DRAFT, ACCEPTED et REJECTED n'ont aucune transition sortante.
+ */
+export const EXCHANGE_INTERNAL_TRANSITIONS: Record<ExchangeStatus, ExchangeStatus[]> = {
+  [ExchangeStatus.DRAFT]:        [],
+  [ExchangeStatus.SUBMITTED]:    [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.MORE_INFO, ExchangeStatus.REJECTED],
+  [ExchangeStatus.UNDER_REVIEW]: [ExchangeStatus.ACCEPTED, ExchangeStatus.MORE_INFO, ExchangeStatus.REJECTED],
+  [ExchangeStatus.MORE_INFO]:    [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.REJECTED],
+  [ExchangeStatus.ACCEPTED]:     [],
+  [ExchangeStatus.REJECTED]:     [],
+};
+
+/** Statuts dans lesquels la messagerie est ouverte (le serveur répond 409 pour un brouillon ou une demande clôturée). */
+export const EXCHANGE_MESSAGING_OPEN: ExchangeStatus[] =
+  [ExchangeStatus.SUBMITTED, ExchangeStatus.UNDER_REVIEW, ExchangeStatus.MORE_INFO];
+
 /** Type sévérité PrimeNG Tag. */
 export type PrimeNGSeverity = 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined;
 

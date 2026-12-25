@@ -275,8 +275,10 @@ Ces endpoints sont réservés au personnel CliniTrak authentifié via `auth-serv
 ```
 **Response 200** : `ExchangeRequestResponse` avec le nouveau statut
 **Erreurs** :
-- `400` : Transition de statut non autorisée
+- `409` : Transition de statut non autorisée (transitions internes : `SUBMITTED` → `UNDER_REVIEW`/`MORE_INFO`/`REJECTED` ; `UNDER_REVIEW` → `ACCEPTED`/`REJECTED`/`MORE_INFO` ; `MORE_INFO` → `UNDER_REVIEW`/`REJECTED` ; `DRAFT`, `ACCEPTED`, `REJECTED` sans sortie)
 - `404` : Demande introuvable
+
+Le corps ne porte **que** le statut : aucun motif ni message n'est enregistré avec lui. L'écran du personnel (`/exchange-requests`) envoie le message de « Demander des informations » et le motif de « Rejeter » par `POST /internal/requests/{id}/messages` avant de changer le statut.
 
 ---
 
@@ -290,7 +292,9 @@ Ces endpoints sont réservés au personnel CliniTrak authentifié via `auth-serv
   "studyId": "uuid"
 }
 ```
-**Response 200** : `ExchangeRequestResponse` avec `linkedStudyId` renseigné
+**Response 200** : `ExchangeRequestResponse` avec `internalStudyId` renseigné ; `409` si la demande n'est pas `ACCEPTED`
+
+**Écran du personnel** : lecture unitaire (`GET /internal/requests/{id}`) et filtres n'existent pas (l'écran filtre et pagine la liste côté client) ; les documents sont listés (`documents`) mais aucun point d'accès interne ne permet de les télécharger.
 
 ---
 

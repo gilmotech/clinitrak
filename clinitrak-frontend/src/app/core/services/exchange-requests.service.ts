@@ -1,0 +1,75 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { environment } from '@env/environment';
+import { Observable, map, throwError } from 'rxjs';
+import { ExchangeMessage, ExchangeRequest, ExchangeStatus } from '../models/exchange.model';
+
+/**
+ * Accès du personnel (CE, CTC) aux demandes d'échange déposées par les sponsors, via le gateway
+ * ({@code /api/v1/exchange/internal/**}, jeton interne et en-tête {@code X-Tenant-ID} ajoutés par les intercepteurs).
+ *
+ * <p>Distinct de {@code ExchangeService}, qui sert le portail externe avec son jeton propre. Le serveur n'expose pas de
+ * lecture d'une demande par identifiant ni de filtre : {@link #get} relit la liste du tenant.
+ */
+@Injectable({ providedIn: 'root' })
+export class ExchangeRequestsService {
+  private readonly http = inject(HttpClient);
+  private readonly base = `${environment.apiBaseUrl}/v1/exchange/internal/requests`;
+
+  /** @returns toutes les demandes du tenant, tous statuts confondus (brouillons compris) */
+  list(): Observable<ExchangeRequest[]> {
+    return this.http.get<ExchangeRequest[]>(this.base);
+  }
+
+  /**
+   * Lit une demande (le serveur n'a pas de lecture unitaire : filtre la liste du tenant).
+   *
+   * @param id identifiant de la demande
+   * @returns la demande, ou une erreur 404 simulée si elle n'existe pas
+   */
+  get(id: string): Observable<ExchangeRequest> {
+    return this.list().pipe(map(all => all.find(r => r.id === id)), map(r => {
+      if (!r) { throw { status: 404 }; }
+      return r;
+    }));
+  }
+
+  /**
+   * Change le statut (409 si la transition est interdite).
+   *
+   * @param id demande
+   * @param status nouveau statut
+   * @returns la demande mise à jour
+   */
+  updateStatus(id: string, status: ExchangeStatus): Observable<ExchangeRequest> {
+    return this.http.patch<ExchangeRequest>(`${this.base}/${id}/status`, { status });
+  }
+
+  /**
+   * Lie la demande à une étude (409 si elle n'est pas acceptée).
+   *
+   * @param id demande
+   * @param studyId identifiant de l'étude
+   * @returns la demande mise à jour
+   */
+  linkStudy(id: string, studyId: string): Observable<ExchangeRequest> {
+    if (!studyId) { return throwError(() => ({ status: 400 })); }
+    return this.http.patch<ExchangeRequest>(`${this.base}/${id}/link-study`, { studyId });
+  }
+
+  /** @param id demande @returns le fil de messages, chronologique */
+  messages(id: string): Observable<ExchangeMessage[]> {
+    return this.http.get<ExchangeMessage[]>(`${this.base}/${id}/messages`);
+  }
+
+  /**
+   * Répond au demandeur (409 si la demande est en brouillon ou clôturée).
+   *
+   * @param id demande
+   * @param content texte du message
+   * @returns le message créé
+   */
+  sendMessage(id: string, content: string): Observable<ExchangeMessage> {
+    return this.http.post<ExchangeMessage>(`${this.base}/${id}/messages`, { content });
+  }
+}

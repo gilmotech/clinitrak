@@ -18,6 +18,8 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { StudyService } from '../../../core/services/study.service';
+import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
+import { exchangeReference } from '../../exchange-requests/exchange-request-list/exchange-request-list.component';
 import {
   STUDY_TYPE_OPTIONS,
   SPONSOR_TYPE_OPTIONS,
@@ -83,6 +85,12 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
           }
         </div>
       </div>
+
+      @if (fromRequestId() && !isEditMode()) {
+        <p class="tw-p-3 tw-rounded tw-bg-blue-50 tw-text-blue-800 tw-text-sm" role="status" data-testid="from-request">
+          Étude créée à partir de la demande d'échange {{ fromRequestRef() }} : titre et description sont préremplis ; la demande sera liée à l'étude à la création.
+        </p>
+      }
 
       @if (isLoadingStudy()) {
         <div class="tw-flex tw-justify-center tw-py-16">
@@ -453,6 +461,11 @@ export class StudyFormComponent implements OnInit {
   private readonly router         = inject(Router);
   private readonly fb             = inject(FormBuilder);
   private readonly messageService = inject(MessageService);
+  private readonly exchangeRequests = inject(ExchangeRequestsService);
+
+  /** Demande d'échange à l'origine de la création ({@code ?fromRequest=<id>}), sinon null. */
+  protected readonly fromRequestId = signal<string | null>(null);
+  protected readonly fromRequestRef = computed(() => { const id = this.fromRequestId(); return id ? exchangeReference(id) : ''; });
 
   // ─── Options de dropdowns ───────────────────────────────────
   protected readonly studyTypeOptions   = STUDY_TYPE_OPTIONS;
@@ -534,7 +547,46 @@ export class StudyFormComponent implements OnInit {
       this.isEditMode.set(true);
       this.studyId = id;
       this.loadStudyForEdit(id);
+    } else {
+      const from = this.route.snapshot.queryParamMap.get('fromRequest');
+      if (from) {
+        this.fromRequestId.set(from);
+        this.prefillFromRequest(from);
+      }
     }
+  }
+
+  /**
+   * Préremplit titre et description depuis la demande d'échange (le serveur ne fournit ni promoteur ni organisation :
+   * ces champs restent à saisir). Un échec n'empêche pas la saisie manuelle.
+   *
+   * @param requestId identifiant de la demande d'échange
+   */
+  private prefillFromRequest(requestId: string): void {
+    this.exchangeRequests.get(requestId).subscribe({
+      next: r => this.studyForm.patchValue({ title: r.title, description: r.description ?? '' }),
+      error: () => this.messageService.add({ severity: 'warn', summary: 'Demande', detail: 'Préremplissage impossible : saisissez les informations.' }),
+    });
+  }
+
+  /**
+   * Après création : lie la demande d'échange d'origine puis y revient ; si la liaison échoue, l'étude reste créée et on
+   * ouvre sa fiche avec un avertissement.
+   *
+   * @param studyId identifiant de l'étude créée
+   * @returns true si la création a été traitée comme issue d'une demande
+   */
+  private linkAndReturn(studyId: string): boolean {
+    const requestId = this.fromRequestId();
+    if (!requestId) { return false; }
+    this.exchangeRequests.linkStudy(requestId, studyId).subscribe({
+      next: () => this.router.navigate(['/exchange-requests', requestId]),
+      error: () => {
+        this.messageService.add({ severity: 'warn', summary: 'Liaison', detail: 'Étude créée, mais la demande n\'a pas pu y être liée : liez-la depuis la demande.' });
+        this.router.navigate(['/studies', studyId]);
+      },
+    });
+    return true;
   }
 
   /**
@@ -691,7 +743,9 @@ export class StudyFormComponent implements OnInit {
             detail: `L'étude ${study.studyNumber} a été créée avec succès.`,
           });
           this.isSubmitting.set(false);
-          this.router.navigate(['/studies', study.id]);
+          if (!this.linkAndReturn(study.id)) {
+            this.router.navigate(['/studies', study.id]);
+          }
         },
         error: (err) => {
           console.error('Erreur création étude', err);

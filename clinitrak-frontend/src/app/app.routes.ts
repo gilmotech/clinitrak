@@ -3,6 +3,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { moduleGuard } from './core/guards/module.guard';
 import { ModuleCode, SystemRole } from './core/models/user.model';
+import { EXCHANGE_STAFF_ROLES } from './features/exchange-requests/exchange-requests.permissions';
 
 /**
  * Configuration des routes principales de CliniTrak.
@@ -18,6 +19,7 @@ import { ModuleCode, SystemRole } from './core/models/user.model';
  *   <li>/pharmacy         — module Pharmacie</li>
  *   <li>/billing          — module Facturation</li>
  *   <li>/documents        — module Documents</li>
+ *   <li>/exchange-requests — demandes d'échange externes (personnel CE/CTC)</li>
  *   <li>/admin            — administration tenant (rôle ADMIN requis)</li>
  * </ul>
  */
@@ -94,6 +96,15 @@ export const routes: Routes = [
         canActivate: [moduleGuard, roleGuard],
         data: { module: ModuleCode.BILLING, roles: [SystemRole.CTC_COFI, SystemRole.CTC_PM, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN, SystemRole.PHARMACIST, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR] },
         title: 'CliniTrak — Facturation',
+      },
+
+      {
+        path: 'exchange-requests',
+        loadChildren: () =>
+          import('./features/exchange-requests/exchange-requests.routes').then(m => m.EXCHANGE_REQUESTS_ROUTES),
+        canActivate: [moduleGuard, roleGuard],
+        data: { module: ModuleCode.EXCHANGE, roles: EXCHANGE_STAFF_ROLES },
+        title: 'CliniTrak — Demandes d\'échange',
       },
 
       {
