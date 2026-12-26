@@ -93,6 +93,32 @@ Une demande d'étude arrive **soit** du portail externe (2A), **soit** d'une sai
 6. **Étude, contrat, facture** : `CTC_COORDINATOR` **Accepte**, crée l'étude liée (`/studies/new?fromRequest=…`), crée le contrat financier (`/ctc/financials`), saisit son plan, l'**Active** (bouton), puis crée une facture manuelle par `/billing/new`.
 7. **Droits (API)** : `CTC_COORDINATOR` reçoit 403 sur `DELETE /api/v1/ctc/financial-contracts/{id}` (réservé à `CTC_MANAGER`) ; `CE_SECRETARY` reçoit 403 sur `PATCH /api/v1/exchange/internal/requests/{id}/status`.
 
+### Étape 10 — Circuit CTC → comité d'éthique avec avis officiel (CTC_MANAGER, CE_SECRETARY) — scénario I
+1. **Demande** : le demandeur externe choisit « Entité à contacter » = **Centre de recherche clinique (CTC)** dans `/exchange/submit` et soumet.
+2. **Prise en charge par le responsable** : `CTC_MANAGER` (pas le coordinateur) ouvre la demande (« Non attribuée »), **Prendre en charge** : il en est le propriétaire (aucune mention « Transmise par » quand on se l'est attribuée soi-même).
+3. **Transmission** : **Transmettre au CE** (le panneau ne propose que des rôles du comité) vers `CE_SECRETARY` : « Demande transmise à … », « Transmise par … », courriel d'attribution (lien seul, jamais le titre) dans MailHog.
+4. **Comité en lecture seule + avis** : `CE_SECRETARY` voit la demande CTC (`canProcess` faux, `canOpine` vrai, `canAssign` faux) : aucun bouton de traitement, d'attribution ni de liaison, 403 sur le changement de statut ; il **rend un avis** (verdict + commentaire obligatoire, le bouton reste désactivé sinon).
+5. **Retour au responsable** : `CTC_MANAGER` lit l'avis dans « Avis du comité » (sans formulaire) et reçoit le courriel « Avis du comité sur une demande d'échange » : lien seulement, ni verdict, ni texte de l'avis, ni titre.
+6. **Demandeur externe** : le suivi affiche « Le comité d'éthique a rendu son avis » mais ni le verdict ni le texte (API externe : `committeeOpinionReceived` seul, `latestOpinionVerdict` nul, `opinionsCount` 0, liste des avis refusée).
+7. **Clôture** : `CTC_MANAGER` **Accepte** et crée l'étude liée (`/studies/new?fromRequest=…`).
+8. **Droits (API)** : `CTC_MANAGER` et `CTC_COORDINATOR` reçoivent 403 sur `POST .../opinions` ; un avis est immuable (`PUT`/`DELETE` refusés, avis inchangé) ; un avis sur une demande acceptée est refusé (409).
+
+### Étape 11 — Demande directe au comité d'éthique (CE_SECRETARY, CE_COORDINATOR) — scénario J
+1. **Demande** : le demandeur choisit « Entité à contacter » = **Comité d'éthique** ; les secrétaires et coordinateurs du CE reçoivent un courriel « Nouvelle demande d'échange à traiter » (lien et libellé de la destination, jamais le titre) ; ni le pharmacien ni `CTC_MANAGER` ne sont prévenus.
+2. **File commune** : `CE_SECRETARY` la voit dans `/exchange-requests` sans propriétaire (entité « Comité d'éthique », `canProcess` vrai, pas de « Créer l'étude » : réservé au CTC) et la **prend en charge**.
+3. **Messagerie** : le comité écrit, le demandeur répond depuis `/exchange/messages/:id`, la réponse apparaît côté personnel.
+4. **Avis puis acceptation** : `CE_SECRETARY` rend un avis (Favorable) puis **Accepte**.
+5. **Autres rôles** : `CE_COORDINATOR` la voit aussi (liste, détail, avis) ; `PHARMACIST` ne la voit ni dans la liste ni par l'API (404 sur messagerie et avis).
+6. **Étude** : après acceptation, **Lier à une étude existante** (recherche par titre, « Lier cette étude »).
+
+### Étape 12 — Entités d'échange configurables (ADMIN_TENANT) — scénario K
+1. **Création** : `ADMIN_TENANT` ouvre `/admin/exchange-destinations`, **Nouvelle entité** : code `E2E_<exécution>` (format validé à l'écran), libellé, rôle destinataire `CE_COORDINATOR`.
+2. **Portail** : l'entité figure dans « Entité à contacter » ; le demandeur y dépose une demande ; courriel de file au coordinateur du CE.
+3. **File par rôle** : seul `CE_COORDINATOR` (rôle destinataire) la voit et la traite (`CE_SECRETARY`, `PHARMACIST`, `CTC_COFI` : absente de la liste, 404 sur la messagerie) ; `CTC_MANAGER` garde l'accès à toutes les destinations.
+4. **CTC** : son bouton « Désactiver » est désactivé et le serveur refuse la désactivation (409).
+5. **Pharmacie / Facturation** : `PHARMACIST` voit et traite une demande `PHARMACY`, pas une demande `BILLING` ; `CTC_COFI` voit et traite une demande `BILLING`, pas une demande `PHARMACY`.
+6. **Désactivation** : l'entité créée est désactivée (« Non », bouton « Activer ») ; elle disparaît du portail (écran et API) mais sa demande reste traitable. Un nettoyage final désactive l'entité même si un test échoue, et referme Pharmacie/Facturation si le scénario les a ouvertes.
+
 ## 2. Points à surveiller (risques connus)
 
 - **Aucune migration n'a jamais tourné sur PostgreSQL** : le premier démarrage réel peut échouer sur une migration ; commencer par démarrer les services un à un et lire les logs Liquibase.
@@ -120,6 +146,9 @@ Installation et lancement : voir [`e2e/README.md`](../e2e/README.md). Une vidéo
 | 7 — Pharmacie | `e2e/tests/07-pharmacie.spec.ts` | C4.1 médicament, C4.2 réception, C4.3 dispensation |
 | 8 — Recherche, filtre, exports | — (manuel) | — |
 | 9 — Coordination et attribution | `e2e/tests/08-coordinateur-attribution.spec.ts` | H1 dépôt du demandeur, H2 prise en charge (propriétaire, « Mes demandes »), H3 attribution à CE_SECRETARY + courriel MailHog, H4 comité en lecture seule + messagerie + demandes d'autrui invisibles, H5 « Votre interlocuteur », H6 acceptation + étude liée, H7 contrat + plan + « Activer », H8 facture manuelle, H9 refus 403 (API) |
+| 10 — Circuit CTC → CE avec avis | `e2e/tests/09-circuit-ce-avis.spec.ts` | I1 dépôt (choix du CTC), I2 prise en charge par CTC_MANAGER, I3 « Transmettre au CE » + courriel, I4 CE en lecture seule + avis, I5 avis lu + courriel sans texte, I6 vue du demandeur, I7 acceptation + étude liée, I8 403/immuabilité (API) |
+| 11 — Demande directe au CE | `e2e/tests/10-demande-directe-ce.spec.ts` | J1 dépôt + courriels de file, J2 file commune + prise en charge, J3 messagerie, J4 avis + acceptation, J5 CE_COORDINATOR oui / PHARMACIST 404, J6 liaison à une étude existante |
+| 12 — Entités configurables | `e2e/tests/11-entites-echange.spec.ts` | K1 création de l'entité (admin), K2 portail + demande, K3 file du rôle destinataire, K4 CTC non désactivable, K5 Pharmacie, K6 Facturation, K7 désactivation + disparition du portail |
 
-Les fichiers s'exécutent dans l'ordre 01 → 08 et partagent leurs données ; lancés seuls, ils préparent leurs prérequis par l'API (annotation « préparation » dans le rapport).
+Les fichiers s'exécutent dans l'ordre 01 → 11 et partagent leurs données ; lancés seuls, ils préparent leurs prérequis par l'API (annotation « préparation » dans le rapport).
 Ce que les scénarios font **par l'API faute d'écran** : le déclenchement du job de brouillons (C3.1) et la préparation des prérequis d'un fichier lancé seul. Ailleurs l'API ne sert qu'à vérifier l'état obtenu par l'écran. Navigateur : Chrome du système (`E2E_BROWSER_CHANNEL`).

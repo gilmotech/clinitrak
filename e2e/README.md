@@ -32,7 +32,7 @@ Pour utiliser le Chromium de Playwright à la place : `npx playwright install ch
 ## Lancer
 
 ```bash
-npx playwright test                       # toute la suite, dans l'ordre 01 -> 07
+npx playwright test                       # toute la suite, dans l'ordre 01 -> 11
 npx playwright test tests/06-facturation.spec.ts
 npx playwright test -g "C3.3"             # un seul test (par son numéro)
 npx playwright test --headed              # avec le navigateur visible
@@ -96,7 +96,7 @@ E2E_VERIFY_COMMAND="docker compose exec -T postgres psql -U clinitrak -d clinitr
 e2e/
   playwright.config.ts      un projet chromium (canal Chrome système), 1 worker, vidéo 'on', trace/capture sur échec, locale fr-BE
   global-setup.ts / -teardown.ts   état de l'exécution / désactivation des champs créés
-  tests/                    un fichier par scénario (01 champs, 02 portail, 03 interne, 04 comité, 05 contrat, 06 facturation, 07 pharmacie)
+  tests/                    un fichier par scénario (01 champs, 02 portail, 03 interne, 04 comité, 05 contrat, 06 facturation, 07 pharmacie, 08 coordinateur, 09 circuit CTC-CE avec avis, 10 demande directe au CE, 11 entités d'échange)
   support/
     env.ts                  configuration (variables, dev-accounts.json)
     api.ts                  client API typé, jetons par rôle (POST /api/v1/auth/login)
