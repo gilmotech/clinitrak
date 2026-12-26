@@ -112,7 +112,8 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
       await page.locator('#xr-assignee').selectOption(secretaryId);
       await page.getByRole('button', { name: 'Attribuer', exact: true }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Demande attribuée à' })).toContainText(entry!.displayName);
-      await expect(page.getByTestId('owner')).toHaveText(entry!.displayName);
+      await expect(page.getByTestId('owner')).toContainText(entry!.displayName);
+      await expect(page.getByTestId('forwarded-by'), 'L\'auteur de l\'attribution (le coordinateur) doit être indiqué').toContainText('Transmise par');
     });
 
     await test.step('Côté API : la demande appartient bien à CE_SECRETARY (identifiant)', async () => {
@@ -139,14 +140,17 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
       await expect(page.getByRole('row', { name: new RegExp(state.title) })).toBeVisible();
     });
 
-    await test.step('Une demande qui ne lui est pas attribuée est invisible (liste, détail, API)', async () => {
-      const other = (await api().internalExchangeRequests('CTC_COORDINATOR')).find(r => r.assignedTo !== assigneeId);
+    await test.step('Une demande du CTC qui ne lui est pas attribuée est invisible (liste, détail, API)', async () => {
+      // Depuis les entités configurables, CE_SECRETARY voit aussi la file de sa propre destination (comité d'éthique, scénario J) :
+      // l'invisibilité porte sur les demandes des autres destinations qui ne lui sont pas attribuées.
+      const other = (await api().internalExchangeRequests('CTC_COORDINATOR')).find(r => r.assignedTo !== assigneeId && r.destination !== 'ETHICS_COMMITTEE');
       if (!other) {
         test.info().annotations.push({ type: 'limite', description: 'Aucune autre demande dans l\'environnement : invisibilité non vérifiée' });
         return;
       }
       const visible = await api().internalExchangeRequests('CE_SECRETARY');
-      expect(visible.every(r => r.assignedTo === assigneeId), 'La liste de CE_SECRETARY contient des demandes d\'autrui').toBe(true);
+      expect(visible.every(r => r.assignedTo === assigneeId || r.destination === 'ETHICS_COMMITTEE'),
+        'La liste de CE_SECRETARY contient des demandes d\'autrui hors de la file du comité d\'éthique').toBe(true);
       expect(visible.find(r => r.id === other.id)).toBeUndefined();
       await page.getByLabel('Recherche').fill(other.title);
       await expect(page.getByRole('row', { name: new RegExp(other.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })).toHaveCount(0);
