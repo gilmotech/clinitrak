@@ -28,7 +28,7 @@ spring:
             - id: auth-modules
               uri: http://${AUTH_SERVICE_HOST:clinitrak-auth}:8081
               predicates:
-                - Path=/api/v1/modules/**,/api/v1/tenants/**,/api/v1/license/**
+                - Path=/api/v1/modules/**,/api/v1/tenants/**,/api/v1/license/**,/api/v1/users/**
 
             # Study Service
             - id: study-service
