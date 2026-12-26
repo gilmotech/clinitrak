@@ -52,8 +52,16 @@ export function dropdown(scope: Page | Locator, index: number): Locator {
 
 /** Ouvre un `p-dropdown` et choisit l'option d'intitulé exact. */
 export async function choose(page: Page, select: Locator, optionLabel: string): Promise<void> {
-  await select.click();
-  await page.getByRole('option', { name: optionLabel, exact: true }).click();
+  // Le libellé affiché (et non tout le texte du composant, qui contient aussi les options quand la liste est ouverte)
+  // prouve que la valeur est prise ; le formulaire peut se réinitialiser après son chargement asynchrone : on réessaie.
+  const label = select.locator('.p-dropdown-label');
+  await expect(async () => {
+    if (!(await label.innerText()).includes(optionLabel)) {
+      await select.click();
+      await page.getByRole('option', { name: optionLabel, exact: true }).click();
+    }
+    await expect(label).toContainText(optionLabel, { timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
 }
 
 /** Saisit une date `jj/mm/aaaa` dans un `p-calendar` (champ texte) et ferme le calendrier. */
@@ -86,4 +94,25 @@ export function idFromUrl(page: Page): string {
     throw new Error(`Aucun identifiant dans l'URL ${page.url()}`);
   }
   return m[1];
+}
+
+/**
+ * Ligne d'un tableau paginé (`p-table`) contenant le texte, en tournant les pages jusqu'à la trouver : la liste s'allonge à
+ * chaque exécution de la recette, la ligne créée n'est plus forcément sur la première page.
+ * Retourne la ligne ; si elle reste introuvable, l'assertion de l'appelant échoue avec son propre message.
+ */
+export async function rowAcrossPages(page: Page, text: string | RegExp): Promise<Locator> {
+  const row = page.getByRole('row').filter({ hasText: text }).first();
+  await page.getByRole('row').nth(1).waitFor({ timeout: 15_000 }).catch(() => undefined);   // 1re ligne de données
+  for (let i = 0; i < 50; i++) {
+    if (await row.isVisible()) {
+      return row;
+    }
+    const next = page.locator('.p-paginator-next');
+    if ((await next.count()) === 0 || (await next.first().isDisabled())) {
+      break;
+    }
+    await next.first().click();
+  }
+  return row;
 }

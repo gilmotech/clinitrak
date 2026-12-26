@@ -3,7 +3,7 @@ import { api, isoDate } from '../support/api';
 import { flowStudy } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { choose, dropdown, fillCalendar, fillNumber, frDate, idFromUrl, loginAs, openAs } from '../support/ui';
+import { choose, dropdown, fillCalendar, fillNumber, frDate, idFromUrl, loginAs, openAs, rowAcrossPages } from '../support/ui';
 
 /**
  * Scénario C2 — Dossier promoteur et contrat financier (étape 6 de docs/RECETTE-FLUX.md), rôle CTC_MANAGER :
@@ -54,7 +54,7 @@ test.describe('C2 — Dossier promoteur et contrat financier', () => {
     });
 
     await test.step('Le contrat apparaît en « Brouillon » dans le tableau', async () => {
-      const row = page.getByRole('row').filter({ hasText: study.id.slice(0, 8) }).first();
+      const row = await rowAcrossPages(page, study.id.slice(0, 8));
       await expect(row).toBeVisible();
       await expect(row).toContainText('Brouillon');
       const contract = (await api().contracts('CTC_MANAGER')).find(c => c.studyId === study.id);
@@ -70,7 +70,7 @@ test.describe('C2 — Dossier promoteur et contrat financier', () => {
     await loginAs(page, 'CTC_MANAGER');
     await openAs(page, 'CTC_MANAGER', '/ctc/financials');
 
-    const row = page.getByRole('row').filter({ hasText: contract.studyId.slice(0, 8) }).first();
+    const row = await rowAcrossPages(page, contract.studyId.slice(0, 8));
     await row.getByRole('button', { name: 'Plan' }).click();
     const dialog = page.getByRole('dialog', { name: 'Plan de facturation' });
     await expect(dialog).toBeVisible();
@@ -108,7 +108,7 @@ test.describe('C2 — Dossier promoteur et contrat financier', () => {
     await test.step('Le tableau affiche « Actif » et propose « Avenant »', async () => {
       await loginAs(page, 'CTC_MANAGER');
       await openAs(page, 'CTC_MANAGER', '/ctc/financials');
-      const row = page.getByRole('row').filter({ hasText: contract.studyId.slice(0, 8) }).first();
+      const row = await rowAcrossPages(page, contract.studyId.slice(0, 8));
       await expect(row).toContainText('Actif');
       await row.getByRole('button', { name: 'Avenant' }).click();
     });

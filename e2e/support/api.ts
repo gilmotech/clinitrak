@@ -191,6 +191,15 @@ export class Api {
     return this.call<Buffer>(role, 'GET', `/api/v1/billing/invoices/${id}/pdf`, { raw: true });
   }
 
+  /** Paramètres de facturation du tenant (undefined si non renseignés : 204). */
+  billingSettings(role: Role) {
+    return this.call<Record<string, unknown> | undefined>(role, 'GET', '/api/v1/billing/settings');
+  }
+
+  saveBillingSettings(role: Role, body: Record<string, unknown>) {
+    return this.call<Record<string, unknown>>(role, 'PUT', '/api/v1/billing/settings', { data: body });
+  }
+
   /** Déclenche manuellement le job quotidien qui crée les brouillons d'échéances (ADMIN_TENANT ou SUPER_ADMIN). */
   triggerBatchJob(role: Role, jobName: 'billingDueJob' | 'nightlyReminderJob' | 'weeklyReportJob' | 'exportScheduleJob') {
     return this.call<{ jobName: string; status: string; message: string }>(role, 'POST', `/api/v1/batch/jobs/${jobName}/trigger`);

@@ -66,7 +66,7 @@ Une demande d'étude arrive **soit** du portail externe (2A), **soit** d'une sai
 5. Voir : le contrat passe **Actif** ; le bouton devient **Avenant** ; l'avenant exige un motif ; les échéances déjà facturées ne peuvent plus changer.
 
 ### Étape 6 — Facturation (CTC_COFI) — scénario C3
-1. **Brouillons** : le job quotidien `billingDueJob` crée les brouillons des échéances échues. En recette, le déclencher par l'API batch (`POST /api/v1/batch/jobs/billingDueJob/trigger`, rôle `ADMIN_TENANT`) ; un courriel « brouillon(s) de facture à relire » arrive dans MailHog si le rôle destinataire est réglé dans **Facturation → Paramètres**. À défaut, créer la facture à la main par `/billing/new` (scénario C3.6).
+1. **Brouillons** : le job quotidien `billingDueJob` crée les brouillons des échéances échues. Avant le déclenchement, ADMIN_TENANT renseigne les **paramètres de facturation** (vendeur, TVA ; indispensables au PDF) et le **rôle à prévenir** (CTC_COFI). En recette, déclencher le job par l'API batch (`POST /api/v1/batch/jobs/billingDueJob/trigger`, rôle `ADMIN_TENANT`) ; un courriel « brouillon(s) de facture à relire » arrive dans MailHog si le rôle destinataire est réglé dans **Facturation → Paramètres**. À défaut, créer la facture à la main par `/billing/new` (scénario C3.6).
 2. **Facturation** (`/billing`) : ouvrir le brouillon, remplir `bon_commande` (panneau « Champs personnalisés » → **Enregistrer**), **Émettre** (confirmer ; numéro continu attribué).
 3. **PDF** : bouton **PDF**, fichier `facture-<numéro>.pdf`. Voir : le PDF contient les mentions légales inchangées **et** un bloc « Informations complémentaires » avec le bon de commande (absent si aucun champ imprimable n'est actif).
 4. **Marquer payée** ; créer une **note de crédit** partielle (motif, ligne, montant HT, TVA) : un brouillon de note est créé.
@@ -74,7 +74,7 @@ Une demande d'étude arrive **soit** du portail externe (2A), **soit** d'une sai
 
 ### Étape 7 — Pharmacie (PHARMACIST) — scénario C4
 1. **Pharmacie → Médicaments → Nouveau** (`/pharmacy/drugs/new`) : créer « Médicament démo » (étude, nom, forme, catégorie, lot ; champs personnalisés si définis).
-2. **Réception de stock** (`/pharmacy/receive`) puis **Stocks** (`/pharmacy/stocks`) : le lot reçu est listé.
+2. **Réception de stock** (`/pharmacy/receive`) puis **Stocks** (`/pharmacy/stocks`) : le lot reçu est listé, au statut **Quarantaine**. **Le libérer** (icône crayon « Changer le statut » : QUARANTINE vers AVAILABLE) : sans cela, la dispensation est refusée (« Stock insuffisant : 0 disponible(s) »).
 3. **Dispensations** (`/pharmacy/dispensations`) : dispenser à un patient (code patient, étude, médicament, visite, quantité, UUID du pharmacien et du prescripteur) ; saisir un champ personnalisé sur la dispensation créée si défini.
 4. Voir : « Dispensation enregistrée avec succès. », le stock diminue de la quantité dispensée ; une alerte de péremption/stock critique apparaît sur le tableau de bord si les seuils sont atteints (manuel).
 

@@ -17,9 +17,25 @@ interface RawMessage {
 }
 
 function decodeQuotedPrintable(text: string): string {
-  return text
-    .replace(/=\r?\n/g, '')
-    .replace(/=([0-9A-F]{2})/gi, (_m, h: string) => String.fromCharCode(parseInt(h, 16)));
+  const joined = text.replace(/=\r?\n/g, '');
+  const bytes: number[] = [];
+  for (let i = 0; i < joined.length; i++) {
+    if (joined[i] === '=' && /^[0-9A-F]{2}$/i.test(joined.slice(i + 1, i + 3))) {
+      bytes.push(parseInt(joined.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      bytes.push(...Buffer.from(joined[i], 'utf8'));
+    }
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+
+/** Décode un en-tête RFC 2047 (`=?UTF-8?Q?...?=` ou `=?UTF-8?B?...?=`), ex. un sujet accentué. */
+function decodeHeader(value: string): string {
+  return value.replace(/=\?([^?]+)\?([QqBb])\?([^?]*)\?=/g, (_m, _charset: string, kind: string, data: string) =>
+    kind.toUpperCase() === 'B'
+      ? Buffer.from(data, 'base64').toString('utf8')
+      : decodeQuotedPrintable(data.replace(/_/g, ' ')));
 }
 
 function toMessage(raw: RawMessage): MailMessage {
@@ -29,7 +45,7 @@ function toMessage(raw: RawMessage): MailMessage {
   return {
     id: raw.ID,
     to: (raw.To ?? []).map(t => `${t.Mailbox}@${t.Domain}`.toLowerCase()),
-    subject: (headers['Subject'] ?? [''])[0],
+    subject: decodeHeader((headers['Subject'] ?? [''])[0]),
     body,
     created: raw.Created,
   };
@@ -58,18 +74,19 @@ export async function listMessages(limit = 50): Promise<MailMessage[]> {
 /**
  * Attend un message qui répond au filtre.
  *
- * @param filter destinataire (adresse exacte) et/ou texte du sujet
+ * @param filter destinataire (adresse exacte), texte du sujet et/ou instant minimal de réception (ms epoch)
  * @param timeoutMs durée maximale d'attente
  * @returns le message, ou `null` s'il n'est pas arrivé
  */
 export async function waitForMail(
-  filter: { to?: string; subjectContains?: string },
+  filter: { to?: string; subjectContains?: string; after?: number },
   timeoutMs = 20_000,
 ): Promise<MailMessage | null> {
   const deadline = Date.now() + timeoutMs;
   do {
     const found = (await listMessages()).find(m =>
       (!filter.to || m.to.includes(filter.to.toLowerCase())) &&
+      (!filter.after || Date.parse(m.created) >= filter.after) &&
       (!filter.subjectContains || m.subject.toLowerCase().includes(filter.subjectContains.toLowerCase())));
     if (found) {
       return found;

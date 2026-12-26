@@ -1,12 +1,12 @@
 import * as fs from 'fs';
 import { expect, test } from '@playwright/test';
-import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+import { PDFParse } from 'pdf-parse';
 import { api, isoDate } from '../support/api';
 import { activeContract } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { waitForMail } from '../support/mailhog';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { fillNumber, loginAs, openAs } from '../support/ui';
+import { fillNumber, loginAs, openAs, rowAcrossPages } from '../support/ui';
 
 /**
  * Scénario C3 — Facturation (étape 7 de docs/RECETTE-FLUX.md), rôle CTC_COFI :
@@ -20,6 +20,18 @@ const PRODUCER = 'tests/06-facturation.spec.ts';
 test.describe('C3 — Facturation', () => {
   test('C3.1 · le job quotidien crée le brouillon de l\'échéance échue (déclenché par l\'API batch)', async ({}, testInfo) => {
     const contract = await activeContract(testInfo);
+    const startedAt = Date.now() - 2_000;   // marge pour l'écart d'horloge conteneur / poste
+
+    await test.step('ADMIN_TENANT règle « Rôle à prévenir » (CTC_COFI) dans les paramètres de facturation', async () => {
+      const current = await api().billingSettings('ADMIN_TENANT');
+      await api().saveBillingSettings('ADMIN_TENANT', {
+        sellerName: 'CliniTrak Recette', sellerAddress: 'Avenue Hippocrate 10, 1200 Bruxelles', sellerVat: 'BE0123456789',
+        structuredCommunication: false,
+        ...(current ?? {}),
+        draftNotificationRole: 'ROLE_CTC_COFI',
+      });
+      expect((await api().billingSettings('ADMIN_TENANT'))?.['draftNotificationRole']).toBe('ROLE_CTC_COFI');
+    });
 
     await test.step('ADMIN_TENANT déclenche billingDueJob (POST /api/v1/batch/jobs/billingDueJob/trigger)', async () => {
       const result = await api().triggerBatchJob('ADMIN_TENANT', 'billingDueJob');
@@ -37,8 +49,8 @@ test.describe('C3 — Facturation', () => {
     });
 
     await test.step('Un courriel « brouillons à valider » arrive dans MailHog', async () => {
-      const mail = await waitForMail({ subjectContains: 'brouillon(s) de facture' }, 20_000);
-      expect.soft(mail, 'Aucun courriel « brouillon(s) de facture à relire » : « Rôle à prévenir » (draftNotificationRole) des paramètres de facturation est-il renseigné, et un utilisateur de ce rôle existe-t-il ?').not.toBeNull();
+      const mail = await waitForMail({ subjectContains: 'brouillon(s) de facture', after: startedAt }, 20_000);
+      expect.soft(mail, 'Aucun courriel « brouillon(s) de facture à relire » alors que draftNotificationRole = ROLE_CTC_COFI : notification-service/SMTP, ou aucun utilisateur de ce rôle ?').not.toBeNull();
     });
   });
 
@@ -49,7 +61,7 @@ test.describe('C3 — Facturation', () => {
 
     await test.step('Facturation (/billing) : le brouillon est dans la liste, l\'ouvrir', async () => {
       await openAs(page, 'CTC_COFI', '/billing');
-      const row = page.getByRole('row').filter({ hasText: invoice.customer }).first();
+      const row = await rowAcrossPages(page, invoice.customer);
       await expect(row).toContainText('Brouillon');
       await row.click();
       await expect(page).toHaveURL(new RegExp(`/billing/${invoice.id}$`));
@@ -99,7 +111,12 @@ test.describe('C3 — Facturation', () => {
     const text = await test.step('Extraire le texte du PDF', async () => {
       const bytes = fs.readFileSync(await download.path());
       expect(bytes.subarray(0, 4).toString()).toBe('%PDF');
-      return (await pdfParse(bytes)).text;
+      const parser = new PDFParse({ data: new Uint8Array(bytes) });
+      try {
+        return (await parser.getText()).text;
+      } finally {
+        await parser.destroy();
+      }
     });
 
     await test.step('Numéro, client et montant figurent dans le PDF', async () => {
@@ -140,7 +157,7 @@ test.describe('C3 — Facturation', () => {
       await fillNumber(dialog.locator('p-inputNumber').nth(0), '500');
       await fillNumber(dialog.locator('p-inputNumber').nth(1), '21');
       await dialog.getByRole('button', { name: 'Créer le brouillon' }).click();
-      await expect(page).toHaveURL(/\/billing\/[0-9a-f-]{36}$/);
+      await expect(page).toHaveURL(url => /\/billing\/[0-9a-f-]{36}$/.test(url.pathname) && !url.pathname.endsWith(invoice.id));
       await expect(page.getByRole('heading', { name: /Brouillon de note de crédit/ })).toBeVisible();
     });
 
@@ -163,8 +180,9 @@ test.describe('C3 — Facturation', () => {
       await page.getByRole('button', { name: 'Nouveau profil' }).click();
       await page.locator('label', { hasText: 'Nom *' }).locator('xpath=following-sibling::input').fill(profile);
       const available = page.locator('h4', { hasText: 'Colonnes disponibles' }).locator('xpath=following-sibling::div');
-      await available.getByRole('button').first().click();                                   // première colonne native
-      await available.locator('div', { hasText: fields.invoiceLabel! }).last().getByRole('button').click();
+      const column = (label: string) => available.locator(':scope > div').filter({ hasText: new RegExp(`^\\s*${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) });
+      await column('Numéro').getByRole('button').click();                                    // colonne native : le numéro de facture
+      await column(fields.invoiceLabel!).getByRole('button').click();                        // colonne du champ personnalisé
       await page.getByRole('button', { name: 'Enregistrer le profil' }).click();
       await expect(page.getByText(profile).first()).toBeVisible();
     });

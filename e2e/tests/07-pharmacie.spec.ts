@@ -78,8 +78,13 @@ test.describe('C4 — Pharmacie', () => {
       await row.locator('button:has(.pi-pencil)').click();
       const dialog = page.getByRole('dialog', { name: 'Changer le statut du stock' });
       await expect(dialog).toBeVisible();
+      // La valeur initiale (statut courant) est écrite dans la liste après l'ouverture : attendre qu'elle soit posée avant de choisir.
+      await expect(dialog.locator('.p-dropdown-label')).toContainText('QUARANTINE');
       await choose(page, dialog.locator('p-dropdown'), 'AVAILABLE');
+      const patched = page.waitForResponse(r => r.request().method() === 'PATCH' && /\/pharmacy\/stocks\/[^/]+\/status$/.test(r.url()));
       await dialog.getByRole('button', { name: 'Confirmer' }).click();
+      const res = await patched;
+      expect(res.status(), `PATCH statut du stock : ${await res.text()}`).toBe(200);
       await expect.poll(async () => (await api().stocks('PHARMACIST')).find(s => s.drugId === drug.id)?.status, { timeout: 15_000 }).toBe('AVAILABLE');
     });
   });
