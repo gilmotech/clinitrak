@@ -28,4 +28,11 @@ describe('canCreateInvoice', () => {
     login('ROLE_EXTERNAL', ['BILLING']);
     expect(canCreateInvoice()).toBeFalse();
   });
+
+  it('CTC_MANAGER et CTC_COORDINATOR avec le module BILLING : oui', () => {
+    login('ROLE_CTC_MANAGER', ['BILLING']);
+    expect(canCreateInvoice()).toBeTrue();
+    login('ROLE_CTC_COORDINATOR', ['BILLING']);
+    expect(canCreateInvoice()).toBeTrue();
+  });
 });

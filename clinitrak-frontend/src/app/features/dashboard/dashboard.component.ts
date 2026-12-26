@@ -510,7 +510,10 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     trend:      'Gestion financière',
     trendUp:    true,
     requiredRoles: [
+      SystemRole.CTC_MANAGER,
+      SystemRole.CTC_COORDINATOR,
       SystemRole.CTC_COFI,
+      SystemRole.CTC_PM,
       SystemRole.ADMIN_TENANT,
       SystemRole.SUPER_ADMIN,
     ],

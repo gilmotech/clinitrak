@@ -141,5 +141,6 @@ export function setAuthError(error: string): void {
  */
 export const canCreateInvoice = (): boolean =>
   hasModule(ModuleCode.BILLING) && hasAnyRole(
-    SystemRole.CTC_COFI, SystemRole.CTC_PM, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN,
+    SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.CTC_COFI, SystemRole.CTC_PM,
+    SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN,
     SystemRole.PHARMACIST, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR)();
