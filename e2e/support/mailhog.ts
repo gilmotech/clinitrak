@@ -32,16 +32,34 @@ function decodeQuotedPrintable(text: string): string {
 
 /** Décode un en-tête RFC 2047 (`=?UTF-8?Q?...?=` ou `=?UTF-8?B?...?=`), ex. un sujet accentué. */
 function decodeHeader(value: string): string {
-  return value.replace(/=\?([^?]+)\?([QqBb])\?([^?]*)\?=/g, (_m, _charset: string, kind: string, data: string) =>
+  // RFC 2047 : les blancs entre deux mots encodés adjacents sont ignorés (l'objet est coupé en plusieurs mots encodés)
+  return value.replace(/\?=\s+=\?/g, '?==?').replace(/=\?([^?]+)\?([QqBb])\?([^?]*)\?=/g, (_m, _charset: string, kind: string, data: string) =>
     kind.toUpperCase() === 'B'
       ? Buffer.from(data, 'base64').toString('utf8')
       : decodeQuotedPrintable(data.replace(/_/g, ' ')));
 }
 
+/**
+ * Décode le corps d'un message multipart : chaque partie dont l'en-tête annonce `quoted-printable` est décodée (retours à la
+ * ligne souples et `=XX` compris), les autres parties restent telles quelles. Sans cela un lien coupé par un retour souple
+ * (`=` en fin de ligne) ne serait pas retrouvé dans le texte.
+ */
+function decodeMultipart(body: string): string {
+  return body.split(/(?=^--[^\r\n]+\r?$)/m).map(part => {
+    const split = /\r?\n\r?\n/.exec(part);
+    if (!split) {
+      return part;
+    }
+    const head = part.slice(0, split.index);
+    const rest = part.slice(split.index + split[0].length);
+    return /Content-Transfer-Encoding:\s*quoted-printable/i.test(head) ? `${head}\n\n${decodeQuotedPrintable(rest)}` : part;
+  }).join('');
+}
+
 function toMessage(raw: RawMessage): MailMessage {
   const headers = raw.Content.Headers ?? {};
   const encoding = (headers['Content-Transfer-Encoding'] ?? [''])[0].toLowerCase();
-  const body = encoding.includes('quoted-printable') ? decodeQuotedPrintable(raw.Content.Body) : raw.Content.Body;
+  const body = encoding.includes('quoted-printable') ? decodeQuotedPrintable(raw.Content.Body) : decodeMultipart(raw.Content.Body);
   return {
     id: raw.ID,
     to: (raw.To ?? []).map(t => `${t.Mailbox}@${t.Domain}`.toLowerCase()),
