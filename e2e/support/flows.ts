@@ -1,7 +1,7 @@
 import { expect, Page } from '@playwright/test';
 import { api, isoDate } from './api';
 import { StudyRef } from './state';
-import { choose, dropdown, idFromUrl } from './ui';
+import { choose, clearSession, dropdown, idFromUrl } from './ui';
 
 /** Données saisies dans le formulaire de création d'étude. */
 export interface StudyInput {
@@ -145,4 +145,63 @@ export async function activeContract(info: { annotations: { type: string; descri
   const contract = { id: created.id, studyId: study.id, customer, amount: 10000 };
   saveState({ contract });
   return contract;
+}
+
+/** Compte du portail externe (vérifié) pour les scénarios qui déposent une demande. */
+export interface PortalAccount { email: string; password: string }
+
+/**
+ * Compte externe vérifié : celui du scénario A ; à défaut (fichier lancé seul), il est créé par l'API, vérifié par le
+ * lien du courriel (MailHog) et signalé dans le rapport.
+ */
+export async function portalAccount(info: { annotations: { type: string; description?: string }[] }): Promise<PortalAccount> {
+  const { loadState, runId, saveState } = await import('./state');
+  const { verificationToken, waitForMail } = await import('./mailhog');
+  const existing = loadState().portal;
+  if (existing) {
+    return existing;
+  }
+  const portal = { email: `sponsor.${runId()}@e2e.clinitrak.local`, password: `Sp0ns0r!${runId()}` };
+  await api().registerExternal({ email: portal.email, password: portal.password, firstName: 'Sophie', lastName: `Sponsor ${runId()}`, organization: 'Pharma E2E', role: 'COMPANY' });
+  const mail = await waitForMail({ to: portal.email }, 30_000);
+  const token = mail ? verificationToken(mail) : null;
+  expect(token, `Aucun courriel de vérification pour ${portal.email} dans MailHog (compte externe préparé par l'API)`).not.toBeNull();
+  await api().verifyExternal(token!);
+  info.annotations.push({ type: 'préparation', description: `Aucun compte du scénario A : compte externe ${portal.email} préparé par l'API` });
+  saveState({ portal });
+  return portal;
+}
+
+/**
+ * Dépose et soumet une demande NEW_STUDY par l'assistant `/exchange/submit` avec le compte externe donné, puis retourne
+ * son identifiant (lu dans la réponse de la création). La page est connectée et laissée sur le suivi.
+ */
+export async function submitNewStudyRequestViaUi(page: Page, portal: PortalAccount, title: string): Promise<string> {
+  await clearSession(page);
+  await page.goto('/exchange/login');
+  await page.locator('#email').fill(portal.email);
+  await page.locator('#password').fill(portal.password);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page).toHaveURL(/\/exchange\/tracking/);
+
+  await page.goto('/exchange/submit');
+  await page.getByText('Centre de Thérapie Cellulaire (CTC)').click();
+  await page.getByText('Nouvelle étude', { exact: true }).click();
+  await page.getByRole('button', { name: 'Suivant' }).click();
+  await page.locator('#title').fill(title);
+  await page.locator('#description').fill('Demande déposée par le portail externe (recette E2E).');
+  await page.getByRole('button', { name: 'Suivant' }).click();
+  await page.locator('#principalInvestigator').fill('Dr. Portail');
+  await page.locator('#institution').fill('Pharma E2E');
+  await page.getByRole('button', { name: 'Suivant' }).click();      // Documents
+  await page.getByRole('button', { name: 'Suivant' }).click();      // Déclarations
+  await page.getByRole('button', { name: 'Suivant' }).click();      // Récapitulatif
+  await expect(page.getByText(title)).toBeVisible();
+  const created = page.waitForResponse(r => r.request().method() === 'POST' && /\/api\/v1\/exchange\/requests$/.test(r.url()));
+  await page.getByRole('button', { name: 'Soumettre la demande' }).click();
+  const response = await created;
+  expect(response.status(), `Création de la demande : ${await response.text()}`).toBeLessThan(300);
+  const id = ((await response.json()) as { id: string }).id;
+  await expect(page).toHaveURL(/\/exchange\/tracking/);
+  return id;
 }

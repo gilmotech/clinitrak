@@ -33,6 +33,15 @@ export interface RunState {
     requestTitle?: string;
   };
   portalStudy?: StudyRef;
+  /** Scénario H : demande du portail prise en charge par CTC_COORDINATOR, attribuée à CE_SECRETARY, puis étude, contrat et facture. */
+  coordination?: {
+    requestId: string;
+    title: string;
+    assigneeId?: string;
+    study?: StudyRef;
+    contractId?: string;
+    invoiceId?: string;
+  };
   internalStudy?: StudyRef;
   /** Étude qui sert de point de départ au comité, au contrat, à la pharmacie. */
   flowStudy?: StudyRef;

@@ -20,7 +20,7 @@ export function isoDate(offsetDays = 0): string {
 
 export interface Session { token: string; userId: string; roles: string[]; }
 export interface StudyDto { id: string; studyNumber: string; title: string; currentStatus: string; currentStatusLabel: string; customFields?: Record<string, unknown> | null; }
-export interface ExchangeRequestDto { id: string; title: string; status: string; statusLabel: string; internalStudyId?: string | null; targetModule: string; requestType: string; }
+export interface ExchangeRequestDto { id: string; title: string; status: string; statusLabel: string; internalStudyId?: string | null; targetModule: string; requestType: string; assignedTo?: string | null; assignedToName?: string | null; }
 export interface ExternalLoginDto { accessToken: string; user: { id: string; email: string; verifiedEmail: boolean }; }
 export interface ReviewDto { id: string; studyId: string; ethicsNumber: string; decision: string; decisionLabel: string; }
 export interface ContractDto { id: string; studyId: string; status: string; statusLabel: string; amount: number; installments?: { position: number; dueDate: string; amount: number }[]; }
@@ -133,6 +133,11 @@ export class Api {
 
   setExchangeStatus(role: Role, id: string, status: string) {
     return this.call<ExchangeRequestDto>(role, 'PATCH', `/api/v1/exchange/internal/requests/${id}/status`, { data: { status } });
+  }
+
+  /** Attribue la demande à un utilisateur interne (`PUT /requests/{id}/assignee`). */
+  assignExchange(role: Role, id: string, userId: string) {
+    return this.call<ExchangeRequestDto>(role, 'PUT', `/api/v1/exchange/requests/${id}/assignee`, { data: { userId } });
   }
 
   linkExchangeStudy(role: Role, id: string, studyId: string) {

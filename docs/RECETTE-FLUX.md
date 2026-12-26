@@ -84,6 +84,15 @@ Une demande d'étude arrive **soit** du portail externe (2A), **soit** d'une sai
 3. **Documents** : filtre par champ personnalisé (sur la page chargée).
 4. **Portail externe** : champs personnalisés **ouverts aux externes** dans l'assistant de demande (à configurer à l'étape 1 en cochant un rôle externe) ; messagerie avec le personnel (`/exchange/messages/:id` côté sponsor, détail de la demande côté personnel).
 
+### Étape 9 — Coordination : prise en charge, attribution au comité, étude, contrat, facture (CTC_COORDINATOR, CE_SECRETARY) — scénario H
+1. **Demande** : un demandeur externe soumet une demande « Nouvelle étude » par le portail (`/exchange/submit`).
+2. **Prise en charge** : `CTC_COORDINATOR` ouvre `/exchange-requests`, la demande a « — » comme propriétaire ; dans le détail **Prendre en charge** : elle passe « En cours d'examen » et son propriétaire est le coordinateur (colonne « Propriétaire », case « Mes demandes »).
+3. **Attribution** : **Attribuer à…** (liste filtrable alimentée par `GET /api/v1/users/assignable`), choisir `CE_SECRETARY`, **Attribuer** : « Demande attribuée à … » ; un courriel d'attribution (lien vers la demande) arrive dans MailHog.
+4. **Comité restreint** : `CE_SECRETARY` ne voit dans `/exchange-requests` que les demandes qui lui sont attribuées (404 sur les autres), en lecture seule (ni « Prendre en charge », « Accepter », « Rejeter », « Demander des informations », « Attribuer à… » ni liaison d'étude) ; il peut écrire dans la messagerie.
+5. **Demandeur** : le suivi de la demande affiche « Votre interlocuteur : <nom> ».
+6. **Étude, contrat, facture** : `CTC_COORDINATOR` **Accepte**, crée l'étude liée (`/studies/new?fromRequest=…`), crée le contrat financier (`/ctc/financials`), saisit son plan, l'**Active** (bouton), puis crée une facture manuelle par `/billing/new`.
+7. **Droits (API)** : `CTC_COORDINATOR` reçoit 403 sur `DELETE /api/v1/ctc/financial-contracts/{id}` (réservé à `CTC_MANAGER`) ; `CE_SECRETARY` reçoit 403 sur `PATCH /api/v1/exchange/internal/requests/{id}/status`.
+
 ## 2. Points à surveiller (risques connus)
 
 - **Aucune migration n'a jamais tourné sur PostgreSQL** : le premier démarrage réel peut échouer sur une migration ; commencer par démarrer les services un à un et lire les logs Liquibase.
@@ -106,10 +115,11 @@ Installation et lancement : voir [`e2e/README.md`](../e2e/README.md). Une vidéo
 | 2A — Demande d'étude via le portail | `e2e/tests/02-demande-etude-portail.spec.ts` | A1 inscription + e-mail (MailHog) + page de vérification + connexion, A2 dépôt + suivi, A3 traitement par l'écran du personnel (prise en charge, message, acceptation), A4 création de l'étude depuis la demande, A5 liaison (automatique, sinon manuelle) + étape suivante, A6 soumission |
 | 2B — Demande d'étude interne | `e2e/tests/03-demande-etude-interne.spec.ts` | B1 création + soumission |
 | 3 et 4 — Comité d'éthique | `e2e/tests/04-comite-ethique.spec.ts` | C1.1 avis, C1.2 décision, C1.3 étude Approuvé puis En cours |
-| 5 — Dossier CTC et contrat | `e2e/tests/05-contrat-financier.spec.ts` | C2.1 dossier promoteur, C2.2 contrat, C2.3 plan, C2.4 activation (API) + avenant |
+| 5 — Dossier CTC et contrat | `e2e/tests/05-contrat-financier.spec.ts` | C2.1 dossier promoteur, C2.2 contrat, C2.3 plan, C2.4 activation (bouton « Activer ») + avenant |
 | 6 — Facturation | `e2e/tests/06-facturation.spec.ts` | C3.1 job batch → brouillon, C3.2 champ + émission, C3.3 PDF, C3.4 paiement + note de crédit, C3.5 profil d'export, C3.6 facture manuelle |
 | 7 — Pharmacie | `e2e/tests/07-pharmacie.spec.ts` | C4.1 médicament, C4.2 réception, C4.3 dispensation |
 | 8 — Recherche, filtre, exports | — (manuel) | — |
+| 9 — Coordination et attribution | `e2e/tests/08-coordinateur-attribution.spec.ts` | H1 dépôt du demandeur, H2 prise en charge (propriétaire, « Mes demandes »), H3 attribution à CE_SECRETARY + courriel MailHog, H4 comité en lecture seule + messagerie + demandes d'autrui invisibles, H5 « Votre interlocuteur », H6 acceptation + étude liée, H7 contrat + plan + « Activer », H8 facture manuelle, H9 refus 403 (API) |
 
-Les fichiers s'exécutent dans l'ordre 01 → 07 et partagent leurs données ; lancés seuls, ils préparent leurs prérequis par l'API (annotation « préparation » dans le rapport).
-Ce que les scénarios font **par l'API faute d'écran** : activation du contrat (C2.4) et déclenchement du job de brouillons (C3.1). Ailleurs l'API ne sert qu'à vérifier l'état obtenu par l'écran. Navigateur : Chrome du système (`E2E_BROWSER_CHANNEL`).
+Les fichiers s'exécutent dans l'ordre 01 → 08 et partagent leurs données ; lancés seuls, ils préparent leurs prérequis par l'API (annotation « préparation » dans le rapport).
+Ce que les scénarios font **par l'API faute d'écran** : le déclenchement du job de brouillons (C3.1) et la préparation des prérequis d'un fichier lancé seul. Ailleurs l'API ne sert qu'à vérifier l'état obtenu par l'écran. Navigateur : Chrome du système (`E2E_BROWSER_CHANNEL`).
