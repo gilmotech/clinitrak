@@ -49,6 +49,7 @@ public class AdminTenant extends BaseEntity {
      * <p>Contient les préférences avancées : format des numéros CE, timezone,
      * langue par défaut, quotas, fonctionnalités activées.
      */
+    @org.hibernate.annotations.ColumnTransformer(write = "?::jsonb")
     @Column(name = "configuration", columnDefinition = "jsonb")
     private String configuration;
 

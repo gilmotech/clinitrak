@@ -46,6 +46,7 @@ public class Tenant extends BaseEntity {
     private boolean active = true;
 
     /** Paramètres JSON spécifiques au tenant (timezone, locale, etc.). */
+    @org.hibernate.annotations.ColumnTransformer(write = "?::jsonb")
     @Column(name = "settings", columnDefinition = "jsonb")
     private String settings;
 }
