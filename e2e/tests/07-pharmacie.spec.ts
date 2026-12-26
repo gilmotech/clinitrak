@@ -79,8 +79,8 @@ test.describe('C4 — Pharmacie', () => {
       const dialog = page.getByRole('dialog', { name: 'Changer le statut du stock' });
       await expect(dialog).toBeVisible();
       // La valeur initiale (statut courant) est écrite dans la liste après l'ouverture : attendre qu'elle soit posée avant de choisir.
-      await expect(dialog.locator('.p-dropdown-label')).toContainText('QUARANTINE');
-      await choose(page, dialog.locator('p-dropdown'), 'AVAILABLE');
+      await expect(dialog.locator('.p-dropdown-label')).toContainText('Quarantaine');
+      await choose(page, dialog.locator('p-dropdown'), 'Disponible');
       const patched = page.waitForResponse(r => r.request().method() === 'PATCH' && /\/pharmacy\/stocks\/[^/]+\/status$/.test(r.url()));
       await dialog.getByRole('button', { name: 'Confirmer' }).click();
       const res = await patched;
