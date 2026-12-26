@@ -242,6 +242,8 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
       await expect(dialog).toBeVisible();
       await dialog.locator('label', { hasText: 'Client à facturer' }).locator('xpath=following-sibling::input').fill(customer);
       await dialog.locator('label', { hasText: 'TVA (%)' }).locator('xpath=following-sibling::input').fill('21');
+      // La première échéance est préremplie avec le montant du contrat après l'ouverture : attendre cette valeur avant de la remplacer.
+      await expect(dialog.locator('input[type="number"][step="0.01"]').first()).toHaveValue(String(AMOUNT));
       await dialog.getByPlaceholder('Libellé').first().fill('Acompte E2E');
       await dialog.locator('input[type="date"]').first().fill(isoDate(-1));
       await dialog.locator('input[type="number"][step="0.01"]').first().fill('5000');
