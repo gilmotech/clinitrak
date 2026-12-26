@@ -72,6 +72,14 @@ public class ExchangeRequest extends BaseEntity {
     @Column(name = "assigned_to_name", length = 200)
     private String assignedToName;
 
+    /** Utilisateur interne qui a attribué la demande (le responsable CTC qui la transmet) ; prévenu des avis du CE. */
+    @Column(name = "assigned_by")
+    private java.util.UUID assignedBy;
+
+    /** Nom affichable de l'auteur de l'attribution, figé à l'attribution. */
+    @Column(name = "assigned_by_name", length = 200)
+    private String assignedByName;
+
     /** Identifiant du tenant auquel appartient cette demande. */
     @Column(name = "tenant_id", nullable = false, length = 255)
     private String tenantId;

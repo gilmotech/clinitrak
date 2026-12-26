@@ -53,6 +53,9 @@ class ExchangeRequestServiceTest {
     @Mock
     private ExchangeTenants tenants;
 
+    @Mock
+    private be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository opinionRepository;
+
     @InjectMocks
     private ExchangeRequestService exchangeRequestService;
 

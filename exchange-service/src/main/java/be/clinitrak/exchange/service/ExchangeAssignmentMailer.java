@@ -82,4 +82,35 @@ public class ExchangeAssignmentMailer {
             log.warn("Notification d'attribution impossible ({})", e.getClass().getSimpleName());
         }
     }
+
+    /**
+     * Prévient le responsable CTC qui a transmis une demande qu'un avis du comité a été rendu. Aucun sens ni texte d'avis
+     * dans le message : seulement un lien. Asynchrone, sans propagation d'erreur.
+     *
+     * @param email       destinataire (jamais journalisé)
+     * @param displayName nom affiché, échappé en HTML
+     * @param requestId   demande concernée
+     */
+    @Async
+    public void sendOpinionReceived(String email, String displayName, UUID requestId) {
+        try {
+            String link = requestLink(requestId);
+            String name = displayName == null ? "" : displayName;
+            String text = "Bonjour " + name + ",\n\nLe comité d'éthique a rendu un avis sur une demande que vous lui avez transmise.\n"
+                + "Consultez-la ici : " + link + "\n";
+            String html = "<p>Bonjour " + HtmlUtils.htmlEscape(name) + ",</p>"
+                + "<p>Le comité d'éthique a rendu un avis sur une demande que vous lui avez transmise.</p>"
+                + "<p><a href=\"" + HtmlUtils.htmlEscape(link) + "\">Ouvrir la demande</a></p>";
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+            helper.setFrom(from);
+            helper.setTo(email);
+            helper.setSubject("CliniTrak — Avis du comité sur une demande d'échange");
+            helper.setText(text, html);
+            mailSender.send(message);
+            log.info("Notification d'avis envoyée pour la demande {}", requestId);
+        } catch (Exception e) {
+            log.warn("Notification d'avis impossible ({})", e.getClass().getSimpleName());
+        }
+    }
 }

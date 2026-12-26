@@ -104,7 +104,8 @@ class ExchangeTenantAttachmentTest {
                 && ((Collection<?>) i.getArgument(1)).contains(m.getTenantId())).toList());
 
         ExchangeTenants tenants = new ExchangeTenants(directory);
-        service = new ExchangeRequestService(requests, users, documents, mock(ExchangeRequestFields.class), tenants);
+        service = new ExchangeRequestService(requests, users, documents, mock(ExchangeRequestFields.class), tenants,
+            mock(be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository.class));
         messageService = new ExchangeMessageService(messages, requests, service, tenants);
     }
 

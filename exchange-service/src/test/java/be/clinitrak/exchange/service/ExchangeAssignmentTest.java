@@ -43,6 +43,7 @@ class ExchangeAssignmentTest {
     ExchangeRequestRepository requests = mock(ExchangeRequestRepository.class);
     ExchangeDocumentRepository documents = mock(ExchangeDocumentRepository.class);
     ExchangeRequestFields fields = mock(ExchangeRequestFields.class);
+    be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository opinionRepo = mock(be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository.class);
     ExchangeTenants tenants = mock(ExchangeTenants.class);
     InternalUserDirectory directory = mock(InternalUserDirectory.class);
     ExchangeAssignmentMailer mailer = mock(ExchangeAssignmentMailer.class);
@@ -56,7 +57,7 @@ class ExchangeAssignmentTest {
     @BeforeEach
     void setUp() {
         when(tenants.internal(TENANT.toString())).thenReturn(scope);
-        service = new ExchangeRequestService(requests, mock(ExternalUserRepository.class), documents, fields, tenants);
+        service = new ExchangeRequestService(requests, mock(ExternalUserRepository.class), documents, fields, tenants, opinionRepo);
         assignments = new ExchangeAssignmentService(service, directory, mailer, tenants);
         ExternalUser ext = new ExternalUser();
         ext.setFirstName("Eva");
@@ -132,7 +133,7 @@ class ExchangeAssignmentTest {
     @DisplayName("une demande en brouillon ne s'attribue pas (409)")
     void draftCannotBeAssigned() {
         request.setStatus(ExchangeStatus.DRAFT);
-        assertThatThrownBy(() -> service.assign(requestId, new Assignee(me, "Moi"), TENANT.toString()))
+        assertThatThrownBy(() -> service.assign(requestId, new Assignee(me, "Moi"), null, TENANT.toString()))
             .satisfies(e -> assertThat(((ExchangeException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
     }
 

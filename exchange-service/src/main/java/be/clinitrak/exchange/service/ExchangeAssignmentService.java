@@ -71,7 +71,8 @@ public class ExchangeAssignmentService {
             log.error("Validation de l'attribué impossible : {}", e.getMessage());
             throw new ExchangeException("Annuaire des utilisateurs indisponible", HttpStatus.SERVICE_UNAVAILABLE);
         }
-        ExchangeRequestResponse response = requests.assign(requestId, new Assignee(user.userId(), user.displayName()), tenantId);
+        ExchangeRequestResponse response = requests.assign(requestId, new Assignee(user.userId(), user.displayName()),
+            callerAsAssignee(callerId, tenantId).orElse(null), tenantId);
         if (!user.userId().equals(callerId) && user.email() != null && !user.email().isBlank()) {
             mailer.sendAssigned(user.email(), user.displayName(), requestId);
         }

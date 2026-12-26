@@ -25,4 +25,7 @@
     <!-- V4 : propriétaire interne d'une demande (assigned_to, assigned_to_name) -->
     <include file="V4__assignee.sql" relativeToChangelogFile="true"/>
 
+    <!-- V5 : avis officiels du CE sur une demande, et auteur de l'attribution -->
+    <include file="V5__opinions.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

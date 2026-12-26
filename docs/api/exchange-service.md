@@ -288,6 +288,16 @@ Attribue ou réattribue une demande soumise à un utilisateur interne. Rôles : 
 
 Corps : `{ "userId": "<UUID de l'utilisateur interne>" }`. Réponse 200 : la demande (`assignedTo`, `assignedToName`). Erreurs : 400 utilisateur inconnu, inactif ou d'un autre établissement ; 404 demande inconnue ; 409 demande en brouillon ; 503 annuaire des utilisateurs indisponible. L'attribué reçoit un courriel (lien vers `/exchange-requests/{id}`, sans titre ni donnée du demandeur) sauf s'il s'attribue lui-même la demande. « Prendre en charge » (`SUBMITTED` → `UNDER_REVIEW`) fait de l'appelant le propriétaire. Le demandeur externe voit `assignedToName` (jamais `assignedTo` ni l'e-mail). `CE_SECRETARY`/`CE_COORDINATOR` : `GET /internal/requests` ne renvoie que leurs demandes, et la messagerie interne (`GET`/`POST /internal/requests/{id}/messages`) leur est ouverte pour ces seules demandes (404 sinon).
 
+### Avis officiels du comité (`/api/v1/exchange/requests/{id}/opinions`)
+
+Flux : le responsable CTC prend la demande en charge puis la transmet au CE en l'attribuant (`PUT /requests/{id}/assignee`) à un secrétaire ou coordinateur CE, qui peut alors utiliser la messagerie et rendre des avis.
+
+- `POST` (201) : corps `{ "verdict": "FAVORABLE|UNFAVORABLE|COMPLEMENT_REQUIRED", "comment": "<obligatoire, 4000 car. max>" }`. Rôles : CE_SECRETARY / CE_COORDINATOR **attribués à la demande** (404 sinon), SUPER_ADMIN. 400 corps invalide ; 409 demande en brouillon, `ACCEPTED` ou `REJECTED`.
+- `GET` (200) : liste chronologique `[{ "id", "authorName", "verdict", "comment", "createdAt" }]`. Rôles : CTC_MANAGER, CTC_COORDINATOR, SUPER_ADMIN (toute demande du tenant), CE_SECRETARY / CE_COORDINATOR attribués (404 sinon).
+- Les avis sont immuables : un nouvel avis s'ajoute, l'historique est conservé.
+- `ExchangeRequestResponse` (interne) : `assignedBy`, `assignedByName`, `latestOpinionVerdict`, `opinionsCount`, `committeeOpinionReceived`. Vue externe : seulement `committeeOpinionReceived` (booléen) ; `latestOpinionVerdict` et `assignedBy*` sont `null`, `opinionsCount` vaut 0.
+- L'auteur de l'attribution est prévenu par courriel (lien seul) à la création d'un avis.
+
 ### PATCH /api/v1/exchange/internal/requests/{id}/link-study
 
 **Description** : Associe une étude CliniTrak à la demande externe (après acceptation).

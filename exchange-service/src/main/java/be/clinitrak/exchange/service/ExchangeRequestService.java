@@ -41,6 +41,7 @@ public class ExchangeRequestService {
     private final ExchangeDocumentRepository exchangeDocumentRepository;
     private final ExchangeRequestFields requestFields;
     private final ExchangeTenants tenants;
+    private final be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository opinions;
 
     /**
      * Transitions autorisées pour le traitement interne. DRAFT n'est jamais une cible (la soumission passe par
@@ -265,6 +266,8 @@ public class ExchangeRequestService {
         if (takingOver) {
             request.setAssignedTo(takeOver.userId());
             request.setAssignedToName(takeOver.displayName());
+            request.setAssignedBy(takeOver.userId());
+            request.setAssignedByName(takeOver.displayName());
         }
         ExchangeRequest saved = exchangeRequestRepository.save(request);
         log.info("Statut de la demande {} mis à jour : {}", id, status);
@@ -278,13 +281,14 @@ public class ExchangeRequestService {
      *
      * @param id       UUID de la demande
      * @param assignee nouveau propriétaire
+     * @param assignedBy auteur de l'attribution (prévenu des avis du CE) ; peut être null
      * @param tenantId identifiant du tenant
      * @return demande mise à jour
      * @throws ExchangeNotFoundException si la demande n'existe pas
      * @throws ExchangeException         409 si la demande est encore en brouillon
      */
     @Transactional
-    public ExchangeRequestResponse assign(UUID id, Assignee assignee, String tenantId) {
+    public ExchangeRequestResponse assign(UUID id, Assignee assignee, Assignee assignedBy, String tenantId) {
         ExchangeRequest request = exchangeRequestRepository
             .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
@@ -294,6 +298,8 @@ public class ExchangeRequestService {
         }
         request.setAssignedTo(assignee.userId());
         request.setAssignedToName(assignee.displayName());
+        request.setAssignedBy(assignedBy == null ? null : assignedBy.userId());
+        request.setAssignedByName(assignedBy == null ? null : assignedBy.displayName());
         ExchangeRequest saved = exchangeRequestRepository.save(request);
         log.info("Demande {} attribuée à l'utilisateur {}", id, assignee.userId());
         return toInternalResponse(saved, getDocumentResponses(saved.getId()));
@@ -421,6 +427,9 @@ public class ExchangeRequestService {
 
     private ExchangeRequestResponse toResponse(ExchangeRequest request, List<ExchangeDocumentResponse> documents,
                                                Map<String, Object> visibleCustomFields, boolean internal) {
+        long count = request.getId() == null ? 0L : opinions.countByRequest_IdAndDeletedFalse(request.getId());
+        java.util.Optional<be.clinitrak.exchange.domain.entity.ExchangeRequestOpinion> latest = internal && count > 0
+            ? opinions.findFirstByRequest_IdAndDeletedFalseOrderByCreatedAtDesc(request.getId()) : java.util.Optional.empty();
         ExternalUser user = request.getExternalUser();
         String userName = user != null
             ? user.getFirstName() + " " + user.getLastName()
@@ -448,7 +457,13 @@ public class ExchangeRequestService {
             visibleCustomFields,
             // Le demandeur externe ne voit que le nom du propriétaire, pas l'identifiant d'un compte interne
             internal ? request.getAssignedTo() : null,
-            request.getAssignedToName()
+            request.getAssignedToName(),
+            // Vue externe : jamais l'auteur de l'attribution, ni le sens ou le texte des avis, seulement qu'un avis existe
+            internal ? request.getAssignedBy() : null,
+            internal ? request.getAssignedByName() : null,
+            internal ? latest.map(o -> o.getVerdict()).orElse(null) : null,
+            internal ? count : 0L,
+            count > 0
         );
     }
 
