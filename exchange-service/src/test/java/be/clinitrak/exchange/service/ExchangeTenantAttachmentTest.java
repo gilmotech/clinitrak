@@ -105,7 +105,7 @@ class ExchangeTenantAttachmentTest {
 
         ExchangeTenants tenants = new ExchangeTenants(directory);
         service = new ExchangeRequestService(requests, users, documents, mock(ExchangeRequestFields.class), tenants,
-            mock(be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository.class));
+            mock(be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository.class), TestDestinations.service());
         messageService = new ExchangeMessageService(messages, requests, service, tenants);
     }
 

@@ -60,6 +60,7 @@ class ExchangeOpinionTest {
     UUID ce = UUID.randomUUID();
     UUID otherCe = UUID.randomUUID();
     UUID manager = UUID.randomUUID();
+    static final java.util.Set<String> ROLES = java.util.Set.of("ROLE_CE_SECRETARY");
 
     private static ExchangeDocumentRepository documentsRepo() {
         ExchangeDocumentRepository d = mock(ExchangeDocumentRepository.class);
@@ -72,9 +73,9 @@ class ExchangeOpinionTest {
         when(tenants.internal(TENANT.toString())).thenReturn(scope);
         when(tenants.external(anyString())).thenReturn(scope);
         requestService = new ExchangeRequestService(requests, mock(ExternalUserRepository.class), documentsRepo(),
-            fields, tenants, opinionRepo);
+            fields, tenants, opinionRepo, TestDestinations.service());
         ExchangeAssignmentService assignments = new ExchangeAssignmentService(requestService, directory, mailer, tenants);
-        service = new ExchangeOpinionService(requests, opinionRepo, tenants, assignments, directory, mailer);
+        service = new ExchangeOpinionService(requests, opinionRepo, tenants, assignments, directory, mailer, TestDestinations.service());
         ExternalUser ext = new ExternalUser();
         ext.setFirstName("Eva");
         ext.setLastName("Firme");
@@ -107,7 +108,7 @@ class ExchangeOpinionTest {
     @Test
     @DisplayName("l'attribué CE crée un avis ; l'auteur est nommé et l'émetteur de l'attribution est prévenu par lien seul")
     void assigneeCreatesOpinionAndSenderIsNotified() {
-        ExchangeOpinionResponse r = service.create(requestId, OpinionVerdict.FAVORABLE, "Dossier conforme", ce, false, TENANT.toString());
+        ExchangeOpinionResponse r = service.create(requestId, OpinionVerdict.FAVORABLE, "Dossier conforme", ce, false, ROLES, TENANT.toString());
 
         assertThat(r.authorName()).isEqualTo("Elise CE");
         assertThat(r.verdict()).isEqualTo(OpinionVerdict.FAVORABLE);
@@ -118,11 +119,11 @@ class ExchangeOpinionTest {
     @Test
     @DisplayName("un membre du CE non attribué reçoit un 404 (lecture comme écriture) et rien n'est enregistré")
     void notAssignedIsNotFound() {
-        assertThatThrownBy(() -> service.create(requestId, OpinionVerdict.FAVORABLE, "x", otherCe, false, TENANT.toString()))
+        assertThatThrownBy(() -> service.create(requestId, OpinionVerdict.FAVORABLE, "x", otherCe, false, ROLES, TENANT.toString()))
             .isInstanceOf(ExchangeNotFoundException.class);
-        assertThatThrownBy(() -> service.list(requestId, otherCe, false, TENANT.toString()))
+        assertThatThrownBy(() -> service.list(requestId, otherCe, false, ROLES, TENANT.toString()))
             .isInstanceOf(ExchangeNotFoundException.class);
-        assertThatThrownBy(() -> service.create(requestId, OpinionVerdict.FAVORABLE, "x", null, false, TENANT.toString()))
+        assertThatThrownBy(() -> service.create(requestId, OpinionVerdict.FAVORABLE, "x", null, false, ROLES, TENANT.toString()))
             .isInstanceOf(ExchangeNotFoundException.class);
         assertThat(store).isEmpty();
         verifyNoInteractions(mailer);
@@ -131,21 +132,21 @@ class ExchangeOpinionTest {
     @Test
     @DisplayName("demande adressée au comité : tout membre du CE rend un avis sans en être l'attribué ; une demande CTC reste réservée à l'attribué")
     void committeeQueueOpinionsAreOpenToCommittee() {
-        request.setDestination(be.clinitrak.exchange.domain.enums.ExchangeDestination.ETHICS_COMMITTEE);
+        request.setDestination("ETHICS_COMMITTEE");
         request.setAssignedTo(null);
-        service.create(requestId, OpinionVerdict.FAVORABLE, "Avis de la file", otherCe, false, TENANT.toString());
-        assertThat(service.list(requestId, otherCe, false, TENANT.toString())).hasSize(1);
+        service.create(requestId, OpinionVerdict.FAVORABLE, "Avis de la file", otherCe, false, ROLES, TENANT.toString());
+        assertThat(service.list(requestId, otherCe, false, ROLES, TENANT.toString())).hasSize(1);
 
         request.setStatus(ExchangeStatus.DRAFT);
-        assertThatThrownBy(() -> service.create(requestId, OpinionVerdict.FAVORABLE, "x", otherCe, false, TENANT.toString()))
+        assertThatThrownBy(() -> service.create(requestId, OpinionVerdict.FAVORABLE, "x", otherCe, false, ROLES, TENANT.toString()))
             .isInstanceOf(ExchangeNotFoundException.class);
     }
 
     @Test
     @DisplayName("SUPER_ADMIN peut rendre un avis sur toute demande ; le CTC lit sans être attribué")
     void superAdminAndCtcReadAny() {
-        service.create(requestId, OpinionVerdict.UNFAVORABLE, "Motif", UUID.randomUUID(), true, TENANT.toString());
-        assertThat(service.list(requestId, manager, true, TENANT.toString())).hasSize(1);
+        service.create(requestId, OpinionVerdict.UNFAVORABLE, "Motif", UUID.randomUUID(), true, ROLES, TENANT.toString());
+        assertThat(service.list(requestId, manager, true, ROLES, TENANT.toString())).hasSize(1);
     }
 
     @Test
@@ -153,22 +154,22 @@ class ExchangeOpinionTest {
     void closedStatusesConflict() {
         for (ExchangeStatus s : List.of(ExchangeStatus.DRAFT, ExchangeStatus.ACCEPTED, ExchangeStatus.REJECTED)) {
             request.setStatus(s);
-            assertThatThrownBy(() -> service.create(requestId, OpinionVerdict.FAVORABLE, "x", ce, false, TENANT.toString()))
+            assertThatThrownBy(() -> service.create(requestId, OpinionVerdict.FAVORABLE, "x", ce, false, ROLES, TENANT.toString()))
                 .isInstanceOf(ExchangeException.class)
                 .satisfies(e -> assertThat(((ExchangeException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
         }
         request.setStatus(ExchangeStatus.SUBMITTED);
-        service.create(requestId, OpinionVerdict.COMPLEMENT_REQUIRED, "Pièces manquantes", ce, false, TENANT.toString());
+        service.create(requestId, OpinionVerdict.COMPLEMENT_REQUIRED, "Pièces manquantes", ce, false, ROLES, TENANT.toString());
         assertThat(store).hasSize(1);
     }
 
     @Test
     @DisplayName("un nouvel avis s'ajoute à l'historique (ordre conservé, rien n'est remplacé ni supprimé)")
     void historyIsAppendOnly() {
-        service.create(requestId, OpinionVerdict.COMPLEMENT_REQUIRED, "Premier", ce, false, TENANT.toString());
-        service.create(requestId, OpinionVerdict.FAVORABLE, "Second", ce, false, TENANT.toString());
+        service.create(requestId, OpinionVerdict.COMPLEMENT_REQUIRED, "Premier", ce, false, ROLES, TENANT.toString());
+        service.create(requestId, OpinionVerdict.FAVORABLE, "Second", ce, false, ROLES, TENANT.toString());
 
-        assertThat(service.list(requestId, ce, false, TENANT.toString())).extracting(ExchangeOpinionResponse::comment)
+        assertThat(service.list(requestId, ce, false, ROLES, TENANT.toString())).extracting(ExchangeOpinionResponse::comment)
             .containsExactly("Premier", "Second");
         verify(opinionRepo, never()).delete(any());
         verify(opinionRepo, never()).deleteById(any());
@@ -179,7 +180,7 @@ class ExchangeOpinionTest {
     @DisplayName("auto-attribution : aucun courriel si l'auteur de l'avis est celui qui a transmis")
     void noMailWhenSenderIsAuthor() {
         request.setAssignedBy(ce);
-        service.create(requestId, OpinionVerdict.FAVORABLE, "x", ce, false, TENANT.toString());
+        service.create(requestId, OpinionVerdict.FAVORABLE, "x", ce, false, ROLES, TENANT.toString());
         verifyNoInteractions(mailer);
     }
 
@@ -190,7 +191,7 @@ class ExchangeOpinionTest {
         assertThat(before.opinionsCount()).isZero();
         assertThat(before.committeeOpinionReceived()).isFalse();
 
-        service.create(requestId, OpinionVerdict.UNFAVORABLE, "Texte confidentiel", ce, false, TENANT.toString());
+        service.create(requestId, OpinionVerdict.UNFAVORABLE, "Texte confidentiel", ce, false, ROLES, TENANT.toString());
 
         ExchangeRequestResponse internal = requestService.getAllForTenant(TENANT.toString()).get(0);
         assertThat(internal.latestOpinionVerdict()).isEqualTo(OpinionVerdict.UNFAVORABLE);
@@ -218,7 +219,7 @@ class ExchangeOpinionTest {
         String get = ExchangeOpinionController.class.getMethod("list", UUID.class, jakarta.servlet.http.HttpServletRequest.class,
             org.springframework.security.core.Authentication.class).getAnnotation(PreAuthorize.class).value();
         assertThat(post).contains("SUPER_ADMIN", "CE_SECRETARY", "CE_COORDINATOR").doesNotContain("CTC_MANAGER", "CTC_COORDINATOR", "CE_MEMBER");
-        assertThat(get).contains("CTC_MANAGER", "CTC_COORDINATOR", "SUPER_ADMIN", "CE_SECRETARY", "CE_COORDINATOR").doesNotContain("CE_MEMBER");
+        assertThat(get).contains("CTC_MANAGER", "CTC_COORDINATOR", "SUPER_ADMIN", "CE_SECRETARY", "CE_COORDINATOR").doesNotContain("EXTERNAL");
     }
 
     @Test

@@ -31,4 +31,7 @@
     <!-- V6 : destination de la demande (CTC par défaut, comité d'éthique) -->
     <include file="V6__destination.sql" relativeToChangelogFile="true"/>
 
+    <!-- V7 : destinations configurables par tenant -->
+    <include file="V7__destinations.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

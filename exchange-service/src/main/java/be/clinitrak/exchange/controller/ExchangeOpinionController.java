@@ -23,8 +23,8 @@ import java.util.UUID;
  * Avis officiels du comité d'éthique sur une demande d'échange transmise au CE (attribuée à un secrétaire ou coordinateur CE).
  *
  * <ul>
- *   <li>{@code POST}: CE_SECRETARY / CE_COORDINATOR s'ils sont l'attribué de la demande, et SUPER_ADMIN</li>
- *   <li>{@code GET}: CTC_MANAGER, CTC_COORDINATOR, SUPER_ADMIN (toute demande) ; CE_SECRETARY / CE_COORDINATOR (demandes qui leur sont attribuées)</li>
+ *   <li>{@code POST}: SUPER_ADMIN et les rôles de file (CE_SECRETARY, CE_COORDINATOR, PHARMACIST, ...) pour une demande de la file de leur destination ou qui leur est attribuée ; jamais CTC_MANAGER / CTC_COORDINATOR</li>
+ *   <li>{@code GET}: CTC_MANAGER, CTC_COORDINATOR, CE_MEMBER, SUPER_ADMIN (toute demande) ; les rôles de file pour les demandes qui les concernent</li>
  * </ul>
  * Une demande inconnue ou attribuée à quelqu'un d'autre est un 404, comme pour la messagerie.
  */
@@ -47,13 +47,13 @@ public class ExchangeOpinionController {
      * @return l'avis créé
      */
     @PostMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','CE_SECRETARY','CE_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','CE_SECRETARY','CE_COORDINATOR','CTC_DESK','CTC_CRA','CTC_PM','CTC_COFI','PHARMACIST','INVESTIGATOR')")
     @Operation(summary = "Rendre un avis officiel du comité",
         description = "404 si la demande n'est pas attribuée à l'appelant ; 409 si elle est en brouillon, acceptée ou rejetée")
     public ResponseEntity<ExchangeOpinionResponse> create(@PathVariable UUID id, @Valid @RequestBody ExchangeOpinionCreateRequest body,
                                                           HttpServletRequest request, Authentication auth) {
         return ResponseEntity.status(201).body(service.create(id, body.verdict(), body.comment(), callerUserId(request),
-            hasRole(auth, "ROLE_SUPER_ADMIN"), TenantContext.getTenantId()));
+            hasRole(auth, "ROLE_SUPER_ADMIN"), rolesOf(auth), TenantContext.getTenantId()));
     }
 
     /**
@@ -65,11 +65,16 @@ public class ExchangeOpinionController {
      * @return avis
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_SECRETARY','CE_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR','CTC_DESK','CTC_CRA','CTC_PM','CTC_COFI','PHARMACIST','INVESTIGATOR')")
     @Operation(summary = "Avis du comité sur une demande")
     public ResponseEntity<List<ExchangeOpinionResponse>> list(@PathVariable UUID id, HttpServletRequest request, Authentication auth) {
-        boolean any = hasRole(auth, "ROLE_CTC_MANAGER") || hasRole(auth, "ROLE_CTC_COORDINATOR") || hasRole(auth, "ROLE_SUPER_ADMIN");
-        return ResponseEntity.ok(service.list(id, callerUserId(request), any, TenantContext.getTenantId()));
+        boolean any = hasRole(auth, "ROLE_CTC_MANAGER") || hasRole(auth, "ROLE_CTC_COORDINATOR") || hasRole(auth, "ROLE_SUPER_ADMIN")
+            || hasRole(auth, "ROLE_CE_MEMBER");
+        return ResponseEntity.ok(service.list(id, callerUserId(request), any, rolesOf(auth), TenantContext.getTenantId()));
+    }
+
+    private static java.util.Set<String> rolesOf(Authentication auth) {
+        return auth.getAuthorities().stream().map(a -> a.getAuthority()).collect(java.util.stream.Collectors.toSet());
     }
 
     private static boolean hasRole(Authentication auth, String role) {

@@ -115,25 +115,27 @@ public class ExchangeAssignmentMailer {
     }
 
     /**
-     * Prévient un membre du secrétariat du comité qu'une demande est arrivée dans la file du CE. Lien seul : ni titre ni donnée du
-     * demandeur. Asynchrone, sans propagation d'erreur.
+     * Prévient un destinataire qu'une demande est arrivée dans la file de sa destination. Lien et libellé de la destination seulement :
+     * ni titre ni donnée du demandeur. Asynchrone, sans propagation d'erreur.
      *
      * @param email     destinataire (jamais journalisé)
      * @param requestId demande
+     * @param destinationLabel libellé de la destination
      */
     @Async
-    public void sendCommitteeRequestArrived(String email, UUID requestId) {
+    public void sendQueueRequestArrived(String email, UUID requestId, String destinationLabel) {
         try {
             String link = requestLink(requestId);
-            String text = "Bonjour,\n\nUne nouvelle demande d'échange est arrivée dans la file du comité d'éthique sur CliniTrak.\n"
+            String dest = destinationLabel == null ? "" : destinationLabel;
+            String text = "Bonjour,\n\nUne nouvelle demande d'échange est arrivée dans la file « " + dest + " » sur CliniTrak.\n"
                 + "Ouvrez-la ici : " + link + "\n";
-            String html = "<p>Bonjour,</p><p>Une nouvelle demande d'échange est arrivée dans la file du comité d'éthique sur CliniTrak.</p>"
+            String html = "<p>Bonjour,</p><p>Une nouvelle demande d'échange est arrivée dans la file « " + HtmlUtils.htmlEscape(dest) + " » sur CliniTrak.</p>"
                 + "<p><a href=\"" + HtmlUtils.htmlEscape(link) + "\">Ouvrir la demande</a></p>";
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
             helper.setFrom(from);
             helper.setTo(email);
-            helper.setSubject("CliniTrak — Nouvelle demande pour le comité d'éthique");
+            helper.setSubject("CliniTrak — Nouvelle demande d'échange à traiter");
             helper.setText(text, html);
             mailSender.send(message);
             log.info("Notification de nouvelle demande envoyée pour la demande {}", requestId);

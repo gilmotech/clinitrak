@@ -3,7 +3,6 @@ package be.clinitrak.exchange.service;
 import be.clinitrak.exchange.domain.entity.ExchangeDocument;
 import be.clinitrak.exchange.domain.entity.ExchangeRequest;
 import be.clinitrak.exchange.domain.entity.ExternalUser;
-import be.clinitrak.exchange.domain.enums.ExchangeDestination;
 import be.clinitrak.exchange.domain.enums.ExchangeStatus;
 import be.clinitrak.exchange.domain.repository.ExchangeDocumentRepository;
 import be.clinitrak.exchange.domain.repository.ExchangeRequestRepository;
@@ -43,6 +42,7 @@ public class ExchangeRequestService {
     private final ExchangeRequestFields requestFields;
     private final ExchangeTenants tenants;
     private final be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository opinions;
+    private final ExchangeDestinationService destinations;
 
     /**
      * Transitions autorisées pour le traitement interne. DRAFT n'est jamais une cible (la soumission passe par
@@ -85,7 +85,7 @@ public class ExchangeRequestService {
         ExchangeRequest request = new ExchangeRequest();
         request.setExternalUser(user);
         request.setTargetModule(req.targetModule());
-        request.setDestination(req.destination() != null ? req.destination() : ExchangeDestination.CTC);
+        request.setDestination(destinations.resolveForCreate(req.destination(), tenantId));
         request.setRequestType(req.requestType());
         request.setTitle(req.title());
         request.setDescription(req.description());
@@ -308,46 +308,53 @@ public class ExchangeRequestService {
     }
 
     /**
-     * Vue du personnel CE (CE_SECRETARY, CE_COORDINATOR) : la file commune des demandes adressées au comité d'éthique (soumises,
-     * hors brouillon) et, pour les demandes du CTC, uniquement celles qui lui sont attribuées.
+     * Vue d'un utilisateur interne à accès restreint : la file commune de chaque destination dont un de ses rôles est destinataire
+     * (demandes soumises, hors brouillons) et, pour les autres destinations, uniquement les demandes qui lui sont attribuées.
      *
      * @param tenantId identifiant du tenant
-     * @param userId   utilisateur du CE
+     * @param userId   utilisateur
+     * @param roles    ses rôles (préfixe {@code ROLE_})
      * @return demandes visibles par lui
      */
     @Transactional(readOnly = true)
-    public List<ExchangeRequestResponse> getVisibleToCommittee(String tenantId, UUID userId) {
+    public List<ExchangeRequestResponse> getVisibleToQueue(String tenantId, UUID userId, Set<String> roles) {
+        TenantScope scope = tenants.internal(tenantId);
+        Map<String, Set<String>> queues = destinations.rolesByCode(scope.canonicalId());
         return exchangeRequestRepository
-            .findByTenantIdInAndDeletedFalse(tenants.internal(tenantId).acceptedIds())
+            .findByTenantIdInAndDeletedFalse(scope.acceptedIds())
             .stream()
-            .filter(r -> committeeCanSee(r, userId))
+            .filter(r -> canSee(r, userId, roles, queues))
             .map(r -> toInternalResponse(r, getDocumentResponses(r.getId())))
             .toList();
     }
 
-    /** La demande est dans la file commune du comité : adressée au CE et déjà soumise. */
-    static boolean inCommitteeQueue(ExchangeRequest r) {
-        return r.getDestination() == ExchangeDestination.ETHICS_COMMITTEE && r.getStatus() != ExchangeStatus.DRAFT;
+    /** La demande est dans la file commune de l'appelant : soumise, et destination dont un de ses rôles est destinataire. */
+    static boolean inQueue(ExchangeRequest r, Set<String> roles, Map<String, Set<String>> queues) {
+        return r.getStatus() != ExchangeStatus.DRAFT
+            && !java.util.Collections.disjoint(queues.getOrDefault(r.getDestination(), Set.of()), roles);
     }
 
-    /** Le personnel CE voit la file du comité et, pour le CTC, ce qui lui est attribué. */
-    static boolean committeeCanSee(ExchangeRequest r, UUID userId) {
-        return inCommitteeQueue(r) || (userId != null && userId.equals(r.getAssignedTo()));
+    /** Un utilisateur restreint voit la file de ses destinations et ce qui lui est attribué. */
+    static boolean canSee(ExchangeRequest r, UUID userId, Set<String> roles, Map<String, Set<String>> queues) {
+        return inQueue(r, roles, queues) || (userId != null && userId.equals(r.getAssignedTo()));
     }
 
     /**
-     * Exige que la demande soit visible du personnel CE (file du comité ou attribuée à l'utilisateur). Inconnue ou invisible : 404.
+     * Exige que la demande soit visible de l'utilisateur restreint (file de sa destination ou attribuée à lui). Sinon : 404.
      *
      * @param id       demande
      * @param tenantId identifiant du tenant
-     * @param userId   utilisateur du CE
-     * @throws ExchangeNotFoundException si la demande n'existe pas ou n'est pas visible de lui
+     * @param userId   utilisateur
+     * @param roles    ses rôles
+     * @throws ExchangeNotFoundException si la demande n'existe pas ou ne lui est pas visible
      */
     @Transactional(readOnly = true)
-    public void requireCommitteeAccess(UUID id, String tenantId, UUID userId) {
+    public void requireQueueAccess(UUID id, String tenantId, UUID userId, Set<String> roles) {
+        TenantScope scope = tenants.internal(tenantId);
+        Map<String, Set<String>> queues = destinations.rolesByCode(scope.canonicalId());
         boolean visible = exchangeRequestRepository
-            .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
-            .map(r -> committeeCanSee(r, userId))
+            .findByIdAndTenantIdInAndDeletedFalse(id, scope.acceptedIds())
+            .map(r -> canSee(r, userId, roles, queues))
             .orElse(false);
         if (!visible) {
             throw new ExchangeNotFoundException("Demande d'échange", id);
@@ -355,24 +362,28 @@ public class ExchangeRequestService {
     }
 
     /**
-     * Exige que le personnel CE puisse <b>traiter</b> la demande (statut, lien à une étude) : seulement dans la file du comité.
-     * Une demande du CTC reste en lecture, messagerie et avis : 403 si elle lui est attribuée, 404 sinon.
+     * Exige que l'utilisateur restreint puisse <b>traiter</b> la demande (statut, lien à une étude) : seulement dans la file de sa
+     * destination. Une demande d'une autre destination qui lui est attribuée reste en lecture, messagerie et avis : 403 ; si elle
+     * ne lui est pas visible : 404.
      *
      * @param id       demande
      * @param tenantId identifiant du tenant
-     * @param userId   utilisateur du CE
-     * @throws ExchangeNotFoundException si la demande n'existe pas ou n'est pas visible de lui
-     * @throws ExchangeException         403 si la demande est adressée au CTC
+     * @param userId   utilisateur
+     * @param roles    ses rôles
+     * @throws ExchangeNotFoundException si la demande n'existe pas ou ne lui est pas visible
+     * @throws ExchangeException         403 si elle n'est pas dans la file de ses destinations
      */
     @Transactional(readOnly = true)
-    public void requireCommitteeProcessing(UUID id, String tenantId, UUID userId) {
+    public void requireQueueProcessing(UUID id, String tenantId, UUID userId, Set<String> roles) {
+        TenantScope scope = tenants.internal(tenantId);
+        Map<String, Set<String>> queues = destinations.rolesByCode(scope.canonicalId());
         ExchangeRequest r = exchangeRequestRepository
-            .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
-            .filter(x -> committeeCanSee(x, userId))
+            .findByIdAndTenantIdInAndDeletedFalse(id, scope.acceptedIds())
+            .filter(x -> canSee(x, userId, roles, queues))
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
-        if (!inCommitteeQueue(r)) {
-            throw new ExchangeException("Cette demande est adressée au CTC : le comité peut la lire, y écrire et rendre un avis, "
-                + "mais pas la traiter", org.springframework.http.HttpStatus.FORBIDDEN);
+        if (!inQueue(r, roles, queues)) {
+            throw new ExchangeException("Cette demande est adressée à une autre destination : lecture, messagerie et avis "
+                + "seulement, pas de traitement", org.springframework.http.HttpStatus.FORBIDDEN);
         }
     }
 
@@ -498,7 +509,8 @@ public class ExchangeRequestService {
             internal ? latest.map(o -> o.getVerdict()).orElse(null) : null,
             internal ? count : 0L,
             count > 0,
-            request.getDestination()
+            request.getDestination(),
+            destinations.labelOf(request.getTenantId(), request.getDestination())
         );
     }
 

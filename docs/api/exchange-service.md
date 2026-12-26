@@ -288,16 +288,29 @@ Attribue ou réattribue une demande soumise à un utilisateur interne. Rôles : 
 
 Corps : `{ "userId": "<UUID de l'utilisateur interne>" }`. Réponse 200 : la demande (`assignedTo`, `assignedToName`). Erreurs : 400 utilisateur inconnu, inactif ou d'un autre établissement ; 404 demande inconnue ; 409 demande en brouillon ; 503 annuaire des utilisateurs indisponible. L'attribué reçoit un courriel (lien vers `/exchange-requests/{id}`, sans titre ni donnée du demandeur) sauf s'il s'attribue lui-même la demande. « Prendre en charge » (`SUBMITTED` → `UNDER_REVIEW`) fait de l'appelant le propriétaire. Le demandeur externe voit `assignedToName` (jamais `assignedTo` ni l'e-mail). `CE_SECRETARY`/`CE_COORDINATOR` : `GET /internal/requests` ne renvoie que leurs demandes, et la messagerie interne (`GET`/`POST /internal/requests/{id}/messages`) leur est ouverte pour ces seules demandes (404 sinon).
 
-### Destination d'une demande (`destination`)
+### Destinations d'échange (configurables par tenant)
 
-`POST /api/v1/exchange/requests` accepte `"destination": "CTC" | "ETHICS_COMMITTEE"` (absent = `CTC`). La valeur est renvoyée dans toutes les vues (`ExchangeRequestResponse.destination`) et ne change plus. Demande `ETHICS_COMMITTEE` soumise = file commune du comité : `CE_SECRETARY` / `CE_COORDINATOR` la voient toute, la prennent en charge, changent son statut, écrivent dans la messagerie, rendent des avis et la lient à une étude existante (`PATCH /internal/requests/{id}/link-study`, facultatif, sans création d'étude). Demande `CTC` : le CE ne voit que celles qui lui sont attribuées (lecture, messagerie, avis) ; statut et lien renvoient 403. Les secrétaires CE actifs reçoivent un courriel (lien seul) à la soumission d'une demande `ETHICS_COMMITTEE`.
+Chaque tenant dispose de destinations : `CTC` (défaut, non désactivable), `ETHICS_COMMITTEE`, `PHARMACY`, `BILLING` (les deux dernières inactives tant que l'administrateur ne les ouvre pas), plus celles qu'il crée. Elles sont créées au premier accès du tenant.
+
+| Méthode | Chemin | Rôles | Rôle |
+|---|---|---|---|
+| GET | `/api/v1/exchange/destinations` | tout utilisateur authentifié (externe : en-tête `X-Tenant-ID`) | destinations **actives** : `[{ "code", "label", "description" }]`, dans l'ordre d'affichage, sans rôles internes |
+| GET | `/api/v1/exchange/admin/destinations` | ADMIN_TENANT, SUPER_ADMIN | toutes : `[{ "id", "code", "label", "description", "recipientRoles": ["ROLE_..."], "active", "sortOrder" }]` |
+| POST | `/api/v1/exchange/admin/destinations` | idem | crée (201) : `{ "code": "^[A-Z][A-Z0-9_]{1,49}$", "label", "description?", "recipientRoles": [...], "sortOrder?", "active?" }` ; 409 code existant ; 400 rôle refusé |
+| PUT | `/api/v1/exchange/admin/destinations/{id}` | idem | modifie `{ "label", "description?", "recipientRoles", "sortOrder", "active" }` (le code ne change pas) ; 409 si on désactive CTC ; 404 hors tenant |
+
+Rôles destinataires acceptés (préfixe `ROLE_` facultatif) : CTC_MANAGER, CTC_COORDINATOR, CE_MEMBER, CE_SECRETARY, CE_COORDINATOR, CTC_DESK, CTC_CRA, CTC_PM, CTC_COFI, PHARMACIST, INVESTIGATOR. Jamais SUPER_ADMIN, ADMIN_TENANT ni EXTERNAL. Il n'y a pas de suppression : une destination se désactive (elle n'est plus proposée, ses demandes restent traitables).
+
+`POST /api/v1/exchange/requests` accepte `"destination": "<code>"` (absent = `CTC`, inconnu ou inactif = 400). Toutes les vues de demande renvoient `destination` (code) et `destinationLabel`, non modifiables après création.
+
+Visibilité et droits : une demande soumise (hors brouillon) d'une destination est la file commune des utilisateurs dont un rôle figure dans ses `recipientRoles` : ils la voient dans `GET /internal/requests`, la prennent en charge (SUBMITTED vers UNDER_REVIEW, qui les attribue), changent son statut, écrivent dans la messagerie, rendent des avis et la lient à une étude (`PATCH /internal/requests/{id}/link-study`, uniquement après `ACCEPTED`). Un rôle hors file ne voit que les demandes qui lui sont attribuées (lecture, messagerie, avis ; statut et lien : 403). CTC_MANAGER, CTC_COORDINATOR, CE_MEMBER et SUPER_ADMIN gardent l'accès à toutes les destinations ; l'(ré)attribution reste réservée à CTC_MANAGER, CTC_COORDINATOR et SUPER_ADMIN ; la création d'étude reste réservée au CTC. À la soumission, chaque utilisateur actif d'un rôle destinataire reçoit un courriel (lien et libellé de la destination seulement, un seul par utilisateur).
 
 ### Avis officiels du comité (`/api/v1/exchange/requests/{id}/opinions`)
 
 Flux : le responsable CTC prend la demande en charge puis la transmet au CE en l'attribuant (`PUT /requests/{id}/assignee`) à un secrétaire ou coordinateur CE, qui peut alors utiliser la messagerie et rendre des avis.
 
-- `POST` (201) : corps `{ "verdict": "FAVORABLE|UNFAVORABLE|COMPLEMENT_REQUIRED", "comment": "<obligatoire, 4000 car. max>" }`. Rôles : CE_SECRETARY / CE_COORDINATOR **pour une demande de leur file (`ETHICS_COMMITTEE`) ou qui leur est attribuée** (404 sinon), SUPER_ADMIN. 400 corps invalide ; 409 demande en brouillon, `ACCEPTED` ou `REJECTED`.
-- `GET` (200) : liste chronologique `[{ "id", "authorName", "verdict", "comment", "createdAt" }]`. Rôles : CTC_MANAGER, CTC_COORDINATOR, SUPER_ADMIN (toute demande du tenant), CE_SECRETARY / CE_COORDINATOR (file du comité ou demandes attribuées ; 404 sinon).
+- `POST` (201) : corps `{ "verdict": "FAVORABLE|UNFAVORABLE|COMPLEMENT_REQUIRED", "comment": "<obligatoire, 4000 car. max>" }`. Rôles : SUPER_ADMIN et les rôles de file (CE_SECRETARY, CE_COORDINATOR, PHARMACIST, CTC_COFI, CTC_DESK, CTC_CRA, CTC_PM, INVESTIGATOR) **pour une demande de la file de leur destination ou qui leur est attribuée** (404 sinon) ; jamais CTC_MANAGER / CTC_COORDINATOR. 400 corps invalide ; 409 demande en brouillon, `ACCEPTED` ou `REJECTED`.
+- `GET` (200) : liste chronologique `[{ "id", "authorName", "verdict", "comment", "createdAt" }]`. Rôles : CTC_MANAGER, CTC_COORDINATOR, SUPER_ADMIN (toute demande du tenant), CE_MEMBER, et les rôles de file (file de leur destination ou demandes attribuées ; 404 sinon).
 - Les avis sont immuables : un nouvel avis s'ajoute, l'historique est conservé.
 - `ExchangeRequestResponse` (interne) : `assignedBy`, `assignedByName`, `latestOpinionVerdict`, `opinionsCount`, `committeeOpinionReceived`. Vue externe : seulement `committeeOpinionReceived` (booléen) ; `latestOpinionVerdict` et `assignedBy*` sont `null`, `opinionsCount` vaut 0.
 - L'auteur de l'attribution est prévenu par courriel (lien seul) à la création d'un avis.

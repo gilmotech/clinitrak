@@ -223,6 +223,41 @@ configure_billing_settings() {
   fi
 }
 
+# ── 3 bis. Destinations d'échange ────────────────────────────────────────────
+# Pharmacie et facturation sont inactives par défaut : on les ouvre au portail pour la recette. Idempotent : rien n'est écrit si
+# elles sont déjà actives.
+configure_exchange_destinations() {
+  log_step "Destinations d'échange du tenant ${TENANT_SLUG}"
+  local code id body
+  api GET /api/v1/exchange/admin/destinations "" "${ADMIN_TOKEN}"
+  if [ "${HTTP_STATUS}" != "200" ]; then
+    log_warn "destinations non lisibles (HTTP ${HTTP_STATUS}) : module EXCHANGE actif ? $(problem_detail)"
+    FAILURES=$((FAILURES + 1))
+    return 0
+  fi
+  local list="${HTTP_BODY}"
+  for code in PHARMACY BILLING; do
+    if jq -e --arg c "${code}" '.[] | select(.code == $c and .active)' <<<"${list}" >/dev/null; then
+      log_info "destination ${code} déjà active"
+      continue
+    fi
+    id="$(jq -r --arg c "${code}" '.[] | select(.code == $c) | .id' <<<"${list}")"
+    body="$(jq -c --arg c "${code}" '.[] | select(.code == $c) | {label, description, recipientRoles, sortOrder, active: true}' <<<"${list}")"
+    if [ -z "${id}" ]; then
+      log_warn "destination ${code} introuvable"
+      FAILURES=$((FAILURES + 1))
+      continue
+    fi
+    api PUT "/api/v1/exchange/admin/destinations/${id}" "${body}" "${ADMIN_TOKEN}"
+    if [ "${HTTP_STATUS}" = "200" ]; then
+      log_ok "destination ${code} activée"
+    else
+      log_err "destination ${code} refusée (HTTP ${HTTP_STATUS}) : $(problem_detail)"
+      FAILURES=$((FAILURES + 1))
+    fi
+  done
+}
+
 # ── 4. Vérification par connexion réelle ─────────────────────────────────────
 declare -A LOGIN_STATUS=()
 ACCOUNTS_JSON="{}"
@@ -341,6 +376,7 @@ resolve_tenant
 activate_modules
 create_accounts
 configure_billing_settings
+configure_exchange_destinations
 verify_accounts
 write_generated_files
 print_table

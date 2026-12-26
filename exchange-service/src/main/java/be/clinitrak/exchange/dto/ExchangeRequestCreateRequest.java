@@ -1,6 +1,5 @@
 package be.clinitrak.exchange.dto;
 
-import be.clinitrak.exchange.domain.enums.ExchangeDestination;
 import be.clinitrak.exchange.domain.enums.ExchangeRequestType;
 import be.clinitrak.exchange.domain.enums.TargetModule;
 import jakarta.validation.constraints.NotBlank;
@@ -15,7 +14,7 @@ import java.util.Map;
  * @param requestType   type de demande
  * @param title         titre court de la demande
  * @param description   description détaillée (facultatif)
- * @param destination   destination : {@code CTC} ou {@code ETHICS_COMMITTEE} (comité d'éthique) ; absente = {@code CTC}
+ * @param destination   destination : code d'une destination active du tenant (voir {@code GET /destinations}) ; absente = {@code CTC}
  * @param customFields  valeurs des champs configurables (clé du champ → valeur), facultatif ; seuls les champs que
  *                      l'administrateur a explicitement ouverts à l'écriture pour le rôle externe de l'appelant sont acceptés
  */
@@ -25,7 +24,7 @@ public record ExchangeRequestCreateRequest(
     @NotBlank String title,
     String description,
     Map<String, Object> customFields,
-    ExchangeDestination destination
+    @jakarta.validation.constraints.Size(max = 50) String destination
 ) {
 
     /**

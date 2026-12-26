@@ -56,6 +56,9 @@ class ExchangeRequestServiceTest {
     @Mock
     private be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository opinionRepository;
 
+    @Mock(strictness = Mock.Strictness.LENIENT)
+    private ExchangeDestinationService destinationService;
+
     @InjectMocks
     private ExchangeRequestService exchangeRequestService;
 
@@ -69,6 +72,8 @@ class ExchangeRequestServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.when(destinationService.resolveForCreate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString())).thenReturn("CTC");
+        org.mockito.Mockito.when(destinationService.labelOf(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("CTC");
         externalUser = new ExternalUser();
         externalUser.setEmail("investigator@pharma.com");
         externalUser.setFirstName("Jean");

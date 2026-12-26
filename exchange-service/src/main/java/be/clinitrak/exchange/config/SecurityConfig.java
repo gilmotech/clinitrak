@@ -78,7 +78,8 @@ public class SecurityConfig {
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 // CE_SECRETARY / CE_COORDINATOR : lecture et messagerie des demandes qui leur sont attribuées (contrôleur)
                 .requestMatchers("/api/v1/exchange/internal/**")
-                    .hasAnyRole("CTC_MANAGER", "CTC_COORDINATOR", "SUPER_ADMIN", "CE_MEMBER", "CE_SECRETARY", "CE_COORDINATOR")
+                    .hasAnyRole("CTC_MANAGER", "CTC_COORDINATOR", "SUPER_ADMIN", "CE_MEMBER", "CE_SECRETARY", "CE_COORDINATOR",
+                        "CTC_DESK", "CTC_CRA", "CTC_PM", "CTC_COFI", "PHARMACIST", "INVESTIGATOR")
                 // Administration du rattachement des anciennes données (tenant du jeton de l'appelant uniquement)
                 .requestMatchers("/api/v1/exchange/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN_TENANT")
                 // API générique des champs configurables (définitions + valeurs) : personnel interne uniquement. Elle ne sait

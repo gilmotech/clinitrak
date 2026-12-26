@@ -45,6 +45,7 @@ public class ExchangeOpinionService {
     private final ExchangeAssignmentService assignments;
     private final InternalUserDirectory directory;
     private final ExchangeAssignmentMailer mailer;
+    private final ExchangeDestinationService destinations;
 
     /**
      * Enregistre un avis. Réservé au propriétaire de la demande (membre du CE) ou, avec {@code anyRequest}, à un SUPER_ADMIN.
@@ -54,6 +55,7 @@ public class ExchangeOpinionService {
      * @param comment    motivation
      * @param callerId   auteur (claim {@code userId})
      * @param anyRequest vrai pour un SUPER_ADMIN (pas de contrôle de propriété)
+     * @param roles      rôles de l'appelant (file de sa destination)
      * @param tenantId   tenant du jeton
      * @return l'avis créé
      * @throws ExchangeNotFoundException si la demande n'existe pas ou n'est pas attribuée à l'appelant
@@ -61,9 +63,9 @@ public class ExchangeOpinionService {
      */
     @Transactional
     public ExchangeOpinionResponse create(UUID requestId, OpinionVerdict verdict, String comment, UUID callerId,
-                                          boolean anyRequest, String tenantId) {
+                                          boolean anyRequest, Set<String> roles, String tenantId) {
         TenantScope scope = tenants.internal(tenantId);
-        ExchangeRequest request = visibleRequest(requestId, callerId, anyRequest, scope);
+        ExchangeRequest request = visibleRequest(requestId, callerId, anyRequest, roles, scope);
         if (CLOSED_FOR_OPINIONS.contains(request.getStatus())) {
             throw new ExchangeException("Aucun avis ne peut être rendu sur une demande en brouillon, acceptée ou rejetée (statut : "
                 + request.getStatus() + ")", HttpStatus.CONFLICT);
@@ -87,23 +89,24 @@ public class ExchangeOpinionService {
      *
      * @param requestId  demande
      * @param callerId   appelant (claim {@code userId})
-     * @param anyRequest vrai pour le CTC et SUPER_ADMIN (toute demande du tenant) ; faux pour le CE (demandes attribuées seulement)
+     * @param anyRequest vrai pour le CTC et SUPER_ADMIN (toute demande du tenant) ; faux pour les autres (file de leur destination, ou attribuées)
+     * @param roles      rôles de l'appelant
      * @param tenantId   tenant du jeton
      * @return avis
      * @throws ExchangeNotFoundException si la demande n'existe pas ou, pour le CE, n'est pas attribuée à l'appelant
      */
     @Transactional(readOnly = true)
-    public List<ExchangeOpinionResponse> list(UUID requestId, UUID callerId, boolean anyRequest, String tenantId) {
+    public List<ExchangeOpinionResponse> list(UUID requestId, UUID callerId, boolean anyRequest, Set<String> roles, String tenantId) {
         TenantScope scope = tenants.internal(tenantId);
-        visibleRequest(requestId, callerId, anyRequest, scope);
+        visibleRequest(requestId, callerId, anyRequest, roles, scope);
         return opinions.findByRequest_IdAndTenantIdInAndDeletedFalseOrderByCreatedAtAsc(requestId, scope.acceptedIds())
             .stream().map(this::toResponse).toList();
     }
 
-    private ExchangeRequest visibleRequest(UUID requestId, UUID callerId, boolean anyRequest, TenantScope scope) {
+    private ExchangeRequest visibleRequest(UUID requestId, UUID callerId, boolean anyRequest, Set<String> roles, TenantScope scope) {
         ExchangeRequest request = requests.findByIdAndTenantIdInAndDeletedFalse(requestId, scope.acceptedIds())
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", requestId));
-        if (!anyRequest && !ExchangeRequestService.committeeCanSee(request, callerId)) {
+        if (!anyRequest && !ExchangeRequestService.canSee(request, callerId, roles, destinations.rolesByCode(scope.canonicalId()))) {
             throw new ExchangeNotFoundException("Demande d'échange", requestId);
         }
         return request;

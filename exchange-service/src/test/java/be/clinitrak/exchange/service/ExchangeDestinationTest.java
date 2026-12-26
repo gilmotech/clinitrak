@@ -2,7 +2,6 @@ package be.clinitrak.exchange.service;
 
 import be.clinitrak.exchange.domain.entity.ExchangeRequest;
 import be.clinitrak.exchange.domain.entity.ExternalUser;
-import be.clinitrak.exchange.domain.enums.ExchangeDestination;
 import be.clinitrak.exchange.domain.enums.ExchangeRequestType;
 import be.clinitrak.exchange.domain.enums.ExchangeStatus;
 import be.clinitrak.exchange.domain.enums.TargetModule;
@@ -49,6 +48,8 @@ class ExchangeDestinationTest {
     ExchangeRequestService service;
     ExternalUser ext;
     UUID extId = UUID.randomUUID();
+    static final java.util.Set<String> CE = java.util.Set.of("ROLE_CE_SECRETARY");
+    static final java.util.Set<String> PHARMA = java.util.Set.of("ROLE_PHARMACIST");
     UUID ce = UUID.randomUUID();
     UUID otherCe = UUID.randomUUID();
     ExchangeRequest ctcRequest;
@@ -62,7 +63,7 @@ class ExchangeDestinationTest {
         when(tenants.external(anyString())).thenReturn(scope);
         ExchangeDocumentRepository docs = mock(ExchangeDocumentRepository.class);
         when(docs.findByRequest_IdAndDeletedFalse(any())).thenReturn(List.of());
-        service = new ExchangeRequestService(requests, users, docs, fields, tenants, mock(ExchangeRequestOpinionRepository.class));
+        service = new ExchangeRequestService(requests, users, docs, fields, tenants, mock(ExchangeRequestOpinionRepository.class), TestDestinations.service());
         ext = new ExternalUser();
         ext.setFirstName("Eva");
         ext.setLastName("Firme");
@@ -70,8 +71,8 @@ class ExchangeDestinationTest {
         id.setAccessible(true);
         id.set(ext, extId);
         when(users.findById(extId)).thenReturn(Optional.of(ext));
-        ctcRequest = build(ctcId, ExchangeDestination.CTC, ExchangeStatus.SUBMITTED);
-        committeeRequest = build(committeeId, ExchangeDestination.ETHICS_COMMITTEE, ExchangeStatus.SUBMITTED);
+        ctcRequest = build(ctcId, "CTC", ExchangeStatus.SUBMITTED);
+        committeeRequest = build(committeeId, "ETHICS_COMMITTEE", ExchangeStatus.SUBMITTED);
         when(requests.findByTenantIdInAndDeletedFalse(scope.acceptedIds())).thenAnswer(i -> List.of(ctcRequest, committeeRequest));
         when(requests.findByIdAndTenantIdInAndDeletedFalse(ctcId, scope.acceptedIds())).thenReturn(Optional.of(ctcRequest));
         when(requests.findByIdAndTenantIdInAndDeletedFalse(committeeId, scope.acceptedIds())).thenReturn(Optional.of(committeeRequest));
@@ -82,7 +83,7 @@ class ExchangeDestinationTest {
         when(fields.externalRoles()).thenReturn(java.util.Set.of());
     }
 
-    private ExchangeRequest build(UUID id, ExchangeDestination destination, ExchangeStatus status) {
+    private ExchangeRequest build(UUID id, String destination, ExchangeStatus status) {
         ExchangeRequest r = new ExchangeRequest();
         r.setId(id);
         r.setExternalUser(ext);
@@ -96,24 +97,24 @@ class ExchangeDestinationTest {
     @DisplayName("création : destination demandée conservée, CTC par défaut quand elle est absente")
     void createKeepsDestination() {
         ExchangeRequestResponse committee = service.create(new ExchangeRequestCreateRequest(TargetModule.CE, ExchangeRequestType.NEW_STUDY,
-            "t", "d", null, ExchangeDestination.ETHICS_COMMITTEE), extId, TENANT.toString());
+            "t", "d", null, "ETHICS_COMMITTEE"), extId, TENANT.toString());
         ExchangeRequestResponse legacy = service.create(new ExchangeRequestCreateRequest(TargetModule.CE, ExchangeRequestType.NEW_STUDY,
             "t", "d"), extId, TENANT.toString());
 
-        assertThat(committee.destination()).isEqualTo(ExchangeDestination.ETHICS_COMMITTEE);
-        assertThat(legacy.destination()).isEqualTo(ExchangeDestination.CTC);
+        assertThat(committee.destination()).isEqualTo("ETHICS_COMMITTEE");
+        assertThat(legacy.destination()).isEqualTo("CTC");
     }
 
     @Test
     @DisplayName("liste du CE : toute la file du comité soumise, mais seulement ses demandes attribuées côté CTC")
     void committeeListFiltering() {
-        List<ExchangeRequestResponse> list = service.getVisibleToCommittee(TENANT.toString(), ce);
+        List<ExchangeRequestResponse> list = service.getVisibleToQueue(TENANT.toString(), ce, CE);
         assertThat(list).extracting(ExchangeRequestResponse::id).containsExactly(committeeId);
 
         ctcRequest.setAssignedTo(ce);
-        assertThat(service.getVisibleToCommittee(TENANT.toString(), ce)).extracting(ExchangeRequestResponse::id)
+        assertThat(service.getVisibleToQueue(TENANT.toString(), ce, CE)).extracting(ExchangeRequestResponse::id)
             .containsExactlyInAnyOrder(committeeId, ctcId);
-        assertThat(service.getVisibleToCommittee(TENANT.toString(), otherCe)).extracting(ExchangeRequestResponse::id)
+        assertThat(service.getVisibleToQueue(TENANT.toString(), otherCe, CE)).extracting(ExchangeRequestResponse::id)
             .containsExactly(committeeId);
     }
 
@@ -121,24 +122,24 @@ class ExchangeDestinationTest {
     @DisplayName("un brouillon adressé au comité n'est pas dans sa file")
     void draftNotInQueue() {
         committeeRequest.setStatus(ExchangeStatus.DRAFT);
-        assertThat(service.getVisibleToCommittee(TENANT.toString(), ce)).isEmpty();
-        assertThatThrownBy(() -> service.requireCommitteeAccess(committeeId, TENANT.toString(), ce))
+        assertThat(service.getVisibleToQueue(TENANT.toString(), ce, CE)).isEmpty();
+        assertThatThrownBy(() -> service.requireQueueAccess(committeeId, TENANT.toString(), ce, CE))
             .isInstanceOf(ExchangeNotFoundException.class);
     }
 
     @Test
     @DisplayName("traitement par le CE : autorisé dans sa file ; sur une demande CTC, 403 si attribuée à lui et 404 sinon")
     void committeeProcessingRules() {
-        service.requireCommitteeProcessing(committeeId, TENANT.toString(), ce);
+        service.requireQueueProcessing(committeeId, TENANT.toString(), ce, CE);
 
-        assertThatThrownBy(() -> service.requireCommitteeProcessing(ctcId, TENANT.toString(), ce))
+        assertThatThrownBy(() -> service.requireQueueProcessing(ctcId, TENANT.toString(), ce, CE))
             .isInstanceOf(ExchangeNotFoundException.class);
         ctcRequest.setAssignedTo(ce);
-        assertThatThrownBy(() -> service.requireCommitteeProcessing(ctcId, TENANT.toString(), ce))
+        assertThatThrownBy(() -> service.requireQueueProcessing(ctcId, TENANT.toString(), ce, CE))
             .isInstanceOf(ExchangeException.class)
             .satisfies(e -> assertThat(((ExchangeException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
         // lecture / messagerie / avis restent permis sur la demande CTC attribuée
-        service.requireCommitteeAccess(ctcId, TENANT.toString(), ce);
+        service.requireQueueAccess(ctcId, TENANT.toString(), ce, CE);
     }
 
     @Test
@@ -155,26 +156,43 @@ class ExchangeDestinationTest {
     @DisplayName("la destination est exposée aux deux vues et non modifiable (colonne non modifiable)")
     void destinationExposedAndImmutable() throws Exception {
         assertThat(service.getAllForTenant(TENANT.toString())).extracting(ExchangeRequestResponse::destination)
-            .containsExactly(ExchangeDestination.CTC, ExchangeDestination.ETHICS_COMMITTEE);
+            .containsExactly("CTC", "ETHICS_COMMITTEE");
         var column = ExchangeRequest.class.getDeclaredField("destination").getAnnotation(jakarta.persistence.Column.class);
         assertThat(column.updatable()).isFalse();
     }
 
     @Test
-    @DisplayName("notification de soumission : chaque secrétaire CE actif reçoit un lien, un échec de l'annuaire ne propage rien")
-    void notifiesSecretaries() {
+    @DisplayName("file d'une autre destination : la pharmacie voit PHARMACY, pas ETHICS_COMMITTEE ; le CE ne voit pas PHARMACY")
+    void queuesAreGeneric() {
+        ExchangeRequest pharmacy = build(UUID.randomUUID(), "PHARMACY", ExchangeStatus.SUBMITTED);
+        when(requests.findByTenantIdInAndDeletedFalse(scope.acceptedIds()))
+            .thenAnswer(i -> List.of(ctcRequest, committeeRequest, pharmacy));
+        assertThat(service.getVisibleToQueue(TENANT.toString(), otherCe, PHARMA)).extracting(ExchangeRequestResponse::destination)
+            .containsExactly("PHARMACY");
+        assertThat(service.getVisibleToQueue(TENANT.toString(), ce, CE)).extracting(ExchangeRequestResponse::destination)
+            .containsExactly("ETHICS_COMMITTEE");
+        pharmacy.setStatus(ExchangeStatus.DRAFT);
+        assertThat(service.getVisibleToQueue(TENANT.toString(), otherCe, PHARMA)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("notification de soumission : chaque destinataire actif des rôles de la file reçoit un seul lien, même avec deux rôles ; un échec ne propage rien")
+    void notifiesQueueWithoutDuplicates() {
         InternalUserDirectory directory = mock(InternalUserDirectory.class);
         ExchangeAssignmentMailer mailer = mock(ExchangeAssignmentMailer.class);
-        ExchangeCommitteeNotifier notifier = new ExchangeCommitteeNotifier(directory, mailer);
+        ExchangeQueueNotifier notifier = new ExchangeQueueNotifier(directory, TestDestinations.service(), mailer);
+        UUID both = UUID.randomUUID();
         when(directory.recipients(TENANT, "ROLE_CE_SECRETARY"))
-            .thenReturn(List.of(new Recipient(ce, "a@h.be"), new Recipient(otherCe, "b@h.be"), new Recipient(UUID.randomUUID(), " ")));
+            .thenReturn(List.of(new Recipient(both, "a@h.be"), new Recipient(UUID.randomUUID(), " ")));
+        when(directory.recipients(TENANT, "ROLE_CE_COORDINATOR"))
+            .thenReturn(List.of(new Recipient(both, "a@h.be"), new Recipient(otherCe, "b@h.be")));
 
-        notifier.notifyNewRequest(committeeId, TENANT);
-        verify(mailer).sendCommitteeRequestArrived("a@h.be", committeeId);
-        verify(mailer).sendCommitteeRequestArrived("b@h.be", committeeId);
+        notifier.notifyNewRequest(committeeId, TENANT, "ETHICS_COMMITTEE", "Comité d'éthique");
+        verify(mailer).sendQueueRequestArrived("a@h.be", committeeId, "Comité d'éthique");
+        verify(mailer).sendQueueRequestArrived("b@h.be", committeeId, "Comité d'éthique");
         verifyNoMoreInteractions(mailer);
 
-        when(directory.recipients(TENANT, "ROLE_CE_SECRETARY")).thenThrow(new IllegalStateException("down"));
-        notifier.notifyNewRequest(committeeId, TENANT);   // ne lève rien
+        when(directory.recipients(any(), anyString())).thenThrow(new IllegalStateException("down"));
+        notifier.notifyNewRequest(committeeId, TENANT, "ETHICS_COMMITTEE", "x");   // ne lève rien
     }
 }

@@ -6,7 +6,7 @@ import be.clinitrak.exchange.dto.*;
 import be.clinitrak.exchange.security.ExchangeJwtService;
 import be.clinitrak.exchange.security.JwtService;
 import be.clinitrak.exchange.service.ExchangeAssignmentService;
-import be.clinitrak.exchange.service.ExchangeCommitteeNotifier;
+import be.clinitrak.exchange.service.ExchangeQueueNotifier;
 import be.clinitrak.exchange.service.ExchangeMessageService;
 import be.clinitrak.exchange.service.ExchangeRequestService;
 import be.clinitrak.exchange.tenant.TenantContext;
@@ -49,7 +49,7 @@ public class ExchangeRequestController {
     private final ExchangeJwtService exchangeJwtService;
     private final JwtService jwtService;
     private final ExchangeAssignmentService assignmentService;
-    private final ExchangeCommitteeNotifier committeeNotifier;
+    private final ExchangeQueueNotifier queueNotifier;
     private final be.clinitrak.exchange.tenant.ExchangeTenants tenantDirectory;
 
     // =========================================================================
@@ -116,9 +116,7 @@ public class ExchangeRequestController {
         UUID externalUserId = extractExternalUserId(request);
         String tenantId = resolveTenantId(request);
         ExchangeRequestResponse submitted = exchangeRequestService.submit(id, externalUserId, tenantId);
-        if (submitted.destination() == be.clinitrak.exchange.domain.enums.ExchangeDestination.ETHICS_COMMITTEE) {
-            committeeNotifier.notifyNewRequest(submitted.id(), tenantIdsForNotification(tenantId));
-        }
+        queueNotifier.notifyNewRequest(submitted.id(), tenantIdsForNotification(tenantId), submitted.destination(), submitted.destinationLabel());
         return ResponseEntity.ok(submitted);
     }
 
@@ -167,7 +165,7 @@ public class ExchangeRequestController {
      * @return liste de toutes les demandes du tenant
      */
     @GetMapping("/internal/requests")
-    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR','CTC_DESK','CTC_CRA','CTC_PM','CTC_COFI','PHARMACIST','INVESTIGATOR')")
     @Operation(summary = "Demandes d'échange (interne)",
         description = "CE_SECRETARY et CE_COORDINATOR : la file commune des demandes adressées au comité (destination ETHICS_COMMITTEE, "
             + "soumises) et, pour le CTC, uniquement les demandes qui leur sont attribuées")
@@ -175,9 +173,9 @@ public class ExchangeRequestController {
         org.springframework.security.core.Authentication auth, HttpServletRequest request
     ) {
         String tenantId = TenantContext.getTenantId();
-        if (isCeRestricted(auth)) {
+        if (isQueueRestricted(auth)) {
             UUID me = callerUserId(request);
-            return ResponseEntity.ok(me == null ? List.of() : exchangeRequestService.getVisibleToCommittee(tenantId, me));
+            return ResponseEntity.ok(me == null ? List.of() : exchangeRequestService.getVisibleToQueue(tenantId, me, rolesOf(auth)));
         }
         return ResponseEntity.ok(exchangeRequestService.getAllForTenant(tenantId));
     }
@@ -190,7 +188,7 @@ public class ExchangeRequestController {
      * @return demande mise à jour
      */
     @PatchMapping("/internal/requests/{id}/status")
-    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR','CTC_DESK','CTC_CRA','CTC_PM','CTC_COFI','PHARMACIST','INVESTIGATOR')")
     @Operation(summary = "Changer le statut d'une demande (interne)",
         description = "SUBMITTED → UNDER_REVIEW (prise en charge) fait de l'appelant le propriétaire de la demande. "
             + "CE_SECRETARY et CE_COORDINATOR : uniquement pour les demandes de destination ETHICS_COMMITTEE (403 pour le CTC)")
@@ -201,7 +199,7 @@ public class ExchangeRequestController {
         org.springframework.security.core.Authentication auth
     ) {
         String tenantId = TenantContext.getTenantId();
-        requireCommitteeQueueIfCeRestricted(auth, request, id);
+        requireQueueProcessingIfRestricted(auth, request, id);
         ExchangeRequestService.Assignee caller = body.status() == ExchangeStatus.UNDER_REVIEW
             ? assignmentService.callerAsAssignee(callerUserId(request), tenantId).orElse(null)
             : null;
@@ -236,7 +234,7 @@ public class ExchangeRequestController {
      * @return demande mise à jour
      */
     @PatchMapping("/internal/requests/{id}/link-study")
-    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR','CTC_DESK','CTC_CRA','CTC_PM','CTC_COFI','PHARMACIST','INVESTIGATOR')")
     @Operation(summary = "Lier une demande à une étude existante",
         description = "Lien facultatif, sans création d'étude. CE_SECRETARY et CE_COORDINATOR : uniquement pour les demandes de destination ETHICS_COMMITTEE")
     public ResponseEntity<ExchangeRequestResponse> linkStudy(
@@ -246,7 +244,7 @@ public class ExchangeRequestController {
         org.springframework.security.core.Authentication auth
     ) {
         String tenantId = TenantContext.getTenantId();
-        requireCommitteeQueueIfCeRestricted(auth, request, id);
+        requireQueueProcessingIfRestricted(auth, request, id);
         return ResponseEntity.ok(exchangeRequestService.linkStudy(id, body.studyId(), tenantId));
     }
 
@@ -257,12 +255,12 @@ public class ExchangeRequestController {
      * @return messages chronologiques
      */
     @GetMapping("/internal/requests/{id}/messages")
-    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR','CTC_DESK','CTC_CRA','CTC_PM','CTC_COFI','PHARMACIST','INVESTIGATOR')")
     @Operation(summary = "Messages d'une demande (interne)")
     public ResponseEntity<List<ExchangeMessageResponse>> getInternalMessages(
         @PathVariable UUID id, org.springframework.security.core.Authentication auth, HttpServletRequest request
     ) {
-        requireOwnerIfCeRestricted(auth, request, id);
+        requireOwnerIfRestricted(auth, request, id);
         return ResponseEntity.ok(exchangeMessageService.getByRequest(id, TenantContext.getTenantId()));
     }
 
@@ -275,7 +273,7 @@ public class ExchangeRequestController {
      * @return message créé
      */
     @PostMapping("/internal/requests/{id}/messages")
-    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('CTC_MANAGER','CTC_COORDINATOR','SUPER_ADMIN','CE_MEMBER','CE_SECRETARY','CE_COORDINATOR','CTC_DESK','CTC_CRA','CTC_PM','CTC_COFI','PHARMACIST','INVESTIGATOR')")
     @Operation(summary = "Répondre dans une demande (interne)", description = "409 si la demande est en brouillon ou clôturée")
     public ResponseEntity<ExchangeMessageResponse> sendInternalMessage(
         @PathVariable UUID id,
@@ -283,7 +281,7 @@ public class ExchangeRequestController {
         org.springframework.security.core.Authentication auth,
         HttpServletRequest httpRequest
     ) {
-        requireOwnerIfCeRestricted(auth, httpRequest, id);
+        requireOwnerIfRestricted(auth, httpRequest, id);
         return ResponseEntity.ok(exchangeMessageService.sendMessage(id, auth.getName(), SenderType.INTERNAL,
             req.content(), TenantContext.getTenantId()));
     }
@@ -298,35 +296,36 @@ public class ExchangeRequestController {
     }
 
     /** Rôles du personnel CE à accès restreint (lecture et messagerie, demandes attribuées seulement). */
-    private static final java.util.Set<String> CE_RESTRICTED = java.util.Set.of("ROLE_CE_SECRETARY", "ROLE_CE_COORDINATOR");
-    /** Rôles à accès complet : s'ils sont cumulés avec un rôle CE, la restriction ne s'applique pas. */
+    /** Rôles à accès complet à toutes les destinations (lecture, messagerie, traitement). Les autres rôles internes sont restreints à leur file. */
     private static final java.util.Set<String> FULL_ACCESS =
         java.util.Set.of("ROLE_CTC_MANAGER", "ROLE_CTC_COORDINATOR", "ROLE_SUPER_ADMIN", "ROLE_CE_MEMBER");
 
-    /**
-     * @param auth authentification de l'appelant
-     * @return vrai si l'appelant n'a que des rôles CE restreints (CE_SECRETARY / CE_COORDINATOR)
-     */
-    private static boolean isCeRestricted(org.springframework.security.core.Authentication auth) {
-        java.util.Set<String> roles = auth.getAuthorities().stream()
-            .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+    private static java.util.Set<String> rolesOf(org.springframework.security.core.Authentication auth) {
+        return auth.getAuthorities().stream().map(org.springframework.security.core.GrantedAuthority::getAuthority)
             .collect(java.util.stream.Collectors.toSet());
-        return roles.stream().anyMatch(CE_RESTRICTED::contains) && roles.stream().noneMatch(FULL_ACCESS::contains);
     }
 
-    /** Un rôle CE restreint ne traite (statut, lien à une étude) que la file du comité : 404 si invisible, 403 si adressée au CTC. */
-    private void requireCommitteeQueueIfCeRestricted(org.springframework.security.core.Authentication auth,
-                                                     HttpServletRequest request, UUID requestId) {
-        if (isCeRestricted(auth)) {
-            exchangeRequestService.requireCommitteeProcessing(requestId, TenantContext.getTenantId(), callerUserId(request));
+    /**
+     * @param auth authentification de l'appelant
+     * @return vrai si l'appelant n'a aucun rôle à accès complet : il ne voit que la file de ses destinations et ce qui lui est attribué
+     */
+    private static boolean isQueueRestricted(org.springframework.security.core.Authentication auth) {
+        return rolesOf(auth).stream().noneMatch(FULL_ACCESS::contains);
+    }
+
+    /** Un rôle restreint ne traite (statut, lien à une étude) que la file de sa destination : 404 si invisible, 403 sinon. */
+    private void requireQueueProcessingIfRestricted(org.springframework.security.core.Authentication auth,
+                                                    HttpServletRequest request, UUID requestId) {
+        if (isQueueRestricted(auth)) {
+            exchangeRequestService.requireQueueProcessing(requestId, TenantContext.getTenantId(), callerUserId(request), rolesOf(auth));
         }
     }
 
-    /** Refuse (404) l'accès d'un rôle CE restreint à une demande qui n'est ni dans la file du comité ni attribuée à lui. */
-    private void requireOwnerIfCeRestricted(org.springframework.security.core.Authentication auth,
-                                            HttpServletRequest request, UUID requestId) {
-        if (isCeRestricted(auth)) {
-            exchangeRequestService.requireCommitteeAccess(requestId, TenantContext.getTenantId(), callerUserId(request));
+    /** Refuse (404) l'accès d'un rôle restreint à une demande qui n'est ni dans sa file ni attribuée à lui. */
+    private void requireOwnerIfRestricted(org.springframework.security.core.Authentication auth,
+                                          HttpServletRequest request, UUID requestId) {
+        if (isQueueRestricted(auth)) {
+            exchangeRequestService.requireQueueAccess(requestId, TenantContext.getTenantId(), callerUserId(request), rolesOf(auth));
         }
     }
 

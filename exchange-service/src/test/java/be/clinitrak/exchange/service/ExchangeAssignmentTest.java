@@ -43,6 +43,7 @@ class ExchangeAssignmentTest {
     ExchangeRequestRepository requests = mock(ExchangeRequestRepository.class);
     ExchangeDocumentRepository documents = mock(ExchangeDocumentRepository.class);
     ExchangeRequestFields fields = mock(ExchangeRequestFields.class);
+    static final java.util.Set<String> CE_ROLES = java.util.Set.of("ROLE_CE_SECRETARY");
     be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository opinionRepo = mock(be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository.class);
     ExchangeTenants tenants = mock(ExchangeTenants.class);
     InternalUserDirectory directory = mock(InternalUserDirectory.class);
@@ -57,7 +58,7 @@ class ExchangeAssignmentTest {
     @BeforeEach
     void setUp() {
         when(tenants.internal(TENANT.toString())).thenReturn(scope);
-        service = new ExchangeRequestService(requests, mock(ExternalUserRepository.class), documents, fields, tenants, opinionRepo);
+        service = new ExchangeRequestService(requests, mock(ExternalUserRepository.class), documents, fields, tenants, opinionRepo, TestDestinations.service());
         assignments = new ExchangeAssignmentService(service, directory, mailer, tenants);
         ExternalUser ext = new ExternalUser();
         ext.setFirstName("Eva");
@@ -153,16 +154,16 @@ class ExchangeAssignmentTest {
     @Test
     @DisplayName("liste et accès restreints : seules les demandes attribuées à l'utilisateur sont visibles, le reste est un 404")
     void ceRestrictedVisibility() {
-        assertThat(service.getVisibleToCommittee(TENANT.toString(), me)).isEmpty();
-        assertThatThrownBy(() -> service.requireCommitteeAccess(requestId, TENANT.toString(), me))
+        assertThat(service.getVisibleToQueue(TENANT.toString(), me, CE_ROLES)).isEmpty();
+        assertThatThrownBy(() -> service.requireQueueAccess(requestId, TENANT.toString(), me, CE_ROLES))
             .isInstanceOf(ExchangeNotFoundException.class);
 
         request.setAssignedTo(me);
-        assertThat(service.getVisibleToCommittee(TENANT.toString(), me)).hasSize(1);
-        service.requireCommitteeAccess(requestId, TENANT.toString(), me);
-        assertThatThrownBy(() -> service.requireCommitteeAccess(requestId, TENANT.toString(), colleague))
+        assertThat(service.getVisibleToQueue(TENANT.toString(), me, CE_ROLES)).hasSize(1);
+        service.requireQueueAccess(requestId, TENANT.toString(), me, CE_ROLES);
+        assertThatThrownBy(() -> service.requireQueueAccess(requestId, TENANT.toString(), colleague, CE_ROLES))
             .isInstanceOf(ExchangeNotFoundException.class);
-        assertThatThrownBy(() -> service.requireCommitteeAccess(requestId, TENANT.toString(), null))
+        assertThatThrownBy(() -> service.requireQueueAccess(requestId, TENANT.toString(), null, CE_ROLES))
             .isInstanceOf(ExchangeNotFoundException.class);
     }
 

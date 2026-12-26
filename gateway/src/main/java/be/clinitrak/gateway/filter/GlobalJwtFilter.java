@@ -226,7 +226,7 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
     }
 
     /**
-     * Chemins que les utilisateurs externes (jeton distinct, ADR-002) appellent : uniquement les demandes du portail.
+     * Chemins que les utilisateurs externes (jeton distinct, ADR-002) appellent : les demandes du portail et la liste des destinations ({@code /destinations}).
      * Les chemins internes d'exchange ({@code /internal}, {@code /admin}, {@code /field-definitions},
      * {@code /custom-values}) exigent toujours un jeton interne valide.
      *
@@ -234,7 +234,8 @@ public class GlobalJwtFilter implements GlobalFilter, Ordered {
      * @return vrai si le chemin est réservé aux demandes du portail externe
      */
     static boolean isExternalPortalPath(String path) {
-        return path != null && (path.equals("/api/v1/exchange/requests") || path.startsWith("/api/v1/exchange/requests/"));
+        return path != null && (path.equals("/api/v1/exchange/requests") || path.startsWith("/api/v1/exchange/requests/")
+            || path.equals("/api/v1/exchange/destinations"));
     }
 
     /**

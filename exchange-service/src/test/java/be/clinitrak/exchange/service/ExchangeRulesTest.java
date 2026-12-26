@@ -58,7 +58,7 @@ class ExchangeRulesTest {
         lenient().when(tenants.external(TENANT)).thenReturn(scope);
         lenient().when(tenants.internal(TENANT)).thenReturn(scope);
         requestService = new ExchangeRequestService(requests, users, documents, mock(ExchangeRequestFields.class), tenants,
-            mock(be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository.class));
+            mock(be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository.class), TestDestinations.service());
         messageService = new ExchangeMessageService(messages, requests, requestService, tenants);
         owner = mock(ExternalUser.class);
         lenient().when(owner.getId()).thenReturn(ownerId);

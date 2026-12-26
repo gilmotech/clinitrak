@@ -67,11 +67,11 @@ class GlobalJwtFilterPathTest {
     @DisplayName("Portail externe : seuls les chemins des demandes sont ouverts aux jetons non internes")
     void externalPortalPaths() {
         for (String ok : new String[]{"/api/v1/exchange/requests", "/api/v1/exchange/requests/abc", "/api/v1/exchange/requests/abc/custom-values",
-            "/api/v1/exchange/requests/custom-field-definitions"}) {
+            "/api/v1/exchange/requests/custom-field-definitions", "/api/v1/exchange/destinations"}) {
             assertThat(GlobalJwtFilter.isExternalPortalPath(ok)).as(ok).isTrue();
         }
         for (String no : new String[]{"/api/v1/exchange/internal/requests", "/api/v1/exchange/admin/tenant-reattachment",
-            "/api/v1/exchange/field-definitions", "/api/v1/exchange/custom-values/EXCHANGE_REQUEST/abc", "/api/v1/exchange/requestsX",
+            "/api/v1/exchange/field-definitions", "/api/v1/exchange/custom-values/EXCHANGE_REQUEST/abc", "/api/v1/exchange/requestsX", "/api/v1/exchange/destinations/x", "/api/v1/exchange/admin/destinations",
             "/api/v1/ctc/requests", "/api/v1/studies"}) {
             assertThat(GlobalJwtFilter.isExternalPortalPath(no)).as(no).isFalse();
         }

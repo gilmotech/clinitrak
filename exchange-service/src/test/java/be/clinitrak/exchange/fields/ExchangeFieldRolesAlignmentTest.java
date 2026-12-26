@@ -27,8 +27,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ExchangeFieldRolesAlignmentTest {
 
     private static final Set<String> ADMINS = Set.of("ROLE_SUPER_ADMIN", "ROLE_ADMIN_TENANT");
-    /** Personnel CE à accès restreint : lecture et messagerie, jamais l'écriture des champs. */
-    private static final Set<String> READ_ONLY = Set.of("ROLE_CE_SECRETARY", "ROLE_CE_COORDINATOR");
+    /** Rôles de file à accès restreint (CE, pharmacie, facturation, ...) : lecture et messagerie, jamais l'écriture des champs. */
+    private static final Set<String> READ_ONLY = Set.of("ROLE_CE_SECRETARY", "ROLE_CE_COORDINATOR", "ROLE_CTC_DESK", "ROLE_CTC_CRA", "ROLE_CTC_PM", "ROLE_CTC_COFI",
+        "ROLE_PHARMACIST", "ROLE_INVESTIGATOR");
 
     @Test
     @DisplayName("write-roles = rôles des @PreAuthorize des endpoints internes (hors administrateurs)")

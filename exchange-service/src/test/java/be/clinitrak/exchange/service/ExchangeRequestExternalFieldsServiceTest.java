@@ -68,7 +68,7 @@ class ExchangeRequestExternalFieldsServiceTest {
     void setUp() {
         ExchangeRequestFields fields = new ExchangeRequestFields(definitions, mock(CustomFields.class), directory);
         service = new ExchangeRequestService(requests, users, documents, fields, new be.clinitrak.exchange.tenant.ExchangeTenants(directory),
-            mock(be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository.class));
+            mock(be.clinitrak.exchange.domain.repository.ExchangeRequestOpinionRepository.class), TestDestinations.service());
         TenantModuleDirectory.TenantInfo info = new TenantModuleDirectory.TenantInfo(TENANT_UUID, TENANT, List.of("EXCHANGE"));
         when(directory.infoOf(TENANT)).thenReturn(Optional.of(info));
         when(directory.infoOf("autre-hopital")).thenReturn(Optional.empty());
