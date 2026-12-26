@@ -2,7 +2,7 @@ import { execSync } from 'child_process';
 import { expect, Page, test } from '@playwright/test';
 import { api } from '../support/api';
 import { env } from '../support/env';
-import { changeStudyStatusViaUi, createStudyViaUi } from '../support/flows';
+import { changeStudyStatusViaUi, createStudyViaUi, CTC_DESTINATION_LABEL } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { verificationToken, waitForMail } from '../support/mailhog';
 import { loadState, need, runId, saveState, uniq } from '../support/state';
@@ -85,7 +85,7 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
     let requestId = '';
     await test.step('Assistant /exchange/submit : type, protocole, équipe, documents, déclarations', async () => {
       await page.goto('/exchange/submit');
-      await page.getByText('Centre de Thérapie Cellulaire (CTC)').click();
+      await page.getByTestId('destinations').getByText(CTC_DESTINATION_LABEL, { exact: true }).click();
       await page.getByText('Nouvelle étude', { exact: true }).click();
       await page.getByRole('button', { name: 'Suivant' }).click();
       await page.locator('#title').fill(title);

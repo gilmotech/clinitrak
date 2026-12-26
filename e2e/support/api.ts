@@ -20,7 +20,12 @@ export function isoDate(offsetDays = 0): string {
 
 export interface Session { token: string; userId: string; roles: string[]; }
 export interface StudyDto { id: string; studyNumber: string; title: string; currentStatus: string; currentStatusLabel: string; customFields?: Record<string, unknown> | null; }
-export interface ExchangeRequestDto { id: string; title: string; status: string; statusLabel: string; internalStudyId?: string | null; targetModule: string; requestType: string; assignedTo?: string | null; assignedToName?: string | null; }
+export interface ExchangeRequestDto { id: string; title: string; status: string; statusLabel: string; internalStudyId?: string | null; targetModule: string; requestType: string; assignedTo?: string | null; assignedToName?: string | null;
+  destination?: string; destinationLabel?: string; canProcess?: boolean; canOpine?: boolean; canAssign?: boolean;
+  assignedBy?: string | null; assignedByName?: string | null; latestOpinionVerdict?: string | null; opinionsCount?: number; committeeOpinionReceived?: boolean; }
+export interface OpinionDto { id: string; authorName: string; verdict: string; comment: string; createdAt: string; }
+export interface DestinationAdminDto { id: string; code: string; label: string; description?: string | null; recipientRoles: string[]; active: boolean; sortOrder: number; }
+export interface DestinationPublicDto { code: string; label: string; description?: string | null; }
 export interface ExternalLoginDto { accessToken: string; user: { id: string; email: string; verifiedEmail: boolean }; }
 export interface ReviewDto { id: string; studyId: string; ethicsNumber: string; decision: string; decisionLabel: string; }
 export interface ContractDto { id: string; studyId: string; status: string; statusLabel: string; amount: number; installments?: { position: number; dueDate: string; amount: number }[]; }
@@ -138,6 +143,31 @@ export class Api {
   /** Attribue la demande à un utilisateur interne (`PUT /requests/{id}/assignee`). */
   assignExchange(role: Role, id: string, userId: string) {
     return this.call<ExchangeRequestDto>(role, 'PUT', `/api/v1/exchange/requests/${id}/assignee`, { data: { userId } });
+  }
+
+  /** Demandes visibles de `role`, sans lever d'erreur : la demande `id` ou `undefined`. */
+  async internalExchangeRequest(role: Role, id: string): Promise<ExchangeRequestDto | undefined> {
+    return (await this.internalExchangeRequests(role)).find(r => r.id === id);
+  }
+
+  /** Destinations actives proposées par le portail (jeton externe + `X-Tenant-ID`). */
+  exchangeDestinations(externalToken: string) {
+    return this.call<DestinationPublicDto[]>({ externalToken }, 'GET', '/api/v1/exchange/destinations');
+  }
+
+  /** Toutes les destinations du tenant (ADMIN_TENANT). */
+  adminDestinations(role: Role) {
+    return this.call<DestinationAdminDto[]>(role, 'GET', '/api/v1/exchange/admin/destinations');
+  }
+
+  /** Modifie une destination (le code ne change pas). */
+  updateDestination(role: Role, d: DestinationAdminDto, change: Partial<DestinationAdminDto>) {
+    const body = { label: d.label, description: d.description ?? undefined, recipientRoles: d.recipientRoles, sortOrder: d.sortOrder, active: d.active, ...change };
+    return this.call<DestinationAdminDto>(role, 'PUT', `/api/v1/exchange/admin/destinations/${d.id}`, { data: body });
+  }
+
+  opinions(role: Role, requestId: string) {
+    return this.call<OpinionDto[]>(role, 'GET', `/api/v1/exchange/requests/${requestId}/opinions`);
   }
 
   linkExchangeStudy(role: Role, id: string, studyId: string) {

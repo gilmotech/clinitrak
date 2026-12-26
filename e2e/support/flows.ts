@@ -172,21 +172,37 @@ export async function portalAccount(info: { annotations: { type: string; descrip
   return portal;
 }
 
-/**
- * Dépose et soumet une demande NEW_STUDY par l'assistant `/exchange/submit` avec le compte externe donné, puis retourne
- * son identifiant (lu dans la réponse de la création). La page est connectée et laissée sur le suivi.
- */
-export async function submitNewStudyRequestViaUi(page: Page, portal: PortalAccount, title: string): Promise<string> {
+/** Options de dépôt d'une demande par l'assistant du portail. */
+export interface PortalRequestOptions {
+  /** Libellé affiché de l'« Entité à contacter » (défaut : le CTC). */
+  destinationLabel?: string;
+  /** Libellé du type de demande (défaut : « Nouvelle étude »). */
+  typeLabel?: string;
+}
+
+/** Libellé du CTC dans l'assistant du portail. */
+export const CTC_DESTINATION_LABEL = 'Centre de recherche clinique (CTC)';
+
+/** Ouvre la session du portail externe par le formulaire `/exchange/login`. */
+export async function loginPortal(page: Page, portal: PortalAccount): Promise<void> {
   await clearSession(page);
   await page.goto('/exchange/login');
   await page.locator('#email').fill(portal.email);
   await page.locator('#password').fill(portal.password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page).toHaveURL(/\/exchange\/tracking/);
+}
+
+/**
+ * Dépose et soumet une demande par l'assistant `/exchange/submit` avec le compte externe donné : choix de l'« Entité à contacter »
+ * par l'écran, puis retourne l'identifiant de la demande (lu dans la réponse de la création). La page est connectée et laissée sur le suivi.
+ */
+export async function submitRequestViaUi(page: Page, portal: PortalAccount, title: string, options: PortalRequestOptions = {}): Promise<string> {
+  await loginPortal(page, portal);
 
   await page.goto('/exchange/submit');
-  await page.getByText('Centre de Thérapie Cellulaire (CTC)').click();
-  await page.getByText('Nouvelle étude', { exact: true }).click();
+  await page.getByTestId('destinations').getByText(options.destinationLabel ?? CTC_DESTINATION_LABEL, { exact: true }).click();
+  await page.getByText(options.typeLabel ?? 'Nouvelle étude', { exact: true }).click();
   await page.getByRole('button', { name: 'Suivant' }).click();
   await page.locator('#title').fill(title);
   await page.locator('#description').fill('Demande déposée par le portail externe (recette E2E).');
@@ -204,4 +220,9 @@ export async function submitNewStudyRequestViaUi(page: Page, portal: PortalAccou
   const id = ((await response.json()) as { id: string }).id;
   await expect(page).toHaveURL(/\/exchange\/tracking/);
   return id;
+}
+
+/** Dépose et soumet une demande NEW_STUDY adressée au CTC (voir {@link submitRequestViaUi}). */
+export async function submitNewStudyRequestViaUi(page: Page, portal: PortalAccount, title: string): Promise<string> {
+  return submitRequestViaUi(page, portal, title);
 }

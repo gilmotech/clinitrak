@@ -42,6 +42,12 @@ export interface RunState {
     contractId?: string;
     invoiceId?: string;
   };
+  /** Scénario I : demande CTC prise en charge par CTC_MANAGER, transmise au CE, avis, acceptation, étude liée. */
+  circuitCe?: { requestId: string; title: string; opinionComment?: string; forwardedAt?: number; study?: StudyRef };
+  /** Scénario J : demande adressée directement au comité d'éthique. */
+  directCe?: { requestId: string; title: string; opinionComment?: string; submittedAt: number; study?: StudyRef };
+  /** Scénario K : entité créée par l'administrateur (à désactiver en fin d'exécution) et demandes déposées. */
+  entities?: { code: string; label: string; id?: string; requestId?: string; title?: string; pharmacyRequestId?: string; billingRequestId?: string; pharmacyTitle?: string; billingTitle?: string; deactivated?: boolean };
   internalStudy?: StudyRef;
   /** Étude qui sert de point de départ au comité, au contrat, à la pharmacie. */
   flowStudy?: StudyRef;
