@@ -179,10 +179,10 @@ export class SponsorStudyDashboardComponent implements OnInit {
   private readonly downloads = inject(FileDownloadService);
 
   /** Création et modification d'un dossier : gestion CTC (aligné sur le serveur). */
-  protected readonly canCreate = hasAnyRole(SystemRole.CTC_MANAGER);
+  protected readonly canCreate = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR);
 
   /** Export Excel : gestion CTC et super admin (aligné sur le serveur). */
-  protected readonly canExport = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.SUPER_ADMIN);
+  protected readonly canExport = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.SUPER_ADMIN);
 
   /** Export en cours. */
   protected readonly isExporting = signal(false);

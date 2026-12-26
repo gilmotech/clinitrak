@@ -396,12 +396,12 @@ export class StudyListComponent implements OnInit {
   // ─── Permissions RBAC ───────────────────────────────────────
   /** Vrai si l'utilisateur peut créer une étude. */
   protected readonly canCreate = hasAnyRole(
-    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.CTC_MANAGER, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
+    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
   );
 
   /** Vrai si l'utilisateur peut modifier une étude. */
   protected readonly canEdit = hasAnyRole(
-    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.CTC_MANAGER, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
+    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
   );
 
   // ─── État réactif (signals) ──────────────────────────────────

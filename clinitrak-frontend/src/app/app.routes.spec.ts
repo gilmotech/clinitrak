@@ -22,6 +22,20 @@ describe('app.routes gardes de rôle', () => {
   }
 
   it('CTC_MANAGER accède à /ctc', () => expect(allowed('ctc', SystemRole.CTC_MANAGER)).toBeTrue());
+  it('CTC_COORDINATOR accède à /ctc et /exchange-requests', () => {
+    expect(allowed('ctc', SystemRole.CTC_COORDINATOR)).toBeTrue();
+    TestBed.resetTestingModule();
+    expect(allowed('exchange-requests', SystemRole.CTC_COORDINATOR)).toBeTrue();
+  });
+
+  it('/billing : CTC_MANAGER et CTC_COORDINATOR passent, INVESTIGATOR non', () => {
+    expect(allowed('billing', SystemRole.CTC_MANAGER)).toBeTrue();
+    TestBed.resetTestingModule();
+    expect(allowed('billing', SystemRole.CTC_COORDINATOR)).toBeTrue();
+    TestBed.resetTestingModule();
+    expect(allowed('billing', SystemRole.INVESTIGATOR)).toBeFalse();
+  });
+
   it('un rôle sans lien avec le CTC est refoulé de /ctc', () => expect(allowed('ctc', SystemRole.PHARMACIST)).toBeFalse());
 
   it('/exchange-requests : CTC_MANAGER, CE_MEMBER et SUPER_ADMIN passent, ADMIN_TENANT et CE_SECRETARY non', () => {

@@ -64,6 +64,7 @@ describe('StudyListComponent', () => {
     }
 
     it('CTC_MANAGER voit « Nouvelle étude »', () => expect(hasNewButton(SystemRole.CTC_MANAGER)).toBeTrue());
+    it('CTC_COORDINATOR voit « Nouvelle étude »', () => expect(hasNewButton(SystemRole.CTC_COORDINATOR)).toBeTrue());
     it('PHARMACIST ne voit pas « Nouvelle étude »', () => expect(hasNewButton(SystemRole.PHARMACIST)).toBeFalse());
   });
 

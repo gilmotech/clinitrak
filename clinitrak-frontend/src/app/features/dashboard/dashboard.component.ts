@@ -435,6 +435,8 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
       SystemRole.CTC_CRA,
       SystemRole.CTC_PM,
       SystemRole.CTC_COFI,
+      SystemRole.CTC_MANAGER,
+      SystemRole.CTC_COORDINATOR,
       SystemRole.ADMIN_TENANT,
       SystemRole.SUPER_ADMIN,
     ],

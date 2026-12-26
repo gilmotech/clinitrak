@@ -314,7 +314,7 @@ export class CTCStudyDetailComponent implements OnInit {
   /** Dossier promoteur de l'étude (null si l'étude n'est pas promoteur CUSL ou accès refusé). */
   protected readonly sponsorStudy      = signal<SponsorStudy | null>(null);
   /** Droit d'écriture sur le dossier (le serveur reste juge). */
-  protected readonly canEdit = hasAnyRole(SystemRole.CTC_MANAGER);
+  protected readonly canEdit = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR);
   protected readonly studyVisits       = signal<MonitoringVisit[]>([]);
   protected readonly studyContracts    = signal<FinancialContract[]>([]);
   protected readonly studyQualityEvents= signal<QualityEvent[]>([]);

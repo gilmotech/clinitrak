@@ -95,7 +95,7 @@ export class SponsorStudyFormComponent implements OnInit {
   private readonly router = inject(Router);
 
   /** Écriture : gestion CTC (aligné sur le serveur). */
-  protected readonly canWrite = hasAnyRole(SystemRole.CTC_MANAGER);
+  protected readonly canWrite = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR);
 
   /** Étude promoteur en édition, null en création. */
   protected readonly study = signal<SponsorStudy | null>(null);
