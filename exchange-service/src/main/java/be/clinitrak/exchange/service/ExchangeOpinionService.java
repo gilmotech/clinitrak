@@ -36,8 +36,12 @@ import java.util.UUID;
 public class ExchangeOpinionService {
 
     /** Statuts dans lesquels aucun avis ne peut être rendu : brouillon (pas encore soumise) et statuts finaux. */
-    static final Set<ExchangeStatus> CLOSED_FOR_OPINIONS =
+    public static final Set<ExchangeStatus> CLOSED_FOR_OPINIONS =
         Set.of(ExchangeStatus.DRAFT, ExchangeStatus.ACCEPTED, ExchangeStatus.REJECTED);
+
+    /** Rôles qui peuvent rendre un avis (sous réserve de visibilité de la demande) : SUPER_ADMIN et les rôles de file ; jamais CTC_MANAGER / CTC_COORDINATOR. */
+    public static final Set<String> OPINION_ROLES = Set.of("ROLE_SUPER_ADMIN", "ROLE_CE_SECRETARY", "ROLE_CE_COORDINATOR", "ROLE_CTC_DESK",
+        "ROLE_CTC_CRA", "ROLE_CTC_PM", "ROLE_CTC_COFI", "ROLE_PHARMACIST", "ROLE_INVESTIGATOR");
 
     private final ExchangeRequestRepository requests;
     private final ExchangeRequestOpinionRepository opinions;

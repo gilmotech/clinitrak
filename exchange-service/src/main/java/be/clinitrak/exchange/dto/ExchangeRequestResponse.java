@@ -37,6 +37,9 @@ import java.util.UUID;
  * @param committeeOpinionReceived vrai si le comité a rendu au moins un avis ; seul indicateur visible du demandeur externe (jamais le texte ni le sens)
  * @param destination        code de la destination choisie par le demandeur (CTC, ETHICS_COMMITTEE, ...), immuable après la soumission
  * @param destinationLabel   libellé de cette destination
+ * @param canProcess         vue interne : l'appelant peut prendre en charge, changer le statut et lier à une étude (faux en vue externe)
+ * @param canOpine           vue interne : l'appelant peut rendre un avis officiel (faux en vue externe)
+ * @param canAssign          vue interne : l'appelant peut (ré)attribuer la demande (faux en vue externe)
  */
 public record ExchangeRequestResponse(
     UUID id,
@@ -63,5 +66,21 @@ public record ExchangeRequestResponse(
     long opinionsCount,
     boolean committeeOpinionReceived,
     String destination,
-    String destinationLabel
-) {}
+    String destinationLabel,
+    boolean canProcess,
+    boolean canOpine,
+    boolean canAssign
+) {
+    /**
+     * @param process  droit de traitement de l'appelant
+     * @param opine    droit de rendre un avis
+     * @param assign   droit d'attribution
+     * @return copie portant les droits calculés pour l'appelant
+     */
+    public ExchangeRequestResponse withPermissions(boolean process, boolean opine, boolean assign) {
+        return new ExchangeRequestResponse(id, externalUserId, externalUserName, targetModule, targetModuleLabel, requestType,
+            requestTypeLabel, title, description, submissionDate, status, statusLabel, internalStudyId, documents, createdAt,
+            customFields, assignedTo, assignedToName, assignedBy, assignedByName, latestOpinionVerdict, opinionsCount,
+            committeeOpinionReceived, destination, destinationLabel, process, opine, assign);
+    }
+}

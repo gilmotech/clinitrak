@@ -175,6 +175,67 @@ class ExchangeDestinationTest {
         assertThat(service.getVisibleToQueue(TENANT.toString(), otherCe, PHARMA)).isEmpty();
     }
 
+    private ExchangeRequestResponse perm(UUID id, UUID user, java.util.Set<String> roles) {
+        return service.withPermissions(service.getAllForTenant(TENANT.toString()), TENANT.toString(), user, roles).stream()
+            .filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    @Test
+    @DisplayName("droits calculés : le CE traite sa file mais reste en lecture sur une demande CTC (avis seulement si elle lui est attribuée)")
+    void permissionsForCommittee() {
+        ExchangeRequestResponse own = perm(committeeId, ce, CE);
+        assertThat(own.canProcess()).isTrue();
+        assertThat(own.canOpine()).isTrue();
+        assertThat(own.canAssign()).isFalse();
+
+        ExchangeRequestResponse ctc = perm(ctcId, ce, CE);
+        assertThat(ctc.canProcess()).isFalse();
+        assertThat(ctc.canOpine()).isFalse();
+
+        ctcRequest.setAssignedTo(ce);
+        ExchangeRequestResponse assigned = perm(ctcId, ce, CE);
+        assertThat(assigned.canProcess()).isFalse();
+        assertThat(assigned.canOpine()).isTrue();
+
+        committeeRequest.setStatus(ExchangeStatus.ACCEPTED);
+        assertThat(perm(committeeId, ce, CE).canOpine()).isFalse();
+        assertThat(perm(committeeId, ce, CE).canProcess()).isTrue();
+    }
+
+    @Test
+    @DisplayName("droits calculés : le CTC traite et attribue tout mais ne rend pas d'avis ; SUPER_ADMIN peut tout ; brouillon : ni traitement ni attribution")
+    void permissionsForCtcAndAdmin() {
+        java.util.Set<String> manager = java.util.Set.of("ROLE_CTC_MANAGER");
+        for (UUID id : List.of(ctcId, committeeId)) {
+            ExchangeRequestResponse r = perm(id, ce, manager);
+            assertThat(r.canProcess()).isTrue();
+            assertThat(r.canAssign()).isTrue();
+            assertThat(r.canOpine()).isFalse();
+        }
+        ExchangeRequestResponse admin = perm(ctcId, ce, java.util.Set.of("ROLE_SUPER_ADMIN"));
+        assertThat(admin.canProcess() && admin.canOpine() && admin.canAssign()).isTrue();
+
+        ctcRequest.setStatus(ExchangeStatus.DRAFT);
+        ExchangeRequestResponse draft = perm(ctcId, ce, manager);
+        assertThat(draft.canProcess()).isFalse();
+        assertThat(draft.canAssign()).isFalse();
+    }
+
+    @Test
+    @DisplayName("droits calculés : pharmacien sur la file PHARMACY seulement ; vue externe : tous les droits à faux")
+    void permissionsPharmacyAndExternal() {
+        ExchangeRequest pharmacy = build(UUID.randomUUID(), "PHARMACY", ExchangeStatus.SUBMITTED);
+        when(requests.findByTenantIdInAndDeletedFalse(scope.acceptedIds())).thenAnswer(i -> List.of(ctcRequest, committeeRequest, pharmacy));
+        ExchangeRequestResponse mine = service.withPermissions(service.getAllForTenant(TENANT.toString()), TENANT.toString(), otherCe, PHARMA)
+            .stream().filter(r -> r.id().equals(pharmacy.getId())).findFirst().orElseThrow();
+        assertThat(mine.canProcess() && mine.canOpine()).isTrue();
+        assertThat(perm(committeeId, otherCe, PHARMA).canProcess()).isFalse();
+
+        when(requests.findByExternalUser_IdAndTenantIdInAndDeletedFalse(extId, scope.acceptedIds())).thenReturn(List.of(ctcRequest));
+        ExchangeRequestResponse external = service.getByUser(extId, TENANT.toString()).get(0);
+        assertThat(external.canProcess() || external.canOpine() || external.canAssign()).isFalse();
+    }
+
     @Test
     @DisplayName("notification de soumission : chaque destinataire actif des rôles de la file reçoit un seul lien, même avec deux rôles ; un échec ne propage rien")
     void notifiesQueueWithoutDuplicates() {

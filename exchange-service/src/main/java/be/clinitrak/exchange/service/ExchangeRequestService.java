@@ -328,6 +328,43 @@ public class ExchangeRequestService {
             .toList();
     }
 
+    /** Rôles à accès complet à toutes les destinations (lecture, messagerie, traitement). */
+    public static final Set<String> FULL_ACCESS = Set.of("ROLE_CTC_MANAGER", "ROLE_CTC_COORDINATOR", "ROLE_SUPER_ADMIN", "ROLE_CE_MEMBER");
+    /** Rôles qui peuvent (ré)attribuer une demande. */
+    static final Set<String> ASSIGNERS = Set.of("ROLE_CTC_MANAGER", "ROLE_CTC_COORDINATOR", "ROLE_SUPER_ADMIN");
+
+    /**
+     * Ajoute à des demandes de la vue interne les droits de l'appelant (affichage des boutons) : {@code canProcess}, {@code canOpine},
+     * {@code canAssign}. Les droits réels restent contrôlés par chaque endpoint.
+     *
+     * @param responses demandes de la vue interne
+     * @param tenantId  identifiant du tenant
+     * @param userId    appelant (peut être nul)
+     * @param roles     rôles de l'appelant
+     * @return les mêmes demandes avec leurs droits
+     */
+    @Transactional(readOnly = true)
+    public List<ExchangeRequestResponse> withPermissions(List<ExchangeRequestResponse> responses, String tenantId, UUID userId, Set<String> roles) {
+        Map<String, Set<String>> queues = destinations.rolesByCode(tenants.internal(tenantId).canonicalId());
+        boolean full = roles.stream().anyMatch(FULL_ACCESS::contains);
+        boolean assigner = roles.stream().anyMatch(ASSIGNERS::contains);
+        boolean opinionRole = roles.stream().anyMatch(ExchangeOpinionService.OPINION_ROLES::contains);
+        boolean superAdmin = roles.contains("ROLE_SUPER_ADMIN");
+        return responses.stream().map(r -> {
+            boolean submitted = r.status() != ExchangeStatus.DRAFT;
+            boolean inQueue = submitted && !java.util.Collections.disjoint(queues.getOrDefault(r.destination(), Set.of()), roles);
+            boolean process = submitted && (full || inQueue);
+            boolean visible = full || inQueue || (userId != null && userId.equals(r.assignedTo()));
+            boolean opine = opinionRole && (superAdmin || visible) && !ExchangeOpinionService.CLOSED_FOR_OPINIONS.contains(r.status());
+            return r.withPermissions(process, opine, submitted && assigner);
+        }).toList();
+    }
+
+    /** @see #withPermissions(List, String, UUID, Set) */
+    public ExchangeRequestResponse withPermissions(ExchangeRequestResponse response, String tenantId, UUID userId, Set<String> roles) {
+        return withPermissions(List.of(response), tenantId, userId, roles).get(0);
+    }
+
     /** La demande est dans la file commune de l'appelant : soumise, et destination dont un de ses rôles est destinataire. */
     static boolean inQueue(ExchangeRequest r, Set<String> roles, Map<String, Set<String>> queues) {
         return r.getStatus() != ExchangeStatus.DRAFT
@@ -510,7 +547,8 @@ public class ExchangeRequestService {
             internal ? count : 0L,
             count > 0,
             request.getDestination(),
-            destinations.labelOf(request.getTenantId(), request.getDestination())
+            destinations.labelOf(request.getTenantId(), request.getDestination()),
+            false, false, false
         );
     }
 

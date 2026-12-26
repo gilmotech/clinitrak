@@ -175,9 +175,9 @@ public class ExchangeRequestController {
         String tenantId = TenantContext.getTenantId();
         if (isQueueRestricted(auth)) {
             UUID me = callerUserId(request);
-            return ResponseEntity.ok(me == null ? List.of() : exchangeRequestService.getVisibleToQueue(tenantId, me, rolesOf(auth)));
+            return ResponseEntity.ok(me == null ? List.<ExchangeRequestResponse>of() : withPermissions(exchangeRequestService.getVisibleToQueue(tenantId, me, rolesOf(auth)), request, auth));
         }
-        return ResponseEntity.ok(exchangeRequestService.getAllForTenant(tenantId));
+        return ResponseEntity.ok(withPermissions(exchangeRequestService.getAllForTenant(tenantId), request, auth));
     }
 
     /**
@@ -203,7 +203,7 @@ public class ExchangeRequestController {
         ExchangeRequestService.Assignee caller = body.status() == ExchangeStatus.UNDER_REVIEW
             ? assignmentService.callerAsAssignee(callerUserId(request), tenantId).orElse(null)
             : null;
-        return ResponseEntity.ok(exchangeRequestService.updateStatus(id, body.status(), tenantId, caller));
+        return ResponseEntity.ok(withPermissions(exchangeRequestService.updateStatus(id, body.status(), tenantId, caller), request, auth));
     }
 
     /**
@@ -221,9 +221,11 @@ public class ExchangeRequestController {
     public ResponseEntity<ExchangeRequestResponse> assign(
         @PathVariable UUID id,
         @Valid @RequestBody ExchangeAssigneeRequest body,
-        HttpServletRequest request
+        HttpServletRequest request,
+        org.springframework.security.core.Authentication auth
     ) {
-        return ResponseEntity.ok(assignmentService.assign(id, body.userId(), callerUserId(request), TenantContext.getTenantId()));
+        return ResponseEntity.ok(withPermissions(
+            assignmentService.assign(id, body.userId(), callerUserId(request), TenantContext.getTenantId()), request, auth));
     }
 
     /**
@@ -245,7 +247,7 @@ public class ExchangeRequestController {
     ) {
         String tenantId = TenantContext.getTenantId();
         requireQueueProcessingIfRestricted(auth, request, id);
-        return ResponseEntity.ok(exchangeRequestService.linkStudy(id, body.studyId(), tenantId));
+        return ResponseEntity.ok(withPermissions(exchangeRequestService.linkStudy(id, body.studyId(), tenantId), request, auth));
     }
 
     /**
@@ -296,9 +298,18 @@ public class ExchangeRequestController {
     }
 
     /** Rôles du personnel CE à accès restreint (lecture et messagerie, demandes attribuées seulement). */
-    /** Rôles à accès complet à toutes les destinations (lecture, messagerie, traitement). Les autres rôles internes sont restreints à leur file. */
-    private static final java.util.Set<String> FULL_ACCESS =
-        java.util.Set.of("ROLE_CTC_MANAGER", "ROLE_CTC_COORDINATOR", "ROLE_SUPER_ADMIN", "ROLE_CE_MEMBER");
+    /** Rôles à accès complet à toutes les destinations ; les autres rôles internes sont restreints à leur file. */
+    private static final java.util.Set<String> FULL_ACCESS = ExchangeRequestService.FULL_ACCESS;
+
+    private ExchangeRequestResponse withPermissions(ExchangeRequestResponse r, HttpServletRequest request,
+                                                    org.springframework.security.core.Authentication auth) {
+        return exchangeRequestService.withPermissions(r, TenantContext.getTenantId(), callerUserId(request), rolesOf(auth));
+    }
+
+    private List<ExchangeRequestResponse> withPermissions(List<ExchangeRequestResponse> r, HttpServletRequest request,
+                                                          org.springframework.security.core.Authentication auth) {
+        return exchangeRequestService.withPermissions(r, TenantContext.getTenantId(), callerUserId(request), rolesOf(auth));
+    }
 
     private static java.util.Set<String> rolesOf(org.springframework.security.core.Authentication auth) {
         return auth.getAuthorities().stream().map(org.springframework.security.core.GrantedAuthority::getAuthority)

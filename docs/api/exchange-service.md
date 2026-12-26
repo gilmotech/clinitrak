@@ -305,6 +305,8 @@ Rôles destinataires acceptés (préfixe `ROLE_` facultatif) : CTC_MANAGER, CTC_
 
 Visibilité et droits : une demande soumise (hors brouillon) d'une destination est la file commune des utilisateurs dont un rôle figure dans ses `recipientRoles` : ils la voient dans `GET /internal/requests`, la prennent en charge (SUBMITTED vers UNDER_REVIEW, qui les attribue), changent son statut, écrivent dans la messagerie, rendent des avis et la lient à une étude (`PATCH /internal/requests/{id}/link-study`, uniquement après `ACCEPTED`). Un rôle hors file ne voit que les demandes qui lui sont attribuées (lecture, messagerie, avis ; statut et lien : 403). CTC_MANAGER, CTC_COORDINATOR, CE_MEMBER et SUPER_ADMIN gardent l'accès à toutes les destinations ; l'(ré)attribution reste réservée à CTC_MANAGER, CTC_COORDINATOR et SUPER_ADMIN ; la création d'étude reste réservée au CTC. À la soumission, chaque utilisateur actif d'un rôle destinataire reçoit un courriel (lien et libellé de la destination seulement, un seul par utilisateur).
 
+Droits de l'appelant (vue interne, liste et réponses de statut / attribution / lien d'étude) : `canProcess` (prendre en charge, changer le statut, lier à une étude), `canOpine` (rendre un avis) et `canAssign` ((ré)attribuer). Calculés par demande pour l'appelant, toujours `false` en vue externe ; les endpoints re-contrôlent les droits.
+
 ### Avis officiels du comité (`/api/v1/exchange/requests/{id}/opinions`)
 
 Flux : le responsable CTC prend la demande en charge puis la transmet au CE en l'attribuant (`PUT /requests/{id}/assignee`) à un secrétaire ou coordinateur CE, qui peut alors utiliser la messagerie et rendre des avis.
