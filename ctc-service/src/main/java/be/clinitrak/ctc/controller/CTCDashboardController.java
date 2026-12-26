@@ -44,7 +44,7 @@ public class CTCDashboardController {
      * @return 200 OK avec les indicateurs du tableau de bord
      */
     @GetMapping("/dashboard")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Tableau de bord", description = "Retourne les indicateurs clés du CTC")
     public ResponseEntity<CTCDashboardResponse> getDashboard() {
         return ResponseEntity.ok(dashboardService.getDashboard());
@@ -56,7 +56,7 @@ public class CTCDashboardController {
      * @return 200 OK avec la liste des études sponsor
      */
     @GetMapping("/sponsor-studies")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Lister les études sponsor", description = "Retourne les études dont le CUSL est promoteur")
     public ResponseEntity<List<SponsorStudyResponse>> getSponsorStudies() {
         String tenantId = TenantContext.getTenantId();
@@ -69,7 +69,7 @@ public class CTCDashboardController {
      * @return 200 OK avec le fichier, 400 au-delà de 10 000 dossiers
      */
     @GetMapping("/sponsor-studies/export")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Exporter les dossiers CTC (Excel)", description = "Classeur .xlsx : colonnes natives + une colonne par champ configurable lisible ; 10 000 lignes maximum")
     public ResponseEntity<byte[]> exportSponsorStudies() {
         byte[] file = sponsorStudyExportService.export(TenantContext.getTenantId());
@@ -87,7 +87,7 @@ public class CTCDashboardController {
      * @return 201 Created avec l'étude créée
      */
     @PostMapping("/sponsor-studies")
-    @PreAuthorize("hasRole('ROLE_CTC_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR')")
     @Operation(summary = "Créer une étude sponsor", description = "Enregistre une étude dont le CUSL est promoteur")
     public ResponseEntity<SponsorStudyResponse> createSponsorStudy(
         @Valid @RequestBody SponsorStudyCreateRequest request
@@ -106,7 +106,7 @@ public class CTCDashboardController {
      * @return 200 OK avec l'étude mise à jour
      */
     @PutMapping("/sponsor-studies/{id}")
-    @PreAuthorize("hasRole('ROLE_CTC_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR')")
     @Operation(summary = "Modifier une étude sponsor", description = "Met à jour le chef de projet, le budget et les champs configurables")
     public ResponseEntity<SponsorStudyResponse> updateSponsorStudy(
         @PathVariable java.util.UUID id,
@@ -121,7 +121,7 @@ public class CTCDashboardController {
      * @return 200 OK avec la liste des événements qualité
      */
     @GetMapping("/quality-events")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_SUPER_ADMIN', 'ROLE_QUALITY_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_SUPER_ADMIN', 'ROLE_QUALITY_MANAGER')")
     @Operation(summary = "Lister les événements qualité", description = "Retourne tous les événements qualité du tenant")
     public ResponseEntity<List<QualityEventResponse>> getQualityEvents() {
         String tenantId = TenantContext.getTenantId();
@@ -135,7 +135,7 @@ public class CTCDashboardController {
      * @return 201 Created avec l'événement créé
      */
     @PostMapping("/quality-events")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_QUALITY_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_QUALITY_MANAGER')")
     @Operation(summary = "Créer un événement qualité", description = "Enregistre un nouveau événement qualité")
     public ResponseEntity<QualityEventResponse> createQualityEvent(
         @Valid @RequestBody QualityEventCreateRequest request
@@ -156,7 +156,7 @@ public class CTCDashboardController {
      * @return 200 OK avec la timeline de l'étude
      */
     @GetMapping("/timeline/{studyId}")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_STUDY_COORDINATOR', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_STUDY_COORDINATOR', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Timeline d'une étude", description = "Retourne la timeline chronologique d'une étude")
     public ResponseEntity<StudyTimelineResponse> getTimeline(@PathVariable String studyId) {
         String tenantId = TenantContext.getTenantId();
@@ -172,7 +172,7 @@ public class CTCDashboardController {
      * @return 200 OK avec l'objet mis à jour
      */
     @PutMapping("/quality-events/{id}")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_QUALITY_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_QUALITY_MANAGER')")
     @Operation(summary = "Modifier : événement qualité")
     public ResponseEntity<QualityEventResponse> updateQualityEvent(
         @PathVariable java.util.UUID id, @Valid @RequestBody QualityEventUpdateRequest request
@@ -188,7 +188,7 @@ public class CTCDashboardController {
      * @return 200 OK avec l'objet mis à jour
      */
     @PatchMapping("/quality-events/{id}/status")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_QUALITY_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_QUALITY_MANAGER')")
     @Operation(summary = "Changer le statut : événement qualité")
     public ResponseEntity<QualityEventResponse> updateQualityEventStatus(
         @PathVariable java.util.UUID id, @Valid @RequestBody EventStatusRequest request

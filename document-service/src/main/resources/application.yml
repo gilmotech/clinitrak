@@ -44,7 +44,7 @@ clinitrak:
     tables:
       DOCUMENT: documents
     write-roles:
-      DOCUMENT: "ROLE_STUDY_COORDINATOR,ROLE_CTC_MANAGER,ROLE_CE_SECRETARY"
+      DOCUMENT: "ROLE_STUDY_COORDINATOR,ROLE_CTC_MANAGER,ROLE_CTC_COORDINATOR,ROLE_CE_SECRETARY"
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}

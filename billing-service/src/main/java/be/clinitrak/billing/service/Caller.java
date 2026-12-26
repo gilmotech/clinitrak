@@ -10,7 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.Set;
 
 /**
- * Profil de l'appelant. Les rôles <b>financiers</b> (CTC_COFI, CTC_PM, ADMIN_TENANT, SUPER_ADMIN, et le service batch pour la
+ * Profil de l'appelant. Les rôles <b>financiers</b> (CTC_COFI, CTC_PM, CTC_MANAGER, CTC_COORDINATOR, ADMIN_TENANT, SUPER_ADMIN, et le service batch pour la
  * génération d'échéances) voient et gèrent tout. Les rôles <b>pharmacie</b> et <b>comité d'éthique</b> sont <i>restreints</i> :
  * ils ne créent, voient, modifient et suppriment que leurs propres brouillons (et suivent leur statut) ; l'émission, le
  * paiement, l'annulation, les notes de crédit, le PDF, l'export et les paramètres restent financiers. Un appelant restreint qui
@@ -19,7 +19,7 @@ import java.util.Set;
  */
 public final class Caller {
 
-    private static final Set<String> FINANCIAL = Set.of("ROLE_CTC_COFI", "ROLE_CTC_PM", "ROLE_ADMIN_TENANT", "ROLE_SUPER_ADMIN",
+    private static final Set<String> FINANCIAL = Set.of("ROLE_CTC_COFI", "ROLE_CTC_PM", "ROLE_CTC_MANAGER", "ROLE_CTC_COORDINATOR", "ROLE_ADMIN_TENANT", "ROLE_SUPER_ADMIN",
         "ROLE_SERVICE_BATCH");
 
     private Caller() {

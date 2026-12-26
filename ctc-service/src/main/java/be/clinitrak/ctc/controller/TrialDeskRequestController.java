@@ -40,7 +40,7 @@ public class TrialDeskRequestController {
      * @return 200 OK avec la liste des demandes
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_STUDY_COORDINATOR', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_STUDY_COORDINATOR', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Lister les demandes desk", description = "Retourne toutes les demandes du tenant courant")
     public ResponseEntity<List<TrialDeskRequestResponse>> getAll() {
         String tenantId = TenantContext.getTenantId();
@@ -54,7 +54,7 @@ public class TrialDeskRequestController {
      * @return 201 Created avec la demande créée
      */
     @PostMapping
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_STUDY_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_STUDY_COORDINATOR')")
     @Operation(summary = "Créer une demande desk", description = "Soumet une nouvelle demande au desk CTC")
     public ResponseEntity<TrialDeskRequestResponse> create(
         @Valid @RequestBody TrialDeskRequestCreateRequest request
@@ -92,7 +92,7 @@ public class TrialDeskRequestController {
      * @return 200 OK avec la demande mise à jour
      */
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_STUDY_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_STUDY_COORDINATOR')")
     @Operation(summary = "Mettre à jour le statut", description = "Change le statut d'une demande desk")
     public ResponseEntity<TrialDeskRequestResponse> updateStatus(
         @PathVariable UUID id,

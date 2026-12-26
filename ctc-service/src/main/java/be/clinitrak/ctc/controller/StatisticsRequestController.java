@@ -39,7 +39,7 @@ public class StatisticsRequestController {
      * @return 200 OK avec la liste des demandes
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_STUDY_COORDINATOR', 'ROLE_BIOSTATISTICIAN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_STUDY_COORDINATOR', 'ROLE_BIOSTATISTICIAN', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Lister les demandes", description = "Retourne toutes les demandes statistiques du tenant courant")
     public ResponseEntity<List<StatisticsRequestResponse>> getAll() {
         String tenantId = TenantContext.getTenantId();
@@ -53,7 +53,7 @@ public class StatisticsRequestController {
      * @return 201 Created avec la demande créée
      */
     @PostMapping
-    @PreAuthorize("hasAnyRole('ROLE_STUDY_COORDINATOR', 'ROLE_CTC_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_STUDY_COORDINATOR', 'ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR')")
     @Operation(summary = "Créer une demande", description = "Soumet une demande d'analyse statistique au biostatisticien")
     public ResponseEntity<StatisticsRequestResponse> create(
         @Valid @RequestBody StatisticsRequestCreateRequest request
@@ -72,7 +72,7 @@ public class StatisticsRequestController {
      * @return 200 OK avec l'objet mis à jour
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ROLE_STUDY_COORDINATOR', 'ROLE_CTC_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_STUDY_COORDINATOR', 'ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR')")
     @Operation(summary = "Modifier : demande statistique")
     public ResponseEntity<StatisticsRequestResponse> update(
         @PathVariable java.util.UUID id, @Valid @RequestBody StatisticsRequestUpdateRequest request
@@ -88,7 +88,7 @@ public class StatisticsRequestController {
      * @return 200 OK avec l'objet mis à jour
      */
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('ROLE_STUDY_COORDINATOR', 'ROLE_CTC_MANAGER', 'ROLE_BIOSTATISTICIAN')")
+    @PreAuthorize("hasAnyRole('ROLE_STUDY_COORDINATOR', 'ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_BIOSTATISTICIAN')")
     @Operation(summary = "Changer le statut : demande statistique")
     public ResponseEntity<StatisticsRequestResponse> updateStatus(
         @PathVariable java.util.UUID id, @Valid @RequestBody StatisticsStatusRequest request

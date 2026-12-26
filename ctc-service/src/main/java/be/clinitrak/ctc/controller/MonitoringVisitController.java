@@ -39,7 +39,7 @@ public class MonitoringVisitController {
      * @return 200 OK avec la liste des visites
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_STUDY_COORDINATOR', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_STUDY_COORDINATOR', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Lister les visites", description = "Retourne toutes les visites de monitoring du tenant courant")
     public ResponseEntity<List<MonitoringVisitResponse>> getAll() {
         String tenantId = TenantContext.getTenantId();
@@ -53,7 +53,7 @@ public class MonitoringVisitController {
      * @return 201 Created avec la visite créée
      */
     @PostMapping
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_STUDY_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_STUDY_COORDINATOR')")
     @Operation(summary = "Créer une visite", description = "Planifie une nouvelle visite de monitoring")
     public ResponseEntity<MonitoringVisitResponse> create(
         @Valid @RequestBody MonitoringVisitCreateRequest request
@@ -72,7 +72,7 @@ public class MonitoringVisitController {
      * @return 200 OK avec l'objet mis à jour
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_STUDY_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_STUDY_COORDINATOR')")
     @Operation(summary = "Modifier : visite de monitoring")
     public ResponseEntity<MonitoringVisitResponse> update(
         @PathVariable java.util.UUID id, @Valid @RequestBody MonitoringVisitUpdateRequest request
@@ -88,7 +88,7 @@ public class MonitoringVisitController {
      * @return 200 OK avec l'objet mis à jour
      */
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_STUDY_COORDINATOR')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_STUDY_COORDINATOR')")
     @Operation(summary = "Changer le statut : visite de monitoring")
     public ResponseEntity<MonitoringVisitResponse> updateStatus(
         @PathVariable java.util.UUID id, @Valid @RequestBody VisitStatusRequest request

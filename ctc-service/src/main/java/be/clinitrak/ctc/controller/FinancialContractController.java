@@ -39,7 +39,7 @@ public class FinancialContractController {
      * @return 200 OK avec la liste des contrats
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Lister les contrats", description = "Retourne tous les contrats financiers du tenant courant")
     public ResponseEntity<List<FinancialContractResponse>> getAll() {
         String tenantId = TenantContext.getTenantId();
@@ -53,7 +53,7 @@ public class FinancialContractController {
      * @return 201 Created avec le contrat créé
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN', 'ROLE_SERVICE_BATCH')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN', 'ROLE_SERVICE_BATCH')")
     @Operation(summary = "Détail d'un contrat", description = "Lecture ouverte aux rôles financiers (utilisée par le billing-service)")
     public ResponseEntity<FinancialContractResponse> getById(@PathVariable java.util.UUID id) {
         return ResponseEntity.ok(service.getById(id, TenantContext.getTenantId()));
@@ -72,7 +72,7 @@ public class FinancialContractController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ROLE_CTC_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR')")
     @Operation(summary = "Créer un contrat", description = "Enregistre un nouveau contrat financier (statut DRAFT)")
     public ResponseEntity<FinancialContractResponse> create(
         @Valid @RequestBody FinancialContractCreateRequest request
@@ -91,7 +91,7 @@ public class FinancialContractController {
      * @return 200 OK avec l'objet mis à jour
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR')")
     @Operation(summary = "Modifier : contrat financier")
     public ResponseEntity<FinancialContractResponse> update(
         @PathVariable java.util.UUID id, @Valid @RequestBody FinancialContractUpdateRequest request
@@ -107,7 +107,7 @@ public class FinancialContractController {
      * @return 200 OK avec le contrat
      */
     @PutMapping("/{id}/billing-plan")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Plan de facturation", description = "Client, TVA et échéances datées ; somme = montant ; contrat DRAFT seulement")
     public ResponseEntity<FinancialContractResponse> setBillingPlan(
         @PathVariable java.util.UUID id, @Valid @RequestBody be.clinitrak.ctc.dto.BillingPlanRequest request
@@ -123,7 +123,7 @@ public class FinancialContractController {
      * @return 200 OK avec le contrat
      */
     @PutMapping("/{id}/billing-plan/amendment")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR', 'ROLE_CTC_COFI', 'ROLE_CTC_PM', 'ROLE_ADMIN_TENANT', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Avenant au plan", description = "Contrat ACTIVE ; échéances déjà facturées inchangées ; somme = montant (éventuellement modifié)")
     public ResponseEntity<FinancialContractResponse> amendBillingPlan(
         @PathVariable java.util.UUID id, @Valid @RequestBody be.clinitrak.ctc.dto.PlanAmendmentRequest request
@@ -139,8 +139,10 @@ public class FinancialContractController {
      * @return 200 OK avec l'objet mis à jour
      */
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER')")
-    @Operation(summary = "Changer le statut : contrat financier")
+    @PreAuthorize("hasAnyRole('ROLE_CTC_MANAGER', 'ROLE_CTC_COORDINATOR') "
+        + "or (hasRole('ROLE_CTC_COFI') and #request.status().name() == 'ACTIVE')")
+    @Operation(summary = "Changer le statut : contrat financier",
+        description = "CTC_MANAGER et CTC_COORDINATOR : tout statut autorisé par les transitions ; CTC_COFI : activation (ACTIVE) uniquement")
     public ResponseEntity<FinancialContractResponse> updateStatus(
         @PathVariable java.util.UUID id, @Valid @RequestBody ContractStatusRequest request
     ) {
