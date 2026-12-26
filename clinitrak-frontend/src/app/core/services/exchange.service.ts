@@ -1,8 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { CustomFieldValues, FieldDefinition } from '../custom-fields/custom-fields.model';
 import { tap } from 'rxjs/operators';
 import {
+  ExchangeDestination,
   ExchangeLoginResponse,
   ExchangeMessage,
   ExchangeRequest,
@@ -63,16 +65,39 @@ export class ExchangeService {
   }
 
   /**
-   * Vérifie l'adresse email via le token reçu par email.
+   * Vérifie l'adresse email via le jeton reçu par e-mail ({@code GET /auth/verify/{token}}).
    *
-   * @param token Token de vérification
+   * <p>Le serveur répond 404 si le jeton est inconnu, expiré ou déjà utilisé.
+   *
+   * @param token Jeton de vérification
    * @returns L'utilisateur mis à jour
    */
   verifyEmail(token: string): Observable<ExternalUser> {
-    return this.http.get<ExternalUser>(`${this.base}/auth/verify-email`, { params: { token } });
+    return this.http.get<ExternalUser>(`${this.base}/auth/verify/${encodeURIComponent(token)}`);
+  }
+
+  /**
+   * Demande le renvoi du courriel de vérification ({@code POST /auth/resend-verification}).
+   *
+   * <p>Réponse neutre (202) : elle ne révèle pas si l'adresse correspond à un compte non vérifié.
+   *
+   * @param email Adresse e-mail du compte
+   * @returns Le message neutre du serveur
+   */
+  resendVerification(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.base}/auth/resend-verification`, { email });
   }
 
   // ─────────────────────── Demandes ───────────────────────
+
+  /**
+   * Entités que le demandeur peut contacter (actives, triées).
+   *
+   * @returns la liste des entités
+   */
+  getDestinations(): Observable<ExchangeDestination[]> {
+    return this.http.get<ExchangeDestination[]>(`${this.base}/destinations`, { headers: this.authHeaders() });
+  }
 
   /**
    * Crée une nouvelle demande Exchange.
@@ -87,12 +112,12 @@ export class ExchangeService {
   }
 
   /**
-   * Récupère toutes les demandes de l'utilisateur connecté.
+   * Récupère toutes les demandes de l'utilisateur connecté ({@code GET /requests}, tableau simple non paginé).
    *
    * @returns Liste des demandes
    */
   getMyRequests(): Observable<ExchangeRequest[]> {
-    return this.http.get<ExchangeRequest[]>(`${this.base}/requests/my`, {
+    return this.http.get<ExchangeRequest[]>(`${this.base}/requests`, {
       headers: this.authHeaders(),
     });
   }
@@ -119,6 +144,36 @@ export class ExchangeService {
     return this.http.post<ExchangeRequest>(`${this.base}/requests/${id}/submit`, {}, {
       headers: this.authHeaders(),
     });
+  }
+
+  // ─────────────────────── Champs configurables (portail) ───────────────────────
+
+  /**
+   * Champs configurables ouverts au rôle externe de l'appelant (vide par défaut : l'administrateur doit les ouvrir).
+   *
+   * @returns les définitions, avec {@code writable} selon le rôle
+   */
+  getCustomFieldDefinitions(): Observable<FieldDefinition[]> {
+    return this.http.get<FieldDefinition[]>(`${this.base}/requests/custom-field-definitions`, { headers: this.authHeaders() });
+  }
+
+  /**
+   * @param id identifiant de la demande (la sienne : 403 sinon)
+   * @returns les valeurs des champs visibles pour le rôle externe
+   */
+  getCustomValues(id: string): Observable<CustomFieldValues> {
+    return this.http.get<CustomFieldValues>(`${this.base}/requests/${id}/custom-values`, { headers: this.authHeaders() });
+  }
+
+  /**
+   * Écrit les champs du rôle externe ; le serveur refuse (409) hors statut brouillon ou informations demandées.
+   *
+   * @param id identifiant de la demande
+   * @param customFields valeurs soumises (une clé à {@code null} supprime la valeur)
+   * @returns les valeurs enregistrées
+   */
+  putCustomValues(id: string, customFields: CustomFieldValues): Observable<CustomFieldValues> {
+    return this.http.put<CustomFieldValues>(`${this.base}/requests/${id}/custom-values`, { customFields }, { headers: this.authHeaders() });
   }
 
   // ─────────────────────── Messagerie ───────────────────────

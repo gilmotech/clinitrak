@@ -175,6 +175,37 @@ export interface FinancialContract {
   status: ContractStatus;
   statusLabel: string;
   createdAt: string;
+  /** Plan de facturation (absent ou vide tant qu'il n'est pas saisi). */
+  billingCustomerName?: string;
+  billingCustomerVat?: string;
+  billingCustomerAddress?: string;
+  billingVatRate?: number;
+  installments?: ContractInstallment[];
+}
+
+/** Échéance datée d'un contrat. */
+export interface ContractInstallment {
+  position?: number;
+  label?: string;
+  dueDate: string;
+  amount: number;
+}
+
+/** Plan de facturation d'un contrat en brouillon (somme des échéances = montant du contrat). */
+export interface BillingPlanRequest {
+  customerName: string;
+  customerVat?: string;
+  customerAddress?: string;
+  vatRate: number;
+  installments: ContractInstallment[];
+}
+
+/** Avenant au plan d'un contrat actif : plan complet ; les échéances déjà facturées gardent leur rang, date et montant. */
+export interface PlanAmendmentRequest extends BillingPlanRequest {
+  /** Nouveau montant HT du contrat (absent = inchangé). */
+  contractAmount?: number;
+  /** Motif de l'avenant. */
+  reason: string;
 }
 
 /** Demande d'analyse statistique. */
@@ -196,6 +227,8 @@ export interface StatisticsRequest {
 
 /** Étude dont le CUSL est promoteur. */
 export interface SponsorStudy {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   id: string;
   studyId: string;
   projectManagerId?: string;

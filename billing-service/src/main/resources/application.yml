@@ -4,8 +4,50 @@ server:
 spring:
   application:
     name: billing-service
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${BILLING_DB_NAME:clinitrak_billing}
+    username: ${DB_USERNAME:clinitrak}
+    password: ${DB_PASSWORD:clinitrak}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
+clinitrak:
+  fields:
+    base-path: /api/v1/billing/field-definitions
+    object-types: INVOICE
+    values-path: /api/v1/billing/custom-values
+    tables:
+      INVOICE: invoices
+    write-roles:
+      INVOICE: "ROLE_CTC_COFI,ROLE_CTC_PM,ROLE_CTC_MANAGER,ROLE_CTC_COORDINATOR"
+    # Décision D4 : la comptabilité peut corriger les champs d'une facture après émission (aucune garde d'état)
+  billing:
+    # Clé AES-256 (exactement 32 caractères) qui chiffre les jetons des destinations d'export ; vide = jetons refusés
+    secret-key: ${BILLING_SECRET_KEY:}
+    export:
+      # false (défaut) : un webhook ne peut viser ni localhost, ni un réseau privé (protection SSRF). À activer pour un
+      # installation on-premise dont l'application cible est sur le réseau interne.
+      allow-private-hosts: ${BILLING_EXPORT_ALLOW_PRIVATE_HOSTS:false}
+  services:
+    ctc-service:
+      url: ${CTC_SERVICE_URL:http://localhost:8084}
+  security:
+    jwt:
+      secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
+      public-key: ${JWT_PUBLIC_KEY:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

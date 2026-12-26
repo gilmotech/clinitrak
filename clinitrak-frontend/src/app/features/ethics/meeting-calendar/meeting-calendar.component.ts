@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -43,7 +45,7 @@ import {
 @Component({
   selector: 'app-meeting-calendar',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     FormsModule,
     ButtonModule,
@@ -130,7 +132,7 @@ import {
 
         <!-- Heure -->
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Heure (ex: 14:00)</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.meeting.time' | t }}</label>
           <input
             pInputText
             [(ngModel)]="newMeeting.meetingTime"
@@ -169,7 +171,7 @@ import {
 
         <!-- Notes -->
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Notes</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.meeting.notes' | t }}</label>
           <textarea
             pTextarea
             [(ngModel)]="newMeeting.notes"
@@ -201,6 +203,9 @@ import {
   `,
 })
 export class MeetingCalendarComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   private readonly ethicsService = inject(EthicsService);
   private readonly router = inject(Router);

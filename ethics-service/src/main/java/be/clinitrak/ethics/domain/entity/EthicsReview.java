@@ -5,8 +5,12 @@ import be.clinitrak.ethics.domain.enums.ReviewType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -42,7 +46,7 @@ public class EthicsReview extends BaseEntity {
      * Numéro CE unique par tenant, au format AAAA/NNNN (ex: 2026/0042).
      * Généré automatiquement lors de la création.
      */
-    @Column(name = "ethics_number", length = 20, unique = true)
+    @Column(name = "ethics_number", length = 20)
     private String ethicsNumber;
 
     /** Type d'avis soumis au Comité. */
@@ -82,4 +86,9 @@ public class EthicsReview extends BaseEntity {
     /** Indique si un rappel a déjà été envoyé pour cet avis. */
     @Column(name = "reminder_sent", nullable = false)
     private boolean reminderSent = false;
+
+    /** Valeurs des champs configurables du tenant (JSONB), voir module custom-fields. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_fields", columnDefinition = "jsonb", nullable = false)
+    private Map<String, Object> customFields = new HashMap<>();
 }

@@ -1,3 +1,7 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { canWriteEthics } from '../ethics.permissions';
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +37,7 @@ import {
 @Component({
   selector: 'app-annual-report-tracker',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, CustomValuesPanelComponent,
     CommonModule,
     DatePipe,
     FormsModule,
@@ -121,9 +125,9 @@ import {
             <th pSortableColumn="dueDate" class="tw-font-semibold tw-text-sm">
               Date limite <p-sortIcon field="dueDate" />
             </th>
-            <th class="tw-font-semibold tw-text-sm">Date réception</th>
-            <th class="tw-font-semibold tw-text-sm">Statut</th>
-            <th class="tw-font-semibold tw-text-sm tw-text-center">Rappels</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.annualReport.receivedDate' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.annualReport.status' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm tw-text-center">{{ 'ethics.annualReport.reminders' | t }}</th>
             <th class="tw-font-semibold tw-text-sm tw-text-center">Actions</th>
           </tr>
         </ng-template>
@@ -234,7 +238,7 @@ import {
       header="Marquer le rapport comme reçu"
       [(visible)]="showReceiveDialog"
       [modal]="true"
-      [style]="{ width: '400px' }"
+      [style]="{ width: '560px' }"
       [closable]="true"
       [draggable]="false"
     >
@@ -260,6 +264,8 @@ import {
             />
           </div>
 
+          <app-custom-values-panel objectType="ETHICS_ANNUAL_REPORT" [objectId]="selectedReport()!.id" [editable]="canWrite()" />
+
         </div>
       }
 
@@ -283,12 +289,18 @@ import {
   `,
 })
 export class AnnualReportTrackerComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   private readonly ethicsService = inject(EthicsService);
   private readonly messageService = inject(MessageService);
 
   /** Expose l'enum AnnualReportStatus au template. */
   protected readonly AnnualReportStatus = AnnualReportStatus;
+
+  /** Vrai si l'utilisateur peut modifier les champs configurables (le serveur reste juge). */
+  protected readonly canWrite = canWriteEthics();
 
   /** Date du jour (borne max du calendrier de réception). */
   protected readonly today = new Date();

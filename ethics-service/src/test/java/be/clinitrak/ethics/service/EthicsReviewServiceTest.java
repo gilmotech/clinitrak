@@ -30,6 +30,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -52,6 +53,12 @@ class EthicsReviewServiceTest {
     @Mock
     private EthicsMapper ethicsMapper;
 
+    @Mock
+    private StudyReferenceService studyReferenceService;
+
+    @Mock
+    private be.clinitrak.fields.CustomFields customFields;
+
     @InjectMocks
     private EthicsReviewService reviewService;
 
@@ -65,6 +72,10 @@ class EthicsReviewServiceTest {
     void setUp() {
         mockedTenantContext = mockStatic(TenantContext.class);
         mockedTenantContext.when(TenantContext::getTenantId).thenReturn(TENANT_ID.toString());
+        // Par défaut : champs configurables transmis tels quels (validation testée dans custom-fields)
+        lenient().when(customFields.write(anyString(), any(), any()))
+            .thenAnswer(inv -> inv.getArgument(2) == null ? java.util.Map.of() : inv.getArgument(2));
+        lenient().when(customFields.read(anyString(), any())).thenAnswer(inv -> inv.getArgument(1));
     }
 
     @AfterEach
@@ -81,7 +92,7 @@ class EthicsReviewServiceTest {
     void createReview_shouldCreateReviewWithGeneratedNumber() {
         // given
         EthicsReviewCreateRequest request = new EthicsReviewCreateRequest(
-            STUDY_ID, ReviewType.INITIAL, LocalDate.now(), "Dr. Dupont", null
+            STUDY_ID, ReviewType.INITIAL, LocalDate.now(), "Dr. Dupont", null, null
         );
 
         EthicsReview review = buildMockReview();
@@ -167,7 +178,7 @@ class EthicsReviewServiceTest {
             ReviewDecision.APPROVED, "Approuvé",
             request.decisionDate(), request.comments(),
             request.nextReviewDate(), expectedResponse.rapporteurName(),
-            expectedResponse.reminderSent(), expectedResponse.createdAt(), expectedResponse.updatedAt()
+            expectedResponse.reminderSent(), null, expectedResponse.createdAt(), expectedResponse.updatedAt()
         );
 
         when(reviewRepository.findByIdAndTenantIdAndDeletedFalse(REVIEW_ID, TENANT_ID))
@@ -221,7 +232,7 @@ class EthicsReviewServiceTest {
         // when / then
         assertThatThrownBy(() -> reviewService.updateDecision(REVIEW_ID, request))
             .isInstanceOf(EthicsException.class)
-            .hasMessageContaining("retiré");
+            .hasMessageContaining("WITHDRAWN");
     }
 
     // ----------------------------------------------------------------
@@ -263,6 +274,36 @@ class EthicsReviewServiceTest {
             .hasMessageContaining("Tenant non résolu");
     }
 
+    @Test
+    @DisplayName("getReview — n'expose que les champs configurables lisibles par l'utilisateur")
+    void getReview_shouldExposeOnlyReadableCustomFields() {
+        EthicsReview review = buildMockReview();
+        review.setCustomFields(new java.util.HashMap<>(java.util.Map.of("budget", 10, "secret", "x")));
+        when(reviewRepository.findByIdAndTenantIdAndDeletedFalse(REVIEW_ID, TENANT_ID)).thenReturn(Optional.of(review));
+        when(ethicsMapper.toResponse(review)).thenReturn(buildMockResponse(review));
+        when(customFields.read("ETHICS_REVIEW", review.getCustomFields())).thenReturn(java.util.Map.of("budget", 10));
+
+        EthicsReviewResponse result = reviewService.getReview(REVIEW_ID);
+
+        assertThat(result.customFields()).containsOnlyKeys("budget");
+    }
+
+    @Test
+    @DisplayName("updateDecision — les valeurs de champs configurables stockées sont conservées")
+    void updateDecision_shouldKeepStoredCustomFields() {
+        EthicsReview review = buildMockReview();
+        review.setCustomFields(new java.util.HashMap<>(java.util.Map.of("budget", 10)));
+        when(reviewRepository.findByIdAndTenantIdAndDeletedFalse(REVIEW_ID, TENANT_ID)).thenReturn(Optional.of(review));
+        when(reviewRepository.save(any(EthicsReview.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(ethicsMapper.toResponse(any(EthicsReview.class))).thenReturn(buildMockResponse(review));
+
+        reviewService.updateDecision(REVIEW_ID,
+            new DecisionUpdateRequest(ReviewDecision.APPROVED, LocalDate.now(), null, null, null));
+
+        assertThat(review.getCustomFields()).containsEntry("budget", 10);
+        verify(customFields, never()).write(anyString(), any(), any());
+    }
+
     // ----------------------------------------------------------------
     // Helpers
     // ----------------------------------------------------------------
@@ -297,6 +338,7 @@ class EthicsReviewServiceTest {
             review.getNextReviewDate(),
             review.getRapporteurName(),
             review.isReminderSent(),
+            null,
             Instant.now(),
             Instant.now()
         );

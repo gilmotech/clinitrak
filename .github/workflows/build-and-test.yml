@@ -7,6 +7,14 @@ on:
     branches: [main]
 
 jobs:
+  bundles:
+    name: Cohérence des bundles de déploiement
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier les profils et dépendances (sans Docker)
+        run: pip install pyyaml && python3 deploy/check-bundles.py
+
   backend:
     name: Backend Build & Test
     runs-on: ubuntu-latest

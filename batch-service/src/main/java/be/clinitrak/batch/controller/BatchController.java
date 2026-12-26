@@ -2,7 +2,8 @@ package be.clinitrak.batch.controller;
 
 import be.clinitrak.batch.dto.JobHistoryResponse;
 import be.clinitrak.batch.dto.JobTriggerResponse;
-import be.clinitrak.batch.job.MonthlyBillingJob;
+import be.clinitrak.batch.job.BillingDueJob;
+import be.clinitrak.batch.job.ExportScheduleJob;
 import be.clinitrak.batch.job.NightlyReminderJob;
 import be.clinitrak.batch.job.WeeklyReportJob;
 import be.clinitrak.batch.scheduler.BatchScheduler;
@@ -47,14 +48,18 @@ public class BatchController {
     @Qualifier(WeeklyReportJob.JOB_NAME)
     private final Job weeklyReportJob;
 
-    @Qualifier(MonthlyBillingJob.JOB_NAME)
-    private final Job monthlyBillingJob;
+    @Qualifier(BillingDueJob.JOB_NAME)
+    private final Job billingDueJob;
+
+    @Qualifier(ExportScheduleJob.JOB_NAME)
+    private final Job exportScheduleJob;
 
     /** Mapping des noms de jobs vers leurs instances Spring Batch. */
     private static final Set<String> VALID_JOB_NAMES = Set.of(
             NightlyReminderJob.JOB_NAME,
             WeeklyReportJob.JOB_NAME,
-            MonthlyBillingJob.JOB_NAME);
+            BillingDueJob.JOB_NAME,
+            ExportScheduleJob.JOB_NAME);
 
     /**
      * Déclenche manuellement un job Spring Batch par son nom.
@@ -64,7 +69,7 @@ public class BatchController {
      */
     @PostMapping("/jobs/{jobName}/trigger")
     @Operation(summary = "Déclencher un job manuellement",
-               description = "Noms valides : nightlyReminderJob, weeklyReportJob, monthlyBillingJob")
+               description = "Noms valides : nightlyReminderJob, weeklyReportJob, billingDueJob, exportScheduleJob")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN_TENANT')")
     public ResponseEntity<JobTriggerResponse> triggerJob(
             @Parameter(description = "Nom du job à déclencher") @PathVariable String jobName) {
@@ -177,7 +182,8 @@ public class BatchController {
         return switch (jobName) {
             case NightlyReminderJob.JOB_NAME -> nightlyReminderJob;
             case WeeklyReportJob.JOB_NAME -> weeklyReportJob;
-            case MonthlyBillingJob.JOB_NAME -> monthlyBillingJob;
+            case BillingDueJob.JOB_NAME -> billingDueJob;
+            case ExportScheduleJob.JOB_NAME -> exportScheduleJob;
             default -> throw new IllegalArgumentException("Job inconnu : " + jobName);
         };
     }

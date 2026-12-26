@@ -20,5 +20,9 @@ public interface StudyStatusHistoryRepository extends JpaRepository<StudyStatusH
      * @param tenantId identifiant du tenant
      * @return liste des entrées d'historique triée par date décroissante
      */
-    List<StudyStatusHistory> findByStudyIdAndTenantIdOrderByStatusDateDesc(UUID studyId, UUID tenantId);
+    @org.springframework.data.jpa.repository.Query(
+        "SELECT h FROM StudyStatusHistory h WHERE h.study.id = :studyId AND h.tenantId = :tenantId ORDER BY h.statusDate DESC")
+    List<StudyStatusHistory> findByStudyIdAndTenantIdOrderByStatusDateDesc(
+        @org.springframework.data.repository.query.Param("studyId") UUID studyId,
+        @org.springframework.data.repository.query.Param("tenantId") UUID tenantId);
 }

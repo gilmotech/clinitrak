@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { AuthState, CurrentUser, SystemRole } from '../models/user.model';
+import { AuthState, CurrentUser, ModuleCode, SystemRole } from '../models/user.model';
 
 /**
  * Store réactif pour l'état d'authentification, basé sur les Signals Angular.
@@ -66,6 +66,35 @@ export const hasAnyRole = (...roles: SystemRole[]) =>
     return roles.some(r => userRoles.includes(r));
   });
 
+/**
+ * Décode la claim `modules` de l'access token (sans vérifier la signature : l'affichage
+ * du menu n'est qu'un confort, le contrôle réel est fait par le gateway).
+ *
+ * @param token access token JWT ou null
+ * @returns codes des modules effectifs, [] si absent ou illisible
+ */
+export function extractModules(token: string | null): string[] {
+  if (!token) return [];
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const claim = JSON.parse(atob(part)).modules;
+    return Array.isArray(claim) ? claim.filter((m): m is string => typeof m === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Modules effectifs du tenant courant (suit le refresh du token). */
+export const activeModules = computed<string[]>(() => extractModules(authState().accessToken));
+
+/**
+ * Indique si le module est effectif pour le tenant courant.
+ *
+ * @param module code du module
+ * @returns true si présent dans la claim `modules`
+ */
+export const hasModule = (module: ModuleCode | string): boolean => activeModules().includes(module);
+
 // -------------------------
 // Mutateurs d'état
 // -------------------------
@@ -105,3 +134,13 @@ export function setLoading(loading: boolean): void {
 export function setAuthError(error: string): void {
   authState.update(state => ({ ...state, isLoading: false, error }));
 }
+
+/**
+ * Vrai si l'utilisateur peut créer une facture : module BILLING souscrit et rôle financier, pharmacie ou comité d'éthique
+ * (les deux derniers ne créent que des brouillons qu'ils sont seuls à voir ; le serveur fait foi).
+ */
+export const canCreateInvoice = (): boolean =>
+  hasModule(ModuleCode.BILLING) && hasAnyRole(
+    SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.CTC_COFI, SystemRole.CTC_PM,
+    SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN,
+    SystemRole.PHARMACIST, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR)();

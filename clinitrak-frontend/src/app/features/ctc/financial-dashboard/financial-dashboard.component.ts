@@ -1,6 +1,10 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerCtcLabels } from '../../../core/labels/ctc.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormsModule, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { CalendarModule } from 'primeng/calendar';
 import { CardModule } from 'primeng/card';
@@ -11,10 +15,13 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { CtcService } from '../../../core/services/ctc.service';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
 import {
   CONTRACT_STATUS_SEVERITY,
   CONTRACT_TYPE_OPTIONS,
   ContractStatus,
+  ContractInstallment,
   ContractType,
   Currency,
   FinancialContract,
@@ -40,10 +47,11 @@ const CURRENCY_OPTIONS = [
 @Component({
   selector: 'app-financial-dashboard',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, CustomValuesPanelComponent, 
     CommonModule,
     DatePipe,
     ReactiveFormsModule,
+    FormsModule,
     ButtonModule,
     CalendarModule,
     CardModule,
@@ -168,12 +176,13 @@ const CURRENCY_OPTIONS = [
           >
             <ng-template pTemplate="header">
               <tr class="tw-bg-gray-50">
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Étude</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Type</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Date</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Montant</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Devise</th>
-                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">Statut</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.study' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.type' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.date' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.amount' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.currency' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.status' | t }}</th>
+                <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-3">{{ 'ctc.contract.billing' | t }}</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-contract>
@@ -193,12 +202,153 @@ const CURRENCY_OPTIONS = [
                     [severity]="getContractStatusSeverity(contract)"
                   />
                 </td>
+                <td class="tw-px-3 tw-py-3 tw-text-xs">
+                  @if (contract.installments?.length) {
+                    <span class="tw-text-gray-600">{{ contract.installments.length }} échéance(s)</span>
+                  }
+                  <p-button
+                    [label]="contract.installments?.length ? (contract.status === 'DRAFT' ? 'Modifier' : contract.status === 'ACTIVE' ? 'Avenant' : 'Voir') : 'Plan'"
+                    icon="pi pi-calendar"
+                    severity="secondary"
+                    [text]="true"
+                    size="small"
+                    [disabled]="contract.status !== 'DRAFT' && contract.status !== 'ACTIVE' || (contract.status === 'ACTIVE' && !contract.installments?.length)"
+                    (onClick)="openPlan(contract)"
+                  />
+                  @if (canActivate() && contract.status === 'DRAFT') {
+                    <p-button
+                      label="Activer"
+                      icon="pi pi-check-circle"
+                      severity="success"
+                      [text]="true"
+                      size="small"
+                      (onClick)="askActivate(contract)"
+                    />
+                  }
+                </td>
               </tr>
             </ng-template>
           </p-table>
         </div>
 
       }
+
+      <!-- Dialog : confirmation d'activation du contrat -->
+      <p-dialog
+        header="Activer le contrat"
+        [visible]="activateTarget() !== null"
+        (visibleChange)="$event || cancelActivate()"
+        [modal]="true"
+        [style]="{ width: '480px' }"
+        [draggable]="false"
+      >
+        <p class="tw-text-sm tw-text-gray-700">
+          Activer ce contrat ? Le plan de facturation ne sera plus modifiable que par avenant, et les échéances pourront être facturées.
+        </p>
+        @if (activateError(); as err) {
+          <p class="tw-text-sm tw-text-red-600 tw-mt-3" role="alert">{{ err }}</p>
+        }
+        <div class="tw-flex tw-justify-end tw-gap-2 tw-mt-4">
+          <p-button label="Annuler" severity="secondary" (onClick)="cancelActivate()" />
+          <p-button label="Confirmer l'activation" icon="pi pi-check" [loading]="isActivating()" (onClick)="confirmActivate()" />
+        </div>
+      </p-dialog>
+
+      <!-- Dialog : plan de facturation -->
+      <p-dialog
+        header="Plan de facturation"
+        [(visible)]="showPlanDialog"
+        [modal]="true"
+        [style]="{ width: '720px' }"
+        [draggable]="false"
+      >
+        @if (planContract(); as pc) {
+          <div class="tw-space-y-3 tw-pt-2">
+            <app-custom-values-panel objectType="CTC_CONTRACT" [objectId]="pc.id" [editable]="planEditable() || pc.status === 'ACTIVE'" />
+            <p class="tw-text-xs tw-text-gray-500">
+              Le montant du contrat ({{ pc.amount | number:'1.2-2' }}) est le total HT à étaler : la somme des échéances doit lui être égale.
+              Le plan sert à générer les brouillons de facture à chaque échéance.
+              @if (planAmend()) {
+                <b>Avenant :</b> les échéances déjà facturées ne peuvent plus changer de date ni de montant (le serveur le vérifie) ;
+                les autres peuvent être modifiées, supprimées ou ajoutées. Les factures déjà créées ne sont pas modifiées.
+              } @else if (!planEditable()) {
+                Lecture seule : ce contrat n'est plus modifiable.
+              }
+            </p>
+            @if (planAmend()) {
+              <div class="tw-grid tw-grid-cols-3 tw-gap-3">
+                <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
+                  <label class="tw-text-sm tw-font-medium tw-text-gray-700">Motif de l'avenant *</label>
+                  <input class="tw-border tw-rounded tw-p-2" [(ngModel)]="planReason" placeholder="Ex. : avenant n°1, prolongation de l'étude" />
+                </div>
+                <div class="tw-flex tw-flex-col tw-gap-1">
+                  <label class="tw-text-sm tw-font-medium tw-text-gray-700">Nouveau montant HT</label>
+                  <input class="tw-border tw-rounded tw-p-2" type="number" min="0.01" step="0.01"
+                         [ngModel]="planAmount()" (ngModelChange)="planAmount.set(+$event)" />
+                </div>
+              </div>
+            }
+            <div class="tw-grid tw-grid-cols-3 tw-gap-3">
+              <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.customer' | t }} *</label>
+                <input class="tw-border tw-rounded tw-p-2" [disabled]="!planEditable()" [(ngModel)]="planCustomer" />
+              </div>
+              <div class="tw-flex tw-flex-col tw-gap-1">
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.vatRate' | t }} *</label>
+                <input class="tw-border tw-rounded tw-p-2" type="number" min="0" max="100" [disabled]="!planEditable()" [(ngModel)]="planVatRate" />
+              </div>
+              <div class="tw-flex tw-flex-col tw-gap-1">
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.vatNumber' | t }}</label>
+                <input class="tw-border tw-rounded tw-p-2" [disabled]="!planEditable()" [(ngModel)]="planVat" />
+              </div>
+              <div class="tw-col-span-2 tw-flex tw-flex-col tw-gap-1">
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.address' | t }}</label>
+                <input class="tw-border tw-rounded tw-p-2" [disabled]="!planEditable()" [(ngModel)]="planAddress" />
+              </div>
+            </div>
+
+            <div class="tw-space-y-2">
+              @for (row of planRows(); track $index; let i = $index) {
+                <div class="tw-grid tw-grid-cols-12 tw-gap-2 tw-items-center">
+                  <input class="tw-col-span-5 tw-border tw-rounded tw-p-2" placeholder="Libellé" [disabled]="!planEditable()"
+                         [ngModel]="row.label" (ngModelChange)="updateRow(i, { label: $event })" />
+                  <input class="tw-col-span-3 tw-border tw-rounded tw-p-2" type="date" [disabled]="!planEditable()"
+                         [ngModel]="row.dueDate" (ngModelChange)="updateRow(i, { dueDate: $event })" />
+                  <input class="tw-col-span-3 tw-border tw-rounded tw-p-2" type="number" min="0.01" step="0.01" [disabled]="!planEditable()"
+                         [ngModel]="row.amount" (ngModelChange)="updateRow(i, { amount: +$event })" />
+                  @if (planEditable()) {
+                    <p-button class="tw-col-span-1" icon="pi pi-trash" severity="danger" [text]="true" (onClick)="removeRow(i)" />
+                  }
+                </div>
+              }
+              @if (planEditable()) {
+                <p-button label="Ajouter une échéance" icon="pi pi-plus" severity="secondary" [text]="true" (onClick)="addRow()" />
+              }
+            </div>
+
+            <div class="tw-flex tw-justify-between tw-text-sm">
+              <span>Total des échéances : <b>{{ planTotal() | number:'1.2-2' }}</b></span>
+              @if (planGap() !== 0) {
+                <span class="tw-text-red-600">Écart avec le contrat : {{ planGap() | number:'1.2-2' }}</span>
+              } @else {
+                <span class="tw-text-green-600">Somme conforme</span>
+              }
+            </div>
+            @if (planError()) {
+              <div class="tw-p-2 tw-rounded tw-bg-red-50 tw-text-red-700 tw-text-sm">{{ planError() }}</div>
+            }
+          </div>
+        }
+        <ng-template pTemplate="footer">
+          <div class="tw-flex tw-justify-end tw-gap-2">
+            <p-button label="Fermer" severity="secondary" (onClick)="showPlanDialog = false" />
+            @if (planEditable()) {
+              <p-button [label]="planAmend() ? 'Enregistrer l’avenant' : 'Enregistrer le plan'" icon="pi pi-check" [loading]="isSubmitting()"
+                        [disabled]="!planValid()" (onClick)="savePlan()" />
+            }
+          </div>
+        </ng-template>
+      </p-dialog>
 
       <!-- Dialog : Nouveau contrat -->
       <p-dialog
@@ -275,7 +425,7 @@ const CURRENCY_OPTIONS = [
           </div>
 
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Conditions de paiement</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ctc.billingPlan.paymentTerms' | t }}</label>
             <input pInputText formControlName="paymentTerms" placeholder="Ex : 30 jours fin de mois" class="tw-w-full" />
           </div>
 
@@ -299,6 +449,9 @@ const CURRENCY_OPTIONS = [
   `,
 })
 export class FinancialDashboardComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerCtcLabels();
+
 
   private readonly ctcService = inject(CtcService);
   private readonly fb = inject(FormBuilder);
@@ -312,8 +465,58 @@ export class FinancialDashboardComponent implements OnInit {
   /** Indicateur de soumission. */
   protected readonly isSubmitting = signal(false);
 
+  /** Vrai si le rôle peut activer un contrat (le serveur reste juge). */
+  protected readonly canActivate = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COFI, SystemRole.CTC_COORDINATOR);
+
+  /** Contrat en attente de confirmation d'activation. */
+  protected readonly activateTarget = signal<FinancialContract | null>(null);
+  /** Activation en cours. */
+  protected readonly isActivating = signal(false);
+  /** Détail de l'erreur ProblemDetail renvoyée par le serveur. */
+  protected readonly activateError = signal<string | null>(null);
+
   /** Visibilité du dialog de création. */
   protected showCreateDialog = false;
+
+  // ── Plan de facturation ──
+  /** Visibilité du dialog de plan. */
+  protected showPlanDialog = false;
+  /** Contrat dont on édite le plan. */
+  protected readonly planContract = signal<FinancialContract | null>(null);
+  /** Échéances en cours d'édition. */
+  protected readonly planRows = signal<ContractInstallment[]>([]);
+  /** Message d'erreur du serveur. */
+  protected readonly planError = signal<string | null>(null);
+  protected planCustomer = '';
+  protected planVat = '';
+  protected planAddress = '';
+  protected planVatRate: number | null = 21;
+
+  /** Montant visé par le plan (celui du contrat ; modifiable dans un avenant). */
+  protected readonly planAmount = signal(0);
+  protected planReason = '';
+
+  /** Avenant : contrat actif qui a déjà un plan. */
+  protected readonly planAmend = computed(() =>
+    this.planContract()?.status === ContractStatus.ACTIVE && (this.planContract()?.installments?.length ?? 0) > 0);
+
+  /** Le plan se modifie sur un brouillon, ou par avenant sur un contrat actif. */
+  protected readonly planEditable = computed(() => this.planContract()?.status === ContractStatus.DRAFT || this.planAmend());
+
+  /** Somme des échéances saisies, arrondie au centime. */
+  protected readonly planTotal = computed(() =>
+    Math.round(this.planRows().reduce((s, r) => s + (Number(r.amount) || 0), 0) * 100) / 100);
+
+  /** Écart entre la somme des échéances et le montant du contrat (0 = conforme). */
+  protected readonly planGap = computed(() =>
+    Math.round((this.planTotal() - this.planAmount()) * 100) / 100);
+
+  /** Plan complet et cohérent, prêt à être envoyé. */
+  protected planValid(): boolean {
+    return this.planCustomer.trim().length > 0 && this.planVatRate !== null && this.planVatRate >= 0 && this.planVatRate <= 100
+    && this.planRows().length > 0 && this.planRows().every(r => !!r.dueDate && Number(r.amount) >= 0.01)
+    && this.planGap() === 0 && this.planAmount() > 0 && (!this.planAmend() || this.planReason.trim().length > 0);
+  }
 
   // Options de dropdowns
   protected readonly contractTypeOptions = CONTRACT_TYPE_OPTIONS;
@@ -416,6 +619,117 @@ export class FinancialDashboardComponent implements OnInit {
   protected openCreateDialog(): void {
     this.createForm.reset({ currency: Currency.EUR });
     this.showCreateDialog = true;
+  }
+
+  /**
+   * Ouvre le plan de facturation d'un contrat (modifiable en brouillon, lecture seule sinon).
+   *
+   * @param contract contrat
+   */
+  protected openPlan(contract: FinancialContract): void {
+    this.planContract.set(contract);
+    this.planCustomer = contract.billingCustomerName ?? '';
+    this.planVat = contract.billingCustomerVat ?? '';
+    this.planAddress = contract.billingCustomerAddress ?? '';
+    this.planVatRate = contract.billingVatRate ?? 21;
+    this.planAmount.set(contract.amount);
+    this.planReason = '';
+    this.planRows.set(contract.installments?.length
+      ? contract.installments.map(i => ({ position: i.position, label: i.label ?? '', dueDate: i.dueDate, amount: i.amount }))
+      : [{ label: '', dueDate: '', amount: contract.amount }]);
+    this.planError.set(null);
+    this.showPlanDialog = true;
+  }
+
+  /** Ajoute une échéance vide. */
+  protected addRow(): void {
+    this.planRows.update(rows => [...rows, { label: '', dueDate: '', amount: 0 }]);   // sans rang : nouvelle échéance
+  }
+
+  /** @param index rang de l'échéance à retirer */
+  protected removeRow(index: number): void {
+    this.planRows.update(rows => rows.filter((_, i) => i !== index));
+  }
+
+  /**
+   * @param index rang
+   * @param patch champs modifiés
+   */
+  protected updateRow(index: number, patch: Partial<ContractInstallment>): void {
+    this.planRows.update(rows => rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  }
+
+  /** Envoie le plan ; le serveur revérifie la somme et le statut du contrat. */
+  protected savePlan(): void {
+    const contract = this.planContract();
+    if (!contract || !this.planValid()) {
+      return;
+    }
+    this.isSubmitting.set(true);
+    this.planError.set(null);
+    const base = {
+      customerName: this.planCustomer.trim(),
+      customerVat: this.planVat.trim() || undefined,
+      customerAddress: this.planAddress.trim() || undefined,
+      vatRate: this.planVatRate!,
+    };
+    const rows = this.planRows().map(r => ({ label: r.label?.trim() || undefined, dueDate: r.dueDate, amount: r.amount }));
+    const call = this.planAmend()
+      ? this.ctcService.amendBillingPlan(contract.id, {
+          ...base,
+          reason: this.planReason.trim(),
+          contractAmount: this.planAmount() !== contract.amount ? this.planAmount() : undefined,
+          installments: this.planRows().map((r, i) => ({ ...rows[i], position: r.position })),
+        })
+      : this.ctcService.setBillingPlan(contract.id, { ...base, installments: rows });
+    call.subscribe({
+      next: updated => {
+        this.contracts.update(list => list.map(c => (c.id === updated.id ? updated : c)));
+        this.isSubmitting.set(false);
+        this.showPlanDialog = false;
+      },
+      error: (e: HttpErrorResponse) => {
+        this.isSubmitting.set(false);
+        this.planError.set(e.error?.detail ?? 'Enregistrement impossible');
+      },
+    });
+  }
+
+  /**
+   * Ouvre la confirmation d'activation d'un contrat en brouillon.
+   *
+   * @param contract contrat à activer
+   */
+  protected askActivate(contract: FinancialContract): void {
+    this.activateError.set(null);
+    this.activateTarget.set(contract);
+  }
+
+  /** Abandonne l'activation. */
+  protected cancelActivate(): void {
+    this.activateTarget.set(null);
+    this.activateError.set(null);
+  }
+
+  /**
+   * Passe le contrat au statut ACTIVE ; en cas d'échec affiche le détail du ProblemDetail.
+   */
+  protected confirmActivate(): void {
+    const contract = this.activateTarget();
+    if (!contract) return;
+    this.isActivating.set(true);
+    this.activateError.set(null);
+    this.ctcService.updateFinancialContractStatus(contract.id, ContractStatus.ACTIVE).subscribe({
+      next: updated => {
+        this.contracts.update(list => list.map(c => (c.id === updated.id ? updated : c)));
+        this.isActivating.set(false);
+        this.activateTarget.set(null);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.isActivating.set(false);
+        this.activateError.set(e.error?.detail ?? e.error?.title ?? 'Activation impossible');
+      },
+    });
   }
 
   /**

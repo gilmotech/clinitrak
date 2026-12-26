@@ -9,6 +9,8 @@ spring:
     username: ${DB_USERNAME:clinitrak}
     password: ${DB_PASSWORD:clinitrak}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -22,14 +24,33 @@ spring:
       enabled: false   # Désactive l'exécution automatique au démarrage
 
 clinitrak:
+  service-auth:
+    client-id: batch-service
+    client-secret: ${SERVICE_CLIENT_SECRET:}
+  batch:
+    # Jobs planifiés désactivés par défaut : à activer selon les modules du déploiement
+    jobs:
+      nightly-reminder: ${BATCH_JOB_NIGHTLY_REMINDER:false}
+      weekly-report: ${BATCH_JOB_WEEKLY_REPORT:false}
+      billing-due: ${BATCH_JOB_BILLING_DUE:false}
+      export-schedule: ${BATCH_JOB_EXPORT_SCHEDULE:false}
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
+      public-key: ${JWT_PUBLIC_KEY:}
   services:
     notification-service:
       url: ${NOTIFICATION_SERVICE_URL:http://localhost:8090}
+    auth-service:
+      url: ${AUTH_SERVICE_URL:http://localhost:8081}
     pharmacy-service:
       url: ${PHARMACY_SERVICE_URL:http://localhost:8085}
+    ethics-service:
+      url: ${ETHICS_SERVICE_URL:http://localhost:8093}
+    ctc-service:
+      url: ${CTC_SERVICE_URL:http://localhost:8084}
+    billing-service:
+      url: ${BILLING_SERVICE_URL:http://localhost:8087}
 
 feign:
   client:

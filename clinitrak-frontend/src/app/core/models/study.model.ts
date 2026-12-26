@@ -107,6 +107,8 @@ export interface StudySummaryResponse {
 
 /** Détail complet d'une étude. */
 export interface StudyResponse {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   id: string;
   tenantId: string;
   studyNumber: string;
@@ -230,6 +232,10 @@ export interface StudySearchCriteria {
   /** Date ISO yyyy-MM-dd */
   startDateTo?: string;
   isSponsorCusl?: boolean;
+  /** Clé d'un champ personnalisé (égalité exacte) ; à fournir avec {@code customValue}. */
+  customKey?: string;
+  /** Valeur recherchée du champ personnalisé ; à fournir avec {@code customKey}. */
+  customValue?: string;
   page?: number;
   size?: number;
   sort?: string;
@@ -241,6 +247,8 @@ export interface StudySearchCriteria {
 
 /** Corps de requête pour créer une étude. */
 export interface StudyCreateRequest {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   title: string;
   acronym?: string;
   studyType: StudyType;

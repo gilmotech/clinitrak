@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerPharmacyLabels } from '../../../core/labels/pharmacy.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -28,7 +30,7 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
 @Component({
   selector: 'app-emergency-unblinding',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     ButtonModule,
@@ -91,12 +93,12 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
           >
             <ng-template pTemplate="header">
               <tr class="tw-bg-gray-50">
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Étude</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Patient</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Demandeur</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Raison</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Date</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Traitement</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.unblinding.study' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.unblinding.patient' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.unblinding.requester' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.unblinding.reason' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.unblinding.date' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.unblinding.treatment' | t }}</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-u>
@@ -252,6 +254,9 @@ import { EmergencyUnblinding } from '../../../core/models/pharmacy.model';
   `,
 })
 export class EmergencyUnblindingComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerPharmacyLabels();
+
 
   private readonly pharmacyService = inject(PharmacyService);
 

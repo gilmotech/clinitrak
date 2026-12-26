@@ -457,3 +457,9 @@ En bare-metal, l'endpoint est `http://localhost:9000` (pas `http://minio:9000` c
 ### Liquibase : "Table already exists"
 
 Ne jamais modifier les migrations existantes. Créer `V{n+1}__description.sql`.
+
+
+> **Mise à jour sécurité (chantier 6)** : `POST /api/v1/auth/register` n'est plus public. Le premier administrateur se crée
+> par `CLINITRAK_BOOTSTRAP_ADMIN_EMAIL` / `CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD` au démarrage d'auth-service ; les
+> procédures de ce document qui appellent `/register` sans jeton doivent utiliser un jeton SUPER_ADMIN
+> (`scripts/create-admin.sh`, `CLINITRAK_ADMIN_TOKEN`). Voir `docs/api/auth-service.md`.

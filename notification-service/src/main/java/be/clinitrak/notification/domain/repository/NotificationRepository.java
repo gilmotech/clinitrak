@@ -48,4 +48,15 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
      * @return nombre de notifications non lues
      */
     long countByRecipientUserIdAndReadFalseAndDeletedAtIsNull(UUID userId);
+
+    /**
+     * Marque toutes les notifications non lues d'un utilisateur comme lues, en une requête.
+     *
+     * @param userId destinataire
+     * @param now    date de lecture
+     * @return nombre de notifications modifiées
+     */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE Notification n SET n.read = true, n.readAt = :now WHERE n.recipientUserId = :userId AND n.read = false AND n.deletedAt IS NULL")
+    int markAllRead(@Param("userId") UUID userId, @Param("now") java.time.LocalDateTime now);
 }

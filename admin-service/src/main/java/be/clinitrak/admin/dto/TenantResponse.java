@@ -1,6 +1,5 @@
 package be.clinitrak.admin.dto;
 
-import be.clinitrak.admin.domain.enums.ModuleType;
 import be.clinitrak.admin.domain.enums.SubscriptionType;
 import be.clinitrak.admin.domain.enums.TenantStatus;
 
@@ -16,7 +15,8 @@ import java.util.UUID;
  * @param slug                  slug unique
  * @param domain                domaine web
  * @param logoUrl               URL du logo
- * @param activeModules         modules activés
+ * @param authTenantId          identifiant du tenant dans auth-service (à utiliser pour {@code /api/v1/tenants/{id}/modules})
+ * @param activeModules         codes des modules effectifs (source : auth-service)
  * @param configuration         configuration JSON brute
  * @param subscriptionType      type d'abonnement
  * @param subscriptionTypeLabel libellé du type d'abonnement
@@ -30,7 +30,8 @@ public record TenantResponse(
     String slug,
     String domain,
     String logoUrl,
-    Set<ModuleType> activeModules,
+    UUID authTenantId,
+    Set<String> activeModules,
     String configuration,
     SubscriptionType subscriptionType,
     String subscriptionTypeLabel,

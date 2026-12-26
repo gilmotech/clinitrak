@@ -62,6 +62,12 @@ class StudyServiceTest {
     @Mock
     private StudyMapper studyMapper;
 
+    @Mock
+    private be.clinitrak.fields.CustomFields customFields;
+
+    @Mock
+    private be.clinitrak.fields.CustomValuesService customValues;
+
     @InjectMocks
     private StudyService studyService;
 
@@ -74,6 +80,10 @@ class StudyServiceTest {
     void setUp() {
         mockedTenantContext = mockStatic(TenantContext.class);
         mockedTenantContext.when(TenantContext::getTenantId).thenReturn(TENANT_ID.toString());
+        // Par défaut : les champs configurables sont transmis tels quels (validation testée dans custom-fields)
+        lenient().when(customFields.write(anyString(), any(), any()))
+            .thenAnswer(inv -> inv.getArgument(2) == null ? java.util.Map.of() : inv.getArgument(2));
+        lenient().when(customFields.read(anyString(), any())).thenAnswer(inv -> inv.getArgument(1));
     }
 
     @AfterEach
@@ -103,6 +113,7 @@ class StudyServiceTest {
             100,
             true,
             "Description test",
+            null,
             null,
             null,
             null
@@ -148,6 +159,7 @@ class StudyServiceTest {
             null,
             false,
             null,
+            null,
             "CE-2026-001",
             null,
             null
@@ -159,6 +171,37 @@ class StudyServiceTest {
         assertThatThrownBy(() -> studyService.createStudy(request))
             .isInstanceOf(StudyException.class)
             .hasMessageContaining("CE-2026-001");
+    }
+
+    @Test
+    @DisplayName("getStudy — n'expose que les champs configurables lisibles par l'utilisateur")
+    void getStudy_shouldExposeOnlyReadableCustomFields() {
+        ClinicalStudy study = buildMockStudy();
+        study.setCustomFields(new java.util.HashMap<>(java.util.Map.of("budget", 10, "secret", "x")));
+        when(studyRepository.findByIdAndTenantIdAndDeletedFalse(STUDY_ID, TENANT_ID)).thenReturn(Optional.of(study));
+        when(studyMapper.toResponse(study)).thenReturn(buildMockStudyResponse(study));
+        when(customFields.read("STUDY", study.getCustomFields())).thenReturn(java.util.Map.of("budget", 10));
+
+        StudyResponse result = studyService.getStudy(STUDY_ID);
+
+        assertThat(result.customFields()).containsOnlyKeys("budget");
+    }
+
+    @Test
+    @DisplayName("updateStudy — sans customFields dans la requête, les valeurs stockées sont conservées")
+    void updateStudy_shouldKeepStoredCustomFields_whenNotSubmitted() {
+        ClinicalStudy study = buildMockStudy();
+        study.setCustomFields(new java.util.HashMap<>(java.util.Map.of("budget", 10)));
+        when(studyRepository.findByIdAndTenantIdAndDeletedFalse(STUDY_ID, TENANT_ID)).thenReturn(Optional.of(study));
+        when(studyRepository.save(any(ClinicalStudy.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(studyMapper.toResponse(any(ClinicalStudy.class))).thenReturn(buildMockStudyResponse(study));
+        StudyUpdateRequest request = new StudyUpdateRequest("T", null, StudyType.INTERVENTIONAL, SponsorType.ACADEMIC,
+            "S", null, null, null, null, null, null, false, null, null, null, null, null);
+
+        studyService.updateStudy(STUDY_ID, request);
+
+        assertThat(study.getCustomFields()).containsEntry("budget", 10);
+        verify(customFields, never()).write(anyString(), any(), any());
     }
 
     // ----------------------------------------------------------------
@@ -208,7 +251,7 @@ class StudyServiceTest {
     void searchStudies_shouldReturnPageOfSummaries() {
         // given
         StudySearchCriteria criteria = new StudySearchCriteria(
-            null, null, null, null, "onco", null, null, "Oncologie", null, null, null, null
+            null, null, null, null, "onco", null, null, "Oncologie", null, null, null, null, null, null
         );
         Pageable pageable = Pageable.ofSize(20);
 
@@ -230,6 +273,80 @@ class StudyServiceTest {
         assertThat(result).isNotNull();
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).studyNumber()).isEqualTo("ST-2026-00001");
+    }
+
+    @Test
+    @DisplayName("searchStudies — le filtre par champ configurable restreint aux ids trouvés (pages de 100 jointes)")
+    @SuppressWarnings("unchecked")
+    void searchStudies_customFilter_collectsAllPages() {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        when(customValues.search("STUDY", "bras", "A", 0, 100))
+            .thenReturn(new be.clinitrak.fields.CustomValuesService.SearchResult(List.of(a), 0, 100, true));
+        when(customValues.search("STUDY", "bras", "A", 1, 100))
+            .thenReturn(new be.clinitrak.fields.CustomValuesService.SearchResult(List.of(b), 1, 100, false));
+        Pageable pageable = Pageable.ofSize(20);
+        when(studyRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(new PageImpl<>(List.of()));
+
+        studyService.searchStudies(criteriaWithCustom("bras", "A"), pageable);
+
+        verify(customValues).search("STUDY", "bras", "A", 0, 100);
+        verify(customValues).search("STUDY", "bras", "A", 1, 100);
+        verify(studyRepository).findAll(any(Specification.class), eq(pageable));
+    }
+
+    @Test
+    @DisplayName("searchStudies — sans filtre personnalisé, aucune recherche de valeurs")
+    @SuppressWarnings("unchecked")
+    void searchStudies_noCustomFilter_doesNotCallCustomValues() {
+        Pageable pageable = Pageable.ofSize(20);
+        when(studyRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(new PageImpl<>(List.of()));
+
+        studyService.searchStudies(criteriaWithCustom(null, null), pageable);
+
+        verifyNoInteractions(customValues);
+    }
+
+    @Test
+    @DisplayName("searchStudies — customKey sans customValue (ou l'inverse) = 400")
+    void searchStudies_incompleteCustomFilter_isRejected() {
+        assertThatThrownBy(() -> studyService.searchStudies(criteriaWithCustom("bras", null), Pageable.ofSize(20)))
+            .isInstanceOf(StudyException.class)
+            .hasMessageContaining("customKey");
+        assertThatThrownBy(() -> studyService.searchStudies(criteriaWithCustom(null, "A"), Pageable.ofSize(20)))
+            .isInstanceOf(StudyException.class);
+        verifyNoInteractions(customValues);
+    }
+
+    @Test
+    @DisplayName("searchStudies — champ inconnu ou illisible : l'erreur 404 de la bibliothèque est propagée")
+    void searchStudies_unknownCustomKey_propagates404() {
+        when(customValues.search(eq("STUDY"), eq("secret"), any(), anyInt(), anyInt()))
+            .thenThrow(new be.clinitrak.fields.FieldException(org.springframework.http.HttpStatus.NOT_FOUND, "Champ inconnu"));
+
+        assertThatThrownBy(() -> studyService.searchStudies(criteriaWithCustom("secret", "x"), Pageable.ofSize(20)))
+            .isInstanceOf(be.clinitrak.fields.FieldException.class)
+            .extracting(e -> ((be.clinitrak.fields.FieldException) e).getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    @DisplayName("searchStudies — plus de 5000 études retenues par le filtre = 400")
+    void searchStudies_tooManyCustomMatches_isRejected() {
+        when(customValues.search(eq("STUDY"), eq("bras"), eq("A"), anyInt(), eq(100))).thenAnswer(inv -> {
+            List<UUID> ids = new java.util.ArrayList<>();
+            for (int i = 0; i < 100; i++) {
+                ids.add(UUID.randomUUID());
+            }
+            return new be.clinitrak.fields.CustomValuesService.SearchResult(ids, inv.getArgument(3), 100, true);
+        });
+
+        assertThatThrownBy(() -> studyService.searchStudies(criteriaWithCustom("bras", "A"), Pageable.ofSize(20)))
+            .isInstanceOf(StudyException.class)
+            .hasMessageContaining("5000");
+    }
+
+    private static StudySearchCriteria criteriaWithCustom(String key, String value) {
+        return new StudySearchCriteria(null, null, null, null, null, null, null, null, null, null, null, null, key, value);
     }
 
     // ----------------------------------------------------------------
@@ -306,6 +423,7 @@ class StudyServiceTest {
             study.getTargetEnrollment(),
             study.getCurrentEnrollment(),
             study.isSponsorCusl(),
+            null,
             null,
             Instant.now(),
             Instant.now(),

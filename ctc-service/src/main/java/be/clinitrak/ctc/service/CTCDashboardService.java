@@ -10,6 +10,7 @@ import be.clinitrak.ctc.domain.repository.*;
 import be.clinitrak.ctc.dto.CTCDashboardResponse;
 import be.clinitrak.ctc.dto.TrialDeskRequestResponse;
 import be.clinitrak.ctc.exception.CtcException;
+import be.clinitrak.ctc.module.ModuleContext;
 import be.clinitrak.ctc.mapper.CtcMapper;
 import be.clinitrak.ctc.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -65,7 +66,14 @@ public class CTCDashboardService {
     public CTCDashboardResponse getDashboard() {
         String tenantId = resolveTenantId();
 
-        List<TrialDeskRequestResponse> allRequests = deskRequestRepository
+        // Le gateway filtre par chemin : ici on n'agrège que les sous-modules souscrits
+        boolean desk = ModuleContext.isActive(ModuleContext.TRIALDESK);
+        boolean monitoring = ModuleContext.isActive(ModuleContext.MONITORING);
+        boolean quality = ModuleContext.isActive(ModuleContext.QUALITY);
+        boolean finance = ModuleContext.isActive(ModuleContext.FINANCE);
+        boolean statistics = ModuleContext.isActive(ModuleContext.STATISTICS);
+
+        List<TrialDeskRequestResponse> allRequests = !desk ? List.<TrialDeskRequestResponse>of() : deskRequestRepository
             .findByTenantIdAndDeletedFalse(tenantId)
             .stream()
             .map(mapper::toResponse)
@@ -77,27 +85,27 @@ public class CTCDashboardService {
             .filter(r -> r.status() == RequestStatus.PENDING)
             .count();
 
-        long plannedVisits = monitoringVisitRepository
+        long plannedVisits = !monitoring ? 0 : monitoringVisitRepository
             .findByTenantIdAndStatusAndDeletedFalse(tenantId, VisitStatus.PLANNED)
             .size();
 
-        long openQualityEvents = qualityEventRepository
+        long openQualityEvents = !quality ? 0 : qualityEventRepository
             .findByTenantIdAndStatusAndDeletedFalse(tenantId, EventStatus.OPEN)
             .size();
 
-        long criticalEvents = qualityEventRepository
+        long criticalEvents = !quality ? 0 : qualityEventRepository
             .findByTenantIdAndDeletedFalse(tenantId)
             .stream()
             .filter(e -> e.getSeverity() == Severity.CRITICAL && e.getStatus() != EventStatus.CLOSED)
             .count();
 
-        long activeContracts = financialContractRepository
+        long activeContracts = !finance ? 0 : financialContractRepository
             .findByTenantIdAndDeletedFalse(tenantId)
             .stream()
             .filter(c -> c.getStatus() == ContractStatus.ACTIVE)
             .count();
 
-        long pendingStatistics = statisticsRequestRepository
+        long pendingStatistics = !statistics ? 0 : statisticsRequestRepository
             .findByTenantIdAndDeletedFalse(tenantId)
             .stream()
             .filter(s -> s.getStatus() == StatisticsStatus.PENDING)

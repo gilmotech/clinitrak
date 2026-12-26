@@ -28,8 +28,8 @@ spring:
 
   # Jackson
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
+    # Jackson 3 : les dates ne sont plus écrites en timestamps par défaut
+    # (WRITE_DATES_AS_TIMESTAMPS a quitté SerializationFeature → l'ancienne clé empêchait le démarrage)
     deserialization:
       fail-on-unknown-properties: false
     default-property-inclusion: non_null
@@ -65,8 +65,33 @@ management:
 
 # CliniTrak custom properties
 clinitrak:
+  deployment:
+    # SAAS (défaut) : droits dans la base. ON_PREMISE : droits issus du fichier de licence signé.
+    mode: ${CLINITRAK_DEPLOYMENT_MODE:SAAS}
+    license-file: ${CLINITRAK_LICENSE_FILE:./license/clinitrak.license}
+    public-key: ${CLINITRAK_LICENSE_PUBLIC_KEY:}
+    grace-days: ${CLINITRAK_LICENSE_GRACE_DAYS:30}
+    read-only-days: ${CLINITRAK_LICENSE_READ_ONLY_DAYS:60}
+  bootstrap:
+    # Amorçage du premier SUPER_ADMIN (aucun endpoint public) : actif si email ET mot de passe sont fournis
+    # et qu'aucun SUPER_ADMIN n'existe. Tenant : le tenant unique par défaut, sinon renseigner le slug.
+    admin-email: ${CLINITRAK_BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD:}
+    tenant-slug: ${CLINITRAK_BOOTSTRAP_TENANT_SLUG:}
   security:
+    rate-limit:
+      enabled: ${CLINITRAK_RATE_LIMIT_ENABLED:true}
+      max-requests: ${CLINITRAK_RATE_LIMIT_MAX:30}
+      window-seconds: ${CLINITRAK_RATE_LIMIT_WINDOW:60}
+    # Authentification de service à service : clients autorisés (hash BCrypt du secret, rôles).
+    # Exemple : service-auth.clients[0].client-id=batch-service, .secret-hash=<bcrypt>, .roles[0]=ROLE_SERVICE_BATCH
+    service-auth:
+      token-ttl-seconds: ${SERVICE_TOKEN_TTL_SECONDS:300}
+      clients: []
     jwt:
+      # Mode asymétrique (recommandé) : auth-service signe en EdDSA, les autres services n'ont que la clé publique.
+      private-key: ${JWT_PRIVATE_KEY:}   # Ed25519 PKCS#8 DER, Base64 — auth-service uniquement
+      public-key: ${JWT_PUBLIC_KEY:}     # Ed25519 X.509 DER, Base64
       secret: ${JWT_SECRET:TW91dmlzLXRlc3QtY2xpbml0cmFrLXNlY3JldC1rZXktbXVzdC1iZS1hdC1sZWFzdC0zMi1ieXRlcw==}
       access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}     # 15 min
   tenant:
@@ -87,7 +112,7 @@ spring:
     username: ${DB_USER:clinitrak}
     password: ${DB_PASSWORD:clinitrak_dev}
     hikari:
-      maximum-pool-size: 10
+      maximum-pool-size: ${DB_POOL_SIZE:5}
       minimum-idle: 2
       connection-timeout: 30000
 

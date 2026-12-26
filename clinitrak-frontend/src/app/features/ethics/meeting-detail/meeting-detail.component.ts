@@ -1,3 +1,7 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { canWriteEthics } from '../ethics.permissions';
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -36,7 +40,7 @@ import {
 @Component({
   selector: 'app-meeting-detail',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, CustomValuesPanelComponent,
     CommonModule,
     DatePipe,
     FormsModule,
@@ -127,6 +131,10 @@ import {
             </div>
           }
 
+          <div class="tw-px-6 tw-pb-4">
+            <app-custom-values-panel objectType="ETHICS_MEETING" [objectId]="meeting()!.id" [editable]="canWrite()" />
+          </div>
+
           <!-- Boutons d'action sur le statut -->
           <div class="tw-flex tw-gap-2 tw-px-6 tw-pb-5 tw-flex-wrap">
             @if (meeting()!.status === MeetingStatus.PLANNED) {
@@ -187,11 +195,11 @@ import {
               <ng-template pTemplate="header">
                 <tr class="tw-bg-gray-50">
                   <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2 tw-w-12">#</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Étude</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Type</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2 tw-w-24">Durée (min)</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Décision</th>
-                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">Commentaires</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">{{ 'ethics.meeting.study' | t }}</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">{{ 'ethics.meeting.type' | t }}</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2 tw-w-24">{{ 'ethics.meeting.duration' | t }}</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">{{ 'ethics.meeting.decision' | t }}</th>
+                  <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-4 tw-py-2">{{ 'ethics.meeting.comments' | t }}</th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-item>
@@ -256,7 +264,7 @@ import {
 
         <!-- Étude (optionnel) -->
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">ID Étude (optionnel)</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.meeting.studyIdOptional' | t }}</label>
           <input
             pInputText
             [(ngModel)]="newAgendaItem.studyId"
@@ -267,7 +275,7 @@ import {
 
         <!-- Type d'item -->
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Type</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.meeting.type' | t }}</label>
           <input
             pInputText
             [(ngModel)]="newAgendaItem.itemType"
@@ -293,7 +301,7 @@ import {
 
         <!-- Commentaires -->
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.meeting.comments' | t }}</label>
           <textarea
             pTextarea
             [(ngModel)]="newAgendaItem.comments"
@@ -325,11 +333,17 @@ import {
   `,
 })
 export class MeetingDetailComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly ethicsService = inject(EthicsService);
   private readonly messageService = inject(MessageService);
+
+  /** Vrai si l'utilisateur peut modifier les champs configurables (le serveur reste juge). */
+  protected readonly canWrite = canWriteEthics();
 
   /** Expose l'enum MeetingStatus au template. */
   protected readonly MeetingStatus = MeetingStatus;

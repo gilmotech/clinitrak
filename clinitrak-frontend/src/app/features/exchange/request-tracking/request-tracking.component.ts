@@ -6,6 +6,7 @@ import { TagModule } from 'primeng/tag';
 import { TimelineModule } from 'primeng/timeline';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { RequestCustomFieldsComponent } from '../request-custom-fields/request-custom-fields.component';
 import { ExchangeService } from '../../../core/services/exchange.service';
 import {
   EXCHANGE_STATUS_SEVERITY,
@@ -31,7 +32,7 @@ interface StatusTimelineEntry {
 @Component({
   selector: 'app-request-tracking',
   standalone: true,
-  imports: [SlicePipe, RouterLink, TableModule, TagModule, TimelineModule, ButtonModule, CardModule],
+  imports: [SlicePipe, RouterLink, TableModule, TagModule, TimelineModule, ButtonModule, CardModule, RequestCustomFieldsComponent],
   template: `
     <div class="tw-min-h-screen tw-bg-gray-50 tw-p-6">
       <div class="tw-max-w-6xl tw-mx-auto">
@@ -57,6 +58,11 @@ interface StatusTimelineEntry {
                   <i class="pi pi-spin pi-spinner tw-text-2xl"></i>
                   <p class="tw-mt-2">Chargement des demandes...</p>
                 </div>
+              } @else if (loadError()) {
+                <div class="tw-text-center tw-py-8" data-testid="tracking-error">
+                  <p class="tw-text-red-600 tw-mb-3">{{ loadError() }}</p>
+                  <a routerLink="/exchange/login" pButton label="Se connecter" severity="secondary"></a>
+                </div>
               } @else if (requests().length === 0) {
                 <div class="tw-text-center tw-py-12">
                   <i class="pi pi-inbox tw-text-5xl tw-text-gray-300 tw-block tw-mb-4"></i>
@@ -76,7 +82,7 @@ interface StatusTimelineEntry {
                   <ng-template pTemplate="header">
                     <tr>
                       <th class="tw-text-left">Titre</th>
-                      <th class="tw-text-left">Module</th>
+                      <th class="tw-text-left">Entité</th>
                       <th class="tw-text-left">Type</th>
                       <th class="tw-text-left">Statut</th>
                       <th class="tw-text-left">Date</th>
@@ -84,9 +90,9 @@ interface StatusTimelineEntry {
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="body" let-req>
-                    <tr [class.tw-bg-blue-50]="selectedRequest()?.id === req.id" class="tw-cursor-pointer">
+                    <tr [pSelectableRow]="req" [class.tw-bg-blue-50]="selectedRequest()?.id === req.id" class="tw-cursor-pointer">
                       <td class="tw-font-medium tw-text-gray-800 tw-max-w-xs tw-truncate">{{ req.title }}</td>
-                      <td class="tw-text-gray-600">{{ req.targetModuleLabel }}</td>
+                      <td class="tw-text-gray-600">{{ req.destinationLabel || req.targetModuleLabel }}</td>
                       <td class="tw-text-gray-600">{{ req.requestTypeLabel }}</td>
                       <td>
                         <p-tag
@@ -129,8 +135,8 @@ interface StatusTimelineEntry {
                 <!-- Infos -->
                 <div class="tw-text-sm tw-space-y-2 tw-mb-4">
                   <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-gray-500">Module :</span>
-                    <span class="tw-font-medium">{{ selectedRequest()!.targetModuleLabel }}</span>
+                    <span class="tw-text-gray-500">Entité :</span>
+                    <span class="tw-font-medium" data-testid="destination">{{ selectedRequest()!.destinationLabel || selectedRequest()!.targetModuleLabel }}</span>
                   </div>
                   <div class="tw-flex tw-justify-between">
                     <span class="tw-text-gray-500">Type :</span>
@@ -141,6 +147,21 @@ interface StatusTimelineEntry {
                     <span class="tw-font-medium">{{ selectedRequest()!.documents.length }}</span>
                   </div>
                 </div>
+
+                @if (selectedRequest()!.assignedToName) {
+                  <p class="tw-text-sm tw-mb-4" data-testid="contact">
+                    Votre interlocuteur : <span class="tw-font-medium">{{ selectedRequest()!.assignedToName }}</span>
+                    — <a [routerLink]="['/exchange/messages', selectedRequest()!.id]" class="tw-text-blue-600 tw-underline">lui écrire</a>
+                  </p>
+                }
+
+                @if (selectedRequest()!.committeeOpinionReceived) {
+                  <p class="tw-text-sm tw-mb-4 tw-text-green-700" data-testid="opinion-received">
+                    <i class="pi pi-check-circle"></i> Le comité d'éthique a rendu son avis
+                  </p>
+                }
+
+                <app-request-custom-fields [requestId]="selectedRequest()!.id" [status]="selectedRequest()!.status" />
 
                 <!-- Timeline statuts -->
                 <p class="tw-text-xs tw-text-gray-500 tw-uppercase tw-font-semibold tw-mb-3">Historique</p>
@@ -204,6 +225,9 @@ export class RequestTrackingComponent implements OnInit {
   /** Indique si le chargement est en cours. */
   protected readonly isLoading = signal(false);
 
+  /** Message d'erreur de chargement (session expirée ou service indisponible). */
+  protected readonly loadError = signal('');
+
   /** Sévérité PrimeNG par statut. */
   protected getStatusSeverity(status: ExchangeStatus): 'success' | 'info' | 'secondary' | 'contrast' | 'warning' | 'danger' | undefined {
     return EXCHANGE_STATUS_SEVERITY[status] ?? 'secondary';
@@ -227,7 +251,12 @@ export class RequestTrackingComponent implements OnInit {
           }
         }
       },
-      error: () => this.isLoading.set(false),
+      error: (err: { status?: number }) => {
+        this.isLoading.set(false);
+        this.loadError.set(err.status === 401 || err.status === 403
+          ? 'Votre session a expiré ou vous n\'êtes pas connecté. Connectez-vous pour voir vos demandes.'
+          : 'Impossible de charger vos demandes pour le moment.');
+      },
     });
   }
 

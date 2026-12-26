@@ -1,3 +1,6 @@
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerStudyLabels } from '../../../core/labels/study.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +19,7 @@ import { TagModule } from 'primeng/tag';
 import { TimelineModule } from 'primeng/timeline';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
 import { StudyService } from '../../../core/services/study.service';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
@@ -83,7 +87,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-study-detail',
   standalone: true,
-  imports: [
+  imports: [DynamicFieldsComponent, LabelPipe, 
     CommonModule,
     DatePipe,
     FormsModule,
@@ -101,6 +105,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
     TimelineModule,
     ToastModule,
     StudyStatusBadgeComponent,
+    CustomValuesPanelComponent,
   ],
   providers: [MessageService],
   template: `
@@ -283,6 +288,9 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
               </p-card>
 
             </div>
+            @if (study()!.customFields) {
+              <app-dynamic-fields objectType="STUDY" [values]="study()!.customFields!" [readonly]="true" />
+            }
           </p-tabPanel>
 
           <!-- ─── Onglet 2 : Contacts ─── -->
@@ -301,13 +309,14 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
               <p-table [value]="contacts()" styleClass="tw-border tw-border-gray-200 tw-rounded-lg">
                 <ng-template pTemplate="header">
                   <tr>
-                    <th>Type</th>
-                    <th>Prénom</th>
-                    <th>Nom</th>
-                    <th>Email</th>
-                    <th>Téléphone</th>
-                    <th>Organisation</th>
-                    <th class="tw-text-center">Principal</th>
+                    <th>{{ 'study.submission.typeShort' | t }}</th>
+                    <th>{{ 'study.contact.firstName' | t }}</th>
+                    <th>{{ 'study.contact.lastName' | t }}</th>
+                    <th>{{ 'study.contact.email' | t }}</th>
+                    <th>{{ 'study.contact.phone' | t }}</th>
+                    <th>{{ 'study.contact.organization' | t }}</th>
+                    <th class="tw-text-center">{{ 'study.contact.primary' | t }}</th>
+                    <th class="tw-text-center">Champs</th>
                     @if (canEdit()) {
                       <th class="tw-text-center">Actions</th>
                     }
@@ -332,6 +341,11 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                         <i class="pi pi-star-fill tw-text-yellow-500"></i>
                       }
                     </td>
+                    <td class="tw-text-center">
+                      <button type="button" class="tw-text-xs tw-text-blue-600 hover:tw-underline" (click)="toggleContactFields(contact.id)">
+                        {{ expandedContactId() === contact.id ? 'Masquer' : 'Afficher' }}
+                      </button>
+                    </td>
                     @if (canEdit()) {
                       <td class="tw-text-center">
                         <p-button
@@ -345,6 +359,13 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                       </td>
                     }
                   </tr>
+                  @if (expandedContactId() === contact.id) {
+                    <tr>
+                      <td colspan="9" class="tw-bg-gray-50">
+                        <app-custom-values-panel objectType="STUDY_CONTACT" [objectId]="contact.id" [editable]="canEdit()" />
+                      </td>
+                    </tr>
+                  }
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
                   <tr>
@@ -378,12 +399,13 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
               >
                 <ng-template pTemplate="header">
                   <tr>
-                    <th>Type</th>
-                    <th>Date soumission</th>
-                    <th>Date limite</th>
-                    <th>Statut</th>
-                    <th>Soumis par</th>
-                    <th>Référence</th>
+                    <th>{{ 'study.submission.typeShort' | t }}</th>
+                    <th>{{ 'study.submission.date' | t }}</th>
+                    <th>{{ 'study.submission.deadline' | t }}</th>
+                    <th>{{ 'study.core.status' | t }}</th>
+                    <th>{{ 'study.submission.submittedBy' | t }}</th>
+                    <th>{{ 'study.submission.reference' | t }}</th>
+                    <th class="tw-text-center">Champs</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-sub>
@@ -399,7 +421,19 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                     </td>
                     <td class="tw-text-sm">{{ sub.submittedBy ?? '—' }}</td>
                     <td class="tw-text-sm tw-font-mono">{{ sub.referenceNumber ?? '—' }}</td>
+                    <td class="tw-text-center">
+                      <button type="button" class="tw-text-xs tw-text-blue-600 hover:tw-underline" (click)="toggleSubmissionFields(sub.id)">
+                        {{ expandedSubmissionId() === sub.id ? 'Masquer' : 'Afficher' }}
+                      </button>
+                    </td>
                   </tr>
+                  @if (expandedSubmissionId() === sub.id) {
+                    <tr>
+                      <td colspan="7" class="tw-bg-gray-50">
+                        <app-custom-values-panel objectType="STUDY_SUBMISSION" [objectId]="sub.id" [editable]="canEdit()" />
+                      </td>
+                    </tr>
+                  }
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
                   <tr>
@@ -433,10 +467,10 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
               >
                 <ng-template pTemplate="header">
                   <tr>
-                    <th>Code patient</th>
-                    <th>Site</th>
-                    <th>Date inclusion</th>
-                    <th>Statut</th>
+                    <th>{{ 'study.patient.code' | t }}</th>
+                    <th>{{ 'study.patient.siteCode' | t }}</th>
+                    <th>{{ 'study.patient.inclusionDate' | t }}</th>
+                    <th>{{ 'study.core.status' | t }}</th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-patient>
@@ -527,7 +561,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
     >
       <div class="tw-space-y-4 tw-pt-2">
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Nouveau statut *</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.status.newStatus' | t }} *</label>
           <p-dropdown
             [options]="studyStatusOptions"
             [(ngModel)]="statusForm.status"
@@ -538,11 +572,11 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
           />
         </div>
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de changement *</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.status.changeDate' | t }} *</label>
           <input pInputText type="date" [(ngModel)]="statusForm.statusDate" class="tw-w-full" />
         </div>
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaire</label>
+          <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.status.comment' | t }}</label>
           <textarea pInputTextarea [(ngModel)]="statusForm.comment" rows="3" class="tw-w-full"
             placeholder="Motif du changement..."></textarea>
         </div>
@@ -569,7 +603,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
       <div class="tw-space-y-4 tw-pt-2">
         <div class="tw-grid tw-grid-cols-2 tw-gap-4">
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Type *</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.submission.typeShort' | t }} *</label>
             <p-dropdown
               [options]="contactTypeOptions"
               [(ngModel)]="contactForm.contactType"
@@ -580,30 +614,30 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
             />
           </div>
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Contact principal</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.contact.primary' | t }}</label>
             <div class="tw-flex tw-items-center tw-gap-2 tw-pt-1">
               <p-checkbox [(ngModel)]="contactForm.isPrimary" [binary]="true" inputId="isPrimary" />
-              <label for="isPrimary" class="tw-text-sm tw-cursor-pointer">Principal</label>
+              <label for="isPrimary" class="tw-text-sm tw-cursor-pointer">{{ 'study.contact.primary' | t }}</label>
             </div>
           </div>
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Prénom *</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.contact.firstName' | t }} *</label>
             <input pInputText [(ngModel)]="contactForm.firstName" class="tw-w-full" />
           </div>
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Nom *</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.contact.lastName' | t }} *</label>
             <input pInputText [(ngModel)]="contactForm.lastName" class="tw-w-full" />
           </div>
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Email</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.contact.email' | t }}</label>
             <input pInputText type="email" [(ngModel)]="contactForm.email" class="tw-w-full" />
           </div>
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Téléphone</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.contact.phone' | t }}</label>
             <input pInputText [(ngModel)]="contactForm.phone" class="tw-w-full" />
           </div>
           <div class="tw-flex tw-flex-col tw-gap-1 tw-col-span-2">
-            <label class="tw-text-sm tw-font-medium">Organisation</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.contact.organization' | t }}</label>
             <input pInputText [(ngModel)]="contactForm.organization" class="tw-w-full" />
           </div>
         </div>
@@ -629,7 +663,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
     >
       <div class="tw-space-y-4 tw-pt-2">
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Type de soumission *</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'study.submission.type' | t }} *</label>
           <p-dropdown
             [options]="submissionTypeOptions"
             [(ngModel)]="submissionForm.submissionType"
@@ -641,26 +675,26 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
         </div>
         <div class="tw-grid tw-grid-cols-2 tw-gap-4">
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Date de soumission *</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.submission.date' | t }} *</label>
             <input pInputText type="date" [(ngModel)]="submissionForm.submissionDate" class="tw-w-full" />
           </div>
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Date limite</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.submission.deadline' | t }}</label>
             <input pInputText type="date" [(ngModel)]="submissionForm.dueDate" class="tw-w-full" />
           </div>
         </div>
         <div class="tw-grid tw-grid-cols-2 tw-gap-4">
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Soumis par</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.submission.submittedBy' | t }}</label>
             <input pInputText [(ngModel)]="submissionForm.submittedBy" class="tw-w-full" />
           </div>
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">N° de référence</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.submission.reference' | t }}</label>
             <input pInputText [(ngModel)]="submissionForm.referenceNumber" class="tw-w-full" />
           </div>
         </div>
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Commentaires</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'study.status.comment' | t }}</label>
           <textarea pInputTextarea [(ngModel)]="submissionForm.comments" rows="3" class="tw-w-full"></textarea>
         </div>
       </div>
@@ -685,21 +719,21 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
     >
       <div class="tw-space-y-4 tw-pt-2">
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Code patient (pseudonymisé) *</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'study.patient.code' | t }} *</label>
           <input pInputText [(ngModel)]="patientForm.patientCode" placeholder="Ex: P001" class="tw-w-full" />
         </div>
         <div class="tw-grid tw-grid-cols-2 tw-gap-4">
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Code site</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.patient.siteCode' | t }}</label>
             <input pInputText [(ngModel)]="patientForm.siteCode" class="tw-w-full" />
           </div>
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium">Date d'inclusion</label>
+            <label class="tw-text-sm tw-font-medium">{{ 'study.patient.inclusionDate' | t }}</label>
             <input pInputText type="date" [(ngModel)]="patientForm.inclusionDate" class="tw-w-full" />
           </div>
         </div>
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Statut</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'study.core.status' | t }}</label>
           <p-dropdown
             [options]="patientStatusOptions"
             [(ngModel)]="patientForm.status"
@@ -710,7 +744,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
           />
         </div>
         <div class="tw-flex tw-flex-col tw-gap-1">
-          <label class="tw-text-sm tw-font-medium">Notes</label>
+          <label class="tw-text-sm tw-font-medium">{{ 'study.submission.notes' | t }}</label>
           <textarea pInputTextarea [(ngModel)]="patientForm.notes" rows="3" class="tw-w-full"></textarea>
         </div>
       </div>
@@ -727,6 +761,9 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
   `,
 })
 export class StudyDetailComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerStudyLabels();
+
 
   private readonly studyService   = inject(StudyService);
   private readonly route          = inject(ActivatedRoute);
@@ -738,8 +775,32 @@ export class StudyDetailComponent implements OnInit {
 
   // ─── Permissions RBAC ───────────────────────────────────────
   protected readonly canEdit = hasAnyRole(
-    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
+    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
   );
+
+  /** Contact dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedContactId = signal<string | null>(null);
+
+  /** Soumission dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedSubmissionId = signal<string | null>(null);
+
+  /**
+   * Déplie ou replie les champs personnalisés d'un contact.
+   *
+   * @param id identifiant du contact
+   */
+  protected toggleContactFields(id: string): void {
+    this.expandedContactId.update(cur => (cur === id ? null : id));
+  }
+
+  /**
+   * Déplie ou replie les champs personnalisés d'une soumission.
+   *
+   * @param id identifiant de la soumission
+   */
+  protected toggleSubmissionFields(id: string): void {
+    this.expandedSubmissionId.update(cur => (cur === id ? null : id));
+  }
 
   // ─── Options de dropdowns ───────────────────────────────────
   protected readonly studyStatusOptions    = STUDY_STATUS_OPTIONS;
@@ -804,10 +865,12 @@ export class StudyDetailComponent implements OnInit {
 
     Promise.all([
       this.studyService.getStudy(this.studyId).toPromise(),
-      this.studyService.getContacts(this.studyId).toPromise(),
-      this.studyService.getSubmissions(this.studyId).toPromise(),
-      this.studyService.getPatients(this.studyId).toPromise(),
-      this.studyService.getStatusHistory(this.studyId).toPromise(),
+      // Les volets annexes sont facultatifs : un rôle sans droit sur l'un d'eux (ex. CTC_COFI sur les patients, 403)
+      // doit quand même pouvoir ouvrir la fiche.
+      this.studyService.getContacts(this.studyId).toPromise().catch(() => undefined),
+      this.studyService.getSubmissions(this.studyId).toPromise().catch(() => undefined),
+      this.studyService.getPatients(this.studyId).toPromise().catch(() => undefined),
+      this.studyService.getStatusHistory(this.studyId).toPromise().catch(() => undefined),
     ]).then(([study, contacts, submissionsPage, patientsPage, history]) => {
       if (study)            this.study.set(study);
       if (contacts)         this.contacts.set(contacts);

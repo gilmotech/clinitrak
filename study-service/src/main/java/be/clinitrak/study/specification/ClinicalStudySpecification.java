@@ -9,6 +9,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.UUID;
 
 /**
@@ -32,7 +33,23 @@ public class ClinicalStudySpecification {
      * @return Specification combinée prête à être utilisée avec le repository
      */
     public static Specification<ClinicalStudy> buildFrom(StudySearchCriteria criteria, UUID tenantId) {
+        return buildFrom(criteria, tenantId, null);
+    }
+
+    /**
+     * Comme {@link #buildFrom(StudySearchCriteria, UUID)}, restreinte en plus à des identifiants (résultat du filtre par champ
+     * configurable).
+     *
+     * @param criteria    critères de recherche (tous optionnels)
+     * @param tenantId    identifiant du tenant courant (obligatoire)
+     * @param customIds   identifiants retenus par le filtre {@code customKey}/{@code customValue}, ou {@code null} si aucun
+     *                    filtre ; une collection vide ne retient aucune étude
+     * @return Specification combinée prête à être utilisée avec le repository
+     */
+    public static Specification<ClinicalStudy> buildFrom(StudySearchCriteria criteria, UUID tenantId,
+                                                         Collection<UUID> customIds) {
         return Specification.where(hasTenant(tenantId))
+            .and(idIn(customIds))
             .and(notDeleted())
             .and(hasEthicsNumber(criteria.ethicsNumber()))
             .and(hasEudractNumber(criteria.eudractNumber()))
@@ -46,6 +63,22 @@ public class ClinicalStudySpecification {
             .and(startDateFrom(criteria.startDateFrom()))
             .and(startDateTo(criteria.startDateTo()))
             .and(isSponsorCusl(criteria.isSponsorCusl()));
+    }
+
+    /**
+     * Restreint aux identifiants donnés ({@code null} = aucune restriction, vide = aucun résultat).
+     *
+     * @param ids identifiants ou null
+     * @return Specification de restriction
+     */
+    private static Specification<ClinicalStudy> idIn(Collection<UUID> ids) {
+        if (ids == null) {
+            return Specification.unrestricted();
+        }
+        if (ids.isEmpty()) {
+            return (root, query, cb) -> cb.disjunction();
+        }
+        return (root, query, cb) -> root.get("id").in(ids);
     }
 
     /**

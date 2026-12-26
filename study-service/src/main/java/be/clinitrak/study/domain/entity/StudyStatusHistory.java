@@ -30,9 +30,18 @@ public class StudyStatusHistory extends BaseEntity {
      * Étude clinique concernée par ce changement de statut.
      * Chargé en mode LAZY pour éviter les jointures inutiles.
      */
+    @com.fasterxml.jackson.annotation.JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "study_id", nullable = false)
     private ClinicalStudy study;
+
+    /**
+     * @return identifiant de l'étude (sans charger l'étude : elle n'est jamais sérialisée avec l'historique)
+     */
+    @com.fasterxml.jackson.annotation.JsonProperty("studyId")
+    public UUID getStudyId() {
+        return study != null ? study.getId() : null;
+    }
 
     /**
      * Identifiant du tenant pour l'isolation des données.

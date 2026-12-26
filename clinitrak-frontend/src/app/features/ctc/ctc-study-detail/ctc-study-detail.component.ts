@@ -6,6 +6,9 @@ import { TableModule } from 'primeng/table';
 import { TabViewModule } from 'primeng/tabview';
 import { TagModule } from 'primeng/tag';
 import { TimelineModule } from 'primeng/timeline';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { SystemRole } from '../../../core/models/user.model';
+import { hasAnyRole } from '../../../core/store/auth.store';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
   CONTRACT_STATUS_SEVERITY,
@@ -15,6 +18,7 @@ import {
   QualityEvent,
   SEVERITY_COLOR,
   STATISTICS_STATUS_SEVERITY,
+  SponsorStudy,
   StatisticsRequest,
   StudyTimeline,
   TimelineEvent,
@@ -48,6 +52,7 @@ import {
     TabViewModule,
     TagModule,
     TimelineModule,
+    CustomValuesPanelComponent,
   ],
   template: `
     <div class="tw-space-y-6">
@@ -77,6 +82,16 @@ import {
           />
         </div>
       </div>
+
+      @if (sponsorStudy(); as ss) {
+        <div class="tw-flex tw-items-center tw-justify-between">
+          <span class="tw-text-sm tw-text-gray-500">Dossier CTC (promoteur)</span>
+          @if (canEdit()) {
+            <a [routerLink]="['/ctc/sponsor-studies', ss.id]" class="tw-text-sm tw-text-blue-600 hover:tw-underline">Modifier le dossier</a>
+          }
+        </div>
+        <app-custom-values-panel objectType="CTC_STUDY" [objectId]="ss.id" [editable]="canEdit()" />
+      }
 
       <!-- Tabs -->
       <p-tabView>
@@ -296,6 +311,10 @@ export class CTCStudyDetailComponent implements OnInit {
 
   // Données de chaque onglet
   protected readonly timeline          = signal<StudyTimeline | null>(null);
+  /** Dossier promoteur de l'étude (null si l'étude n'est pas promoteur CUSL ou accès refusé). */
+  protected readonly sponsorStudy      = signal<SponsorStudy | null>(null);
+  /** Droit d'écriture sur le dossier (le serveur reste juge). */
+  protected readonly canEdit = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR);
   protected readonly studyVisits       = signal<MonitoringVisit[]>([]);
   protected readonly studyContracts    = signal<FinancialContract[]>([]);
   protected readonly studyQualityEvents= signal<QualityEvent[]>([]);
@@ -335,6 +354,22 @@ export class CTCStudyDetailComponent implements OnInit {
     this.loadContracts(studyId);
     this.loadQualityEvents(studyId);
     this.loadStatsRequests(studyId);
+    this.loadSponsorStudy(studyId);
+  }
+
+  /**
+   * Retrouve le dossier promoteur de l'étude (la liste n'est accessible qu'à la gestion CTC : pas d'appel sinon).
+   *
+   * @param studyId identifiant UUID de l'étude
+   */
+  private loadSponsorStudy(studyId: string): void {
+    if (!this.canEdit()) {
+      return;
+    }
+    this.ctcService.getSponsorStudies().subscribe({
+      next: list => this.sponsorStudy.set(list.find(s => s.studyId === studyId) ?? null),
+      error: () => this.sponsorStudy.set(null),
+    });
   }
 
   /**

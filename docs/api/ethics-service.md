@@ -310,6 +310,18 @@ ouvrir `http://localhost:8025` dans le navigateur.
 
 ---
 
+### 2 bis. GET /api/v1/ethics/reviews/export
+
+**Description** : export Excel (.xlsx, feuille « Avis CE ») de tous les avis non supprimés du tenant, du plus récent au plus ancien (même périmètre que la liste ci-dessus).
+**Accès** : ROLE_CE_SECRETARY, ROLE_CE_COORDINATOR, ROLE_ADMIN_TENANT, ROLE_SUPER_ADMIN
+**Réponse 200** : `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment; filename="avis-ce.xlsx"`.
+
+**Colonnes natives** : N° CE, Étude (identifiant), Type d'avis, Date de soumission, Date d'examen, Décision, Date de décision, Prochain examen, Rapporteur, Commentaires, Créé le.
+**Colonnes configurables** (objectType `ETHICS_REVIEW`) : une par champ actif, non système, lisible par l'appelant, dans l'ordre `displayOrder`, en-tête = libellé. Valeurs via un appel groupé `valuesFor` par tranche de 5000 ; cellule vide si absente ; listes jointes par `; ` ; booléens `Oui`/`Non` ; nombres numériques ; une chaîne commençant par `=`, `+`, `-`, `@` est préfixée d'une apostrophe (neutralisation des formules). Un champ sensible non lisible par l'appelant n'apparaît pas. Aucune valeur n'est journalisée.
+**Erreurs** : 400 au-delà de 10 000 avis (ou tenant non résolu), 401, 403
+
+---
+
 ### 3. GET /api/v1/ethics/reviews/{id}
 
 **Description** : Détail d'un avis CE par son identifiant.
@@ -592,6 +604,13 @@ ouvrir `http://localhost:8025` dans le navigateur.
 }
 ```
 
+**Informations d'étude (module CTC facultatif)** : le corps accepte aussi `studyId` (UUID, obligatoire) et un bloc
+`studyInfo` `{ "title", "studyNumber", "acronym", "principalInvestigator", "sponsor" }`.
+- Module `CTC` actif pour le tenant (claim JWT `modules`) : les données viennent de study-service ; `studyInfo` ne sert
+  que de repli si study-service est injoignable.
+- Module `CTC` non souscrit : aucun appel inter-service ; `studyInfo` (au moins `title`) est **obligatoire**,
+  sinon erreur explicite.
+
 **Erreurs** : 400, 401, 403, 404 (review ou template introuvable), 500 (erreur génération PDF)
 
 ---
@@ -674,3 +693,47 @@ Toutes les erreurs suivent le format **RFC 7807** (`ProblemDetail`) :
   "instance": "/api/v1/ethics/reviews/xxx"
 }
 ```
+
+---
+
+## Référentiel d'études (module vendable sans CTC)
+
+Quand le module `CTC` n'est pas souscrit (claim JWT `modules`), les études du module Éthique se gèrent localement
+(table `ethics_studies`). Quand `CTC` est actif, study-service fait foi : ce référentiel n'en garde qu'une copie
+(lecture seule, mise à jour à chaque lecture, utilisée si study-service tombe) et la saisie manuelle est refusée.
+
+| Méthode | Chemin | Description |
+|---|---|---|
+| POST | `/api/v1/ethics/studies` | Crée une étude `{title (obligatoire), studyNumber, acronym, principalInvestigator, sponsor}` → `studyId` généré. Refusé si `CTC` est actif |
+| GET | `/api/v1/ethics/studies` · `/{studyId}` | Liste / détail (`source` : `MANUAL` ou `CTC`) |
+| PUT | `/api/v1/ethics/studies/{studyId}` | Modifie une étude `MANUAL` |
+
+Sans `CTC`, créer un avis, un rapport annuel ou un item d'ordre du jour avec un `studyId` inconnu renvoie 404.
+Rôles : `CE_SECRETARY`, `CE_COORDINATOR`, `ADMIN_TENANT`, `SUPER_ADMIN`.
+
+
+---
+
+## Comité : experts, documents, participants, dossier de séance
+
+Voir `docs/architecture/ethics-comite-reunions.md` pour le détail et les choix en attente de validation.
+
+| Méthode | Chemin | Rôles |
+|---|---|---|
+| GET / POST | `/api/v1/ethics/committee/members` | lecture secrétariat+, création coordination |
+| PUT / DELETE | `/api/v1/ethics/committee/members/{id}` | coordination |
+| GET / POST | `/api/v1/ethics/reviews/{id}/assignments` | secrétariat+ |
+| DELETE | `/api/v1/ethics/reviews/{id}/assignments/{assignmentId}` | secrétariat+ |
+| GET / POST | `/api/v1/ethics/reviews/{id}/documents` | secrétariat+ |
+| DELETE | `/api/v1/ethics/reviews/{id}/documents/{refId}` | secrétariat+ |
+| GET / POST | `/api/v1/ethics/meetings/{id}/participants` | secrétariat+ |
+| PATCH | `/api/v1/ethics/meetings/{id}/participants/{memberId}/presence` | secrétariat+ |
+| DELETE | `/api/v1/ethics/meetings/{id}/participants/{memberId}` | secrétariat+ |
+| PUT / DELETE | `/api/v1/ethics/meetings/{id}/agenda/{itemId}` | secrétariat+ |
+| PATCH | `/api/v1/ethics/meetings/{id}/agenda/{itemId}/decision` | coordination |
+| GET | `/api/v1/ethics/meetings/{id}/dossier` | secrétariat+ |
+
+`POST /meetings/{id}/agenda` accepte désormais `reviewId` (optionnel, doit porter sur la même étude) et la réponse d'un point l'expose.
+Erreurs : 404 objet absent du tenant, 409 état final / membre inactif / doublon, 400 avis d'une autre étude.
+
+Autres règles ajoutées (V5) : décisions `APPROVED`/`REJECTED`/`WITHDRAWN` définitives, réunions `COMPLETED`/`CANCELLED` définitives, `PATCH /annual-reports/{id}/status` (`REVIEWED`, `WAIVED`).

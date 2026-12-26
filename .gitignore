@@ -39,3 +39,10 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Déploiement par bundle : secrets locaux
+deploy/.env
+deploy/.env.bak-*
+deploy/.env.pre-upgrade-*
+deploy/backups/
+deploy/support/

@@ -9,4 +9,11 @@
     <include file="classpath:db/changelog/V1__init_document.sql"
              relativeToChangelogFile="false"/>
 
+    <!-- V2 : isolation par tenant -->
+    <include file="classpath:db/changelog/V2__tenant_isolation.sql"
+             relativeToChangelogFile="false"/>
+
+    <!-- Table field_definitions livrée par la bibliothèque custom-fields -->
+    <include file="classpath:db/changelog/custom-fields/field_definitions.sql" relativeToChangelogFile="false"/>
+    <include file="classpath:db/changelog/V3__custom_fields.sql" relativeToChangelogFile="false"/>
 </databaseChangeLog>

@@ -5,7 +5,12 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -171,4 +176,9 @@ public class ClinicalStudy extends BaseEntity {
      */
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
+
+    /** Valeurs des champs configurables du tenant (JSONB), voir module custom-fields. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_fields", columnDefinition = "jsonb", nullable = false)
+    private Map<String, Object> customFields = new HashMap<>();
 }

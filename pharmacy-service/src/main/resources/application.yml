@@ -9,6 +9,8 @@ spring:
     username: ${DB_USERNAME:clinitrak}
     password: ${DB_PASSWORD:clinitrak}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -22,12 +24,22 @@ clinitrak:
   security:
     jwt:
       secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
+      public-key: ${JWT_PUBLIC_KEY:}
+  fields:
+    base-path: /api/v1/pharmacy/field-definitions
+    object-types: DRUG,DISPENSATION,DRUG_STOCK
+    values-path: /api/v1/pharmacy/custom-values
+    tables:
+      DRUG: pharmacy_drugs
+      DISPENSATION: pharmacy_dispensations
+      DRUG_STOCK: pharmacy_stocks
+    write-roles:
+      DRUG: "ROLE_PHARMACIST"
+      DISPENSATION: "ROLE_PHARMACIST"
+      DRUG_STOCK: "ROLE_PHARMACIST"
   pharmacy:
     encryption-key: ${PHARMACY_ENCRYPTION_KEY:0123456789abcdef0123456789abcdef}
     low-stock-threshold: ${LOW_STOCK_THRESHOLD:10}
-  services:
-    study-service:
-      url: ${STUDY_SERVICE_URL:http://localhost:8092}
 
 management:
   endpoints:

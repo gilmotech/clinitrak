@@ -106,6 +106,7 @@ service_module() {
         ctc)          echo "ctc-service" ;;
         pharmacy)     echo "pharmacy-service" ;;
         exchange)     echo "exchange-service" ;;
+        billing)      echo "billing-service" ;;
         document)     echo "document-service" ;;
         notification) echo "notification-service" ;;
         batch)        echo "batch-service" ;;
@@ -190,6 +191,8 @@ install_service() {
         -e "s/PLACEHOLDER_MINIO_SECRET_KEY/${MINIO_SECRET_KEY}/g" \
         -e "s/PLACEHOLDER_MAIL_HOST/${MAIL_HOST}/g" \
         -e "s/PLACEHOLDER_MAIL_PORT/${MAIL_PORT}/g" \
+        -e "s/PLACEHOLDER_MAIL_USERNAME/${MAIL_USERNAME:-}/g" \
+        -e "s/PLACEHOLDER_MAIL_PASSWORD/${MAIL_PASSWORD:-}/g" \
         "$unit_file" > "$tmp"
 
     cp "$tmp" "/etc/systemd/system/clinitrak-${name}.service"
@@ -254,6 +257,7 @@ BACKEND_SERVICES=(
     ctc
     pharmacy
     exchange
+    billing
     document
     notification
     batch
@@ -286,14 +290,14 @@ case "$TARGET" in
         ;;
 
     # Service individuel
-    auth|study|ethics|ctc|pharmacy|exchange|document|notification|batch|admin|gateway)
+    auth|study|ethics|ctc|pharmacy|exchange|billing|document|notification|batch|admin|gateway)
         deploy_service "$TARGET"
         ;;
 
     *)
         log_err "Cible inconnue : ${TARGET}"
         log_err "Cibles valides : all, backend, frontend, auth, study, ethics, ctc,"
-        log_err "                 pharmacy, exchange, document, notification, batch, admin, gateway"
+        log_err "                 pharmacy, exchange, billing, document, notification, batch, admin, gateway"
         exit 1
         ;;
 esac

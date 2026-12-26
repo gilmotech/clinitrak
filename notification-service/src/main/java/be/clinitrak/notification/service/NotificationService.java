@@ -5,13 +5,13 @@ import be.clinitrak.notification.domain.repository.NotificationRepository;
 import be.clinitrak.notification.dto.NotificationResponse;
 import be.clinitrak.notification.dto.SendNotificationRequest;
 import be.clinitrak.notification.dto.SseEvent;
+import be.clinitrak.notification.exception.NotificationException;
 import be.clinitrak.notification.exception.NotificationNotFoundException;
 import be.clinitrak.notification.sse.SseEmitterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,39 +33,73 @@ public class NotificationService {
     private final EmailService emailService;
     private final SseEmitterRegistry sseEmitterRegistry;
 
+    private static final java.util.regex.Pattern TEMPLATE_NAME = java.util.regex.Pattern.compile("[a-z0-9][a-z0-9-]{0,60}");
+
     /**
-     * Envoie une notification complète : email + persistance en base + push SSE.
-     * L'envoi email est effectué de manière asynchrone pour ne pas bloquer la réponse HTTP.
+     * Envoie une notification : persistance, e-mail, puis push SSE.
      *
-     * @param request paramètres de la notification à envoyer
-     * @return réponse contenant les métadonnées de la notification créée
+     * <p>Le tenant enregistré est celui de l'appelant ; seul un SUPER_ADMIN peut en désigner un autre. L'e-mail est
+     * envoyé de façon synchrone (avec reprises) et {@code emailSent} reflète le résultat réel : un échec définitif
+     * laisse la notification enregistrée avec {@code emailSent = false}.
+     *
+     * @param request paramètres de la notification
+     * @param caller  tenant de l'appelant (jeton)
+     * @param superAdmin vrai si l'appelant est SUPER_ADMIN
+     * @return la notification créée
+     * @throws NotificationException 400 si le modèle est inconnu, 403 si le tenant demandé n'est pas celui de l'appelant
      */
-    public NotificationResponse send(SendNotificationRequest request) {
-        // Persistance en base
-        Notification notification = Notification.builder()
+    public NotificationResponse send(SendNotificationRequest request, String callerTenant, boolean superAdmin) {
+        boolean explicit = request.templateName() != null && !request.templateName().isBlank();
+        String templateName = explicit ? request.templateName() : request.type().name().toLowerCase().replace('_', '-');
+        boolean templateExists = TEMPLATE_NAME.matcher(templateName).matches()
+                && new org.springframework.core.io.ClassPathResource("templates/email/" + templateName + ".html").exists();
+        if (explicit && !templateExists) {
+            throw new NotificationException("Modèle d'e-mail inconnu : " + templateName, org.springframework.http.HttpStatus.BAD_REQUEST);
+        }
+        // type sans modèle (ex. MEETING_REMINDER, TASK_ASSIGNED) : notification dans l'application seulement
+        UUID tenantId;
+        if (superAdmin) {
+            tenantId = request.tenantId();
+        } else {
+            UUID own;
+            try {
+                own = callerTenant == null ? null : UUID.fromString(callerTenant);
+            } catch (IllegalArgumentException e) {
+                own = null;
+            }
+            if (own == null) {
+                throw new NotificationException("Jeton sans établissement", org.springframework.http.HttpStatus.FORBIDDEN);
+            }
+            if (request.tenantId() != null && !request.tenantId().equals(own)) {
+                throw new NotificationException("Envoi limité à votre établissement", org.springframework.http.HttpStatus.FORBIDDEN);
+            }
+            tenantId = own;
+        }
+
+        Notification saved = notificationRepository.save(Notification.builder()
                 .recipientUserId(request.recipientUserId())
-                .tenantId(request.tenantId())
+                .tenantId(tenantId)
                 .type(request.type())
                 .subject(request.subject())
                 .message(request.subject()) // Message court = sujet par défaut
-                .templateName(request.templateName())
-                .build();
+                .templateName(templateName)
+                .build());
 
-        Notification saved = notificationRepository.save(notification);
+        boolean sent = false;
+        try {
+            sent = templateExists && emailService.sendEmail(request.recipientEmail(), request.subject(), templateName, request.templateVars());
+        } catch (Exception ex) {
+            log.error("Échec de l'envoi de l'e-mail de la notification {} : {}", saved.getId(), ex.getMessage());
+        }
+        if (sent) {
+            saved.setEmailSent(true);
+            saved.setEmailSentAt(LocalDateTime.now());
+            saved = notificationRepository.save(saved);
+        }
 
-        // Envoi email asynchrone
-        sendEmailAsync(request);
-
-        // Push SSE en temps réel
-        SseEvent sseEvent = new SseEvent(
-                saved.getId().toString(),
-                request.type().name(),
-                request.subject());
-        sseEmitterRegistry.sendToUser(request.recipientUserId(), sseEvent);
-
-        log.info("Notification envoyée : id={}, type={}, recipient={}",
-                saved.getId(), request.type(), request.recipientUserId());
-
+        sseEmitterRegistry.sendToUser(request.recipientUserId(),
+                new SseEvent(saved.getId().toString(), request.type().name(), request.subject()));
+        log.info("Notification créée : id={}, type={}, emailSent={}", saved.getId(), request.type(), sent);
         return toResponse(saved);
     }
 
@@ -122,57 +156,14 @@ public class NotificationService {
      * @param userId identifiant de l'utilisateur
      */
     public void markAllAsRead(UUID userId) {
-        notificationRepository.findByRecipientUserId(userId, org.springframework.data.domain.Pageable.unpaged())
-                .forEach(n -> {
-                    if (!n.isRead()) {
-                        n.setRead(true);
-                        n.setReadAt(java.time.LocalDateTime.now());
-                        notificationRepository.save(n);
-                    }
-                });
-        log.debug("Toutes les notifications marquées comme lues pour l'utilisateur {}", userId);
+        int n = notificationRepository.markAllRead(userId, LocalDateTime.now());
+        log.debug("{} notification(s) marquée(s) comme lues pour l'utilisateur {}", n, userId);
     }
 
     // -------------------------------------------------------------------------
     // Méthodes privées
     // -------------------------------------------------------------------------
 
-    /**
-     * Envoie l'email de manière asynchrone.
-     */
-    @Async
-    protected void sendEmailAsync(SendNotificationRequest request) {
-        try {
-            String templateName = request.templateName() != null
-                    ? request.templateName()
-                    : request.type().name().toLowerCase().replace('_', '-');
-
-            emailService.sendEmail(
-                    request.recipientEmail(),
-                    request.subject(),
-                    templateName,
-                    request.templateVars());
-
-            // Mise à jour du statut email (dans une nouvelle transaction pour éviter le lazy)
-            notificationRepository.findByRecipientUserId(
-                    request.recipientUserId(), Pageable.unpaged())
-                    .stream()
-                    .filter(n -> n.getSubject().equals(request.subject()) && !n.isEmailSent())
-                    .findFirst()
-                    .ifPresent(n -> {
-                        n.setEmailSent(true);
-                        n.setEmailSentAt(LocalDateTime.now());
-                        notificationRepository.save(n);
-                    });
-
-        } catch (Exception ex) {
-            log.error("Échec de l'envoi email asynchrone vers {} : {}", request.recipientEmail(), ex.getMessage());
-        }
-    }
-
-    /**
-     * Convertit une entité Notification en DTO de réponse.
-     */
     private NotificationResponse toResponse(Notification notification) {
         return new NotificationResponse(
                 notification.getId(),

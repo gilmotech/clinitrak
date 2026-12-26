@@ -2,7 +2,7 @@ package be.clinitrak.admin.service;
 
 import be.clinitrak.admin.domain.entity.AdminTenant;
 import be.clinitrak.admin.domain.entity.SystemAuditLog;
-import be.clinitrak.admin.domain.enums.ModuleType;
+import be.clinitrak.admin.client.AuthServiceClient;
 import be.clinitrak.admin.domain.enums.SubscriptionType;
 import be.clinitrak.admin.domain.enums.TenantStatus;
 import be.clinitrak.admin.domain.repository.AdminTenantRepository;
@@ -25,7 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -54,6 +53,12 @@ public class AdminTenantService {
     private final AdminTenantRepository tenantRepository;
     private final SystemAuditLogRepository auditLogRepository;
     private final ObjectMapper objectMapper;
+    private final AuthServiceClient authServiceClient;
+
+    /** Module activé par défaut à la création si aucun n'est demandé. */
+    private static final String DEFAULT_MODULE = "CTC";
+    /** Code du module de gestion des études (CTC). */
+    private static final String STUDY_MODULE = "CTC";
 
     /**
      * Crée un nouveau tenant dans la plateforme.
@@ -81,17 +86,20 @@ public class AdminTenantService {
         tenant.setStatus(TenantStatus.ACTIVE);
         tenant.setCreatedAtLocal(LocalDateTime.now());
 
-        Set<ModuleType> modules = (request.activeModules() != null && !request.activeModules().isEmpty())
+        // auth-service est propriétaire des tenants et des modules : création déléguée (échec = rien en base ici)
+        Set<String> modules = (request.activeModules() != null && !request.activeModules().isEmpty())
             ? request.activeModules()
-            : EnumSet.of(ModuleType.STUDIES);
-        tenant.setActiveModules(modules);
+            : Set.of(DEFAULT_MODULE);
+        AuthServiceClient.AuthTenant authTenant =
+            authServiceClient.createTenant(request.slug(), request.name(), request.domain(), modules);
+        tenant.setAuthTenantId(authTenant.id());
 
         tenant = tenantRepository.save(tenant);
 
-        logAudit("CREATE_TENANT", "AdminTenant", tenant.getId().toString(), null, toJson(tenant));
+        logAudit("CREATE_TENANT", "AdminTenant", tenant.getId().toString(), null, toJson(tenant), String.valueOf(tenant.getAuthTenantId()));
 
         log.info("Tenant créé : slug={}, id={}", tenant.getSlug(), tenant.getId());
-        return toResponse(tenant);
+        return toResponse(tenant, Set.copyOf(authTenant.activeModules()));
     }
 
     /**
@@ -100,8 +108,9 @@ public class AdminTenantService {
      * @return liste des tenants actifs ou inactifs
      */
     public List<TenantResponse> listTenants() {
+        Map<UUID, Set<String>> modulesByAuthTenant = fetchModulesByAuthTenant();
         return tenantRepository.findAllByDeletedFalse().stream()
-            .map(this::toResponse)
+            .map(t -> toResponse(t, modulesFor(t, modulesByAuthTenant)))
             .collect(Collectors.toList());
     }
 
@@ -118,30 +127,31 @@ public class AdminTenantService {
         AdminTenant tenant = findTenantOrThrow(tenantId);
         String oldConfig = tenant.getConfiguration();
 
+        validateConfig(request);
+        TenantConfiguration current = readConfiguration(oldConfig);
+        // mise à jour partielle : un champ absent conserve sa valeur actuelle (avant, il revenait à la valeur par défaut)
         TenantConfiguration config = new TenantConfiguration(
-            request.ceNumberFormat() != null ? request.ceNumberFormat() : "YYYY/NNNN",
-            request.timezone() != null ? request.timezone() : "Europe/Brussels",
-            request.defaultLanguage() != null ? request.defaultLanguage() : "fr",
-            request.maxUsers() != null ? request.maxUsers() : 50,
-            request.storageQuotaGb() != null ? request.storageQuotaGb() : 10,
-            Map.of()
+            request.ceNumberFormat() != null ? request.ceNumberFormat() : current.ceNumberFormat(),
+            request.timezone() != null ? request.timezone() : current.timezone(),
+            request.defaultLanguage() != null ? request.defaultLanguage() : current.defaultLanguage(),
+            request.maxUsers() != null ? request.maxUsers() : current.maxUsers(),
+            request.storageQuotaGb() != null ? request.storageQuotaGb() : current.storageQuotaGb(),
+            current.enabledFeatures() != null ? current.enabledFeatures() : Map.of()
         );
-
         tenant.setConfiguration(toJson(config));
         tenant = tenantRepository.save(tenant);
 
-        logAudit("UPDATE_CONFIG", "AdminTenant", tenantId.toString(), oldConfig, tenant.getConfiguration());
+        logAudit("UPDATE_CONFIG", "AdminTenant", tenantId.toString(), oldConfig, tenant.getConfiguration(), String.valueOf(tenant.getAuthTenantId()));
 
         log.info("Configuration mise à jour pour le tenant : id={}", tenantId);
-        return toResponse(tenant);
+        return toResponse(tenant, modulesOf(tenant));
     }
 
     /**
      * Simule l'invitation d'un utilisateur dans un tenant.
      *
-     * <p>Dans l'architecture finale, cette méthode délègue à l'auth-service
-     * via Feign pour créer le compte et envoyer le mail d'invitation.
-     * Ici, l'invitation est simulée et tracée dans le journal d'audit.
+     * <p>Délègue à auth-service : création d'un lien d'activation à usage unique envoyé par email ;
+     * le compte est créé quand l'invité choisit son mot de passe.
      *
      * @param tenantId UUID du tenant destinataire
      * @param request  DTO contenant les informations de l'invité
@@ -156,21 +166,21 @@ public class AdminTenantService {
             throw new AdminException("Impossible d'inviter un utilisateur dans un tenant suspendu.");
         }
 
-        String inviteDetails = String.format(
-            "{\"email\":\"%s\",\"firstName\":\"%s\",\"lastName\":\"%s\",\"role\":\"%s\",\"tenantSlug\":\"%s\"}",
-            request.email(), request.firstName(), request.lastName(), request.role(), tenant.getSlug()
-        );
-        logAudit("INVITE_USER", "User", request.email(), null, inviteDetails);
+        if (tenant.getAuthTenantId() == null) {
+            throw new AdminException("Ce tenant n'est pas rattaché à auth-service (authTenantId absent).");
+        }
+        AuthServiceClient.AuthInvitation invitation = authServiceClient.invite(
+            tenant.getAuthTenantId(), request.email(), request.firstName(), request.lastName(),
+            java.util.Set.of(request.role()));
 
-        log.info("Invitation simulée pour {} dans le tenant {}", request.email(), tenant.getSlug());
+        // Journal d'audit : aucune donnée secrète (le lien reste dans l'email)
+        logAudit("INVITE_USER", "User", request.email(), null,
+            String.format("{\"role\":\"%s\",\"tenantSlug\":\"%s\",\"emailSent\":%s}",
+                request.role(), tenant.getSlug(), invitation.emailSent()), String.valueOf(tenant.getAuthTenantId()));
+        log.info("Invitation créée dans le tenant {} (email envoyé : {})", tenant.getSlug(), invitation.emailSent());
 
-        return new UserInviteResponse(
-            request.email(),
-            request.firstName(),
-            request.lastName(),
-            request.role(),
-            "INVITATION_SENT"
-        );
+        return new UserInviteResponse(request.email(), request.firstName(), request.lastName(), request.role(),
+            invitation.emailSent() ? "INVITATION_SENT" : "INVITATION_CREATED_EMAIL_FAILED");
     }
 
     /**
@@ -186,19 +196,16 @@ public class AdminTenantService {
     public TenantStatisticsResponse getTenantStatistics(UUID tenantId) {
         AdminTenant tenant = findTenantOrThrow(tenantId);
 
-        Map<String, Long> moduleUsage = tenant.getActiveModules().stream()
-            .collect(Collectors.toMap(
-                module -> module.name().toLowerCase(),
-                module -> simulateModuleCount(module)
-            ));
-
+        // Aucun chiffre inventé : les compteurs (utilisateurs, études, usage par module) ne sont pas encore
+        // alimentés par les services propriétaires ; ils valent null tant que ce n'est pas branché.
         return new TenantStatisticsResponse(
             tenant.getId().toString(),
             tenant.getName(),
-            simulateUserCount(tenant),
-            simulateStudyCount(tenant),
-            simulateActiveStudyCount(tenant),
-            moduleUsage
+            null,
+            null,
+            null,
+            Map.of(),
+            new java.util.TreeSet<>(modulesOf(tenant))
         );
     }
 
@@ -222,17 +229,19 @@ public class AdminTenantService {
     /**
      * Convertit une entité {@link AdminTenant} en DTO {@link TenantResponse}.
      *
-     * @param tenant entité à convertir
+     * @param tenant  entité à convertir
+     * @param modules codes des modules effectifs (lus dans auth-service)
      * @return DTO de réponse
      */
-    private TenantResponse toResponse(AdminTenant tenant) {
+    private TenantResponse toResponse(AdminTenant tenant, Set<String> modules) {
         return new TenantResponse(
             tenant.getId(),
             tenant.getName(),
             tenant.getSlug(),
             tenant.getDomain(),
             tenant.getLogoUrl(),
-            tenant.getActiveModules(),
+            tenant.getAuthTenantId(),
+            new java.util.TreeSet<>(modules),
             tenant.getConfiguration(),
             tenant.getSubscriptionType(),
             tenant.getSubscriptionType().getLabel(),
@@ -253,9 +262,15 @@ public class AdminTenantService {
      */
     private void logAudit(String action, String entityType, String entityId,
                           String oldValue, String newValue) {
+        logAudit(action, entityType, entityId, oldValue, newValue, null);
+    }
+
+    private void logAudit(String action, String entityType, String entityId,
+                          String oldValue, String newValue, String tenantId) {
         try {
             SystemAuditLog log = new SystemAuditLog();
             log.setAction(action);
+            log.setTenantId(tenantId);
             log.setEntityType(entityType);
             log.setEntityId(entityId);
             log.setOldValue(oldValue);
@@ -269,7 +284,7 @@ public class AdminTenantService {
 
             auditLogRepository.save(log);
         } catch (Exception e) {
-            AdminTenantService.log.warn("Impossible d'enregistrer le log d'audit : {}", e.getMessage());
+            AdminTenantService.log.error("Journal d'audit non enregistré pour l'action {} : {}", action, e.getMessage());
         }
     }
 
@@ -294,49 +309,55 @@ public class AdminTenantService {
      * @param tenant tenant cible
      * @return nombre simulé d'utilisateurs
      */
-    private long simulateUserCount(AdminTenant tenant) {
-        return switch (tenant.getSubscriptionType()) {
-            case ENTERPRISE -> 42L;
-            case PROFESSIONAL -> 15L;
-            default -> 5L;
-        };
+    private void validateConfig(TenantConfigUpdateRequest r) {
+        if (r.timezone() != null) {
+            try {
+                java.time.ZoneId.of(r.timezone());
+            } catch (java.time.DateTimeException e) {
+                throw new AdminException("Fuseau horaire inconnu : " + r.timezone());
+            }
+        }
+        if (r.defaultLanguage() != null && !r.defaultLanguage().matches("[a-z]{2}")) {
+            throw new AdminException("Langue invalide (code à deux lettres, ex. fr) : " + r.defaultLanguage());
+        }
+        if (r.maxUsers() != null && r.maxUsers() < 1) {
+            throw new AdminException("maxUsers doit être supérieur à 0");
+        }
+        if (r.storageQuotaGb() != null && r.storageQuotaGb() < 1) {
+            throw new AdminException("storageQuotaGb doit être supérieur à 0");
+        }
     }
 
-    /**
-     * Simule un nombre total d'études pour un tenant (données mockées).
-     *
-     * @param tenant tenant cible
-     * @return nombre simulé d'études
-     */
-    private long simulateStudyCount(AdminTenant tenant) {
-        return tenant.getActiveModules().contains(ModuleType.STUDIES) ? 28L : 0L;
+    private TenantConfiguration readConfiguration(String json) {
+        TenantConfiguration defaults = new TenantConfiguration("YYYY/NNNN", "Europe/Brussels", "fr", 50, 10, Map.of());
+        if (json == null || json.isBlank()) {
+            return defaults;
+        }
+        try {
+            return objectMapper.readValue(json, TenantConfiguration.class);
+        } catch (Exception e) {
+            log.warn("Configuration de tenant illisible, valeurs par défaut utilisées : {}", e.getMessage());
+            return defaults;
+        }
     }
 
-    /**
-     * Simule un nombre d'études actives pour un tenant (données mockées).
-     *
-     * @param tenant tenant cible
-     * @return nombre simulé d'études actives
-     */
-    private long simulateActiveStudyCount(AdminTenant tenant) {
-        return tenant.getActiveModules().contains(ModuleType.STUDIES) ? 12L : 0L;
+    private Map<UUID, Set<String>> fetchModulesByAuthTenant() {
+        try {
+            return authServiceClient.listTenants().stream().collect(Collectors.toMap(
+                AuthServiceClient.AuthTenant::id, t -> Set.copyOf(t.activeModules()), (a, b) -> a));
+        } catch (Exception e) {
+            log.warn("Modules des tenants indisponibles (auth-service) : {}", e.getMessage());
+            return Map.of();
+        }
     }
 
-    /**
-     * Simule un compteur d'entités pour un module donné (données mockées).
-     *
-     * @param module module à simuler
-     * @return nombre simulé d'entités dans ce module
-     */
-    private long simulateModuleCount(ModuleType module) {
-        return switch (module) {
-            case STUDIES -> 28L;
-            case ETHICS -> 14L;
-            case CTC -> 7L;
-            case PHARMACY -> 156L;
-            case EXCHANGE -> 23L;
-            case BILLING -> 89L;
-            case DOCUMENTS -> 312L;
-        };
+    private Set<String> modulesFor(AdminTenant tenant, Map<UUID, Set<String>> byAuthTenant) {
+        return tenant.getAuthTenantId() == null
+            ? Set.of()
+            : byAuthTenant.getOrDefault(tenant.getAuthTenantId(), Set.of());
+    }
+
+    private Set<String> modulesOf(AdminTenant tenant) {
+        return modulesFor(tenant, fetchModulesByAuthTenant());
     }
 }

@@ -67,7 +67,7 @@ public class PharmacyDashboardController {
      * @return liste des alertes avec le nombre d'alertes critiques
      */
     @GetMapping("/alerts")
-    @PreAuthorize("hasAnyRole('ROLE_PHARMACIST','ROLE_CTC_MANAGER','ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_PHARMACIST','ROLE_CTC_MANAGER','ROLE_SUPER_ADMIN','ROLE_SERVICE_BATCH')")
     @Operation(summary = "Alertes pharmacie", description = "Retourne les alertes de stock faible et de péremption imminente")
     public ResponseEntity<PharmacyAlertsResponse> getAlerts() {
         String tenantId = TenantContext.getTenantId();
@@ -122,10 +122,14 @@ public class PharmacyDashboardController {
     @Operation(summary = "Approuver une levée d'insu", description = "Révèle le code de randomisation du patient")
     public ResponseEntity<EmergencyUnblindingResponse> approveUnblinding(
         @PathVariable UUID id,
-        @RequestParam String approvedBy
+        @RequestParam(required = false) String approvedBy
     ) {
         String tenantId = TenantContext.getTenantId();
-        EmergencyUnblindingResponse response = unblindingService.approve(id, approvedBy, tenantId);
+        // L'approbateur est l'utilisateur authentifié : le paramètre client (déprécié) est ignoré,
+        // sinon l'audit de la levée d'insu serait falsifiable.
+        String approver = org.springframework.security.core.context.SecurityContextHolder
+            .getContext().getAuthentication().getName();
+        EmergencyUnblindingResponse response = unblindingService.approve(id, approver, tenantId);
         return ResponseEntity.ok(response);
     }
 }

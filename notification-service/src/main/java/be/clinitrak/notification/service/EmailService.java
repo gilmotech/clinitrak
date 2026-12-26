@@ -49,8 +49,8 @@ public class EmailService {
             retryFor = {MailException.class, MessagingException.class},
             maxAttempts = 3,
             backoff = @Backoff(delay = 2000, multiplier = 2.0))
-    public void sendEmail(String to, String subject, String templateName, Map<String, Object> vars) {
-        log.info("Envoi email : to={}, subject={}, template={}", to, subject, templateName);
+    public boolean sendEmail(String to, String subject, String templateName, Map<String, Object> vars) {
+        log.info("Envoi email : template={}", templateName);
 
         Context context = new Context();
         if (vars != null) {
@@ -68,7 +68,8 @@ public class EmailService {
             helper.setSubject(subject);
             helper.setText(htmlContent, true);
             mailSender.send(mimeMessage);
-            log.info("Email envoyé avec succès à {}", to);
+            log.info("Email envoyé (template={})", templateName);
+            return true;
         } catch (MessagingException ex) {
             throw new MailException("Erreur lors de la composition du message", ex) {};
         }
@@ -85,10 +86,10 @@ public class EmailService {
      * @param vars    variables du template
      */
     @Recover
-    public void recoverEmail(Exception ex, String to, String subject,
+    public boolean recoverEmail(Exception ex, String to, String subject,
                               String templateName, Map<String, Object> vars) {
-        log.error("Email définitivement échoué après 3 tentatives vers {} (sujet: {}) : {}",
-                to, subject, ex.getMessage());
+        log.error("Email définitivement échoué après 3 tentatives (template={}) : {}", templateName, ex.getMessage());
+        return false;
     }
 
     /**
@@ -104,7 +105,7 @@ public class EmailService {
             maxAttempts = 3,
             backoff = @Backoff(delay = 2000))
     public void sendPlainTextEmail(String to, String subject, String text) {
-        log.info("Envoi email texte brut : to={}", to);
+        log.info("Envoi email texte brut");
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, false, "UTF-8");
@@ -123,6 +124,6 @@ public class EmailService {
      */
     @Recover
     public void recoverPlainTextEmail(Exception ex, String to, String subject, String text) {
-        log.error("Email texte brut définitivement échoué vers {} : {}", to, ex.getMessage());
+        log.error("Email texte brut définitivement échoué : {}", ex.getMessage());
     }
 }

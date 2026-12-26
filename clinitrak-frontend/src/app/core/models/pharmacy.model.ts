@@ -71,6 +71,8 @@ export enum AlertType {
  * <p>Correspond à l'entité {@code InvestigationalDrug} côté pharmacy-service.
  */
 export interface InvestigationalDrug {
+  /** Valeurs des champs configurables (clé du champ → valeur ; null = supprimée). */
+  customFields?: Record<string, unknown> | null;
   id: string;
   studyId: string;
   drugName: string;
@@ -254,8 +256,17 @@ export const DRUG_CATEGORY_OPTIONS = [
   { label: 'Placebo',                        value: DrugCategory.PLACEBO },
 ];
 
+/** Libellés français des statuts de stock (les valeurs envoyées à l'API restent les codes de l'énumération). */
+export const STOCK_STATUS_LABEL: Record<StockStatus, string> = {
+  [StockStatus.QUARANTINE]: 'Quarantaine',
+  [StockStatus.AVAILABLE]:  'Disponible',
+  [StockStatus.DISPENSED]:  'Dispensé',
+  [StockStatus.RETURNED]:   'Retourné',
+  [StockStatus.DESTROYED]:  'Détruit',
+};
+
 /** Options dropdown pour le champ statut de stock. */
 export const STOCK_STATUS_OPTIONS = Object.values(StockStatus).map(s => ({
-  label: s,
+  label: STOCK_STATUS_LABEL[s],
   value: s,
 }));

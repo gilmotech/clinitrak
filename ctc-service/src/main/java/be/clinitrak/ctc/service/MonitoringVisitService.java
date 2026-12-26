@@ -8,12 +8,17 @@ import be.clinitrak.ctc.dto.MonitoringVisitResponse;
 import be.clinitrak.ctc.exception.CtcException;
 import be.clinitrak.ctc.mapper.CtcMapper;
 import be.clinitrak.ctc.tenant.TenantContext;
+import be.clinitrak.ctc.dto.MonitoringVisitUpdateRequest;
+import be.clinitrak.ctc.dto.VisitStatusRequest;
+import be.clinitrak.ctc.exception.CtcNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -67,5 +72,73 @@ public class MonitoringVisitService {
         log.info("Visite de monitoring créée : {} pour étude {} (tenant: {})",
             saved.getId(), saved.getStudyId(), tenantId);
         return mapper.toResponse(saved);
+    }
+
+    private static final Set<VisitStatus> TERMINAL = Set.of(VisitStatus.COMPLETED, VisitStatus.CANCELLED);
+    private static final Set<VisitStatus> IMMUTABLE = Set.of(VisitStatus.CANCELLED);
+
+    /**
+     * Modifie les champs éditables (Visite de monitoring), sans toucher au statut.
+     *
+     * @param id       identifiant
+     * @param request  nouvelles valeurs
+     * @param tenantId identifiant du tenant courant
+     * @return objet mis à jour
+     * @throws be.clinitrak.ctc.exception.CtcNotFoundException si introuvable dans ce tenant
+     * @throws CtcException 409 si le statut interdit la modification
+     */
+    @Transactional
+    public MonitoringVisitResponse update(UUID id, MonitoringVisitUpdateRequest request, String tenantId) {
+        MonitoringVisit entity = findOrThrow(id, tenantId);
+        StatusRules.assertEditable(entity.getStatus(), IMMUTABLE, "Visite de monitoring");
+        entity.setVisitDate(request.visitDate());
+        entity.setVisitType(request.visitType());
+        entity.setMonitorName(request.monitorName());
+        entity.setFindings(request.findings());
+        entity.setCorrectionDeadline(request.correctionDeadline());
+        entity.setReport(request.report());
+        log.info("Visite de monitoring modifié(e) : {} (tenant: {})", id, tenantId);
+        return mapper.toResponse(repository.save(entity));
+    }
+
+    /**
+     * Change le statut (Visite de monitoring). Un statut terminal est définitif.
+     *
+     * @param id       identifiant
+     * @param request  nouveau statut
+     * @param tenantId identifiant du tenant courant
+     * @return objet mis à jour
+     * @throws be.clinitrak.ctc.exception.CtcNotFoundException si introuvable dans ce tenant
+     * @throws CtcException 409 si le statut courant est terminal
+     */
+    @Transactional
+    public MonitoringVisitResponse updateStatus(UUID id, VisitStatusRequest request, String tenantId) {
+        MonitoringVisit entity = findOrThrow(id, tenantId);
+        if (StatusRules.check(entity.getStatus(), request.status(), TERMINAL, "Visite de monitoring")) {
+            entity.setStatus(request.status());
+
+        }
+        log.info("Statut Visite de monitoring {} : {} (tenant: {})", id, request.status(), tenantId);
+        return mapper.toResponse(repository.save(entity));
+    }
+
+    /**
+     * Supprime logiquement l'objet (Visite de monitoring).
+     *
+     * @param id       identifiant
+     * @param tenantId identifiant du tenant courant
+     * @throws be.clinitrak.ctc.exception.CtcNotFoundException si introuvable dans ce tenant
+     */
+    @Transactional
+    public void delete(UUID id, String tenantId) {
+        MonitoringVisit entity = findOrThrow(id, tenantId);
+        entity.setDeleted(true);
+        repository.save(entity);
+        log.info("Visite de monitoring supprimé(e) : {} (tenant: {})", id, tenantId);
+    }
+
+    private MonitoringVisit findOrThrow(UUID id, String tenantId) {
+        return repository.findByIdAndTenantIdAndDeletedFalse(id, tenantId)
+            .orElseThrow(() -> new CtcNotFoundException("Visite de monitoring", id));
     }
 }

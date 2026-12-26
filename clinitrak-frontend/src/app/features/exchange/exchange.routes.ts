@@ -26,6 +26,12 @@ export const EXCHANGE_ROUTES: Routes = [
     title: 'CliniTrak Exchange — Connexion',
   },
   {
+    path: 'verify',
+    loadComponent: () =>
+      import('./email-verification/email-verification.component').then(m => m.EmailVerificationComponent),
+    title: 'CliniTrak Exchange — Vérification de l\'e-mail',
+  },
+  {
     path: 'submit',
     loadComponent: () =>
       import('./request-wizard/request-wizard.component').then(m => m.RequestWizardComponent),

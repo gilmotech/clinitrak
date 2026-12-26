@@ -2,9 +2,7 @@ package be.clinitrak.notification.config;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.JwtParser;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,9 +25,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import javax.crypto.SecretKey;
 import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -42,8 +40,12 @@ import java.util.stream.Collectors;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Value("${clinitrak.security.jwt.secret}")
+    @Value("${clinitrak.security.jwt.secret:}")
     private String jwtSecret;
+
+    /** Clé publique Ed25519 (X.509 DER Base64) ; si non vide, seule la signature EdDSA est acceptée. */
+    @Value("${clinitrak.security.jwt.public-key:}")
+    private String jwtPublicKey;
 
     /**
      * Configure la chaîne de filtres de sécurité.
@@ -60,9 +62,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                        .requestMatchers("/api/v1/notifications/stream").permitAll()
                         .anyRequest().authenticated())
-                .addFilterBefore(new JwtAuthFilter(jwtSecret), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new JwtAuthFilter(JwtVerifierFactory.parser(jwtSecret, jwtPublicKey)), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 
@@ -73,7 +74,7 @@ public class SecurityConfig {
     @RequiredArgsConstructor
     static class JwtAuthFilter extends OncePerRequestFilter {
 
-        private final String jwtSecret;
+        private final JwtParser parser;
 
         @Override
         protected void doFilterInternal(HttpServletRequest request,
@@ -87,10 +88,7 @@ public class SecurityConfig {
 
             String token = authHeader.substring(7);
             try {
-                SecretKey key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
-                Claims claims = Jwts.parser()
-                        .verifyWith(key)
-                        .build()
+                Claims claims = parser
                         .parseSignedClaims(token)
                         .getPayload();
 
@@ -103,6 +101,14 @@ public class SecurityConfig {
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(email, null, authorities);
+                String userClaim = claims.get("userId", String.class);
+                UUID userId = null;
+                try {
+                    userId = userClaim == null ? null : UUID.fromString(userClaim);
+                } catch (IllegalArgumentException ignored) {
+                    // claim illisible : traité comme absent
+                }
+                authentication.setDetails(new CallerIdentity(userId, claims.get("tenantId", String.class)));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
             } catch (JwtException ex) {

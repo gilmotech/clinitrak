@@ -1,8 +1,9 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgClass } from '@angular/common';
-import { currentUser, hasAnyRole } from '../../core/store/auth.store';
-import { SystemRole } from '../../core/models/user.model';
+import { currentUser, hasAnyRole, hasModule } from '../../core/store/auth.store';
+import { ModuleCode, SystemRole } from '../../core/models/user.model';
+import { EXCHANGE_STAFF_ROLES } from '../../features/exchange-requests/exchange-requests.permissions';
 
 /** Definition d'un item de navigation dans la sidebar. */
 interface NavItem {
@@ -12,6 +13,8 @@ interface NavItem {
   route: string;
   /** Roles autorises — tableau vide = accessible a tous les utilisateurs connectes. */
   roles?: SystemRole[];
+  /** Module vendable requis — absent = pas de condition de licence. */
+  module?: ModuleCode;
   badge?: string;
 }
 
@@ -19,7 +22,7 @@ interface NavItem {
  * Sidebar de navigation principale de CliniTrak.
  *
  * <p>Affiche uniquement les modules accessibles a l'utilisateur courant
- * (filtrage base sur les roles via les signals Angular).
+ * (filtrage base sur les roles et sur les modules vendables du tenant, claim JWT `modules`).
  *
  * <p>Supporte un mode reduit (icones uniquement) bascule par l'utilisateur.
  */
@@ -122,11 +125,13 @@ export class SidebarComponent {
       label: 'Etudes',
       icon: 'pi pi-file-edit',
       route: '/studies',
+      module: ModuleCode.CTC,
     },
     {
       label: 'Ethique (CE)',
       icon: 'pi pi-shield',
       route: '/ethics',
+      module: ModuleCode.ETHICS,
       roles: [
         SystemRole.CE_SECRETARY,
         SystemRole.CE_COORDINATOR,
@@ -138,11 +143,14 @@ export class SidebarComponent {
       label: 'CTC',
       icon: 'pi pi-sitemap',
       route: '/ctc',
+      module: ModuleCode.CTC,
       roles: [
         SystemRole.CTC_DESK,
         SystemRole.CTC_CRA,
         SystemRole.CTC_PM,
         SystemRole.CTC_COFI,
+        SystemRole.CTC_MANAGER,
+        SystemRole.CTC_COORDINATOR,
         SystemRole.ADMIN_TENANT,
         SystemRole.SUPER_ADMIN,
       ],
@@ -151,6 +159,7 @@ export class SidebarComponent {
       label: 'Pharmacie',
       icon: 'pi pi-database',
       route: '/pharmacy',
+      module: ModuleCode.PHARMACY,
       roles: [
         SystemRole.PHARMACIST,
         SystemRole.ADMIN_TENANT,
@@ -161,16 +170,25 @@ export class SidebarComponent {
       label: 'Facturation',
       icon: 'pi pi-euro',
       route: '/billing',
+      module: ModuleCode.BILLING,
       roles: [
         SystemRole.CTC_COFI,
+        SystemRole.CTC_PM,
+        SystemRole.CTC_MANAGER,
+        SystemRole.CTC_COORDINATOR,
         SystemRole.ADMIN_TENANT,
         SystemRole.SUPER_ADMIN,
+        // pharmacie et comité d'éthique : leurs propres brouillons seulement (contrôlé par le serveur)
+        SystemRole.PHARMACIST,
+        SystemRole.CE_SECRETARY,
+        SystemRole.CE_COORDINATOR,
       ],
     },
     {
       label: 'Echanges externes',
       icon: 'pi pi-globe',
       route: '/exchange',
+      module: ModuleCode.EXCHANGE,
       roles: [
         SystemRole.EXTERNAL,
         SystemRole.INVESTIGATOR,
@@ -179,14 +197,41 @@ export class SidebarComponent {
       ],
     },
     {
+      label: 'Demandes d\'échange',
+      icon: 'pi pi-inbox',
+      route: '/exchange-requests',
+      module: ModuleCode.EXCHANGE,
+      roles: EXCHANGE_STAFF_ROLES,
+    },
+    {
       label: 'Documents',
       icon: 'pi pi-folder',
       route: '/documents',
+      module: ModuleCode.DOCUMENT,
     },
     {
       label: 'Notifications',
       icon: 'pi pi-bell',
       route: '/notifications',
+    },
+    {
+      label: 'Personnalisation',
+      icon: 'pi pi-tags',
+      route: '/admin/personalization',
+      roles: [
+        SystemRole.ADMIN_TENANT,
+        SystemRole.SUPER_ADMIN,
+      ],
+    },
+    {
+      label: 'Entités d\'échange',
+      icon: 'pi pi-share-alt',
+      route: '/admin/exchange-destinations',
+      module: ModuleCode.EXCHANGE,
+      roles: [
+        SystemRole.ADMIN_TENANT,
+        SystemRole.SUPER_ADMIN,
+      ],
     },
     {
       label: 'Administration',
@@ -206,6 +251,7 @@ export class SidebarComponent {
    */
   protected readonly visibleNavItems = computed(() => {
     return this.allNavItems.filter(item => {
+      if (item.module && !hasModule(item.module)) return false;
       if (!item.roles || item.roles.length === 0) return true;
       return hasAnyRole(...item.roles)();
     });

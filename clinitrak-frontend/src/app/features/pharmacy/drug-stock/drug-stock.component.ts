@@ -1,5 +1,10 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerPharmacyLabels } from '../../../core/labels/pharmacy.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { SystemRole } from '../../../core/models/user.model';
+import { canCreateInvoice, hasAnyRole } from '../../../core/store/auth.store';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -30,7 +35,7 @@ import {
 @Component({
   selector: 'app-drug-stock',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     RouterLink,
@@ -42,6 +47,7 @@ import {
     InputTextModule,
     TableModule,
     TagModule,
+    CustomValuesPanelComponent,
   ],
   template: `
     <div class="tw-space-y-4">
@@ -104,14 +110,14 @@ import {
           >
             <ng-template pTemplate="header">
               <tr class="tw-bg-gray-50">
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Médicament</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Étude</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Lot</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">Quantité</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Unité</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Emplacement</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Péremption</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Statut</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.drug' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.study' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.batch' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">{{ 'pharmacy.stock.quantity' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.unit' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.location' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.expiry' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.stock.status' | t }}</th>
                 <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Actions</th>
               </tr>
             </ng-template>
@@ -142,8 +148,22 @@ import {
                     pTooltip="Changer le statut"
                     (click)="openStatusDialog(stock)"
                   ></button>
+                  <button type="button" class="tw-text-xs tw-text-blue-600 tw-ml-2 hover:tw-underline" (click)="toggleFields(stock.id)">
+                    {{ expandedId() === stock.id ? 'Masquer les champs' : 'Champs' }}
+                  </button>
+                  @if (canBill()) {
+                    <a class="tw-text-xs tw-text-blue-600 tw-ml-2" routerLink="/billing/new"
+                       [queryParams]="{ studyId: stock.studyId, description: 'Pharmacie — ' + stock.drugName }">Facturer</a>
+                  }
                 </td>
               </tr>
+              @if (expandedId() === stock.id) {
+                <tr>
+                  <td colspan="9" class="tw-px-3 tw-py-3 tw-bg-gray-50">
+                    <app-custom-values-panel objectType="DRUG_STOCK" [objectId]="stock.id" [editable]="canEdit()" />
+                  </td>
+                </tr>
+              }
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
@@ -177,7 +197,7 @@ import {
             <p class="tw-font-mono tw-text-sm">{{ selectedStock()!.batchNumber }}</p>
           </div>
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Nouveau statut</label>
+            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">{{ 'pharmacy.stock.newStatus' | t }}</label>
             <p-dropdown
               [options]="statusOptions"
               [(ngModel)]="newStatus"
@@ -210,8 +230,14 @@ import {
   `,
 })
 export class DrugStockComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerPharmacyLabels();
+
 
   private readonly pharmacyService = inject(PharmacyService);
+
+  /** Affiche le lien « Facturer » (module BILLING et rôle autorisé). */
+  protected readonly canBill = canCreateInvoice;
 
   /** Indicateur de chargement initial. */
   protected readonly isLoading = signal(false);
@@ -227,6 +253,12 @@ export class DrugStockComponent implements OnInit {
 
   /** Filtre par statut de stock. */
   protected readonly filterStatus = signal<StockStatus | null>(null);
+
+  /** Identifiant du stock dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedId = signal<string | null>(null);
+
+  /** Droit d'écriture sur les champs personnalisés (le serveur reste juge). */
+  protected readonly canEdit = hasAnyRole(SystemRole.PHARMACIST, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN);
 
   /** Stock sélectionné pour le changement de statut. */
   protected readonly selectedStock = signal<DrugStock | null>(null);
@@ -312,6 +344,15 @@ export class DrugStockComponent implements OnInit {
     if (diffDays <= 7) return 'tw-bg-red-50';
     if (diffDays <= 30) return 'tw-bg-yellow-50';
     return '';
+  }
+
+  /**
+   * Déplie ou replie le panneau de champs personnalisés d'un stock.
+   *
+   * @param id identifiant du stock
+   */
+  protected toggleFields(id: string): void {
+    this.expandedId.update(cur => (cur === id ? null : id));
   }
 
   /**

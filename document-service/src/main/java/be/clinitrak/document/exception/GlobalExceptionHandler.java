@@ -97,6 +97,36 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Erreur métier avec son statut HTTP.
+     *
+     * @param ex exception
+     * @return ProblemDetail
+     */
+    @ExceptionHandler(DocumentException.class)
+    public ProblemDetail handleDocumentException(DocumentException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+        problem.setTitle("Erreur document");
+        problem.setType(URI.create(TYPE_BASE + "document-error"));
+        problem.setProperty(TIMESTAMP_PROPERTY, Instant.now());
+        return problem;
+    }
+
+    /**
+     * Accès refusé (rôle insuffisant) : 403, et non 500.
+     *
+     * @param ex exception Spring Security
+     * @return ProblemDetail 403
+     */
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Accès refusé");
+        problem.setTitle("Accès refusé");
+        problem.setType(URI.create(TYPE_BASE + "access-denied"));
+        problem.setProperty(TIMESTAMP_PROPERTY, Instant.now());
+        return problem;
+    }
+
+    /**
      * Gère toutes les exceptions non prévues.
      *
      * @param ex exception non gérée

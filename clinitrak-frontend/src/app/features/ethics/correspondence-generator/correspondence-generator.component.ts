@@ -1,3 +1,7 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { canWriteEthics } from '../ethics.permissions';
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +37,7 @@ import {
 @Component({
   selector: 'app-correspondence-generator',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, CustomValuesPanelComponent,
     CommonModule,
     DatePipe,
     FormsModule,
@@ -125,7 +129,7 @@ import {
 
             <!-- ID Avis CE (optionnel) -->
             <div class="tw-flex tw-flex-col tw-gap-1">
-              <label class="tw-text-sm tw-font-medium tw-text-gray-700">ID Avis CE (optionnel)</label>
+              <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.correspondence.reviewIdOptional' | t }}</label>
               <input
                 pInputText
                 [(ngModel)]="reviewIdInput"
@@ -150,6 +154,12 @@ import {
                 <p class="tw-text-xs tw-font-medium tw-text-blue-700">Sujet : {{ selectedTemplate()!.subject }}</p>
                 <p class="tw-text-xs tw-text-blue-600 tw-mt-0.5">Langue : {{ selectedTemplate()!.language }}</p>
               </div>
+            }
+
+
+            <!-- Champs configurables du courrier généré -->
+            @if (lastCorrespondenceId(); as cid) {
+              <app-custom-values-panel objectType="ETHICS_CORRESPONDENCE" [objectId]="cid" [editable]="canWrite()" />
             }
 
           </div>
@@ -206,10 +216,10 @@ import {
               >
                 <ng-template pTemplate="header">
                   <tr class="tw-bg-gray-50">
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Sujet</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Destinataire</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">Date</th>
-                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2 tw-text-center">Envoyé</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.correspondence.subject' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.correspondence.recipient' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2">{{ 'ethics.correspondence.date' | t }}</th>
+                    <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2 tw-text-center">{{ 'ethics.correspondence.sent' | t }}</th>
                     <th class="tw-font-semibold tw-text-xs tw-text-gray-600 tw-px-3 tw-py-2 tw-text-center">Actions</th>
                   </tr>
                 </ng-template>
@@ -267,11 +277,18 @@ import {
   `,
 })
 export class CorrespondenceGeneratorComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   private readonly ethicsService = inject(EthicsService);
   private readonly messageService = inject(MessageService);
 
   // ─── État réactif ──────────────────────────────────────────
+  /** Vrai si l'utilisateur peut modifier les champs configurables (le serveur reste juge). */
+  protected readonly canWrite = canWriteEthics();
+  /** Identifiant de la dernière correspondance générée (affiche le panneau de champs configurables). */
+  protected readonly lastCorrespondenceId = signal<string | null>(null);
   /** Liste des modèles disponibles. */
   protected readonly templates = signal<TemplateResponse[]>([]);
   /** Options du dropdown modèles (dérivé de templates). */
@@ -378,6 +395,7 @@ export class CorrespondenceGeneratorComponent implements OnInit {
       next: (correspondence) => {
         this.messageService.add({ severity: 'success', summary: 'Succès', detail: 'Correspondance générée.' });
         this.isGenerating.set(false);
+        this.lastCorrespondenceId.set(correspondence.id);
         // Mettre à jour la liste droite si même étude
         if (this.studyIdFilter.trim() === this.studyIdInput.trim()) {
           this.correspondences.update(list => [correspondence, ...list]);

@@ -69,6 +69,9 @@ class EthicsReviewControllerTest {
     private EthicsReviewService reviewService;
 
     @MockitoBean
+    private be.clinitrak.ethics.service.EthicsReviewExportService exportService;
+
+    @MockitoBean
     private EthicsDashboardService dashboardService;
 
     @MockitoBean
@@ -102,7 +105,7 @@ class EthicsReviewControllerTest {
     void createReview_shouldReturn201_withCreatedReview() throws Exception {
         // given
         EthicsReviewCreateRequest request = new EthicsReviewCreateRequest(
-            STUDY_ID, ReviewType.INITIAL, LocalDate.now(), "Dr. Dupont", null
+            STUDY_ID, ReviewType.INITIAL, LocalDate.now(), "Dr. Dupont", null, null
         );
         EthicsReviewResponse response = buildMockResponse();
         when(reviewService.createReview(any(EthicsReviewCreateRequest.class))).thenReturn(response);
@@ -134,6 +137,26 @@ class EthicsReviewControllerTest {
             .andExpect(jsonPath("$.content").isArray())
             .andExpect(jsonPath("$.content[0].ethicsNumber").value("2026/0001"))
             .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/ethics/reviews/export — renvoie le classeur .xlsx")
+    @WithMockUser(roles = "CE_SECRETARY")
+    void exportReviews_shouldReturnXlsx() throws Exception {
+        when(exportService.export()).thenReturn(new byte[] {1, 2, 3});
+
+        mockMvc.perform(get("/api/v1/ethics/reviews/export"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .andExpect(header().string("Content-Disposition", "attachment; filename=\"avis-ce.xlsx\""));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/ethics/reviews/export — refusé hors rôles du comité")
+    @WithMockUser(roles = "CTC_MANAGER")
+    void exportReviews_shouldBeForbiddenForOtherRoles() throws Exception {
+        mockMvc.perform(get("/api/v1/ethics/reviews/export")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -236,6 +259,7 @@ class EthicsReviewControllerTest {
             null,
             "Dr. Dupont",
             false,
+            null,
             Instant.now(),
             Instant.now()
         );

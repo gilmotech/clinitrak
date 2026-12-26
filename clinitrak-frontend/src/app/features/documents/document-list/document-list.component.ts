@@ -1,3 +1,5 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerDocumentLabels } from '../../../core/labels/document.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +15,10 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { catchError, throwError } from 'rxjs';
+import { CustomFieldFilterComponent, CustomFieldFilterResult } from '../../../shared/components/custom-field-filter/custom-field-filter.component';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
 import { DocumentService } from '../../../core/services/document.service';
 import { ExportService } from '../../../core/services/export.service';
 import {
@@ -43,7 +49,7 @@ interface SelectOption {
 @Component({
   selector: 'app-document-list',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     FormsModule,
     DatePipe,
@@ -57,6 +63,8 @@ interface SelectOption {
     CardModule,
     ProgressSpinnerModule,
     ConfirmDialogModule,
+    CustomValuesPanelComponent,
+    CustomFieldFilterComponent,
   ],
   providers: [MessageService, ConfirmationService],
   template: `
@@ -77,7 +85,7 @@ interface SelectOption {
           severity="secondary"
           size="small"
           (click)="onExportCsv()"
-          [disabled]="documents().length === 0"
+          [disabled]="visibleDocuments().length === 0"
         />
       </div>
 
@@ -95,7 +103,7 @@ interface SelectOption {
         <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-3 tw-gap-4 tw-mb-4">
           <!-- Type de document -->
           <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-600">Type de document</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-600">{{ 'document.file.type' | t }}</label>
             <p-dropdown
               [options]="documentTypeOptions"
               [(ngModel)]="uploadMetadata.documentType"
@@ -108,7 +116,7 @@ interface SelectOption {
 
           <!-- Module -->
           <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-600">Module</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-600">{{ 'document.file.module' | t }}</label>
             <p-dropdown
               [options]="moduleOptions"
               [(ngModel)]="uploadMetadata.module"
@@ -121,7 +129,7 @@ interface SelectOption {
 
           <!-- Description -->
           <div class="tw-flex tw-flex-col tw-gap-1.5">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-600">Description (optionnel)</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-600">{{ 'document.file.description' | t }}</label>
             <input
               pInputText
               type="text"
@@ -194,15 +202,22 @@ interface SelectOption {
           styleClass="tw-min-w-[160px]"
         />
 
+        <!-- Filtre par champ personnalisé (appliqué aux lignes chargées) -->
+        <app-custom-field-filter objectType="DOCUMENT" (filtered)="onCustomFilter($event)" />
+
         <!-- Compteur -->
         <span class="tw-text-sm tw-text-gray-500 tw-ml-auto">
-          {{ totalRecords() }} document(s)
+          @if (customIds() !== null) {
+            {{ visibleDocuments().length }} document(s) de la page correspondant au filtre
+          } @else {
+            {{ totalRecords() }} document(s)
+          }
         </span>
       </div>
 
       <!-- Tableau des documents -->
       <p-table
-        [value]="documents()"
+        [value]="visibleDocuments()"
         [loading]="isLoading()"
         [paginator]="true"
         [rows]="pageSize"
@@ -220,14 +235,14 @@ interface SelectOption {
             <th pSortableColumn="originalFileName" class="tw-font-semibold">
               Nom du fichier <p-sortIcon field="originalFileName" />
             </th>
-            <th class="tw-font-semibold">Type</th>
-            <th class="tw-font-semibold">Module</th>
-            <th class="tw-font-semibold tw-text-center">Version</th>
-            <th class="tw-font-semibold">Taille</th>
+            <th class="tw-font-semibold">{{ 'document.file.typeShort' | t }}</th>
+            <th class="tw-font-semibold">{{ 'document.file.module' | t }}</th>
+            <th class="tw-font-semibold tw-text-center">{{ 'document.file.version' | t }}</th>
+            <th class="tw-font-semibold">{{ 'document.file.size' | t }}</th>
             <th pSortableColumn="uploadedAt" class="tw-font-semibold">
               Date <p-sortIcon field="uploadedAt" />
             </th>
-            <th class="tw-font-semibold">Depose par</th>
+            <th class="tw-font-semibold">{{ 'document.file.uploadedBy' | t }}</th>
             <th class="tw-font-semibold tw-text-center">Actions</th>
           </tr>
         </ng-template>
@@ -303,6 +318,15 @@ interface SelectOption {
                   (click)="onDownload(doc)"
                 />
                 <p-button
+                  icon="pi pi-list"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="secondary"
+                  size="small"
+                  pTooltip="Champs personnalisés"
+                  (click)="toggleFields(doc.id)"
+                />
+                <p-button
                   icon="pi pi-history"
                   [text]="true"
                   [rounded]="true"
@@ -323,6 +347,13 @@ interface SelectOption {
               </div>
             </td>
           </tr>
+          @if (expandedId() === doc.id) {
+            <tr>
+              <td colspan="8" class="tw-bg-gray-50">
+                <app-custom-values-panel objectType="DOCUMENT" [objectId]="doc.id" [editable]="canEdit()" />
+              </td>
+            </tr>
+          }
         </ng-template>
 
         <!-- Etat vide -->
@@ -340,14 +371,41 @@ interface SelectOption {
   `,
 })
 export class DocumentListComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerDocumentLabels();
+
 
   protected readonly documentService = inject(DocumentService);
   private readonly exportService = inject(ExportService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
 
+  /** Document dont le panneau de champs personnalisés est déplié. */
+  protected readonly expandedId = signal<string | null>(null);
+
+  /** Droit d'écriture sur les champs personnalisés (le serveur reste juge). */
+  protected readonly canEdit = hasAnyRole(SystemRole.CE_SECRETARY, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN);
+
+  /**
+   * Déplie ou replie le panneau de champs personnalisés d'un document.
+   *
+   * @param id identifiant du document
+   */
+  protected toggleFields(id: string): void {
+    this.expandedId.update(cur => (cur === id ? null : id));
+  }
+
   /** Liste des documents affiches. */
   protected readonly documents = signal<DocumentResponse[]>([]);
+
+  /** Ids retenus par le filtre de champ personnalisé ({@code null} = pas de filtre). */
+  protected readonly customIds = signal<Set<string> | null>(null);
+
+  /** Documents affichés : la page chargée, restreinte aux ids du filtre de champ personnalisé s'il est actif. */
+  protected readonly visibleDocuments = computed(() => {
+    const ids = this.customIds();
+    return ids ? this.documents().filter(d => ids.has(d.id)) : this.documents();
+  });
 
   /** Nombre total de documents (pour la pagination). */
   protected readonly totalRecords = signal<number>(0);
@@ -445,6 +503,11 @@ export class DocumentListComponent implements OnInit {
       this.totalRecords.set(pageResult.totalElements);
       this.isLoading.set(false);
     });
+  }
+
+  /** @param result ids retournés par le filtre de champ personnalisé, ou {@code null} s'il est retiré */
+  protected onCustomFilter(result: CustomFieldFilterResult | null): void {
+    this.customIds.set(result ? new Set(result.ids) : null);
   }
 
   /** Gere l'evenement de chargement lazy de p-table. */
@@ -560,7 +623,7 @@ export class DocumentListComponent implements OnInit {
 
   /** Exporte la liste courante en CSV. */
   protected onExportCsv(): void {
-    const data = this.documents().map(doc => ({
+    const data = this.visibleDocuments().map(doc => ({
       Fichier: doc.originalFileName,
       Type: this.documentService.getDocumentTypeLabel(doc.documentType),
       Module: this.documentService.getModuleLabel(doc.module),

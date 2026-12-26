@@ -30,7 +30,8 @@ import java.util.List;
  *   <li>CORS configuré pour les origines Angular et le portail externe</li>
  *   <li>{@code @PreAuthorize} activé via {@code @EnableMethodSecurity}</li>
  *   <li>Endpoints publics : /api/v1/exchange/auth/**, /api/v1/exchange/public/**</li>
- *   <li>Endpoints internes : /api/v1/exchange/internal/** (JWT interne, rôles CTC_MANAGER/SUPER_ADMIN/CE_MEMBER)</li>
+ *   <li>Endpoints internes : /api/v1/exchange/internal/** (JWT interne, rôles CTC_MANAGER/CTC_COORDINATOR/SUPER_ADMIN/CE_MEMBER, plus CE_SECRETARY/CE_COORDINATOR en lecture restreinte)</li>
+ *   <li>Champs configurables (API générique) : /api/v1/exchange/field-definitions/** et /custom-values/** réservés aux rôles internes ; jamais aux externes</li>
  *   <li>Endpoints externes : /api/v1/exchange/requests/** (JWT externe via ExchangeJwtFilter)</li>
  * </ul>
  */
@@ -75,8 +76,16 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                // CE_SECRETARY / CE_COORDINATOR : lecture et messagerie des demandes qui leur sont attribuées (contrôleur)
                 .requestMatchers("/api/v1/exchange/internal/**")
-                    .hasAnyRole("CTC_MANAGER", "SUPER_ADMIN", "CE_MEMBER")
+                    .hasAnyRole("CTC_MANAGER", "CTC_COORDINATOR", "SUPER_ADMIN", "CE_MEMBER", "CE_SECRETARY", "CE_COORDINATOR",
+                        "CTC_DESK", "CTC_CRA", "CTC_PM", "CTC_COFI", "PHARMACIST", "INVESTIGATOR")
+                // Administration du rattachement des anciennes données (tenant du jeton de l'appelant uniquement)
+                .requestMatchers("/api/v1/exchange/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN_TENANT")
+                // API générique des champs configurables (définitions + valeurs) : personnel interne uniquement. Elle ne sait
+                // pas limiter un appelant à ses propres demandes ; un externe passe par ExchangeRequestFieldsController.
+                .requestMatchers("/api/v1/exchange/field-definitions/**", "/api/v1/exchange/custom-values/**")
+                    .hasAnyRole("CTC_MANAGER", "CTC_COORDINATOR", "SUPER_ADMIN", "CE_MEMBER", "ADMIN_TENANT")
                 .requestMatchers("/api/v1/exchange/requests/**").authenticated()
                 .anyRequest().authenticated()
             )

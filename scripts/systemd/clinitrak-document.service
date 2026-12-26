@@ -1,6 +1,6 @@
 [Unit]
 Description=CliniTrak Document Service (port 8088)
-After=network.target minio.service
+After=network.target postgresql.service minio.service
 Wants=minio.service
 
 [Service]
@@ -18,13 +18,18 @@ ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -Djava.security.egd=file:/dev/./urandom \
   -Dspring.profiles.active=prod \
   -DSERVER_PORT=8088 \
-  -DDB_URL=jdbc:postgresql://localhost:5433/clinitrak_document \
-  -DDB_USER=clinitrak \
-  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
   -DJWT_SECRET=PLACEHOLDER_JWT_SECRET \
-  -DREDIS_HOST=localhost \
-  -DREDIS_PORT=6379 \
-  -DCORS_ORIGINS=https://clinitrak.gilmotech.be \
+  -DCORS_ORIGINS=http://clinitrak.gilmotech.be,https://clinitrak.gilmotech.be \
+  -DDB_HOST=localhost \
+  -DDB_PORT=5433 \
+  -DDB_USER=clinitrak \
+  -DDB_USERNAME=clinitrak \
+  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
+  -Dspring.datasource.hikari.maximum-pool-size=5 \
+  -Dspring.datasource.hikari.minimum-idle=1 \
+  -Dspring.datasource.hikari.connection-timeout=20000 \
+  -Dspring.datasource.hikari.idle-timeout=300000 \
+  -DDOCUMENT_DB_NAME=clinitrak_document \
   -DMINIO_ENDPOINT=http://localhost:9000 \
   -DMINIO_ACCESS_KEY=PLACEHOLDER_MINIO_ACCESS_KEY \
   -DMINIO_SECRET_KEY=PLACEHOLDER_MINIO_SECRET_KEY \

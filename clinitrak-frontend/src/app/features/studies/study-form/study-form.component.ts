@@ -1,3 +1,6 @@
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerStudyLabels } from '../../../core/labels/study.labels';
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,6 +18,8 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { StudyService } from '../../../core/services/study.service';
+import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
+import { exchangeReference } from '../../exchange-requests/exchange-request-list/exchange-request-list.component';
 import {
   STUDY_TYPE_OPTIONS,
   SPONSOR_TYPE_OPTIONS,
@@ -46,7 +51,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
 @Component({
   selector: 'app-study-form',
   standalone: true,
-  imports: [
+  imports: [DynamicFieldsComponent, LabelPipe, 
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,
@@ -80,6 +85,12 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
           }
         </div>
       </div>
+
+      @if (fromRequestId() && !isEditMode()) {
+        <p class="tw-p-3 tw-rounded tw-bg-blue-50 tw-text-blue-800 tw-text-sm" role="status" data-testid="from-request">
+          Étude créée à partir de la demande d'échange {{ fromRequestRef() }} : titre et description sont préremplis ; la demande sera liée à l'étude à la création.
+        </p>
+      }
 
       @if (isLoadingStudy()) {
         <div class="tw-flex tw-justify-center tw-py-16">
@@ -116,7 +127,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
 
                     <!-- Acronyme -->
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Acronyme</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.acronym' | t }}</label>
                       <input pInputText [formControl]="f['acronym']" placeholder="Ex: TRIAL-2025" />
                     </div>
 
@@ -171,15 +182,15 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                   <h3 class="tw-text-lg tw-font-semibold tw-text-gray-800 tw-mb-4">Numéros réglementaires</h3>
                   <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-4">
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° Éthique</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.ethicsNumber' | t }}</label>
                       <input pInputText [formControl]="f['ethicsNumber']" placeholder="Comité d'éthique..." />
                     </div>
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° EudraCT</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.eudractNumber' | t }}</label>
                       <input pInputText [formControl]="f['eudractNumber']" placeholder="EudraCT..." />
                     </div>
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">N° CTIS</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.ctisNumber' | t }}</label>
                       <input pInputText [formControl]="f['ctisNumber']" placeholder="CTIS..." />
                     </div>
                   </div>
@@ -207,22 +218,22 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                   <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 tw-gap-4">
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Sponsor</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.sponsor' | t }}</label>
                       <input pInputText [formControl]="f['sponsor']" placeholder="Nom du sponsor..." />
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Investigateur principal</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.principalInvestigator' | t }}</label>
                       <input pInputText [formControl]="f['principalInvestigator']" placeholder="Dr. ..." />
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Aire thérapeutique</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.therapeuticArea' | t }}</label>
                       <input pInputText [formControl]="f['therapeuticArea']" placeholder="Oncologie, Cardiologie..." />
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Phase</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.phase' | t }}</label>
                       <p-dropdown
                         [options]="studyPhaseOptions"
                         [formControl]="f['phase']"
@@ -241,7 +252,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                   <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-4">
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de début</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.startDate' | t }}</label>
                       <p-calendar
                         [formControl]="f['startDate']"
                         dateFormat="dd/mm/yy"
@@ -252,7 +263,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de fin prévue</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.plannedEndDate' | t }}</label>
                       <p-calendar
                         [formControl]="f['endDate']"
                         dateFormat="dd/mm/yy"
@@ -263,7 +274,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                     </div>
 
                     <div class="tw-flex tw-flex-col tw-gap-1">
-                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">Objectif d'inclusion</label>
+                      <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'study.core.enrollmentTarget' | t }}</label>
                       <p-inputNumber
                         [formControl]="f['targetEnrollment']"
                         [min]="0"
@@ -285,6 +296,8 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                     class="tw-w-full"
                   ></textarea>
                 </p-card>
+
+                <app-dynamic-fields objectType="STUDY" [(values)]="customFields" (validChange)="customFieldsValid.set($event)" />
 
                 <div class="tw-flex tw-justify-between">
                   <p-button
@@ -424,7 +437,7 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
                     [label]="isEditMode() ? 'Enregistrer les modifications' : submitLabel"
                     [icon]="isEditMode() ? 'pi pi-save' : 'pi pi-plus'"
                     [loading]="isSubmitting()"
-                    [disabled]="studyForm.invalid"
+                    [disabled]="studyForm.invalid || !customFieldsValid()"
                     (onClick)="onSubmit()"
                   />
                 </div>
@@ -439,12 +452,20 @@ import { StudyStatusBadgeComponent } from '../../../shared/components/study-stat
   `,
 })
 export class StudyFormComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerStudyLabels();
+
 
   private readonly studyService   = inject(StudyService);
   private readonly route          = inject(ActivatedRoute);
   private readonly router         = inject(Router);
   private readonly fb             = inject(FormBuilder);
   private readonly messageService = inject(MessageService);
+  private readonly exchangeRequests = inject(ExchangeRequestsService);
+
+  /** Demande d'échange à l'origine de la création ({@code ?fromRequest=<id>}), sinon null. */
+  protected readonly fromRequestId = signal<string | null>(null);
+  protected readonly fromRequestRef = computed(() => { const id = this.fromRequestId(); return id ? exchangeReference(id) : ''; });
 
   // ─── Options de dropdowns ───────────────────────────────────
   protected readonly studyTypeOptions   = STUDY_TYPE_OPTIONS;
@@ -465,6 +486,9 @@ export class StudyFormComponent implements OnInit {
   protected readonly isSubmitting   = signal(false);
   /** Index de l'étape active du stepper (0-based). */
   protected activeStepIndex         = 0;
+  /** Champs configurables de l'étude (saisie). */
+  protected readonly customFields      = signal<Record<string, unknown>>({});
+  protected readonly customFieldsValid = signal(true);
 
   private studyId: string | null = null;
 
@@ -523,7 +547,46 @@ export class StudyFormComponent implements OnInit {
       this.isEditMode.set(true);
       this.studyId = id;
       this.loadStudyForEdit(id);
+    } else {
+      const from = this.route.snapshot.queryParamMap.get('fromRequest');
+      if (from) {
+        this.fromRequestId.set(from);
+        this.prefillFromRequest(from);
+      }
     }
+  }
+
+  /**
+   * Préremplit titre et description depuis la demande d'échange (le serveur ne fournit ni promoteur ni organisation :
+   * ces champs restent à saisir). Un échec n'empêche pas la saisie manuelle.
+   *
+   * @param requestId identifiant de la demande d'échange
+   */
+  private prefillFromRequest(requestId: string): void {
+    this.exchangeRequests.get(requestId).subscribe({
+      next: r => this.studyForm.patchValue({ title: r.title, description: r.description ?? '' }),
+      error: () => this.messageService.add({ severity: 'warn', summary: 'Demande', detail: 'Préremplissage impossible : saisissez les informations.' }),
+    });
+  }
+
+  /**
+   * Après création : lie la demande d'échange d'origine puis y revient ; si la liaison échoue, l'étude reste créée et on
+   * ouvre sa fiche avec un avertissement.
+   *
+   * @param studyId identifiant de l'étude créée
+   * @returns true si la création a été traitée comme issue d'une demande
+   */
+  private linkAndReturn(studyId: string): boolean {
+    const requestId = this.fromRequestId();
+    if (!requestId) { return false; }
+    this.exchangeRequests.linkStudy(requestId, studyId).subscribe({
+      next: () => this.router.navigate(['/exchange-requests', requestId]),
+      error: () => {
+        this.messageService.add({ severity: 'warn', summary: 'Liaison', detail: 'Étude créée, mais la demande n\'a pas pu y être liée : liez-la depuis la demande.' });
+        this.router.navigate(['/studies', studyId]);
+      },
+    });
+    return true;
   }
 
   /**
@@ -536,6 +599,7 @@ export class StudyFormComponent implements OnInit {
     this.studyService.getStudy(id).subscribe({
       next: (study) => {
         this.studyData.set(study);
+        this.customFields.set({ ...(study.customFields ?? {}) });
         this.studyForm.patchValue({
           title:                 study.title,
           acronym:               study.acronym ?? '',
@@ -644,6 +708,7 @@ export class StudyFormComponent implements OnInit {
       ethicsNumber:          values.ethicsNumber || undefined,
       eudractNumber:         values.eudractNumber || undefined,
       ctisNumber:            values.ctisNumber || undefined,
+      customFields:          this.customFields(),
     };
 
     this.isSubmitting.set(true);
@@ -678,7 +743,9 @@ export class StudyFormComponent implements OnInit {
             detail: `L'étude ${study.studyNumber} a été créée avec succès.`,
           });
           this.isSubmitting.set(false);
-          this.router.navigate(['/studies', study.id]);
+          if (!this.linkAndReturn(study.id)) {
+            this.router.navigate(['/studies', study.id]);
+          }
         },
         error: (err) => {
           console.error('Erreur création étude', err);

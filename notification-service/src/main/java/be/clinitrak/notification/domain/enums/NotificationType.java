@@ -28,5 +28,11 @@ public enum NotificationType {
     USER_INVITED,
 
     /** Alerte système générique (maintenance, incident, etc.). */
+    /** Brouillons de facture créés automatiquement (échéances de contrat dues). */
+    BILLING_DRAFTS_CREATED,
+
+    /** Échec d'un envoi d'export comptable planifié (webhook). */
+    BILLING_EXPORT_FAILED,
+
     SYSTEM_ALERT
 }

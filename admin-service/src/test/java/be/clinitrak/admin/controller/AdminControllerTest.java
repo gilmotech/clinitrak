@@ -1,6 +1,6 @@
 package be.clinitrak.admin.controller;
 
-import be.clinitrak.admin.domain.enums.ModuleType;
+import be.clinitrak.admin.client.AuthServiceClient;
 import be.clinitrak.admin.domain.enums.SubscriptionType;
 import be.clinitrak.admin.domain.repository.AdminTenantRepository;
 import be.clinitrak.admin.dto.TenantCreateRequest;
@@ -77,11 +77,21 @@ class AdminControllerTest {
     @Autowired
     private AdminTenantRepository tenantRepository;
 
+    /** auth-service (propriétaire des tenants et modules) est simulé. */
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private AuthServiceClient authServiceClient;
+
     /** Constante de base URL pour les endpoints admin. */
     private static final String BASE_URL = "/api/v1/admin";
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.when(authServiceClient.createTenant(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+            .thenAnswer(inv -> new AuthServiceClient.AuthTenant(java.util.UUID.randomUUID(), inv.getArgument(0),
+                inv.getArgument(1), inv.getArgument(2), null, true,
+                new java.util.ArrayList<String>(inv.<java.util.Set<String>>getArgument(3))));
+        org.mockito.Mockito.when(authServiceClient.listTenants()).thenReturn(java.util.List.of());
         // Supprime les tenants créés par les tests précédents (pas le tenant seed)
         tenantRepository.findAllByDeletedFalse().stream()
             .filter(t -> !t.getSlug().equals("saintluc"))
@@ -101,7 +111,7 @@ class AdminControllerTest {
             "Hôpital Erasme",
             "erasme",
             "www.erasme.be",
-            Set.of(ModuleType.STUDIES, ModuleType.ETHICS),
+            Set.of("CTC", "ETHICS"),
             SubscriptionType.PROFESSIONAL
         );
 

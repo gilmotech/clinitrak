@@ -1,0 +1,114 @@
+# ============================================================
+# CliniTrak — surcharge de développement local de docker-compose.yml
+# ============================================================
+# Appliquée par scripts/dev/up.sh :
+#   docker compose -p clinitrak-dev -f docker-compose.yml -f docker-compose.dev.yml --env-file .env ...
+# Ne contient que ce qui est propre au poste de développement (le reste est corrigé dans docker-compose.yml) :
+#   - ports publiés sur 127.0.0.1 uniquement (mots de passe de dev), avec des défauts HORS des ports usuels
+#     (15432, 16379, 11025, 18080...) pour ne pas entrer en collision avec un PostgreSQL ou un service local ;
+#     chaque port hôte est une variable de .env (voir .env.dev.example) ; les ports internes ne changent pas ;
+#   - heap JVM plafonné (12 JVM sur une machine de développement) ;
+#   - limite de débit d'auth relevée (les tests e2e se connectent souvent) et journaux SQL/sécurité réduits.
+# Prérequis : Docker Compose >= 2.24 (étiquette `!override`).
+# Le SUPER_ADMIN amorcé et les secrets de dev viennent de .env (modèle : .env.dev.example).
+# ============================================================
+
+x-dev-java: &dev-java
+  JAVA_OPTS: "${DEV_JAVA_OPTS:--Xms64m -Xmx512m -XX:+UseSerialGC -XX:TieredStopAtLevel=1}"
+
+services:
+  postgres:
+    ports: !override
+      - "127.0.0.1:${DB_PORT:-15432}:5432"
+
+  redis:
+    ports: !override
+      - "127.0.0.1:${REDIS_PORT:-16379}:6379"
+
+  mailhog:
+    ports: !override
+      - "127.0.0.1:${MAILHOG_SMTP_PORT:-11025}:1025"
+      - "127.0.0.1:${MAILHOG_UI_PORT:-18025}:8025"
+
+  minio:
+    ports: !override
+      - "127.0.0.1:${MINIO_PORT:-19000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-19001}:9001"
+
+  clinitrak-auth:
+    ports: !override
+      - "127.0.0.1:${AUTH_PORT:-18081}:8081"
+    environment:
+      <<: *dev-java
+      CLINITRAK_RATE_LIMIT_MAX: ${CLINITRAK_RATE_LIMIT_MAX:-1000}
+      CLINITRAK_BOOTSTRAP_TENANT_SLUG: ${CLINITRAK_BOOTSTRAP_TENANT_SLUG:-saintluc}
+      # Le profil dev journalise le SQL et Spring Security en DEBUG : on réduit le bruit
+      SPRING_JPA_SHOW_SQL: "false"
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: INFO
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: INFO
+
+  clinitrak-study:
+    ports: !override
+      - "127.0.0.1:${STUDY_PORT:-18082}:8082"
+    environment:
+      <<: *dev-java
+
+  clinitrak-ethics:
+    ports: !override
+      - "127.0.0.1:${ETHICS_PORT:-18083}:8083"
+    environment:
+      <<: *dev-java
+
+  clinitrak-ctc:
+    ports: !override
+      - "127.0.0.1:${CTC_PORT:-18084}:8084"
+    environment:
+      <<: *dev-java
+
+  clinitrak-pharmacy:
+    ports: !override
+      - "127.0.0.1:${PHARMACY_PORT:-18085}:8085"
+    environment:
+      <<: *dev-java
+
+  clinitrak-exchange:
+    ports: !override
+      - "127.0.0.1:${EXCHANGE_PORT:-18086}:8086"
+    environment:
+      <<: *dev-java
+
+  clinitrak-billing:
+    ports: !override
+      - "127.0.0.1:${BILLING_PORT:-18087}:8087"
+    environment:
+      <<: *dev-java
+
+  clinitrak-document:
+    ports: !override
+      - "127.0.0.1:${DOCUMENT_PORT:-18088}:8088"
+    environment:
+      <<: *dev-java
+
+  clinitrak-batch:
+    ports: !override
+      - "127.0.0.1:${BATCH_PORT:-18089}:8089"
+    environment:
+      <<: *dev-java
+
+  clinitrak-notification:
+    ports: !override
+      - "127.0.0.1:${NOTIFICATION_PORT:-18090}:8090"
+    environment:
+      <<: *dev-java
+
+  clinitrak-admin:
+    ports: !override
+      - "127.0.0.1:${ADMIN_PORT:-18091}:8091"
+    environment:
+      <<: *dev-java
+
+  clinitrak-gateway:
+    ports: !override
+      - "127.0.0.1:${GATEWAY_PORT:-18080}:8080"
+    environment:
+      <<: *dev-java

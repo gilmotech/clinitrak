@@ -44,6 +44,18 @@ export const CTC_ROUTES: Routes = [
     title: 'CliniTrak — Études promoteur',
   },
   {
+    path: 'sponsor-studies/new',
+    loadComponent: () =>
+      import('./sponsor-study-form/sponsor-study-form.component').then(m => m.SponsorStudyFormComponent),
+    title: 'CliniTrak — Nouvelle étude promoteur',
+  },
+  {
+    path: 'sponsor-studies/:id',
+    loadComponent: () =>
+      import('./sponsor-study-form/sponsor-study-form.component').then(m => m.SponsorStudyFormComponent),
+    title: 'CliniTrak — Dossier CTC',
+  },
+  {
     path: 'statistics',
     loadComponent: () =>
       import('./statistics-request-form/statistics-request-form.component').then(m => m.StatisticsRequestFormComponent),

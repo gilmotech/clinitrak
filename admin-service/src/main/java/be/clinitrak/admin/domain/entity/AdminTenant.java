@@ -1,6 +1,5 @@
 package be.clinitrak.admin.domain.entity;
 
-import be.clinitrak.admin.domain.enums.ModuleType;
 import be.clinitrak.admin.domain.enums.SubscriptionType;
 import be.clinitrak.admin.domain.enums.TenantStatus;
 import jakarta.persistence.*;
@@ -8,8 +7,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * Tenant de la plateforme CliniTrak.
@@ -42,13 +39,9 @@ public class AdminTenant extends BaseEntity {
     @Column(name = "logo_url", length = 500)
     private String logoUrl;
 
-    /** Modules fonctionnels activés pour ce tenant. */
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "admin_tenant_active_modules",
-        joinColumns = @JoinColumn(name = "tenant_id"))
-    @Column(name = "module")
-    @Enumerated(EnumType.STRING)
-    private Set<ModuleType> activeModules = new HashSet<>();
+    /** Identifiant du tenant dans auth-service (propriétaire des tenants et des modules). */
+    @Column(name = "auth_tenant_id")
+    private java.util.UUID authTenantId;
 
     /**
      * Configuration JSON libre du tenant (stockée en JSONB PostgreSQL).
@@ -56,6 +49,7 @@ public class AdminTenant extends BaseEntity {
      * <p>Contient les préférences avancées : format des numéros CE, timezone,
      * langue par défaut, quotas, fonctionnalités activées.
      */
+    @org.hibernate.annotations.ColumnTransformer(write = "?::jsonb")
     @Column(name = "configuration", columnDefinition = "jsonb")
     private String configuration;
 

@@ -147,10 +147,13 @@ Content-Type: application/json
   "tenantId": "00000000-0000-0000-0000-000000000001",
   "tenantSlug": "saintluc",
   "roles": ["ROLE_INVESTIGATOR"],
+  "modules": ["CTC", "ETHICS", "STUDY"],
   "iat": 1715270400,
   "exp": 1715271300
 }
 ```
+
+`modules` : codes des modules vendables actifs du tenant (voir [modules.md](./modules.md)). Absente = aucun droit.
 
 ---
 
@@ -187,3 +190,29 @@ Content-Type: application/json
   }
 }
 ```
+
+
+---
+
+## Sécurité de l'enregistrement et tenant fixe (chantier 6)
+
+- `POST /api/v1/auth/register` **n'est plus public** : SUPER_ADMIN (tout tenant, tout rôle) ou ADMIN_TENANT (son tenant
+  uniquement, sans pouvoir accorder `ROLE_SUPER_ADMIN`) ; sinon 403. Publics : `login`, `refresh`, `health`,
+  `invitations/accept`. `logout` exige une authentification. Pour inviter des utilisateurs, préférer les invitations
+  (`docs/api/modules.md`).
+- **Premier administrateur** : `CLINITRAK_BOOTSTRAP_ADMIN_EMAIL`, `CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD` (min. 8 caractères),
+  `CLINITRAK_BOOTSTRAP_TENANT_SLUG` (facultatif s'il n'y a qu'un tenant). Créé au démarrage seulement s'il n'existe aucun
+  SUPER_ADMIN ; le mot de passe n'est jamais journalisé. Le retirer de l'environnement ensuite.
+- **ON_PREMISE** : `X-Tenant-ID` devient facultatif (tenant de la licence) ; un tenant différent de celui de la licence
+  est refusé (403 ProblemDetail « Tenant non autorisé »), y compris par sous-domaine.
+- Scripts : `scripts/create-admin.sh` utilise `CLINITRAK_ADMIN_TOKEN` (jeton d'un SUPER_ADMIN) sinon indique les
+  variables d'amorçage ; `scripts/demo-data.sh` se connecte avec `DEMO_ADMIN_EMAIL` / `DEMO_ADMIN_PASSWORD`.
+
+## Libellés d'écran personnalisés (`/api/v1/tenants/me/labels`)
+
+| Méthode | Rôle | Description |
+|---|---|---|
+| GET | utilisateur connecté | `{clé: texte}` des libellés redéfinis par le tenant courant |
+| PUT | ADMIN_TENANT, SUPER_ADMIN | Corps `{ "labels": {clé: texte} }` — **remplacement complet** ; `{}` rétablit tous les défauts |
+
+Validation (400 `ProblemDetail`) : clé `module.objet.champ` (minuscule en tête, 2 à 5 segments alphanumériques), texte de 1 à 80 caractères sans caractère de contrôle, 500 libellés maximum. Le serveur ne connaît pas le catalogue des clés (frontend) : une clé inconnue est stockée sans effet. Voir `docs/FRONTEND-LABELS.md`.

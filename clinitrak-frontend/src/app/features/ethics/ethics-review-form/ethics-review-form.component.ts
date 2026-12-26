@@ -1,3 +1,8 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { canWriteEthics } from '../ethics.permissions';
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -36,7 +41,7 @@ import {
 @Component({
   selector: 'app-ethics-review-form',
   standalone: true,
-  imports: [
+  imports: [DynamicFieldsComponent, CustomValuesPanelComponent, LabelPipe, 
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,
@@ -134,7 +139,7 @@ import {
 
               <!-- Date de revue -->
               <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de revue du comité</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.committeeReviewDate' | t }}</label>
                 <p-calendar
                   formControlName="reviewDate"
                   dateFormat="dd/mm/yy"
@@ -145,7 +150,7 @@ import {
 
               <!-- Prochaine revue -->
               <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Prochaine revue requise</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.nextReviewRequired' | t }}</label>
                 <p-calendar
                   formControlName="nextReviewDate"
                   dateFormat="dd/mm/yy"
@@ -156,7 +161,7 @@ import {
 
               <!-- Commentaires -->
               <div class="tw-flex tw-flex-col tw-gap-1">
-                <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires / conditions</label>
+                <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.commentsConditions' | t }}</label>
                 <textarea
                   pTextarea
                   formControlName="comments"
@@ -182,6 +187,12 @@ import {
               </div>
 
             </form>
+          }
+
+          @if (existingReview(); as review) {
+            <div class="tw-px-6 tw-pb-6">
+              <app-custom-values-panel objectType="ETHICS_REVIEW" [objectId]="review.id" [editable]="canWrite()" />
+            </div>
           }
         </div>
       }
@@ -236,7 +247,7 @@ import {
 
                   <!-- Rapporteur -->
                   <div class="tw-flex tw-flex-col tw-gap-1">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">Rapporteur</label>
+                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.rapporteur' | t }}</label>
                     <input
                       pInputText
                       formControlName="rapporteurName"
@@ -286,7 +297,7 @@ import {
 
                   <!-- Commentaires -->
                   <div class="tw-flex tw-flex-col tw-gap-1">
-                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires</label>
+                    <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.comments' | t }}</label>
                     <textarea
                       pTextarea
                       formControlName="comments"
@@ -311,6 +322,8 @@ import {
 
                 </form>
 
+                <app-dynamic-fields objectType="ETHICS_REVIEW" [(values)]="customFields" (validChange)="customFieldsValid.set($event)" />
+
                 <div class="tw-flex tw-justify-between tw-pt-2">
                   <p-button
                     label="Précédent"
@@ -322,7 +335,7 @@ import {
                     label="Soumettre l'avis"
                     icon="pi pi-check"
                     [loading]="isSubmitting()"
-                    [disabled]="createForm.invalid"
+                    [disabled]="createForm.invalid || !customFieldsValid()"
                     (onClick)="onCreateSubmit()"
                   />
                 </div>
@@ -337,6 +350,13 @@ import {
   `,
 })
 export class EthicsReviewFormComponent implements OnInit {
+  /** Champs configurables de l'avis (saisie à la création). */
+  protected readonly customFields = signal<Record<string, unknown>>({});
+  protected readonly customFieldsValid = signal(true);
+
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -365,6 +385,9 @@ export class EthicsReviewFormComponent implements OnInit {
   protected readonly isLoadingReview = signal(false);
   /** Avis existant chargé en mode décision. */
   protected readonly existingReview = signal<EthicsReviewResponse | null>(null);
+
+  /** Vrai si l'utilisateur peut modifier les champs personnalisés de l'avis. */
+  protected readonly canWrite = canWriteEthics();
 
   /** Formulaire réactif pour le mode création. */
   protected createForm!: FormGroup;
@@ -452,6 +475,7 @@ export class EthicsReviewFormComponent implements OnInit {
       submissionDate: this.formatDate(raw.submissionDate),
       rapporteurName: raw.rapporteurName || undefined,
       comments:       raw.comments || undefined,
+      customFields:   this.customFields(),
     };
 
     this.isSubmitting.set(true);

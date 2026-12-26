@@ -7,119 +7,176 @@ spring:
 
   cloud:
     gateway:
-      routes:
-        # Auth Service — rate limiting renforcé sur les endpoints d'authentification
-        - id: auth-service
-          uri: http://${AUTH_SERVICE_HOST:clinitrak-auth}:8081
-          predicates:
-            - Path=/api/v1/auth/**
-          filters:
-            - name: RequestRateLimiter
-              args:
-                redis-rate-limiter.replenishRate: 20
-                redis-rate-limiter.burstCapacity: 40
-                redis-rate-limiter.requestedTokens: 1
-                key-resolver: "#{@ipKeyResolver}"
+      # Spring Cloud Gateway 5 (Boot 4) : les propriétés vivent sous server.webflux (l'ancien préfixe est ignoré sans erreur)
+      server:
+        webflux:
+          routes:
+            # Auth Service — rate limiting renforcé sur les endpoints d'authentification
+            - id: auth-service
+              uri: http://${AUTH_SERVICE_HOST:clinitrak-auth}:8081
+              predicates:
+                - Path=/api/v1/auth/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@ipKeyResolver}"
 
-        # Study Service
-        - id: study-service
-          uri: http://${STUDY_SERVICE_HOST:localhost}:${STUDY_SERVICE_PORT:8092}
-          predicates:
-            - Path=/api/v1/studies/**
+            # Auth Service — modules vendables et droits par tenant
+            - id: auth-modules
+              uri: http://${AUTH_SERVICE_HOST:clinitrak-auth}:8081
+              predicates:
+                - Path=/api/v1/modules/**,/api/v1/tenants/**,/api/v1/license/**,/api/v1/users/**
 
-        # Ethics Service
-        - id: ethics-service
-          uri: http://${ETHICS_SERVICE_HOST:localhost}:${ETHICS_SERVICE_PORT:8093}
-          predicates:
-            - Path=/api/v1/ethics/**
+            # Study Service
+            - id: study-service
+              uri: http://${STUDY_SERVICE_HOST:localhost}:${STUDY_SERVICE_PORT:8092}
+              predicates:
+                - Path=/api/v1/studies/**
 
-        # CTC Service
-        - id: ctc-service
-          uri: http://${CTC_SERVICE_HOST:clinitrak-ctc}:8084
-          predicates:
-            - Path=/api/v1/ctc/**
+            # Ethics Service
+            - id: ethics-service
+              uri: http://${ETHICS_SERVICE_HOST:localhost}:${ETHICS_SERVICE_PORT:8093}
+              predicates:
+                - Path=/api/v1/ethics/**
 
-        # Pharmacy Service
-        - id: pharmacy-service
-          uri: http://${PHARMACY_SERVICE_HOST:clinitrak-pharmacy}:8085
-          predicates:
-            - Path=/api/v1/pharmacy/**
+            # CTC Service
+            - id: ctc-service
+              uri: http://${CTC_SERVICE_HOST:clinitrak-ctc}:8084
+              predicates:
+                - Path=/api/v1/ctc/**
 
-        # Exchange Service
-        - id: exchange-service
-          uri: http://${EXCHANGE_SERVICE_HOST:clinitrak-exchange}:8086
-          predicates:
-            - Path=/api/v1/exchange/**
+            # Pharmacy Service
+            - id: pharmacy-service
+              uri: http://${PHARMACY_SERVICE_HOST:clinitrak-pharmacy}:8085
+              predicates:
+                - Path=/api/v1/pharmacy/**
 
-        # Document Service
-        - id: document-service
-          uri: http://${DOCUMENT_SERVICE_HOST:clinitrak-document}:8088
-          predicates:
-            - Path=/api/v1/documents/**
+            # Exchange Service — comptes externes (inscription, connexion) : même limitation de débit que l'auth interne
+            - id: exchange-auth
+              uri: http://${EXCHANGE_SERVICE_HOST:clinitrak-exchange}:8086
+              predicates:
+                - Path=/api/v1/exchange/auth/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@ipKeyResolver}"
 
-        # Notification Service
-        - id: notification-service
-          uri: http://${NOTIFICATION_SERVICE_HOST:clinitrak-notification}:8090
-          predicates:
-            - Path=/api/v1/notifications/**
+            # Exchange Service
+            - id: exchange-service
+              uri: http://${EXCHANGE_SERVICE_HOST:clinitrak-exchange}:8086
+              predicates:
+                - Path=/api/v1/exchange/**
 
-        # Batch Service
-        - id: batch-service
-          uri: http://${BATCH_SERVICE_HOST:clinitrak-batch}:8089
-          predicates:
-            - Path=/api/v1/batch/**
+            # Document Service
+            - id: document-service
+              uri: http://${DOCUMENT_SERVICE_HOST:clinitrak-document}:8088
+              predicates:
+                - Path=/api/v1/documents/**
 
-        # Admin Service
-        - id: admin-service
-          uri: http://${ADMIN_SERVICE_HOST:clinitrak-admin}:8091
-          predicates:
-            - Path=/api/v1/admin/**
+            # Billing Service
+            - id: billing-service
+              uri: http://${BILLING_SERVICE_HOST:clinitrak-billing}:8087
+              predicates:
+                - Path=/api/v1/billing/**
 
-      # Configuration CORS globale
-      globalcors:
-        corsConfigurations:
-          '[/**]':
-            allowedOriginPatterns:
-              - "https://clinitrak.gilmotech.be"
-              - "http://clinitrak.gilmotech.be"
-              - "http://localhost:4200"
-              - "http://localhost:[*]"
-            allowedMethods:
-              - GET
-              - POST
-              - PUT
-              - PATCH
-              - DELETE
-              - OPTIONS
-            allowedHeaders:
-              - "*"
-            allowCredentials: true
-            maxAge: 3600
+            # Notification Service — le flux SSE (/stream) reste ouvert : pas de délai de réponse sur cette route
+            - id: notification-service
+              uri: http://${NOTIFICATION_SERVICE_HOST:clinitrak-notification}:8090
+              predicates:
+                - Path=/api/v1/notifications/**
+              metadata:
+                response-timeout: -1
 
-      # Activation du load balancer réactif
-      httpclient:
-        connect-timeout: 5000
-        response-timeout: 30s
+            # Batch Service
+            - id: batch-service
+              uri: http://${BATCH_SERVICE_HOST:clinitrak-batch}:8089
+              predicates:
+                - Path=/api/v1/batch/**
 
-  # Redis pour le rate limiting
+            # Admin Service
+            - id: admin-service
+              uri: http://${ADMIN_SERVICE_HOST:clinitrak-admin}:8091
+              predicates:
+                - Path=/api/v1/admin/**
+
+          # Configuration CORS globale
+          globalcors:
+            corsConfigurations:
+              '[/**]':
+                allowedOriginPatterns:
+                  - "https://clinitrak.gilmotech.be"
+                  - "http://clinitrak.gilmotech.be"
+                  - "http://localhost:4200"
+                  - "http://localhost:[*]"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:
+                  - "*"
+                allowCredentials: true
+                maxAge: 3600
+
+          # Activation du load balancer réactif
+          httpclient:
+            connect-timeout: 5000
+            response-timeout: 30s
+
+      # Redis pour le rate limiting
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
       timeout: 2000ms
 
 clinitrak:
+  gateway:
+    modules:
+      enabled: ${MODULE_ACCESS_ENABLED:true}
+      # Première règle qui correspond s'applique : motifs précis avant motifs larges.
+      # Chemin sans règle = socle (auth, modules, tenants, admin, notifications, batch) : toujours accessible.
+      rules:
+        # Champs configurables : modifier les définitions = option payante CUSTOM_FIELDS ; la lecture reste régie par le module de l'objet
+        # Règle générique : couvre tout module qui branche des champs configurables sous /api/v1/<module>/field-definitions
+        - { pattern: "/api/v1/*/field-definitions/**", module: CUSTOM_FIELDS, writeOnly: true }
+        - { pattern: "/api/v1/*/custom-values/**",     module: CUSTOM_FIELDS, writeOnly: true }
+        - { pattern: "/api/v1/studies/*/patients/**",   module: CTC_PATIENTS }
+        - { pattern: "/api/v1/studies/**",              module: CTC }
+        - { pattern: "/api/v1/ctc/monitoring-visits/**", module: CTC_MONITORING }
+        - { pattern: "/api/v1/ctc/quality-events/**",   module: CTC_QUALITY }
+        - { pattern: "/api/v1/ctc/financial-contracts/**", module: CTC_FINANCE }
+        - { pattern: "/api/v1/ctc/statistics-requests/**", module: CTC_STATISTICS }
+        - { pattern: "/api/v1/ctc/desk-requests/**",    module: CTC_TRIALDESK }
+        - { pattern: "/api/v1/ctc/**",                  module: CTC }
+        - { pattern: "/api/v1/ethics/**",               module: ETHICS }
+        - { pattern: "/api/v1/pharmacy/**",             module: PHARMACY }
+        - { pattern: "/api/v1/documents/**",            module: DOCUMENT }
+        - { pattern: "/api/v1/billing/**",              module: BILLING }
+        # EXCHANGE : non appliqué ici (JWT externe sans claim modules, ADR-002) ; exchange-service contrôle lui-même le module (ExchangeModuleFilter)
+        - { pattern: "/api/v1/exchange/**",             module: EXCHANGE, enforced: false }
   jwt:
     secret: ${JWT_SECRET:changeme-clinitrak-secret-key-must-be-at-least-256-bits-long}
+    public-key: ${JWT_PUBLIC_KEY:}
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,gateway
+        # metrics et gateway (liste des routes, hôtes internes) ne sont plus exposés par défaut
+        include: ${GATEWAY_ACTUATOR_EXPOSURE:health,info}
   endpoint:
     health:
-      show-details: always
+      show-details: never
 
 logging:
   level:

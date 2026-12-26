@@ -1,0 +1,42 @@
+[Unit]
+Description=CliniTrak Billing Service (port 8087)
+After=network.target postgresql.service clinitrak-ctc.service
+Wants=clinitrak-ctc.service
+
+[Service]
+Type=simple
+User=claude-worker
+Group=claude-worker
+
+Environment="JAVA_HOME=/home/claude-worker/tools/jdk-25"
+Environment="PATH=/home/claude-worker/tools/jdk-25/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
+  -XX:+UseContainerSupport \
+  -XX:MaxRAMPercentage=20.0 \
+  -XX:+UseG1GC \
+  -Djava.security.egd=file:/dev/./urandom \
+  -Dspring.profiles.active=prod \
+  -DSERVER_PORT=8087 \
+  -DJWT_SECRET=PLACEHOLDER_JWT_SECRET \
+  -DCORS_ORIGINS=http://clinitrak.gilmotech.be,https://clinitrak.gilmotech.be \
+  -DDB_HOST=localhost \
+  -DDB_PORT=5433 \
+  -DDB_USER=clinitrak \
+  -DDB_USERNAME=clinitrak \
+  -DDB_PASSWORD=PLACEHOLDER_DB_PASSWORD \
+  -Dspring.datasource.hikari.maximum-pool-size=5 \
+  -Dspring.datasource.hikari.minimum-idle=1 \
+  -Dspring.datasource.hikari.connection-timeout=20000 \
+  -Dspring.datasource.hikari.idle-timeout=300000 \
+  -DBILLING_DB_NAME=clinitrak_billing \
+  -DCTC_SERVICE_URL=http://localhost:8084 \
+  -jar /home/claude-worker/clinitrak/jars/billing-service.jar
+
+Restart=always
+RestartSec=15
+StandardOutput=append:/var/log/clinitrak/billing-service.log
+StandardError=append:/var/log/clinitrak/billing-service.log
+
+[Install]
+WantedBy=multi-user.target

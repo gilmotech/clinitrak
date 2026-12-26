@@ -62,6 +62,9 @@ class StudyControllerTest {
     private StudyService studyService;
 
     @MockitoBean
+    private be.clinitrak.study.service.StudyExportService studyExportService;
+
+    @MockitoBean
     private JwtService jwtService;
 
     @MockitoBean
@@ -104,6 +107,55 @@ class StudyControllerTest {
     }
 
     @Test
+    @DisplayName("GET /api/v1/studies?customKey&customValue — les paramètres sont transmis aux critères")
+    @WithMockUser(roles = "CTC_PM")
+    void searchStudies_bindsCustomFilter() throws Exception {
+        when(studyService.searchStudies(any(StudySearchCriteria.class), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/v1/studies").param("customKey", "bras").param("customValue", "A")
+                .param("titleKeyword", "onco"))
+            .andExpect(status().isOk());
+
+        var captor = org.mockito.ArgumentCaptor.forClass(StudySearchCriteria.class);
+        verify(studyService).searchStudies(captor.capture(), any(Pageable.class));
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().customKey()).isEqualTo("bras");
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().customValue()).isEqualTo("A");
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().titleKeyword()).isEqualTo("onco");
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/studies/export — renvoie un .xlsx en pièce jointe avec les mêmes critères")
+    @WithMockUser(roles = "CTC_PM")
+    void exportStudies_returnsXlsx() throws Exception {
+        when(studyExportService.export(any(StudySearchCriteria.class))).thenReturn(new byte[] {1, 2, 3});
+
+        mockMvc.perform(get("/api/v1/studies/export").param("customKey", "bras").param("customValue", "A"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("attachment")))
+            .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(".xlsx")))
+            .andExpect(content().bytes(new byte[] {1, 2, 3}));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(StudySearchCriteria.class);
+        verify(studyExportService).export(captor.capture());
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().customKey()).isEqualTo("bras");
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/studies/export — erreur métier (trop de lignes) = 400 ProblemDetail")
+    @WithMockUser(roles = "CTC_PM")
+    void exportStudies_tooManyRows_returns400() throws Exception {
+        when(studyExportService.export(any(StudySearchCriteria.class)))
+            .thenThrow(new be.clinitrak.study.exception.StudyException("Export limité"));
+
+        mockMvc.perform(get("/api/v1/studies/export"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Export limité"));
+    }
+
+    @Test
     @DisplayName("POST /api/v1/studies — devrait retourner 201 avec l'étude créée")
     @WithMockUser(roles = "CTC_PM")
     void createStudy_shouldReturn201WithCreatedStudy() throws Exception {
@@ -114,7 +166,8 @@ class StudyControllerTest {
             StudyType.INTERVENTIONAL,
             SponsorType.ACADEMIC,
             "CUSL",
-            null, null, null, null, null, 50, false, null, null, null, null
+            null, null, null, null, null, 50, false, null,
+            null, null, null, null
         );
         StudyResponse response = buildMockResponse();
         when(studyService.createStudy(any(StudyCreateRequest.class))).thenReturn(response);
@@ -227,6 +280,7 @@ class StudyControllerTest {
             50,
             0,
             false,
+            null,
             null,
             Instant.now(),
             Instant.now(),

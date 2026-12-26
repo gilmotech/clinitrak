@@ -1,6 +1,7 @@
 package be.clinitrak.batch.job;
 
 import be.clinitrak.batch.feign.NotificationClient;
+import be.clinitrak.batch.client.ServiceAuthClient;
 import be.clinitrak.batch.feign.PharmacyClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,12 +21,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * Job Spring Batch de rapport hebdomadaire.
- * Exécuté chaque lundi à 6h00 pour traiter les alertes de stock de la semaine
- * et notifier les pharmaciens.
+ * Exécuté chaque lundi à 6h00 : pour chaque tenant ayant le module PHARMACY, récupère les alertes de stock
+ * (jeton de service limité au tenant) et notifie les pharmaciens réels du tenant.
  */
 @Slf4j
 @Configuration("weeklyReportJobConfiguration")
@@ -33,6 +33,7 @@ import java.util.UUID;
 public class WeeklyReportJob {
 
     private final PharmacyClient pharmacyClient;
+    private final ServiceAuthClient serviceAuthClient;
     private final NotificationClient notificationClient;
     private final JobRepository jobRepository;
     private final PlatformTransactionManager transactionManager;
@@ -73,38 +74,57 @@ public class WeeklyReportJob {
     @Bean
     public Tasklet weeklyReportTasklet() {
         return (StepContribution contribution, ChunkContext chunkContext) -> {
-            log.info("[BATCH] Démarrage du job de rapport hebdomadaire");
-
-            int alertCount = 0;
-            try {
-                List<Map<String, Object>> lowStockAlerts = pharmacyClient.getLowStockAlerts();
-                alertCount = lowStockAlerts.size();
-                log.info("[BATCH] {} alerte(s) de stock récupérée(s)", alertCount);
-
-                if (alertCount > 0) {
-                    Map<String, Object> notificationRequest = new HashMap<>();
-                    notificationRequest.put("recipientEmail", "pharmacien@hopital.be");
-                    notificationRequest.put("recipientUserId", UUID.randomUUID().toString());
-                    notificationRequest.put("type", "STOCK_ALERT");
-                    notificationRequest.put("subject",
-                            String.format("[CliniTrak] Rapport hebdomadaire : %d alerte(s) de stock", alertCount));
-                    notificationRequest.put("templateName", "stock-alert");
-
-                    Map<String, Object> templateVars = new HashMap<>();
-                    templateVars.put("alertCount", alertCount);
-                    templateVars.put("alerts", lowStockAlerts);
-                    notificationRequest.put("templateVars", templateVars);
-
-                    notificationClient.sendNotification(notificationRequest);
-                    log.info("[BATCH] Notification d'alerte de stock envoyée");
+            log.info("[BATCH] Démarrage du rapport hebdomadaire des alertes de stock");
+            int total = 0;
+            // auth-service indisponible : l'exception fait échouer le job (visible dans l'historique), pas un faux succès
+            List<ServiceAuthClient.TenantInfo> tenants = serviceAuthClient.tenants();
+            int failedTenants = 0;
+            for (ServiceAuthClient.TenantInfo tenant : tenants) {
+                if (!tenant.modules().contains(PHARMACY_MODULE)) {
+                    continue;   // module non souscrit : rien à faire pour ce tenant
                 }
-
-            } catch (Exception ex) {
-                log.error("[BATCH] Erreur lors du rapport hebdomadaire : {}", ex.getMessage());
+                try {
+                    total += reportForTenant(tenant);
+                } catch (Exception ex) {
+                    // un tenant en erreur ne bloque pas les autres
+                    failedTenants++;
+                    log.error("[BATCH] Rapport en échec pour le tenant {} : {}", tenant.slug(), ex.getMessage());
+                }
             }
-
-            contribution.incrementWriteCount(alertCount);
+            contribution.incrementWriteCount(total);
+            if (failedTenants > 0) {
+                throw new IllegalStateException(failedTenants + " tenant(s) en échec sur le rapport hebdomadaire");
+            }
             return RepeatStatus.FINISHED;
         };
+    }
+
+    /** Code du module Pharmacie dans le catalogue. */
+    public static final String PHARMACY_MODULE = "PHARMACY";
+
+    /** Rôle des destinataires du rapport. */
+    public static final String RECIPIENT_ROLE = "ROLE_PHARMACIST";
+
+    @SuppressWarnings("unchecked")
+    private int reportForTenant(ServiceAuthClient.TenantInfo tenant) {
+        String bearer = serviceAuthClient.bearer(tenant.id());
+        Map<String, Object> response = pharmacyClient.getAlerts(bearer);
+        List<Map<String, Object>> alerts = response == null ? List.of()
+            : (List<Map<String, Object>>) response.getOrDefault("alerts", List.of());
+        if (alerts.isEmpty()) {
+            return 0;
+        }
+        for (ServiceAuthClient.Recipient r : serviceAuthClient.recipients(tenant.id(), RECIPIENT_ROLE)) {
+            Map<String, Object> request = new HashMap<>();
+            request.put("recipientEmail", r.email());
+            request.put("recipientUserId", r.userId().toString());
+            request.put("type", "STOCK_ALERT");
+            request.put("subject", String.format("[CliniTrak] Rapport hebdomadaire : %d alerte(s) de stock", alerts.size()));
+            request.put("templateName", "stock-alert");
+            request.put("templateVars", Map.of("alertCount", alerts.size(), "alerts", alerts));
+            notificationClient.sendNotification(bearer, request);
+        }
+        log.info("[BATCH] Tenant {} : {} alerte(s) notifiée(s)", tenant.slug(), alerts.size());
+        return alerts.size();
     }
 }

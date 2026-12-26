@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Brouillons de facture à relire — CliniTrak</title>
+    <style>
+        body { font-family: Arial, sans-serif; color: #333; margin: 0; padding: 0; background: #f5f5f5; }
+        .wrapper { max-width: 600px; margin: 20px auto; background: #fff; border-radius: 8px; overflow: hidden; }
+        .header { background: #1a5276; color: #fff; padding: 24px 32px; }
+        .header h1 { margin: 0; font-size: 20px; }
+        .body { padding: 32px; }
+        .body h2 { color: #1a5276; }
+        .info-box { background: #eaf2f8; border-left: 4px solid #1a5276; padding: 12px 16px; margin: 16px 0; border-radius: 0 4px 4px 0; }
+        .footer { background: #f8f9fa; border-top: 1px solid #e9ecef; padding: 16px 32px; text-align: center; font-size: 11px; color: #999; }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <div class="header">
+            <h1>CliniTrak — Facturation</h1>
+        </div>
+        <div class="body">
+            <h2>Brouillons de facture à relire</h2>
+            <p>Bonjour,</p>
+            <p><span th:text="${count ?: '0'}">3</span> brouillon(s) de facture ont été créés automatiquement pour des échéances de contrat arrivées à terme.
+               Ils n'ont pas été émis : relisez-les, complétez la date d'échéance de paiement puis émettez-les dans CliniTrak.</p>
+
+            <div class="info-box">
+                <div th:each="line : ${lines}" th:text="${line}">Client — 1 210,00 EUR TTC</div>
+            </div>
+
+            <p th:if="${more != null and more != ''}" th:text="${more}"></p>
+        </div>
+        <div class="footer">
+            <p>Ce message est généré automatiquement par CliniTrak. Ne pas répondre.</p>
+            <p>&copy; 2026 CliniTrak — Confidentiel</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -39,9 +39,46 @@ export enum SystemRole {
   CTC_CRA        = 'ROLE_CTC_CRA',
   CTC_PM         = 'ROLE_CTC_PM',
   CTC_COFI       = 'ROLE_CTC_COFI',
+  CTC_MANAGER    = 'ROLE_CTC_MANAGER',
+  /** Coordinateur d'études (terrain). */
+  CTC_COORDINATOR = 'ROLE_CTC_COORDINATOR',
+  CE_MEMBER      = 'ROLE_CE_MEMBER',
   PHARMACIST     = 'ROLE_PHARMACIST',
   INVESTIGATOR   = 'ROLE_INVESTIGATOR',
   EXTERNAL       = 'ROLE_EXTERNAL',
+}
+
+/** Libellés français des rôles système. */
+export const SYSTEM_ROLE_LABEL: Record<SystemRole, string> = {
+  [SystemRole.SUPER_ADMIN]:     'Super administrateur',
+  [SystemRole.ADMIN_TENANT]:    'Administrateur de l\'établissement',
+  [SystemRole.CE_SECRETARY]:    'Secrétaire du comité d\'éthique',
+  [SystemRole.CE_COORDINATOR]:  'Coordinateur du comité d\'éthique',
+  [SystemRole.CTC_DESK]:        'Guichet CTC',
+  [SystemRole.CTC_CRA]:         'Attaché de recherche clinique (CTC)',
+  [SystemRole.CTC_PM]:          'Chef de projet CTC',
+  [SystemRole.CTC_COFI]:        'Comptabilité CTC',
+  [SystemRole.CTC_MANAGER]:     'Responsable CTC',
+  [SystemRole.CTC_COORDINATOR]: 'Coordinateur d\'études (terrain)',
+  [SystemRole.CE_MEMBER]:       'Membre du comité d\'éthique',
+  [SystemRole.PHARMACIST]:      'Pharmacien',
+  [SystemRole.INVESTIGATOR]:    'Investigateur',
+  [SystemRole.EXTERNAL]:        'Utilisateur externe',
+};
+
+/**
+ * Codes des modules vendables (catalogue d'auth-service, claim JWT `modules`).
+ * Un sous-module n'est effectif que si son parent l'est (déjà calculé côté serveur).
+ */
+export enum ModuleCode {
+  CTC      = 'CTC',
+  ETHICS   = 'ETHICS',
+  PHARMACY = 'PHARMACY',
+  EXCHANGE = 'EXCHANGE',
+  DOCUMENT = 'DOCUMENT',
+  BILLING  = 'BILLING',
+  /** Option payante : création et modification des champs configurables. */
+  CUSTOM_FIELDS = 'CUSTOM_FIELDS',
 }
 
 /** État d'authentification géré par le store de signals. */

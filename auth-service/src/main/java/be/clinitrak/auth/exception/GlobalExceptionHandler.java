@@ -47,6 +47,72 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * Gère les ressources introuvables.
+     *
+     * @param ex      exception
+     * @param request requête web courante
+     * @return 404 Not Found avec ProblemDetail
+     */
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleNotFound(ResourceNotFoundException ex, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setType(PROBLEM_BASE_URI.resolve("not-found"));
+        problem.setTitle("Ressource introuvable");
+        problem.setProperty("timestamp", Instant.now());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+    }
+
+    /**
+     * Gère les requêtes métier invalides (dates incohérentes, module retiré de la vente...).
+     *
+     * @param ex      exception
+     * @param request requête web courante
+     * @return 400 Bad Request avec ProblemDetail
+     */
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidRequest(InvalidRequestException ex, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setType(PROBLEM_BASE_URI.resolve("invalid-request"));
+        problem.setTitle("Requête invalide");
+        problem.setProperty("timestamp", Instant.now());
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    /**
+     * Gère les opérations incompatibles avec le mode de déploiement (ex : modifier des modules en installation locale).
+     *
+     * @param ex      exception
+     * @param request requête web courante
+     * @return 409 Conflict avec ProblemDetail
+     */
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ProblemDetail> handleConflict(ConflictException ex, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setType(PROBLEM_BASE_URI.resolve("conflict"));
+        problem.setTitle("Opération impossible dans ce mode");
+        problem.setProperty("timestamp", Instant.now());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+    }
+
+    /**
+     * Gère les licences invalides.
+     *
+     * @param ex      exception
+     * @param request requête web courante
+     * @return 400 Bad Request avec ProblemDetail
+     */
+    @ExceptionHandler(be.clinitrak.auth.license.InvalidLicenseException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidLicense(
+        be.clinitrak.auth.license.InvalidLicenseException ex, WebRequest request
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setType(PROBLEM_BASE_URI.resolve("invalid-license"));
+        problem.setTitle("Licence invalide");
+        problem.setProperty("timestamp", Instant.now());
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    /**
      * Gère les accès refusés (mauvais rôle, permission insuffisante).
      *
      * @param ex      exception d'accès refusé

@@ -15,10 +15,29 @@
     <description>Service de gestion du Centre de Thérapie Cellulaire pour la plateforme CliniTrak</description>
 
     <dependencies>
+        <!-- Champs configurables (chantier 5) -->
+        <dependency>
+            <groupId>be.clinitrak</groupId>
+            <artifactId>custom-fields</artifactId>
+        </dependency>
+        <!-- Test de conformité réutilisable des champs configurables (be.clinitrak.fields.conformance) -->
+        <dependency>
+            <groupId>be.clinitrak</groupId>
+            <artifactId>custom-fields</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <!-- Spring Boot 4 : l'auto-configuration de RestClient.Builder vit dans ce module -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-restclient</artifactId>
         </dependency>
 
         <!-- JPA / PostgreSQL -->
@@ -61,16 +80,17 @@
             <artifactId>spring-boot-starter-cache</artifactId>
         </dependency>
 
-        <!-- Redis -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
-
         <!-- OpenFeign -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- Apache POI (export Excel .xlsx) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.2.5</version>
         </dependency>
 
         <!-- Liquibase -->

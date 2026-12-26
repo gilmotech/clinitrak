@@ -17,4 +17,17 @@
     <!-- V2 : Données initiales (rôles système + tenant de démo) -->
     <include file="V2__seed_data.sql" relativeToChangelogFile="true"/>
 
+    <!-- V3 : Catalogue de modules vendables + droits par tenant -->
+    <include file="V3__modules.sql" relativeToChangelogFile="true"/>
+
+    <!-- V4 : Invitations d'utilisateurs -->
+    <include file="V4__invitations.sql" relativeToChangelogFile="true"/>
+    <include file="V5__module_custom_fields.sql" relativeToChangelogFile="true"/>
+    <!-- V6 : rôles métier manquants -->
+    <include file="V6__missing_business_roles.sql" relativeToChangelogFile="true"/>
+    <!-- V7 : libellés personnalisés par tenant -->
+    <include file="V7__tenant_labels.sql" relativeToChangelogFile="true"/>
+    <!-- V8 : rôle système CTC_COORDINATOR -->
+    <include file="V8__ctc_coordinator_role.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

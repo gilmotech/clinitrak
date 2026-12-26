@@ -45,7 +45,11 @@ import java.util.Optional;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
-        "/api/v1/auth/**",
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/health",
+        "/api/v1/auth/invitations/accept",
+        "/internal/v1/**",   // service à service, identifiants dans le corps ; non routé par le gateway
         "/actuator/health",
         "/v3/api-docs/**",
         "/swagger-ui/**",

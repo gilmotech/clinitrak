@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { moduleGuard } from '../../core/guards/module.guard';
+import { ModuleCode } from '../../core/models/user.model';
 
 /**
  * Routes du module Admin (administration multi-tenant).
@@ -31,6 +33,34 @@ export const ADMIN_ROUTES: Routes = [
       import('./user-management/user-management.component').then(m => m.UserManagementComponent),
     title: 'CliniTrak — Gestion des utilisateurs',
   },
+  {
+    path: 'personalization',
+    loadComponent: () =>
+      import('./personalization/personalization.component').then(m => m.PersonalizationComponent),
+    title: 'CliniTrak — Personnalisation',
+    children: [
+      { path: '', redirectTo: 'labels', pathMatch: 'full' },
+      {
+        path: 'labels',
+        loadComponent: () => import('./labels/labels-admin.component').then(m => m.LabelsAdminComponent),
+        title: 'CliniTrak — Libellés',
+      },
+      {
+        path: 'fields',
+        loadComponent: () => import('./custom-fields/custom-fields-admin.component').then(m => m.CustomFieldsAdminComponent),
+        title: 'CliniTrak — Champs configurables',
+      },
+    ],
+  },
+  {
+    path: 'exchange-destinations',
+    loadComponent: () =>
+      import('./exchange-destinations/exchange-destinations-admin.component').then(m => m.ExchangeDestinationsAdminComponent),
+    canActivate: [moduleGuard],
+    data: { module: ModuleCode.EXCHANGE },
+    title: 'CliniTrak — Entités d\'échange',
+  },
+  { path: 'labels', redirectTo: 'personalization/labels', pathMatch: 'full' },
   {
     path: 'audit',
     loadComponent: () =>

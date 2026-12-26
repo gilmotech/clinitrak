@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.util.Map;
 
 /**
  * DTO de mise à jour d'une étude clinique.
@@ -28,6 +29,7 @@ import java.time.LocalDate;
  * @param targetEnrollment     nombre cible de patients
  * @param isSponsorCusl        indique si les CUSL sont promoteur
  * @param description          description libre du protocole
+ * @param customFields         valeurs des champs configurables (clé du champ → valeur), facultatif
  * @param ethicsNumber         numéro du Comité d'Éthique
  * @param eudractNumber        numéro EudraCT
  * @param ctisNumber           numéro CTIS EU
@@ -66,6 +68,7 @@ public record StudyUpdateRequest(
     boolean isSponsorCusl,
 
     String description,
+    Map<String, Object> customFields,
 
     @Size(max = 100, message = "Le numéro éthique ne peut dépasser 100 caractères")
     String ethicsNumber,

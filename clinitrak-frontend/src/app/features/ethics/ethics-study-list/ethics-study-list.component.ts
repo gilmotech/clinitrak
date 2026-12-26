@@ -1,7 +1,10 @@
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerEthicsLabels } from '../../../core/labels/ethics.labels';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { canCreateInvoice } from '../../../core/store/auth.store';
 import { ButtonModule } from 'primeng/button';
 import { CalendarModule } from 'primeng/calendar';
 import { DialogModule } from 'primeng/dialog';
@@ -14,6 +17,9 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
 import { EthicsService } from '../../../core/services/ethics.service';
+import { FileDownloadService } from '../../../core/services/file-download.service';
+import { SystemRole } from '../../../core/models/user.model';
+import { hasAnyRole } from '../../../core/store/auth.store';
 import {
   DECISION_SEVERITY,
   REVIEW_DECISION_OPTIONS,
@@ -34,7 +40,7 @@ import {
 @Component({
   selector: 'app-ethics-study-list',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule,
     DatePipe,
     FormsModule,
@@ -65,13 +71,22 @@ import {
             {{ totalRecords() }} avis trouvé(s)
           </p>
         </div>
-        <p-button
-          label="Nouvel avis"
-          icon="pi pi-plus"
-          routerLink="/ethics/reviews/new"
-          severity="primary"
-        />
+        <div class="tw-flex tw-gap-2">
+          @if (canExport()) {
+            <p-button label="Exporter (Excel)" icon="pi pi-file-excel" severity="secondary" [outlined]="true"
+                      [loading]="isExporting()" (onClick)="exportExcel()" />
+          }
+          <p-button
+            label="Nouvel avis"
+            icon="pi pi-plus"
+            routerLink="/ethics/reviews/new"
+            severity="primary"
+          />
+        </div>
       </div>
+      @if (exportError()) {
+        <p class="tw-text-sm tw-text-red-600" role="alert">{{ exportError() }}</p>
+      }
 
       <!-- Table des avis CE -->
       <p-table
@@ -89,12 +104,12 @@ import {
       >
         <ng-template pTemplate="header">
           <tr class="tw-bg-gray-50">
-            <th class="tw-font-semibold tw-text-sm">N° CE</th>
-            <th class="tw-font-semibold tw-text-sm">ID Étude</th>
-            <th class="tw-font-semibold tw-text-sm">Type</th>
-            <th class="tw-font-semibold tw-text-sm">Date soumission</th>
-            <th class="tw-font-semibold tw-text-sm">Rapporteur</th>
-            <th class="tw-font-semibold tw-text-sm">Décision</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.ceNumber' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.studyId' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.type' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.submissionDate' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.rapporteur' | t }}</th>
+            <th class="tw-font-semibold tw-text-sm">{{ 'ethics.review.decision' | t }}</th>
             <th class="tw-font-semibold tw-text-sm tw-text-center">Actions</th>
           </tr>
         </ng-template>
@@ -146,6 +161,10 @@ import {
                   pTooltip="Voir le détail"
                   [routerLink]="['/ethics/reviews', review.id, 'decision']"
                 />
+                @if (canBill()) {
+                  <a class="tw-text-xs tw-text-blue-600 tw-self-center tw-ml-1" routerLink="/billing/new"
+                     [queryParams]="{ studyId: review.studyId, description: 'Comité d’éthique — avis ' + review.ethicsNumber }">Facturer</a>
+                }
               </div>
             </td>
           </tr>
@@ -220,7 +239,7 @@ import {
 
           <!-- Date de revue -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Date de revue</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.reviewDate' | t }}</label>
             <p-calendar
               formControlName="reviewDate"
               dateFormat="dd/mm/yy"
@@ -232,7 +251,7 @@ import {
 
           <!-- Prochaine revue -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Prochaine revue</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.nextReview' | t }}</label>
             <p-calendar
               formControlName="nextReviewDate"
               dateFormat="dd/mm/yy"
@@ -244,7 +263,7 @@ import {
 
           <!-- Commentaires -->
           <div class="tw-flex tw-flex-col tw-gap-1">
-            <label class="tw-text-sm tw-font-medium tw-text-gray-700">Commentaires</label>
+            <label class="tw-text-sm tw-font-medium tw-text-gray-700">{{ 'ethics.review.comments' | t }}</label>
             <textarea
               pTextarea
               formControlName="comments"
@@ -277,11 +296,18 @@ import {
   `,
 })
 export class EthicsStudyListComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerEthicsLabels();
+
 
   private readonly ethicsService = inject(EthicsService);
+  private readonly downloads = inject(FileDownloadService);
   private readonly fb = inject(FormBuilder);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
+
+  /** Affiche le lien « Facturer » (module BILLING et rôle autorisé). */
+  protected readonly canBill = canCreateInvoice;
 
   /** Expose l'enum ReviewDecision au template. */
   protected readonly ReviewDecision = ReviewDecision;
@@ -289,6 +315,14 @@ export class EthicsStudyListComponent implements OnInit {
   protected readonly decisionOptions = REVIEW_DECISION_OPTIONS;
 
   // ─── État réactif ──────────────────────────────────────────
+  /** Export Excel : secrétariat, coordination, admin tenant et super admin (le serveur reste juge). */
+  protected readonly canExport = hasAnyRole(
+    SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
+  );
+  /** Export en cours. */
+  protected readonly isExporting = signal(false);
+  /** Message d'erreur du dernier export, ou {@code null}. */
+  protected readonly exportError = signal<string | null>(null);
   /** Liste des avis CE de la page courante. */
   protected readonly reviews = signal<EthicsReviewResponse[]>([]);
   /** Nombre total d'avis correspondant aux critères. */
@@ -313,6 +347,22 @@ export class EthicsStudyListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadReviews();
+  }
+
+  /** Télécharge l'export Excel des avis du comité. */
+  protected exportExcel(): void {
+    this.isExporting.set(true);
+    this.exportError.set(null);
+    this.ethicsService.exportReviews().subscribe({
+      next: (response) => {
+        this.downloads.saveResponse(response, 'avis-ce.xlsx');
+        this.isExporting.set(false);
+      },
+      error: async (err) => {
+        this.exportError.set(await this.downloads.errorDetail(err, 'Export impossible.'));
+        this.isExporting.set(false);
+      },
+    });
   }
 
   /**

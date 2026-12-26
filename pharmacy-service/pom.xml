@@ -15,6 +15,20 @@
     <description>Service de gestion de la pharmacie hospitalière pour la plateforme CliniTrak</description>
 
     <dependencies>
+        <!-- Champs configurables (chantier 5) -->
+        <dependency>
+            <groupId>be.clinitrak</groupId>
+            <artifactId>custom-fields</artifactId>
+        </dependency>
+        <!-- Test de conformité réutilisable des champs configurables (be.clinitrak.fields.conformance) -->
+        <dependency>
+            <groupId>be.clinitrak</groupId>
+            <artifactId>custom-fields</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

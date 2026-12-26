@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
-import { SystemRole } from './core/models/user.model';
+import { moduleGuard } from './core/guards/module.guard';
+import { ModuleCode, SystemRole } from './core/models/user.model';
+import { EXCHANGE_STAFF_ROLES } from './features/exchange-requests/exchange-requests.permissions';
 
 /**
  * Configuration des routes principales de CliniTrak.
@@ -17,6 +19,7 @@ import { SystemRole } from './core/models/user.model';
  *   <li>/pharmacy         — module Pharmacie</li>
  *   <li>/billing          — module Facturation</li>
  *   <li>/documents        — module Documents</li>
+ *   <li>/exchange-requests — demandes d'échange externes (personnel CE/CTC)</li>
  *   <li>/admin            — administration tenant (rôle ADMIN requis)</li>
  * </ul>
  */
@@ -54,6 +57,8 @@ export const routes: Routes = [
         path: 'studies',
         loadChildren: () =>
           import('./features/studies/studies.routes').then(m => m.STUDIES_ROUTES),
+        canActivate: [moduleGuard],
+        data: { module: ModuleCode.CTC },
         title: 'CliniTrak — Études',
       },
 
@@ -61,8 +66,8 @@ export const routes: Routes = [
         path: 'ethics',
         loadChildren: () =>
           import('./features/ethics/ethics.routes').then(m => m.ETHICS_ROUTES),
-        canActivate: [roleGuard],
-        data: { roles: [SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
+        canActivate: [moduleGuard, roleGuard],
+        data: { module: ModuleCode.ETHICS, roles: [SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
         title: 'CliniTrak — Comité d\'Éthique',
       },
 
@@ -70,8 +75,8 @@ export const routes: Routes = [
         path: 'ctc',
         loadChildren: () =>
           import('./features/ctc/ctc.routes').then(m => m.CTC_ROUTES),
-        canActivate: [roleGuard],
-        data: { roles: [SystemRole.CTC_DESK, SystemRole.CTC_CRA, SystemRole.CTC_PM, SystemRole.CTC_COFI, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
+        canActivate: [moduleGuard, roleGuard],
+        data: { module: ModuleCode.CTC, roles: [SystemRole.CTC_DESK, SystemRole.CTC_CRA, SystemRole.CTC_PM, SystemRole.CTC_COFI, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
         title: 'CliniTrak — CTC',
       },
 
@@ -79,8 +84,8 @@ export const routes: Routes = [
         path: 'pharmacy',
         loadChildren: () =>
           import('./features/pharmacy/pharmacy.routes').then(m => m.PHARMACY_ROUTES),
-        canActivate: [roleGuard],
-        data: { roles: [SystemRole.PHARMACIST, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
+        canActivate: [moduleGuard, roleGuard],
+        data: { module: ModuleCode.PHARMACY, roles: [SystemRole.PHARMACIST, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
         title: 'CliniTrak — Pharmacie',
       },
 
@@ -88,15 +93,26 @@ export const routes: Routes = [
         path: 'billing',
         loadChildren: () =>
           import('./features/billing/billing.routes').then(m => m.BILLING_ROUTES),
-        canActivate: [roleGuard],
-        data: { roles: [SystemRole.CTC_COFI, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
+        canActivate: [moduleGuard, roleGuard],
+        data: { module: ModuleCode.BILLING, roles: [SystemRole.CTC_COFI, SystemRole.CTC_PM, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN, SystemRole.PHARMACIST, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR] },
         title: 'CliniTrak — Facturation',
+      },
+
+      {
+        path: 'exchange-requests',
+        loadChildren: () =>
+          import('./features/exchange-requests/exchange-requests.routes').then(m => m.EXCHANGE_REQUESTS_ROUTES),
+        canActivate: [moduleGuard, roleGuard],
+        data: { module: ModuleCode.EXCHANGE, roles: EXCHANGE_STAFF_ROLES },
+        title: 'CliniTrak — Demandes d\'échange',
       },
 
       {
         path: 'documents',
         loadChildren: () =>
           import('./features/documents/documents.routes').then(m => m.DOCUMENTS_ROUTES),
+        canActivate: [moduleGuard],
+        data: { module: ModuleCode.DOCUMENT },
         title: 'CliniTrak — Documents',
       },
 

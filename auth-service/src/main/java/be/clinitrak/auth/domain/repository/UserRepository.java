@@ -35,4 +35,37 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      * @return true si l'email est déjà utilisé
      */
     boolean existsByEmailIgnoreCaseAndTenantId(String email, UUID tenantId);
+
+    /**
+     * Utilisateurs actifs d'un tenant ayant un rôle donné.
+     *
+     * @param tenantId identifiant du tenant
+     * @param role     nom du rôle (ex. ROLE_PHARMACIST)
+     * @return utilisateurs activés et non supprimés
+     */
+    @Query("SELECT DISTINCT u FROM User u JOIN u.roles r WHERE u.tenantId = :tenantId AND r.name = :role "
+        + "AND u.enabled = true AND u.deleted = false")
+    java.util.List<User> findActiveByTenantIdAndRole(@Param("tenantId") UUID tenantId, @Param("role") String role);
+
+    /**
+     * Indique si au moins un utilisateur non supprimé porte le rôle donné (tous tenants confondus).
+     *
+     * @param role nom du rôle (ex. ROLE_SUPER_ADMIN)
+     * @return true si un tel utilisateur existe
+     */
+    @Query("SELECT COUNT(u) > 0 FROM User u JOIN u.roles r WHERE r.name = :role AND u.deleted = false")
+    boolean existsByRoleName(@Param("role") String role);
+
+    /**
+     * Utilisateurs actifs d'un tenant, triés par nom puis prénom, éventuellement limités à un rôle.
+     *
+     * @param tenantId identifiant du tenant (jamais celui d'un autre établissement)
+     * @param role     nom exact du rôle (ex. ROLE_CE_SECRETARY), ou {@code null} pour tous
+     * @param pageable limite de résultats
+     * @return utilisateurs activés et non supprimés du tenant
+     */
+    @Query("SELECT DISTINCT u FROM User u LEFT JOIN u.roles r WHERE u.tenantId = :tenantId AND u.enabled = true "
+        + "AND u.deleted = false AND (:role IS NULL OR r.name = :role) ORDER BY u.lastName, u.firstName, u.id")
+    java.util.List<User> findActiveByTenant(@Param("tenantId") UUID tenantId, @Param("role") String role,
+                                            org.springframework.data.domain.Pageable pageable);
 }

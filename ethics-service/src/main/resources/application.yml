@@ -44,9 +44,29 @@ management:
 clinitrak:
   security:
     jwt:
-      secret: ${JWT_SECRET}
+      secret: ${JWT_SECRET:}
+      public-key: ${JWT_PUBLIC_KEY:}
   tenant:
     root-domain: ${CLINITRAK_ROOT_DOMAIN:clinitrak.be}
+  fields:
+    base-path: /api/v1/ethics/field-definitions
+    object-types: ETHICS_REVIEW,ETHICS_MEETING,ETHICS_ANNUAL_REPORT,ETHICS_CORRESPONDENCE,ETHICS_COMMITTEE_MEMBER
+    values-path: /api/v1/ethics/custom-values
+    tables:
+      ETHICS_REVIEW: ethics_reviews
+      ETHICS_MEETING: meetings
+      ETHICS_ANNUAL_REPORT: annual_reports
+      ETHICS_CORRESPONDENCE: correspondence
+      ETHICS_COMMITTEE_MEMBER: committee_members
+    write-roles:
+      ETHICS_REVIEW: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
+      ETHICS_MEETING: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
+      ETHICS_ANNUAL_REPORT: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
+      ETHICS_CORRESPONDENCE: "ROLE_CE_SECRETARY,ROLE_CE_COORDINATOR"
+      ETHICS_COMMITTEE_MEMBER: "ROLE_CE_COORDINATOR"
+    # Avis : plus de modification une fois la décision finale rendue (APPROVED, REJECTED, WITHDRAWN : voir EthicsReviewService.FINAL_DECISIONS)
+    write-guards:
+      ETHICS_REVIEW: "decision=PENDING|MORE_INFO_REQUESTED"
   cors:
     allowed-origins:
       - ${CORS_ORIGIN_1:http://localhost:4200}
@@ -71,7 +91,7 @@ spring:
     username: ${DB_USER:clinitrak}
     password: ${DB_PASSWORD:clinitrak_dev}
     hikari:
-      maximum-pool-size: 10
+      maximum-pool-size: ${DB_POOL_SIZE:5}
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000

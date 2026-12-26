@@ -1,9 +1,12 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CTCDashboard,
+  BillingPlanRequest,
+  PlanAmendmentRequest,
+  ContractStatus,
   FinancialContract,
   MonitoringVisit,
   Priority,
@@ -148,6 +151,40 @@ export class CtcService {
     return this.http.post<FinancialContract>(`${this.API}/financial-contracts`, req);
   }
 
+  /**
+   * Enregistre le plan de facturation d'un contrat en brouillon.
+   *
+   * @param id contrat
+   * @param plan client, TVA et échéances datées
+   * @returns contrat mis à jour
+   */
+  setBillingPlan(id: string, plan: BillingPlanRequest): Observable<FinancialContract> {
+    return this.http.put<FinancialContract>(`${this.API}/financial-contracts/${id}/billing-plan`, plan);
+  }
+
+  /**
+   * Avenant au plan d'un contrat actif (les échéances déjà facturées sont figées côté serveur).
+   *
+   * @param id contrat
+   * @param plan plan complet, motif et éventuel nouveau montant
+   * @returns contrat mis à jour
+   */
+  amendBillingPlan(id: string, plan: PlanAmendmentRequest): Observable<FinancialContract> {
+    return this.http.put<FinancialContract>(`${this.API}/financial-contracts/${id}/billing-plan/amendment`, plan);
+  }
+
+  /**
+   * Change le statut d'un contrat financier (PATCH /financial-contracts/{id}/status).
+   * Les erreurs métier (409 statut final, 403) reviennent en ProblemDetail.
+   *
+   * @param id contrat
+   * @param status nouveau statut
+   * @returns contrat mis à jour
+   */
+  updateFinancialContractStatus(id: string, status: ContractStatus): Observable<FinancialContract> {
+    return this.http.patch<FinancialContract>(`${this.API}/financial-contracts/${id}/status`, { status });
+  }
+
   // ─────────────────────────────────────────────────────────────
   // Demandes statistiques — Statistics Requests
   // ─────────────────────────────────────────────────────────────
@@ -185,6 +222,15 @@ export class CtcService {
   }
 
   /**
+   * Exporte au format Excel (.xlsx) tous les dossiers CTC, avec leurs champs personnalisés lisibles.
+   *
+   * @returns la réponse complète (corps blob et {@code Content-Disposition}) ; 400 au-delà de 10 000 dossiers
+   */
+  exportSponsorStudies(): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.API}/sponsor-studies/export`, { responseType: 'blob', observe: 'response' });
+  }
+
+  /**
    * Crée une nouvelle étude promoteur.
    *
    * @param req données de l'étude (partiel)
@@ -192,6 +238,20 @@ export class CtcService {
    */
   createSponsorStudy(req: Partial<SponsorStudy>): Observable<SponsorStudy> {
     return this.http.post<SponsorStudy>(`${this.API}/sponsor-studies`, req);
+  }
+
+  /**
+   * Modifie une étude promoteur (chef de projet, budget, champs personnalisés).
+   *
+   * @param id  identifiant de l'entrée promoteur
+   * @param req valeurs à enregistrer ; customFields absent = conservé, clé à null = supprimée
+   * @returns étude mise à jour
+   */
+  updateSponsorStudy(
+    id: string,
+    req: { projectManagerId?: string | null; budgetTotal?: number | null; customFields?: Record<string, unknown> },
+  ): Observable<SponsorStudy> {
+    return this.http.put<SponsorStudy>(`${this.API}/sponsor-studies/${id}`, req);
   }
 
   // ─────────────────────────────────────────────────────────────

@@ -1,3 +1,6 @@
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { LabelPipe } from '../../../core/labels/labels.service';
+import { registerPharmacyLabels } from '../../../core/labels/pharmacy.labels';
 import {
   Component,
   inject,
@@ -32,7 +35,7 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 @Component({
   selector: 'app-dispensation-form',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, CustomValuesPanelComponent, 
     CommonModule,
     DatePipe,
     RouterLink,
@@ -115,7 +118,7 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 
             <!-- Numéro de visite -->
             <div>
-              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Numéro de visite</label>
+              <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">{{ 'pharmacy.dispensation.visitNumber' | t }}</label>
               <input
                 pInputText
                 formControlName="visitNumber"
@@ -181,7 +184,7 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 
           <!-- Prescription (référence) -->
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Référence ordonnance</label>
+            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">{{ 'pharmacy.dispensation.prescriptionRef' | t }}</label>
             <input
               pInputText
               formControlName="prescription"
@@ -192,7 +195,7 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
 
           <!-- Notes -->
           <div>
-            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">Notes</label>
+            <label class="tw-block tw-text-sm tw-font-medium tw-mb-1">{{ 'pharmacy.dispensation.notes' | t }}</label>
             <textarea
               pTextarea
               formControlName="notes"
@@ -220,6 +223,9 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
               <i class="pi pi-check-circle tw-text-green-600"></i>
               <span class="tw-text-sm tw-text-green-700">Dispensation enregistrée avec succès.</span>
             </div>
+            @if (lastDispensationId(); as did) {
+              <app-custom-values-panel objectType="DISPENSATION" [objectId]="did" [editable]="true" />
+            }
           }
 
         </form>
@@ -242,11 +248,11 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
           >
             <ng-template pTemplate="header">
               <tr class="tw-bg-gray-50">
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Médicament</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Date</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">Qté</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Visite</th>
-                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">Notes</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.dispensation.drug' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.dispensation.date' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600 tw-text-right">{{ 'pharmacy.dispensation.quantityShort' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.dispensation.visit' | t }}</th>
+                <th class="tw-text-xs tw-font-semibold tw-text-gray-600">{{ 'pharmacy.dispensation.notes' | t }}</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-d>
@@ -266,6 +272,9 @@ import { Dispensation, InvestigationalDrug } from '../../../core/models/pharmacy
   `,
 })
 export class DispensationFormComponent implements OnInit {
+  /** Libellés du module (personnalisables par établissement). */
+  protected readonly labels = registerPharmacyLabels();
+
 
   private readonly pharmacyService = inject(PharmacyService);
   private readonly fb = inject(FormBuilder);
@@ -298,6 +307,8 @@ export class DispensationFormComponent implements OnInit {
 
   /** Indicateur de succès après soumission. */
   protected readonly submitSuccess = signal(false);
+  /** Dernière dispensation créée : permet de compléter ses champs personnalisés. */
+  protected readonly lastDispensationId = signal<string | null>(null);
 
   /** Date d'aujourd'hui pour la borne max du calendrier. */
   protected readonly today = new Date();
@@ -376,9 +387,10 @@ export class DispensationFormComponent implements OnInit {
     };
 
     this.pharmacyService.createDispensation(payload).subscribe({
-      next: () => {
+      next: created => {
         this.isSubmitting.set(false);
         this.submitSuccess.set(true);
+        this.lastDispensationId.set((created as { id?: string } | null)?.id ?? null);
         this.form.reset({ quantity: 1 });
         this.patientHistory.set([]);
       },

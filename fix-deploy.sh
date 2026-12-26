@@ -24,7 +24,7 @@
 #   SKIP_FRONTEND    — mettre à 1 pour sauter le build Angular
 #   SKIP_BACKEND     — mettre à 1 pour sauter tous les builds Java
 #   TARGET           — service individuel (auth|study|ethics|ctc|pharmacy|
-#                      exchange|document|notification|batch|admin|gateway)
+#                      exchange|billing|document|notification|batch|admin|gateway)
 # =============================================================================
 set -euo pipefail
 
@@ -191,6 +191,7 @@ write_service "gateway" "8080" "" \
   -DCTC_SERVICE_HOST=127.0.0.1 \
   -DPHARMACY_SERVICE_HOST=127.0.0.1 \
   -DEXCHANGE_SERVICE_HOST=127.0.0.1 \
+  -DBILLING_SERVICE_HOST=127.0.0.1 \
   -DDOCUMENT_SERVICE_HOST=127.0.0.1 \
   -DNOTIFICATION_SERVICE_HOST=127.0.0.1 \
   -DBATCH_SERVICE_HOST=127.0.0.1 \
@@ -221,6 +222,7 @@ write_service "ethics" "8093" "clinitrak_ethics" \
 write_service "ctc" "8084" "clinitrak_ctc" \
   "${COMMON_DB} \
   -DCTC_DB_NAME=clinitrak_ctc \
+  -DBILLING_SERVICE_URL=http://localhost:8087 \
   -DSTUDY_SERVICE_URL=http://localhost:8092"
 
 # pharmacy-service — PHARMACY_DB_NAME + DB_USERNAME
@@ -263,7 +265,17 @@ write_service "batch" "8089" "clinitrak_batch" \
   -DBATCH_DB_NAME=clinitrak_batch \
   -DNOTIFICATION_SERVICE_URL=http://localhost:8090 \
   -DPHARMACY_SERVICE_URL=http://localhost:8085 \
+  -DETHICS_SERVICE_URL=http://localhost:8093 \
+  -DCTC_SERVICE_URL=http://localhost:8084 \
+  -DBILLING_SERVICE_URL=http://localhost:8087 \
   -Dspring.main.allow-bean-definition-overriding=true"
+
+# billing-service — BILLING_DB_NAME + DB_USERNAME ; appelle ctc-service (génération depuis contrat)
+write_service "billing" "8087" "clinitrak_billing" \
+  "${COMMON_DB} \
+  -DBILLING_DB_NAME=clinitrak_billing \
+  -DBILLING_SECRET_KEY=${BILLING_SECRET_KEY:-} \
+  -DCTC_SERVICE_URL=http://localhost:8084"
 
 # admin-service — ADMIN_DB_NAME + DB_USERNAME
 write_service "admin" "8091" "clinitrak_admin" \
@@ -271,14 +283,14 @@ write_service "admin" "8091" "clinitrak_admin" \
   -DADMIN_DB_NAME=clinitrak_admin"
 
 systemctl daemon-reload
-log_ok "11 fichiers systemd écrits et rechargés"
+log_ok "12 fichiers systemd écrits et rechargés"
 
 # ── 4. Build backend ──────────────────────────────────────────────────────────
 log_step "Build backend"
 
 # Services à construire selon TARGET
 if [ "${TARGET}" = "all" ] || [ "${TARGET}" = "backend" ]; then
-    ALL_SERVICES="gateway auth-service study-service ethics-service ctc-service pharmacy-service exchange-service document-service notification-service batch-service admin-service"
+    ALL_SERVICES="gateway auth-service study-service ethics-service ctc-service pharmacy-service exchange-service billing-service document-service notification-service batch-service admin-service"
 elif [ "${TARGET}" = "frontend" ]; then
     ALL_SERVICES=""
 else
@@ -372,6 +384,7 @@ if [ "${TARGET}" = "all" ] || [ "${TARGET}" = "backend" ]; then
     deploy_svc "ctc"          8084
     deploy_svc "pharmacy"     8085
     deploy_svc "exchange"     8086
+    deploy_svc "billing"      8087
     deploy_svc "document"     8088
     deploy_svc "notification" 8090
     deploy_svc "batch"        8089
@@ -381,7 +394,7 @@ elif [ "${TARGET}" != "frontend" ]; then
     # Service individuel
     declare -A SVC_PORTS=(
         [auth]=8081 [study]=8092 [ethics]=8093 [ctc]=8084
-        [pharmacy]=8085 [exchange]=8086 [document]=8088
+        [pharmacy]=8085 [exchange]=8086 [billing]=8087 [document]=8088
         [notification]=8090 [batch]=8089 [admin]=8091 [gateway]=8080
     )
     port="${SVC_PORTS[${TARGET}]:-0}"
