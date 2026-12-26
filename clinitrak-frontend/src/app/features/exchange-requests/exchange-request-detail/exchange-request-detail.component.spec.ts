@@ -13,7 +13,8 @@ function request(over: Partial<ExchangeRequest> = {}): ExchangeRequest {
   return {
     id: 'r1', externalUserId: 'x', externalUserName: 'Jean Sponsor', targetModule: TargetModule.CE, targetModuleLabel: 'CE',
     requestType: ExchangeRequestType.NEW_STUDY, requestTypeLabel: 'Nouvelle étude', title: 'Étude X', status: ExchangeStatus.SUBMITTED,
-    statusLabel: 'Soumis', documents: [], createdAt: '2026-01-01T00:00:00', ...over,
+    statusLabel: 'Soumis', documents: [], createdAt: '2026-01-01T00:00:00',
+    canProcess: true, canOpine: false, canAssign: true, ...over,
   };
 }
 
@@ -185,7 +186,7 @@ describe('ExchangeRequestDetailComponent', () => {
 
   it('un rôle de file (pharmacien) traite la demande mais ne peut ni attribuer ni créer d\'étude', () => {
     login('ROLE_PHARMACIST');
-    const { labels, el, c } = create(request());
+    const { labels, el, c } = create(request({ canProcess: true, canAssign: false }));
     expect(labels()).toContain('Prendre en charge');
     expect(el.textContent).not.toContain('Attribuer à…');
     expect(el.textContent).not.toContain('Transmettre au CE');
@@ -197,11 +198,31 @@ describe('ExchangeRequestDetailComponent', () => {
     expect(create(request({ destination: 'PHARMACY', destinationLabel: 'Pharmacie' })).el.querySelector('[data-testid="destination"]')?.textContent).toBe('Pharmacie');
   });
 
+  it('lecture seule sur une demande hors de sa file : aucune action, messagerie conservée', () => {
+    login('ROLE_CE_SECRETARY');
+    const { labels, el, c } = create(request({ canProcess: false, canAssign: false, canOpine: false }));
+    expect(labels()).toEqual([]);
+    expect(el.textContent).not.toContain('Attribuer à…');
+    expect(c.canCreateStudy()).toBeFalse();
+    expect(el.querySelector('[data-testid="opinion-form"]')).toBeNull();
+  });
+
+  it('les boutons suivent canProcess et canAssign, quel que soit le rôle', () => {
+    login('ROLE_PHARMACIST');
+    const { labels, el } = create(request({ canProcess: true, canAssign: true }));
+    expect(labels()).toContain('Prendre en charge');
+    expect(el.textContent).toContain('Attribuer à…');
+    expect(el.textContent).toContain('Transmettre au CE');
+  });
+
   it('le rôle CTC peut créer une étude, pas la facturation', () => {
     expect(create(request()).c.canCreateStudy()).toBeTrue();
     TestBed.resetTestingModule();
     login('ROLE_CTC_COFI');
     expect(create(request()).c.canCreateStudy()).toBeFalse();
+    TestBed.resetTestingModule();
+    login('ROLE_CTC_MANAGER');
+    expect(create(request({ canProcess: false })).c.canCreateStudy()).toBeFalse();
   });
 
   it('CTC_MANAGER voit « Attribuer à… »', () => {
@@ -236,7 +257,7 @@ describe('ExchangeRequestDetailComponent', () => {
 
   it('le comité rend un avis : commentaire obligatoire, puis l\'avis rejoint l\'historique', () => {
     login('ROLE_CE_SECRETARY');
-    const { c, api, el } = create(request({ status: ExchangeStatus.UNDER_REVIEW }));
+    const { c, api, el } = create(request({ status: ExchangeStatus.UNDER_REVIEW, canOpine: true, canAssign: false }));
     expect(el.querySelector('[data-testid="opinion-form"]')).not.toBeNull();
     c.verdict.set('FAVORABLE');
     expect(c.opinionValid()).toBeFalse();
@@ -248,17 +269,16 @@ describe('ExchangeRequestDetailComponent', () => {
     expect(c.opinionComment()).toBe('');
   });
 
-  it('pas de formulaire d\'avis sur une demande acceptée, rejetée ou brouillon', () => {
+  it('le formulaire d\'avis suit canOpine du serveur', () => {
     login('ROLE_CE_SECRETARY');
-    for (const s of [ExchangeStatus.ACCEPTED, ExchangeStatus.REJECTED, ExchangeStatus.DRAFT]) {
-      expect(create(request({ status: s })).c.canGiveOpinion()).toBeFalse();
-      TestBed.resetTestingModule();
-    }
+    expect(create(request({ status: ExchangeStatus.UNDER_REVIEW, canOpine: false })).c.canGiveOpinion()).toBeFalse();
+    TestBed.resetTestingModule();
+    expect(create(request({ status: ExchangeStatus.UNDER_REVIEW, canOpine: true })).c.canGiveOpinion()).toBeTrue();
   });
 
   it('refuse un commentaire de plus de 4000 caractères', () => {
     login('ROLE_CE_SECRETARY');
-    const { c } = create(request({ status: ExchangeStatus.UNDER_REVIEW }));
+    const { c } = create(request({ status: ExchangeStatus.UNDER_REVIEW, canOpine: true }));
     c.verdict.set('FAVORABLE');
     c.opinionComment.set('x'.repeat(4001));
     expect(c.opinionValid()).toBeFalse();
@@ -275,6 +295,6 @@ describe('ExchangeRequestDetailComponent', () => {
 
   it('un membre du comité ne voit pas « Transmettre au CE »', () => {
     login('ROLE_CE_SECRETARY');
-    expect(create(request()).el.textContent).not.toContain('Transmettre au CE');
+    expect(create(request({ canAssign: false })).el.textContent).not.toContain('Transmettre au CE');
   });
 });

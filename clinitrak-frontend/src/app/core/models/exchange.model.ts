@@ -82,6 +82,10 @@ export interface ExchangeRequest {
   opinionsCount?: number;
   /** Vrai si le comité a rendu un avis (seule information visible du demandeur, sans verdict ni texte). */
   committeeOpinionReceived?: boolean;
+  /** Droits de l'appelant sur cette demande, calculés par le serveur (toujours faux en vue externe). */
+  canProcess?: boolean;
+  canOpine?: boolean;
+  canAssign?: boolean;
   documents: ExchangeDocument[];
   /** Champs configurables visibles pour le rôle externe de l'appelant (clé du champ → valeur). */
   customFields?: Record<string, unknown>;

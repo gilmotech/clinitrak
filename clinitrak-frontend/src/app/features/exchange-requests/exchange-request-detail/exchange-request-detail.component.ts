@@ -15,8 +15,7 @@ import {
 } from '../../../core/models/exchange.model';
 import { SYSTEM_ROLE_LABEL, SystemRole } from '../../../core/models/user.model';
 import {
-  EXCHANGE_ASSIGNEE_ROLES, EXCHANGE_ASSIGN_ROLES, EXCHANGE_COMMITTEE_ROLES, EXCHANGE_CREATE_STUDY_ROLES, EXCHANGE_FORWARD_ROLES, EXCHANGE_OPINION_AUTHOR_ROLES,
-  EXCHANGE_OPINION_READER_ROLES, EXCHANGE_PROCESSING_ROLES,
+  EXCHANGE_ASSIGNEE_ROLES, EXCHANGE_COMMITTEE_ROLES, EXCHANGE_CREATE_STUDY_ROLES, EXCHANGE_OPINION_READER_ROLES,
 } from '../exchange-requests.permissions';
 import { ExchangeStatusTagComponent } from '../exchange-status-tag.component';
 import { exchangeReference } from '../exchange-request-list/exchange-request-list.component';
@@ -310,21 +309,21 @@ export class ExchangeRequestDetailComponent implements OnInit {
   protected readonly internal = SenderType.INTERNAL;
   protected readonly draftStatus = ExchangeStatus.DRAFT;
 
-  /** Vrai si le rôle change le statut et lie une étude (le comité d'éthique restreint ne fait que la messagerie). */
-  readonly canProcess = hasAnyRole(...EXCHANGE_PROCESSING_ROLES);
-  /** Vrai si le rôle peut attribuer la demande. */
-  readonly canAssign = hasAnyRole(...EXCHANGE_ASSIGN_ROLES);
+  /** Le serveur autorise à prendre en charge, changer le statut et lier une étude (faux sur un brouillon). */
+  readonly canProcess = computed(() => !!this.request()?.canProcess);
+  /** Le serveur autorise à attribuer la demande ou à la transmettre au comité. */
+  readonly canAssign = computed(() => !!this.request()?.canAssign);
   readonly assigning = signal(false);
   readonly assigneeId = signal('');
   readonly assigneeFilter = signal('');
   /** Mode du panneau : attribution générale ou transmission au comité d'éthique (filtrée sur ses rôles). */
   readonly assignMode = signal<'assign' | 'committee'>('assign');
-  /** Vrai si le rôle transmet au comité d'éthique. */
-  /** Vrai si le rôle crée une étude depuis la demande (CTC uniquement). */
-  readonly canCreateStudy = hasAnyRole(...EXCHANGE_CREATE_STUDY_ROLES);
-  readonly canForward = hasAnyRole(...EXCHANGE_FORWARD_ROLES);
+  /** « Créer l'étude » : demande traitable par l'appelant et rôle CTC. */
+  private readonly hasCtcRole = hasAnyRole(...EXCHANGE_CREATE_STUDY_ROLES);
+  readonly canCreateStudy = computed(() => this.canProcess() && this.hasCtcRole());
+  /** « Transmettre au CE » suit le droit d'attribuer. */
+  readonly canForward = this.canAssign;
   readonly canReadOpinions = hasAnyRole(...EXCHANGE_OPINION_READER_ROLES);
-  private readonly isOpinionAuthor = hasAnyRole(...EXCHANGE_OPINION_AUTHOR_ROLES);
   protected readonly verdicts = OPINION_VERDICTS;
   protected readonly opinionMax = OPINION_COMMENT_MAX;
   readonly opinions = signal<ExchangeOpinion[]>([]);
@@ -332,12 +331,8 @@ export class ExchangeRequestDetailComponent implements OnInit {
   readonly verdict = signal<OpinionVerdict | ''>('');
   readonly opinionComment = signal('');
   readonly opinionBusy = signal(false);
-  /** Le formulaire d'avis n'existe que pour le comité (ou le super administrateur) et sur une demande encore ouverte. */
-  readonly canGiveOpinion = computed(() => {
-    const r = this.request();
-    return this.isOpinionAuthor() && !!r
-      && ![ExchangeStatus.DRAFT, ExchangeStatus.ACCEPTED, ExchangeStatus.REJECTED].includes(r.status);
-  });
+  /** Le serveur autorise à rendre un avis (visibilité et statut déjà pris en compte). */
+  readonly canGiveOpinion = computed(() => !!this.request()?.canOpine);
   /** Avis valide : verdict choisi, commentaire non vide et dans la limite. */
   readonly opinionValid = computed(() => !!this.verdict() && !!this.opinionComment().trim() && this.opinionComment().length <= OPINION_COMMENT_MAX);
   readonly users = signal<AssignableUser[]>([]);
