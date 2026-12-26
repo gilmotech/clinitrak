@@ -10,9 +10,14 @@ import { ExchangeRequestsService } from '../../../core/services/exchange-request
 import { StudyService } from '../../../core/services/study.service';
 import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
 import { hasAnyRole } from '../../../core/store/auth.store';
-import { AssignableUser } from '../../../core/models/exchange.model';
+import {
+  AssignableUser, ExchangeOpinion, OPINION_COMMENT_MAX, OPINION_VERDICT_LABEL, OPINION_VERDICTS, OpinionVerdict,
+} from '../../../core/models/exchange.model';
 import { SYSTEM_ROLE_LABEL, SystemRole } from '../../../core/models/user.model';
-import { EXCHANGE_ASSIGNEE_ROLES, EXCHANGE_ASSIGN_ROLES, EXCHANGE_PROCESSING_ROLES } from '../exchange-requests.permissions';
+import {
+  EXCHANGE_ASSIGNEE_ROLES, EXCHANGE_ASSIGN_ROLES, EXCHANGE_COMMITTEE_ROLES, EXCHANGE_FORWARD_ROLES, EXCHANGE_OPINION_AUTHOR_ROLES,
+  EXCHANGE_OPINION_READER_ROLES, EXCHANGE_PROCESSING_ROLES,
+} from '../exchange-requests.permissions';
 import { ExchangeStatusTagComponent } from '../exchange-status-tag.component';
 import { exchangeReference } from '../exchange-request-list/exchange-request-list.component';
 
@@ -92,7 +97,8 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
           <dl class="tw-grid sm:tw-grid-cols-2 tw-gap-3 tw-text-sm">
             <div><dt class="tw-text-xs tw-text-gray-500">Demandeur</dt><dd>{{ r.externalUserName }}</dd></div>
             <div><dt class="tw-text-xs tw-text-gray-500">Propriétaire</dt>
-              <dd data-testid="owner">{{ r.assignedToName || 'Non attribuée' }}</dd></div>
+              <dd data-testid="owner">{{ r.assignedToName || 'Non attribuée' }}
+                @if (r.assignedByName) { <span class="tw-text-gray-500" data-testid="forwarded-by"> · Transmise par {{ r.assignedByName }}</span> }</dd></div>
             <div><dt class="tw-text-xs tw-text-gray-500">Soumise le</dt><dd>{{ r.submissionDate ? (r.submissionDate | date:'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
             <div class="sm:tw-col-span-2"><dt class="tw-text-xs tw-text-gray-500">Description</dt>
               <dd class="tw-whitespace-pre-wrap">{{ r.description || '—' }}</dd></div>
@@ -102,12 +108,18 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
         <!-- Traitement -->
         @if (canAssign() && r.status !== draftStatus) {
           <section class="tw-space-y-2" aria-label="Attribution">
-            <button type="button" (click)="toggleAssign()" [attr.aria-expanded]="assigning()"
-                    class="tw-px-3 tw-py-2 tw-rounded tw-border tw-text-sm">Attribuer à…</button>
+            <div class="tw-flex tw-gap-2">
+              <button type="button" (click)="toggleAssign('assign')" [attr.aria-expanded]="assigning() && assignMode() === 'assign'"
+                      class="tw-px-3 tw-py-2 tw-rounded tw-border tw-text-sm">Attribuer à…</button>
+              @if (canForward()) {
+                <button type="button" (click)="toggleAssign('committee')" [attr.aria-expanded]="assigning() && assignMode() === 'committee'"
+                        class="tw-px-3 tw-py-2 tw-rounded tw-border tw-text-sm">Transmettre au CE</button>
+              }
+            </div>
             @if (assigning()) {
               <div class="tw-flex tw-flex-wrap tw-items-end tw-gap-2" data-testid="assign-panel">
                 <div class="tw-space-y-1">
-                  <label for="xr-assignee-filter" class="tw-block tw-text-sm">Attribuer à</label>
+                  <label for="xr-assignee-filter" class="tw-block tw-text-sm">{{ assignMode() === 'committee' ? 'Transmettre au comité d\'éthique' : 'Attribuer à' }}</label>
                   <input id="xr-assignee-filter" type="search" placeholder="Filtrer par nom ou rôle…" [value]="assigneeFilter()"
                          (input)="assigneeFilter.set($any($event.target).value)"
                          class="tw-border tw-rounded tw-px-2 tw-py-1.5 tw-text-sm tw-w-80 dark:tw-bg-gray-900 dark:tw-text-gray-100" />
@@ -127,7 +139,7 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
                   }
                 </div>
                 <button type="button" (click)="assign()" [disabled]="!assigneeId().trim() || busy()"
-                        class="tw-px-3 tw-py-1.5 tw-rounded tw-bg-blue-600 tw-text-white tw-text-sm disabled:tw-opacity-50">Attribuer</button>
+                        class="tw-px-3 tw-py-1.5 tw-rounded tw-bg-blue-600 tw-text-white tw-text-sm disabled:tw-opacity-50">{{ assignMode() === 'committee' ? 'Transmettre' : 'Attribuer' }}</button>
               </div>
             }
           </section>
@@ -207,6 +219,41 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
           </section>
         }
 
+        <!-- Avis du comité -->
+        @if (canReadOpinions()) {
+          <section class="tw-bg-white dark:tw-bg-gray-800 tw-rounded-xl tw-border tw-border-gray-100 dark:tw-border-gray-700 tw-p-4 tw-space-y-3" aria-label="Avis du comité">
+            <h3 class="tw-text-base tw-font-semibold">Avis du comité</h3>
+            @if (opinionsError()) { <p class="tw-text-sm tw-text-red-600" role="alert">{{ opinionsError() }}</p> }
+            @if (opinions().length === 0 && !opinionsError()) { <p class="tw-text-sm tw-text-gray-500">Aucun avis rendu.</p> }
+            <ul class="tw-space-y-2" data-testid="opinions">
+              @for (o of opinions(); track o.id) {
+                <li class="tw-rounded tw-bg-gray-50 dark:tw-bg-gray-900 tw-p-2 tw-text-sm">
+                  <p class="tw-text-xs tw-text-gray-500">{{ o.authorName }} · {{ o.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+                  <p><span class="tw-font-semibold">{{ verdictLabel(o.verdict) }}</span></p>
+                  <p class="tw-whitespace-pre-wrap">{{ o.comment }}</p>
+                </li>
+              }
+            </ul>
+            @if (canGiveOpinion()) {
+              <form class="tw-space-y-2" data-testid="opinion-form" (submit)="$event.preventDefault(); submitOpinion()">
+                <h4 class="tw-text-sm tw-font-semibold">Rendre un avis</h4>
+                <label for="xr-verdict" class="tw-block tw-text-sm">Verdict</label>
+                <select id="xr-verdict" [value]="verdict()" (change)="verdict.set($any($event.target).value)"
+                        class="tw-border tw-rounded tw-px-2 tw-py-1.5 tw-text-sm dark:tw-bg-gray-900 dark:tw-text-gray-100">
+                  <option value="">— Choisir —</option>
+                  @for (v of verdicts; track v) { <option [value]="v">{{ verdictLabel(v) }}</option> }
+                </select>
+                <label for="xr-opinion" class="tw-block tw-text-sm">Commentaire (obligatoire)</label>
+                <textarea id="xr-opinion" rows="4" [attr.maxlength]="opinionMax" [value]="opinionComment()"
+                          (input)="opinionComment.set($any($event.target).value)"
+                          class="tw-w-full tw-border tw-rounded tw-p-2 tw-text-sm dark:tw-bg-gray-900 dark:tw-text-gray-100"></textarea>
+                <button type="submit" [disabled]="!opinionValid() || opinionBusy()"
+                        class="tw-px-3 tw-py-1.5 tw-rounded tw-bg-blue-600 tw-text-white tw-text-sm disabled:tw-opacity-50">Rendre l'avis</button>
+              </form>
+            }
+          </section>
+        }
+
         <!-- Documents -->
         <section class="tw-bg-white dark:tw-bg-gray-800 tw-rounded-xl tw-border tw-border-gray-100 dark:tw-border-gray-700 tw-p-4" aria-label="Documents">
           <h3 class="tw-text-base tw-font-semibold tw-mb-2">Documents</h3>
@@ -270,13 +317,35 @@ export class ExchangeRequestDetailComponent implements OnInit {
   readonly assigning = signal(false);
   readonly assigneeId = signal('');
   readonly assigneeFilter = signal('');
+  /** Mode du panneau : attribution générale ou transmission au comité d'éthique (filtrée sur ses rôles). */
+  readonly assignMode = signal<'assign' | 'committee'>('assign');
+  /** Vrai si le rôle transmet au comité d'éthique. */
+  readonly canForward = hasAnyRole(...EXCHANGE_FORWARD_ROLES);
+  readonly canReadOpinions = hasAnyRole(...EXCHANGE_OPINION_READER_ROLES);
+  private readonly isOpinionAuthor = hasAnyRole(...EXCHANGE_OPINION_AUTHOR_ROLES);
+  protected readonly verdicts = OPINION_VERDICTS;
+  protected readonly opinionMax = OPINION_COMMENT_MAX;
+  readonly opinions = signal<ExchangeOpinion[]>([]);
+  readonly opinionsError = signal<string | null>(null);
+  readonly verdict = signal<OpinionVerdict | ''>('');
+  readonly opinionComment = signal('');
+  readonly opinionBusy = signal(false);
+  /** Le formulaire d'avis n'existe que pour le comité (ou le super administrateur) et sur une demande encore ouverte. */
+  readonly canGiveOpinion = computed(() => {
+    const r = this.request();
+    return this.isOpinionAuthor() && !!r
+      && ![ExchangeStatus.DRAFT, ExchangeStatus.ACCEPTED, ExchangeStatus.REJECTED].includes(r.status);
+  });
+  /** Avis valide : verdict choisi, commentaire non vide et dans la limite. */
+  readonly opinionValid = computed(() => !!this.verdict() && !!this.opinionComment().trim() && this.opinionComment().length <= OPINION_COMMENT_MAX);
   readonly users = signal<AssignableUser[]>([]);
   readonly usersLoading = signal(false);
   readonly usersError = signal<string | null>(null);
   /** Utilisateurs proposés : personnel pertinent (jamais le super administrateur), filtrés par le texte saisi. */
   readonly filteredUsers = computed(() => {
     const q = this.assigneeFilter().trim().toLowerCase();
-    return this.users().filter(u => EXCHANGE_ASSIGNEE_ROLES.includes(u.role as SystemRole)
+    const allowed = this.assignMode() === 'committee' ? EXCHANGE_COMMITTEE_ROLES : EXCHANGE_ASSIGNEE_ROLES;
+    return this.users().filter(u => allowed.includes(u.role as SystemRole)
       && (!q || (u.displayName + ' ' + this.roleLabel(u.role)).toLowerCase().includes(q)));
   });
 
@@ -322,11 +391,40 @@ export class ExchangeRequestDetailComponent implements OnInit {
     this.loading.set(true);
     this.loadError.set(null);
     this.api.get(this.id()).subscribe({
-      next: r => { this.request.set(r); this.loading.set(false); this.loadMessages(); },
+      next: r => { this.request.set(r); this.loading.set(false); this.loadMessages(); this.loadOpinions(); },
       error: e => {
         this.loading.set(false);
         this.loadError.set(e?.status === 404 ? 'Demande introuvable.' : 'Impossible de charger la demande.');
       },
+    });
+  }
+
+  /** Charge les avis du comité (rôles autorisés seulement ; un refus 403/404 est affiché sans bloquer l'écran). */
+  loadOpinions(): void {
+    if (!this.canReadOpinions()) { return; }
+    this.opinionsError.set(null);
+    this.api.opinions(this.id()).subscribe({
+      next: o => this.opinions.set(o),
+      error: () => this.opinionsError.set('Impossible de charger les avis du comité.'),
+    });
+  }
+
+  /** @param v verdict @returns son libellé français */
+  verdictLabel(v: OpinionVerdict): string { return OPINION_VERDICT_LABEL[v] ?? v; }
+
+  /** Enregistre l'avis saisi puis l'ajoute à l'historique et rafraîchit la demande (compteurs). */
+  submitOpinion(): void {
+    if (!this.opinionValid() || this.opinionBusy()) { return; }
+    this.opinionBusy.set(true);
+    this.actionError.set(null);
+    this.api.postOpinion(this.id(), this.verdict() as OpinionVerdict, this.opinionComment().trim()).subscribe({
+      next: o => {
+        this.opinionBusy.set(false);
+        this.opinions.update(all => [...all, o]);
+        this.verdict.set(''); this.opinionComment.set('');
+        this.notice.set('Avis enregistré.');
+      },
+      error: e => { this.opinionBusy.set(false); this.actionError.set('Avis non enregistré : ' + this.reason(e)); },
     });
   }
 
@@ -400,8 +498,11 @@ export class ExchangeRequestDetailComponent implements OnInit {
   roleLabel(role: string): string { return SYSTEM_ROLE_LABEL[role as SystemRole] ?? role; }
 
   /** Ouvre ou ferme le panneau d'attribution ; charge la liste à la première ouverture. */
-  toggleAssign(): void {
-    this.assigning.set(!this.assigning());
+  toggleAssign(mode: 'assign' | 'committee' = 'assign'): void {
+    const same = this.assigning() && this.assignMode() === mode;
+    this.assignMode.set(mode);
+    this.assigneeId.set('');
+    this.assigning.set(!same);
     if (this.assigning() && this.users().length === 0) { this.loadAssignable(); }
   }
 
@@ -424,7 +525,7 @@ export class ExchangeRequestDetailComponent implements OnInit {
     this.api.assign(this.id(), userId).subscribe({
       next: r => {
         this.busy.set(false); this.request.set(r); this.assigning.set(false); this.assigneeId.set('');
-        this.notice.set('Demande attribuée à ' + (r.assignedToName ?? 'l’utilisateur') + '.');
+        this.notice.set((this.assignMode() === 'committee' ? 'Demande transmise à ' : 'Demande attribuée à ') + (r.assignedToName ?? 'l’utilisateur') + '.');
       },
       error: e => {
         this.busy.set(false);

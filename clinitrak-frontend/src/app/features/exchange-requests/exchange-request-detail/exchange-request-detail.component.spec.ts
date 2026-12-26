@@ -26,8 +26,10 @@ describe('ExchangeRequestDetailComponent', () => {
   afterEach(() => clearAuthState());
 
   function create(r: ExchangeRequest, messages: ExchangeMessage[] = []) {
-    const api = jasmine.createSpyObj<ExchangeRequestsService>('ExchangeRequestsService', ['get', 'messages', 'updateStatus', 'sendMessage', 'linkStudy', 'assign', 'assignableUsers']);
+    const api = jasmine.createSpyObj<ExchangeRequestsService>('ExchangeRequestsService', ['get', 'messages', 'updateStatus', 'sendMessage', 'linkStudy', 'assign', 'assignableUsers', 'opinions', 'postOpinion']);
     api.get.and.returnValue(of(r));
+    api.opinions.and.returnValue(of([{ id: 'o1', authorName: 'Dr Éthique', verdict: 'COMPLEMENT_REQUIRED', comment: 'Pièces manquantes', createdAt: '2026-02-01T10:00:00' }]));
+    api.postOpinion.and.callFake((_id, verdict, comment) => of({ id: 'o2', authorName: 'Moi', verdict, comment, createdAt: '2026-02-02T10:00:00' }));
     api.assignableUsers.and.returnValue(of([
       { id: 'u1', displayName: 'Marie Coordinatrice', role: 'ROLE_CTC_COORDINATOR' },
       { id: 'u2', displayName: 'Root', role: 'ROLE_SUPER_ADMIN' },
@@ -210,5 +212,56 @@ describe('ExchangeRequestDetailComponent', () => {
     c.toggleAssign();
     f.detectChanges();
     expect(el.querySelector('[data-testid="assign-panel"]')?.textContent).toContain('Impossible de charger les utilisateurs');
+  });
+
+  it('CTC_MANAGER lit les avis (libellés français) mais n\'a pas le formulaire', () => {
+    const { el } = create(request());
+    expect(el.querySelector('[data-testid="opinions"]')?.textContent).toContain('Complément requis');
+    expect(el.querySelector('[data-testid="opinions"]')?.textContent).toContain('Pièces manquantes');
+    expect(el.querySelector('[data-testid="opinion-form"]')).toBeNull();
+  });
+
+  it('le comité rend un avis : commentaire obligatoire, puis l\'avis rejoint l\'historique', () => {
+    login('ROLE_CE_SECRETARY');
+    const { c, api, el } = create(request({ status: ExchangeStatus.UNDER_REVIEW }));
+    expect(el.querySelector('[data-testid="opinion-form"]')).not.toBeNull();
+    c.verdict.set('FAVORABLE');
+    expect(c.opinionValid()).toBeFalse();
+    c.opinionComment.set('  Avis favorable  ');
+    expect(c.opinionValid()).toBeTrue();
+    c.submitOpinion();
+    expect(api.postOpinion).toHaveBeenCalledWith('r1', 'FAVORABLE', 'Avis favorable');
+    expect(c.opinions().length).toBe(2);
+    expect(c.opinionComment()).toBe('');
+  });
+
+  it('pas de formulaire d\'avis sur une demande acceptée, rejetée ou brouillon', () => {
+    login('ROLE_CE_SECRETARY');
+    for (const s of [ExchangeStatus.ACCEPTED, ExchangeStatus.REJECTED, ExchangeStatus.DRAFT]) {
+      expect(create(request({ status: s })).c.canGiveOpinion()).toBeFalse();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('refuse un commentaire de plus de 4000 caractères', () => {
+    login('ROLE_CE_SECRETARY');
+    const { c } = create(request({ status: ExchangeStatus.UNDER_REVIEW }));
+    c.verdict.set('FAVORABLE');
+    c.opinionComment.set('x'.repeat(4001));
+    expect(c.opinionValid()).toBeFalse();
+  });
+
+  it('« Transmettre au CE » ne propose que le comité et affiche « Transmise par »', () => {
+    const { c, el, f } = create(request({ assignedToName: 'Marie', assignedByName: 'Jean Manager' }));
+    expect(el.textContent).toContain('Transmise par Jean Manager');
+    c.toggleAssign('committee');
+    f.detectChanges();
+    expect(c.filteredUsers().map(u => u.id)).toEqual(['u3']);
+    expect(el.textContent).toContain('Transmettre au CE');
+  });
+
+  it('un membre du comité ne voit pas « Transmettre au CE »', () => {
+    login('ROLE_CE_SECRETARY');
+    expect(create(request()).el.textContent).not.toContain('Transmettre au CE');
   });
 });

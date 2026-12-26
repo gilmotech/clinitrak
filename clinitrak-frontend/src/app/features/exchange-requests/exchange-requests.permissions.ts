@@ -22,3 +22,17 @@ export const EXCHANGE_ASSIGN_ROLES: SystemRole[] = [SystemRole.CTC_MANAGER, Syst
 export const EXCHANGE_ASSIGNEE_ROLES: SystemRole[] = [
   SystemRole.CTC_COORDINATOR, SystemRole.CTC_MANAGER, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR,
 ];
+
+/** Rôles du comité d'éthique : destinataires d'une transmission et auteurs d'avis (avec SUPER_ADMIN pour les avis). */
+export const EXCHANGE_COMMITTEE_ROLES: SystemRole[] = [SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR];
+
+/** Rôles qui rendent un avis officiel. */
+export const EXCHANGE_OPINION_AUTHOR_ROLES: SystemRole[] = [SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR, SystemRole.SUPER_ADMIN];
+
+/** Rôles qui lisent les avis. */
+export const EXCHANGE_OPINION_READER_ROLES: SystemRole[] = [
+  SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.SUPER_ADMIN, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR,
+];
+
+/** Rôles qui transmettent une demande au comité d'éthique. */
+export const EXCHANGE_FORWARD_ROLES: SystemRole[] = [SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR];

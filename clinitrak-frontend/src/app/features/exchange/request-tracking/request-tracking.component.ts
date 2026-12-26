@@ -155,6 +155,12 @@ interface StatusTimelineEntry {
                   </p>
                 }
 
+                @if (selectedRequest()!.committeeOpinionReceived) {
+                  <p class="tw-text-sm tw-mb-4 tw-text-green-700" data-testid="opinion-received">
+                    <i class="pi pi-check-circle"></i> Le comité d'éthique a rendu son avis
+                  </p>
+                }
+
                 <app-request-custom-fields [requestId]="selectedRequest()!.id" [status]="selectedRequest()!.status" />
 
                 <!-- Timeline statuts -->

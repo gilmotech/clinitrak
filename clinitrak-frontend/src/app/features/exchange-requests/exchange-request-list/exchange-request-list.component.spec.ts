@@ -75,4 +75,11 @@ describe('ExchangeRequestListComponent', () => {
     expect(c.filtered().map(r => r.title)).toEqual(['Titre 1']);
     expect(c.hasFilter()).toBeTrue();
   });
+
+  it('colonne « Avis » : dernier verdict en français et nombre d\'avis', () => {
+    const { el } = create([req(1, { latestOpinionVerdict: 'UNFAVORABLE', opinionsCount: 2 }), req(2)]);
+    const cells = Array.from(el.querySelectorAll('[data-testid="opinion-cell"]')).map(c => c.textContent?.trim().replace(/\s+/g, ' '));
+    expect(cells).toContain('Défavorable (2)');
+    expect(cells).toContain('—');
+  });
 });

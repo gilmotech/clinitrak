@@ -46,4 +46,15 @@ describe('RequestTrackingComponent (portail) : interlocuteur', () => {
   it('n\'affiche rien sans interlocuteur', () => {
     expect(create(request()).querySelector('[data-testid="contact"]')).toBeNull();
   });
+
+  it('annonce l\'avis du comité sans jamais montrer verdict ni texte', () => {
+    const el = create(request({ committeeOpinionReceived: true, latestOpinionVerdict: 'UNFAVORABLE', opinionsCount: 1 }));
+    expect(el.querySelector('[data-testid="opinion-received"]')?.textContent).toContain('Le comité d\'éthique a rendu son avis');
+    expect(el.textContent).not.toContain('Défavorable');
+    expect(el.textContent).not.toContain('UNFAVORABLE');
+  });
+
+  it('n\'annonce rien tant que le comité n\'a pas rendu d\'avis', () => {
+    expect(create(request()).querySelector('[data-testid="opinion-received"]')).toBeNull();
+  });
 });

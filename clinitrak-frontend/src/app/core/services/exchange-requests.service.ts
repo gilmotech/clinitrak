@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '@env/environment';
 import { Observable, map, throwError } from 'rxjs';
-import { AssignableUser, ExchangeMessage, ExchangeRequest, ExchangeStatus } from '../models/exchange.model';
+import { AssignableUser, ExchangeMessage, ExchangeOpinion, OpinionVerdict, ExchangeRequest, ExchangeStatus } from '../models/exchange.model';
 
 /**
  * Accès du personnel (CE, CTC) aux demandes d'échange déposées par les sponsors, via le gateway
@@ -78,6 +78,28 @@ export class ExchangeRequestsService {
    */
   assign(id: string, userId: string): Observable<ExchangeRequest> {
     return this.http.put<ExchangeRequest>(`${environment.apiBaseUrl}/v1/exchange/requests/${id}/assignee`, { userId });
+  }
+
+  /**
+   * Avis officiels du comité sur une demande, chronologiques (403 pour un rôle non concerné, 404 pour un comité non concerné).
+   *
+   * @param id demande
+   * @returns les avis
+   */
+  opinions(id: string): Observable<ExchangeOpinion[]> {
+    return this.http.get<ExchangeOpinion[]>(`${environment.apiBaseUrl}/v1/exchange/requests/${id}/opinions`);
+  }
+
+  /**
+   * Rend un avis officiel (comité d'éthique ou super administrateur ; 409 sur brouillon, acceptée ou rejetée).
+   *
+   * @param id demande
+   * @param verdict verdict
+   * @param comment commentaire obligatoire (4000 caractères au plus)
+   * @returns l'avis créé
+   */
+  postOpinion(id: string, verdict: OpinionVerdict, comment: string): Observable<ExchangeOpinion> {
+    return this.http.post<ExchangeOpinion>(`${environment.apiBaseUrl}/v1/exchange/requests/${id}/opinions`, { verdict, comment });
   }
 
   /** @param id demande @returns le fil de messages, chronologique */

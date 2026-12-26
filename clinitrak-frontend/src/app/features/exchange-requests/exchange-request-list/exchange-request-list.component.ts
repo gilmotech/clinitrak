@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  EXCHANGE_STATUS_LABELS, ExchangeRequest, ExchangeRequestType, ExchangeStatus, REQUEST_TYPE_OPTIONS, TARGET_MODULE_OPTIONS, TargetModule,
+  EXCHANGE_STATUS_LABELS, ExchangeRequest, OPINION_VERDICT_LABEL, OpinionVerdict, ExchangeRequestType, ExchangeStatus, REQUEST_TYPE_OPTIONS, TARGET_MODULE_OPTIONS, TargetModule,
 } from '../../../core/models/exchange.model';
 import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
 import { currentUser } from '../../../core/store/auth.store';
@@ -113,6 +113,7 @@ export function exchangeReference(id: string): string {
                   <th scope="col" class="tw-p-3">Demandeur</th>
                   <th scope="col" class="tw-p-3">Cible</th>
                   <th scope="col" class="tw-p-3">Propriétaire</th>
+                  <th scope="col" class="tw-p-3">Avis</th>
                   <th scope="col" class="tw-p-3">Statut</th>
                   <th scope="col" class="tw-p-3">Soumise le</th>
                   <th scope="col" class="tw-p-3">Étude liée</th>
@@ -129,6 +130,12 @@ export function exchangeReference(id: string): string {
                     <td class="tw-p-3">{{ r.externalUserName }}</td>
                     <td class="tw-p-3">{{ r.targetModule }}</td>
                     <td class="tw-p-3">{{ r.assignedToName || '—' }}</td>
+                    <td class="tw-p-3" data-testid="opinion-cell">
+                      @if (r.latestOpinionVerdict) {
+                        <span class="tw-inline-flex tw-items-center tw-gap-1 tw-px-2 tw-py-0.5 tw-rounded-full tw-text-xs tw-bg-gray-100 dark:tw-bg-gray-700">
+                          {{ verdictLabel(r.latestOpinionVerdict) }} ({{ r.opinionsCount ?? 1 }})</span>
+                      } @else { — }
+                    </td>
                     <td class="tw-p-3"><app-exchange-status-tag [status]="r.status" /></td>
                     <td class="tw-p-3">{{ r.submissionDate ? (r.submissionDate | date:'dd/MM/yyyy') : '—' }}</td>
                     <td class="tw-p-3">
@@ -161,6 +168,9 @@ export class ExchangeRequestListComponent implements OnInit {
   protected readonly typeOptions = REQUEST_TYPE_OPTIONS;
   protected readonly moduleOptions = TARGET_MODULE_OPTIONS;
   protected readonly reference = exchangeReference;
+
+  /** @param v verdict @returns son libellé français */
+  protected verdictLabel(v: OpinionVerdict): string { return OPINION_VERDICT_LABEL[v]; }
 
   /** Demandes chargées (hors brouillons). */
   readonly requests = signal<ExchangeRequest[]>([]);

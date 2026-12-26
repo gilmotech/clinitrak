@@ -71,9 +71,44 @@ export interface ExchangeRequest {
   assignedTo?: string | null;
   /** Nom du propriétaire au moment de l'attribution (instantané). */
   assignedToName?: string | null;
+  /** Destination de la demande (contrat de destination à venir : valeur opaque ici). */
+  destination?: string | null;
+  /** Auteur de l'attribution (vue du personnel). */
+  assignedBy?: string | null;
+  assignedByName?: string | null;
+  /** Dernier avis officiel du comité d'éthique (vue du personnel seulement ; jamais dans la vue externe). */
+  latestOpinionVerdict?: OpinionVerdict | null;
+  opinionsCount?: number;
+  /** Vrai si le comité a rendu un avis (seule information visible du demandeur, sans verdict ni texte). */
+  committeeOpinionReceived?: boolean;
   documents: ExchangeDocument[];
   /** Champs configurables visibles pour le rôle externe de l'appelant (clé du champ → valeur). */
   customFields?: Record<string, unknown>;
+  createdAt: string;
+}
+
+/** Verdict d'un avis officiel du comité d'éthique. */
+export type OpinionVerdict = 'FAVORABLE' | 'UNFAVORABLE' | 'COMPLEMENT_REQUIRED';
+
+/** Libellés français des verdicts. */
+export const OPINION_VERDICT_LABEL: Record<OpinionVerdict, string> = {
+  FAVORABLE: 'Favorable',
+  UNFAVORABLE: 'Défavorable',
+  COMPLEMENT_REQUIRED: 'Complément requis',
+};
+
+/** Verdicts proposés dans le formulaire, dans l'ordre d'affichage. */
+export const OPINION_VERDICTS: OpinionVerdict[] = ['FAVORABLE', 'UNFAVORABLE', 'COMPLEMENT_REQUIRED'];
+
+/** Longueur maximale du commentaire d'un avis. */
+export const OPINION_COMMENT_MAX = 4000;
+
+/** Avis officiel rendu par le comité d'éthique sur une demande. */
+export interface ExchangeOpinion {
+  id: string;
+  authorName: string;
+  verdict: OpinionVerdict;
+  comment: string;
   createdAt: string;
 }
 
