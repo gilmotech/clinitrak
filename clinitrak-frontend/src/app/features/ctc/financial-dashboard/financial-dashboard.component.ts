@@ -15,6 +15,8 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { CtcService } from '../../../core/services/ctc.service';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { SystemRole } from '../../../core/models/user.model';
 import {
   CONTRACT_STATUS_SEVERITY,
   CONTRACT_TYPE_OPTIONS,
@@ -213,6 +215,16 @@ const CURRENCY_OPTIONS = [
                     [disabled]="contract.status !== 'DRAFT' && contract.status !== 'ACTIVE' || (contract.status === 'ACTIVE' && !contract.installments?.length)"
                     (onClick)="openPlan(contract)"
                   />
+                  @if (canActivate() && contract.status === 'DRAFT') {
+                    <p-button
+                      label="Activer"
+                      icon="pi pi-check-circle"
+                      severity="success"
+                      [text]="true"
+                      size="small"
+                      (onClick)="askActivate(contract)"
+                    />
+                  }
                 </td>
               </tr>
             </ng-template>
@@ -220,6 +232,27 @@ const CURRENCY_OPTIONS = [
         </div>
 
       }
+
+      <!-- Dialog : confirmation d'activation du contrat -->
+      <p-dialog
+        header="Activer le contrat"
+        [visible]="activateTarget() !== null"
+        (visibleChange)="$event || cancelActivate()"
+        [modal]="true"
+        [style]="{ width: '480px' }"
+        [draggable]="false"
+      >
+        <p class="tw-text-sm tw-text-gray-700">
+          Activer ce contrat ? Le plan de facturation ne sera plus modifiable que par avenant, et les échéances pourront être facturées.
+        </p>
+        @if (activateError(); as err) {
+          <p class="tw-text-sm tw-text-red-600 tw-mt-3" role="alert">{{ err }}</p>
+        }
+        <div class="tw-flex tw-justify-end tw-gap-2 tw-mt-4">
+          <p-button label="Annuler" severity="secondary" (onClick)="cancelActivate()" />
+          <p-button label="Confirmer l'activation" icon="pi pi-check" [loading]="isActivating()" (onClick)="confirmActivate()" />
+        </div>
+      </p-dialog>
 
       <!-- Dialog : plan de facturation -->
       <p-dialog
@@ -431,6 +464,16 @@ export class FinancialDashboardComponent implements OnInit {
 
   /** Indicateur de soumission. */
   protected readonly isSubmitting = signal(false);
+
+  /** Vrai si le rôle peut activer un contrat (le serveur reste juge). */
+  protected readonly canActivate = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COFI, SystemRole.CTC_COORDINATOR);
+
+  /** Contrat en attente de confirmation d'activation. */
+  protected readonly activateTarget = signal<FinancialContract | null>(null);
+  /** Activation en cours. */
+  protected readonly isActivating = signal(false);
+  /** Détail de l'erreur ProblemDetail renvoyée par le serveur. */
+  protected readonly activateError = signal<string | null>(null);
 
   /** Visibilité du dialog de création. */
   protected showCreateDialog = false;
@@ -648,6 +691,43 @@ export class FinancialDashboardComponent implements OnInit {
       error: (e: HttpErrorResponse) => {
         this.isSubmitting.set(false);
         this.planError.set(e.error?.detail ?? 'Enregistrement impossible');
+      },
+    });
+  }
+
+  /**
+   * Ouvre la confirmation d'activation d'un contrat en brouillon.
+   *
+   * @param contract contrat à activer
+   */
+  protected askActivate(contract: FinancialContract): void {
+    this.activateError.set(null);
+    this.activateTarget.set(contract);
+  }
+
+  /** Abandonne l'activation. */
+  protected cancelActivate(): void {
+    this.activateTarget.set(null);
+    this.activateError.set(null);
+  }
+
+  /**
+   * Passe le contrat au statut ACTIVE ; en cas d'échec affiche le détail du ProblemDetail.
+   */
+  protected confirmActivate(): void {
+    const contract = this.activateTarget();
+    if (!contract) return;
+    this.isActivating.set(true);
+    this.activateError.set(null);
+    this.ctcService.updateFinancialContractStatus(contract.id, ContractStatus.ACTIVE).subscribe({
+      next: updated => {
+        this.contracts.update(list => list.map(c => (c.id === updated.id ? updated : c)));
+        this.isActivating.set(false);
+        this.activateTarget.set(null);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.isActivating.set(false);
+        this.activateError.set(e.error?.detail ?? e.error?.title ?? 'Activation impossible');
       },
     });
   }

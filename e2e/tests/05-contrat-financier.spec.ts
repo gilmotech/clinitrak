@@ -96,18 +96,20 @@ test.describe('C2 — Dossier promoteur et contrat financier', () => {
     });
   });
 
-  test('C2.4 · activation du contrat (aucun bouton : API), puis avenant au plan', async ({ page }, testInfo) => {
+  test('C2.4 · activation du contrat par le bouton « Activer », puis avenant au plan', async ({ page }, testInfo) => {
     const contract = need(loadState().contract?.customer ? loadState().contract : undefined, 'le contrat avec son plan', `${PRODUCER} (C2.3)`);
 
-    await test.step('Activer le contrat par l\'API (PATCH /ctc/financial-contracts/{id}/status) : pas de bouton dans l\'écran', async () => {
-      testInfo.annotations.push({ type: 'lacune UI', description: "Le frontend n'a aucun bouton « Activer » du contrat financier ; activation par l'API." });
-      const active = await api().setContractStatus('CTC_MANAGER', contract.id, 'ACTIVE');
-      expect(active.status).toBe('ACTIVE');
+    await test.step('Activer le contrat depuis le tableau (bouton « Activer » avec confirmation)', async () => {
+      await loginAs(page, 'CTC_MANAGER');
+      await openAs(page, 'CTC_MANAGER', '/ctc/financials');
+      const row = await rowAcrossPages(page, contract.studyId.slice(0, 8));
+      await row.getByRole('button', { name: 'Activer' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Activer le contrat' });
+      await dialog.getByRole('button', { name: /Confirmer l.activation/ }).click();
+      await expect(dialog).toBeHidden();
     });
 
     await test.step('Le tableau affiche « Actif » et propose « Avenant »', async () => {
-      await loginAs(page, 'CTC_MANAGER');
-      await openAs(page, 'CTC_MANAGER', '/ctc/financials');
       const row = await rowAcrossPages(page, contract.studyId.slice(0, 8));
       await expect(row).toContainText('Actif');
       await row.getByRole('button', { name: 'Avenant' }).click();

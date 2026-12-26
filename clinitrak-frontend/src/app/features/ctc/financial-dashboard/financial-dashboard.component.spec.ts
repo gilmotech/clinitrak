@@ -17,7 +17,7 @@ describe('FinancialDashboardComponent — plan de facturation', () => {
 
   beforeAll(() => registerAppLocales());
   beforeEach(() => {
-    ctc = jasmine.createSpyObj('CtcService', ['getFinancialContracts', 'createFinancialContract', 'setBillingPlan', 'amendBillingPlan']);
+    ctc = jasmine.createSpyObj('CtcService', ['getFinancialContracts', 'createFinancialContract', 'setBillingPlan', 'amendBillingPlan', 'updateFinancialContractStatus']);
     ctc.getFinancialContracts.and.returnValue(of([]));
     TestBed.configureTestingModule({ imports: [FinancialDashboardComponent], providers: [{ provide: CtcService, useValue: ctc }] });
     c = TestBed.createComponent(FinancialDashboardComponent).componentInstance;
@@ -117,5 +117,27 @@ describe('FinancialDashboardComponent — plan de facturation', () => {
     c.openPlan(contract({ status: ContractStatus.ACTIVE }));
     expect(c.planAmend()).toBeFalse();
     expect(c.planEditable()).toBeFalse();
+  });
+
+  it('active un contrat en brouillon après confirmation et met la liste à jour', () => {
+    c.contracts.set([contract()]);
+    c.askActivate(contract());
+    expect(c.activateTarget()).not.toBeNull();
+    ctc.updateFinancialContractStatus.and.returnValue(of(contract({ status: ContractStatus.ACTIVE, statusLabel: 'Actif' })));
+    c.confirmActivate();
+    expect(ctc.updateFinancialContractStatus).toHaveBeenCalledWith('c1', ContractStatus.ACTIVE);
+    expect(c.contracts()[0].status).toBe(ContractStatus.ACTIVE);
+    expect(c.activateTarget()).toBeNull();
+  });
+
+  it("affiche le détail du ProblemDetail quand l'activation échoue", () => {
+    c.askActivate(contract());
+    ctc.updateFinancialContractStatus.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'Contrat au statut final' } })));
+    c.confirmActivate();
+    expect(c.activateError()).toBe('Contrat au statut final');
+    expect(c.activateTarget()).not.toBeNull();
+    c.cancelActivate();
+    expect(c.activateTarget()).toBeNull();
   });
 });

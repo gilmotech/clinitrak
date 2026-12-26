@@ -6,6 +6,7 @@ import {
   CTCDashboard,
   BillingPlanRequest,
   PlanAmendmentRequest,
+  ContractStatus,
   FinancialContract,
   MonitoringVisit,
   Priority,
@@ -170,6 +171,18 @@ export class CtcService {
    */
   amendBillingPlan(id: string, plan: PlanAmendmentRequest): Observable<FinancialContract> {
     return this.http.put<FinancialContract>(`${this.API}/financial-contracts/${id}/billing-plan/amendment`, plan);
+  }
+
+  /**
+   * Change le statut d'un contrat financier (PATCH /financial-contracts/{id}/status).
+   * Les erreurs métier (409 statut final, 403) reviennent en ProblemDetail.
+   *
+   * @param id contrat
+   * @param status nouveau statut
+   * @returns contrat mis à jour
+   */
+  updateFinancialContractStatus(id: string, status: ContractStatus): Observable<FinancialContract> {
+    return this.http.patch<FinancialContract>(`${this.API}/financial-contracts/${id}/status`, { status });
   }
 
   // ─────────────────────────────────────────────────────────────
