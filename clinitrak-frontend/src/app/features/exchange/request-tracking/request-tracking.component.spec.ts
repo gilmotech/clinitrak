@@ -57,4 +57,8 @@ describe('RequestTrackingComponent (portail) : interlocuteur', () => {
   it('n\'annonce rien tant que le comité n\'a pas rendu d\'avis', () => {
     expect(create(request()).querySelector('[data-testid="opinion-received"]')).toBeNull();
   });
+
+  it('affiche le libellé de l\'entité contactée', () => {
+    expect(create(request({ destination: 'PHARMACY', destinationLabel: 'Pharmacie' })).querySelector('[data-testid="destination"]')?.textContent).toBe('Pharmacie');
+  });
 });

@@ -224,6 +224,16 @@ export class SidebarComponent {
       ],
     },
     {
+      label: 'Entités d\'échange',
+      icon: 'pi pi-share-alt',
+      route: '/admin/exchange-destinations',
+      module: ModuleCode.EXCHANGE,
+      roles: [
+        SystemRole.ADMIN_TENANT,
+        SystemRole.SUPER_ADMIN,
+      ],
+    },
+    {
       label: 'Administration',
       icon: 'pi pi-cog',
       route: '/admin',

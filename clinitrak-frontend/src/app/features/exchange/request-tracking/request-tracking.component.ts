@@ -82,7 +82,7 @@ interface StatusTimelineEntry {
                   <ng-template pTemplate="header">
                     <tr>
                       <th class="tw-text-left">Titre</th>
-                      <th class="tw-text-left">Module</th>
+                      <th class="tw-text-left">Entité</th>
                       <th class="tw-text-left">Type</th>
                       <th class="tw-text-left">Statut</th>
                       <th class="tw-text-left">Date</th>
@@ -92,7 +92,7 @@ interface StatusTimelineEntry {
                   <ng-template pTemplate="body" let-req>
                     <tr [pSelectableRow]="req" [class.tw-bg-blue-50]="selectedRequest()?.id === req.id" class="tw-cursor-pointer">
                       <td class="tw-font-medium tw-text-gray-800 tw-max-w-xs tw-truncate">{{ req.title }}</td>
-                      <td class="tw-text-gray-600">{{ req.targetModuleLabel }}</td>
+                      <td class="tw-text-gray-600">{{ req.destinationLabel || req.targetModuleLabel }}</td>
                       <td class="tw-text-gray-600">{{ req.requestTypeLabel }}</td>
                       <td>
                         <p-tag
@@ -135,8 +135,8 @@ interface StatusTimelineEntry {
                 <!-- Infos -->
                 <div class="tw-text-sm tw-space-y-2 tw-mb-4">
                   <div class="tw-flex tw-justify-between">
-                    <span class="tw-text-gray-500">Module :</span>
-                    <span class="tw-font-medium">{{ selectedRequest()!.targetModuleLabel }}</span>
+                    <span class="tw-text-gray-500">Entité :</span>
+                    <span class="tw-font-medium" data-testid="destination">{{ selectedRequest()!.destinationLabel || selectedRequest()!.targetModuleLabel }}</span>
                   </div>
                   <div class="tw-flex tw-justify-between">
                     <span class="tw-text-gray-500">Type :</span>

@@ -71,8 +71,9 @@ export interface ExchangeRequest {
   assignedTo?: string | null;
   /** Nom du propriétaire au moment de l'attribution (instantané). */
   assignedToName?: string | null;
-  /** Destination de la demande (contrat de destination à venir : valeur opaque ici). */
+  /** Entité destinataire (code) et son libellé, non modifiables. */
   destination?: string | null;
+  destinationLabel?: string | null;
   /** Auteur de l'attribution (vue du personnel). */
   assignedBy?: string | null;
   assignedByName?: string | null;
@@ -86,6 +87,48 @@ export interface ExchangeRequest {
   customFields?: Record<string, unknown>;
   createdAt: string;
 }
+
+/** Entité à contacter proposée par le portail (GET /exchange/destinations). */
+export interface ExchangeDestination {
+  code: string;
+  label: string;
+  description?: string | null;
+}
+
+/** Code de l'entité par défaut (CTC) et du comité d'éthique. */
+export const DESTINATION_CTC = 'CTC';
+export const DESTINATION_ETHICS_COMMITTEE = 'ETHICS_COMMITTEE';
+
+/**
+ * Module cible attendu par l'API pour une entité : 'CE' pour le comité d'éthique, sinon 'CTC'.
+ *
+ * @param destinationCode code de l'entité
+ * @returns la valeur de `targetModule`
+ */
+export function targetModuleForDestination(destinationCode: string): TargetModule {
+  return destinationCode === DESTINATION_ETHICS_COMMITTEE ? TargetModule.CE : TargetModule.CTC;
+}
+
+/** Entité configurable vue par l'administration. */
+export interface ExchangeDestinationAdmin extends ExchangeDestination {
+  id: string;
+  recipientRoles: string[];
+  active: boolean;
+  sortOrder: number;
+}
+
+/** Corps de création d'une entité (le code est immuable ensuite). */
+export interface ExchangeDestinationCreate {
+  code: string;
+  label: string;
+  description?: string;
+  recipientRoles: string[];
+  sortOrder?: number;
+  active?: boolean;
+}
+
+/** Corps de modification d'une entité. */
+export type ExchangeDestinationUpdate = Omit<ExchangeDestinationCreate, 'code'> & { sortOrder: number; active: boolean };
 
 /** Verdict d'un avis officiel du comité d'éthique. */
 export type OpinionVerdict = 'FAVORABLE' | 'UNFAVORABLE' | 'COMPLEMENT_REQUIRED';

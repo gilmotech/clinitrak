@@ -15,7 +15,7 @@ import {
 } from '../../../core/models/exchange.model';
 import { SYSTEM_ROLE_LABEL, SystemRole } from '../../../core/models/user.model';
 import {
-  EXCHANGE_ASSIGNEE_ROLES, EXCHANGE_ASSIGN_ROLES, EXCHANGE_COMMITTEE_ROLES, EXCHANGE_FORWARD_ROLES, EXCHANGE_OPINION_AUTHOR_ROLES,
+  EXCHANGE_ASSIGNEE_ROLES, EXCHANGE_ASSIGN_ROLES, EXCHANGE_COMMITTEE_ROLES, EXCHANGE_CREATE_STUDY_ROLES, EXCHANGE_FORWARD_ROLES, EXCHANGE_OPINION_AUTHOR_ROLES,
   EXCHANGE_OPINION_READER_ROLES, EXCHANGE_PROCESSING_ROLES,
 } from '../exchange-requests.permissions';
 import { ExchangeStatusTagComponent } from '../exchange-status-tag.component';
@@ -76,7 +76,7 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
           <div>
             <p class="tw-font-mono tw-text-sm tw-text-gray-500">{{ reference() }}</p>
             <h2 class="tw-text-2xl tw-font-bold tw-text-gray-900 dark:tw-text-gray-100">{{ r.title }}</h2>
-            <p class="tw-text-sm tw-text-gray-500 tw-mt-1">{{ r.requestTypeLabel }} · cible {{ r.targetModule }}</p>
+            <p class="tw-text-sm tw-text-gray-500 tw-mt-1">{{ r.requestTypeLabel }} · entité <span data-testid="destination">{{ r.destinationLabel || r.targetModule }}</span></p>
           </div>
           <app-exchange-status-tag [status]="r.status" />
         </header>
@@ -188,7 +188,7 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
             } @else {
               <p class="tw-text-sm tw-text-gray-500">Aucune étude n'est encore liée à cette demande.</p>
               <div class="tw-flex tw-flex-wrap tw-gap-2">
-                @if (r.requestType === newStudyType) {
+                @if (r.requestType === newStudyType && canCreateStudy()) {
                   <a [routerLink]="['/studies/new']" [queryParams]="{ fromRequest: r.id }"
                      class="tw-px-3 tw-py-2 tw-rounded tw-bg-blue-600 tw-text-white tw-text-sm tw-no-underline">Créer l'étude</a>
                 }
@@ -320,6 +320,8 @@ export class ExchangeRequestDetailComponent implements OnInit {
   /** Mode du panneau : attribution générale ou transmission au comité d'éthique (filtrée sur ses rôles). */
   readonly assignMode = signal<'assign' | 'committee'>('assign');
   /** Vrai si le rôle transmet au comité d'éthique. */
+  /** Vrai si le rôle crée une étude depuis la demande (CTC uniquement). */
+  readonly canCreateStudy = hasAnyRole(...EXCHANGE_CREATE_STUDY_ROLES);
   readonly canForward = hasAnyRole(...EXCHANGE_FORWARD_ROLES);
   readonly canReadOpinions = hasAnyRole(...EXCHANGE_OPINION_READER_ROLES);
   private readonly isOpinionAuthor = hasAnyRole(...EXCHANGE_OPINION_AUTHOR_ROLES);

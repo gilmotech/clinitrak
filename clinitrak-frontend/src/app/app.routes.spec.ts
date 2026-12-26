@@ -50,6 +50,14 @@ describe('app.routes gardes de rôle', () => {
     expect(allowed('exchange-requests', SystemRole.CE_SECRETARY)).toBeTrue();
   });
 
+  it('/exchange-requests : les rôles de file (pharmacien, comptabilité, guichet) passent, pas l\'externe', () => {
+    expect(allowed('exchange-requests', SystemRole.PHARMACIST)).toBeTrue();
+    TestBed.resetTestingModule();
+    expect(allowed('exchange-requests', SystemRole.CTC_COFI)).toBeTrue();
+    TestBed.resetTestingModule();
+    expect(allowed('exchange-requests', SystemRole.EXTERNAL)).toBeFalse();
+  });
+
   it('/exchange-requests exige le module EXCHANGE', () => {
     expect(route('exchange-requests').data?.['module']).toBe('EXCHANGE');
   });

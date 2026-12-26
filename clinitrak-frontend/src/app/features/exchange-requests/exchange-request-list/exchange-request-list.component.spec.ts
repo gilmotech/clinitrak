@@ -82,4 +82,17 @@ describe('ExchangeRequestListComponent', () => {
     expect(cells).toContain('Défavorable (2)');
     expect(cells).toContain('—');
   });
+
+  it('colonne et filtre « Entité »', () => {
+    const { c, el } = create([
+      req(1, { destination: 'PHARMACY', destinationLabel: 'Pharmacie' }),
+      req(2, { destination: 'CTC', destinationLabel: 'CTC' }),
+      req(3, { destination: 'PHARMACY', destinationLabel: 'Pharmacie' }),
+    ]);
+    expect(c.entityOptions().map(o => o.label)).toEqual(['CTC', 'Pharmacie']);
+    expect(Array.from(el.querySelectorAll('[data-testid="entity-cell"]')).map(x => x.textContent?.trim())).toContain('Pharmacie');
+    c.setEntity('PHARMACY');
+    expect(c.filtered().length).toBe(2);
+    expect(c.hasFilter()).toBeTrue();
+  });
 });

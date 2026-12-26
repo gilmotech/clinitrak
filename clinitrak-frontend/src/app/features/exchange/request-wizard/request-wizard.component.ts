@@ -18,6 +18,9 @@ import {
   ExchangeRequestType,
   REQUEST_TYPE_OPTIONS,
   TARGET_MODULE_OPTIONS,
+  DESTINATION_CTC,
+  ExchangeDestination,
+  targetModuleForDestination,
   TargetModule,
 } from '../../../core/models/exchange.model';
 
@@ -83,17 +86,21 @@ const STUDY_PHASE_OPTIONS = [
             </h2>
 
             <div class="tw-mb-6">
-              <p class="tw-text-sm tw-font-medium tw-text-gray-700 tw-mb-3">Module cible *</p>
-              <div class="tw-grid tw-grid-cols-2 tw-gap-4">
-                @for (opt of targetModuleOptions; track opt.value) {
+              <p class="tw-text-sm tw-font-medium tw-text-gray-700 tw-mb-3">Entité à contacter *</p>
+              @if (destinationsError()) {
+                <p class="tw-text-sm tw-text-red-600" role="alert">{{ destinationsError() }}</p>
+              }
+              <div class="tw-grid tw-grid-cols-2 tw-gap-4" data-testid="destinations">
+                @for (d of destinations(); track d.code) {
                   <div
                     class="tw-border-2 tw-rounded-xl tw-p-4 tw-cursor-pointer tw-transition-all"
-                    [class.tw-border-blue-500]="wizardData()['targetModule'] === opt.value"
-                    [class.tw-border-gray-200]="wizardData()['targetModule'] !== opt.value"
-                    [class.tw-bg-blue-50]="wizardData()['targetModule'] === opt.value"
-                    (click)="setWizardField('targetModule', opt.value)"
+                    [class.tw-border-blue-500]="wizardData()['destination'] === d.code"
+                    [class.tw-border-gray-200]="wizardData()['destination'] !== d.code"
+                    [class.tw-bg-blue-50]="wizardData()['destination'] === d.code"
+                    (click)="selectDestination(d)"
                   >
-                    <p class="tw-font-semibold tw-text-gray-800">{{ opt.label }}</p>
+                    <p class="tw-font-semibold tw-text-gray-800">{{ d.label }}</p>
+                    @if (d.description) { <p class="tw-text-xs tw-text-gray-500 tw-mt-1">{{ d.description }}</p> }
                   </div>
                 }
               </div>
@@ -294,8 +301,8 @@ const STUDY_PHASE_OPTIONS = [
               <div class="tw-bg-gray-50 tw-rounded-xl tw-p-4">
                 <p class="tw-text-xs tw-text-gray-500 tw-uppercase tw-font-semibold tw-mb-3">Type de demande</p>
                 <div class="tw-grid tw-grid-cols-2 tw-gap-2 tw-text-sm">
-                  <span class="tw-text-gray-500">Module cible :</span>
-                  <span class="tw-font-medium">{{ getModuleLabel(wizardData()['targetModule']) }}</span>
+                  <span class="tw-text-gray-500">Entité à contacter :</span>
+                  <span class="tw-font-medium">{{ selectedDestinationLabel() }}</span>
                   <span class="tw-text-gray-500">Type :</span>
                   <span class="tw-font-medium">{{ getRequestTypeLabel(wizardData()['requestType']) }}</span>
                 </div>
@@ -410,7 +417,12 @@ export class RequestWizardComponent {
   /** Messages d'erreur. */
   protected readonly messages = signal<Message[]>([]);
 
-  protected readonly targetModuleOptions = TARGET_MODULE_OPTIONS;
+  /** Entités proposées par l'API (actives, triées). */
+  protected readonly destinations = signal<ExchangeDestination[]>([]);
+  protected readonly destinationsError = signal<string | null>(null);
+  /** Libellé de l'entité choisie (récapitulatif). */
+  protected readonly selectedDestinationLabel = computed(() =>
+    this.destinations().find(d => d.code === this.wizardData()['destination'])?.label ?? '—');
   protected readonly requestTypeOptions = REQUEST_TYPE_OPTIONS;
   protected readonly studyPhaseOptions = STUDY_PHASE_OPTIONS;
 
@@ -422,6 +434,14 @@ export class RequestWizardComponent {
   protected readonly customValid = signal(true);
 
   constructor() {
+    this.exchangeService.getDestinations().subscribe({
+      next: list => {
+        this.destinations.set(list);
+        const def = list.find(d => d.code === DESTINATION_CTC) ?? list[0];
+        if (def) { this.selectDestination(def); }
+      },
+      error: () => this.destinationsError.set('Impossible de charger la liste des entités.'),
+    });
     this.exchangeService.getCustomFieldDefinitions().subscribe({
       next: defs => this.customDefinitions.set(defs),
       error: () => this.customDefinitions.set([]),
@@ -448,6 +468,15 @@ export class RequestWizardComponent {
   });
 
   /**
+   * Choisit l'entité à contacter et en déduit le module cible attendu par l'API.
+   *
+   * @param d entité choisie
+   */
+  protected selectDestination(d: ExchangeDestination): void {
+    this.wizardData.update(data => ({ ...data, destination: d.code, targetModule: targetModuleForDestination(d.code) }));
+  }
+
+  /**
    * Définit une valeur dans wizardData.
    *
    * @param key Clé du champ
@@ -463,8 +492,8 @@ export class RequestWizardComponent {
   protected nextStep(): void {
     const step = this.activeStep();
     if (step === 0) {
-      if (!this.wizardData()['targetModule'] || !this.wizardData()['requestType']) {
-        this.messages.set([{ severity: 'warn', summary: 'Sélection requise', detail: 'Veuillez sélectionner le module cible et le type de demande.' }]);
+      if (!this.wizardData()['destination'] || !this.wizardData()['requestType']) {
+        this.messages.set([{ severity: 'warn', summary: 'Sélection requise', detail: 'Veuillez sélectionner l\'entité à contacter et le type de demande.' }]);
         return;
       }
     }

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { CustomFieldValues, FieldDefinition } from '../custom-fields/custom-fields.model';
 import { tap } from 'rxjs/operators';
 import {
+  ExchangeDestination,
   ExchangeLoginResponse,
   ExchangeMessage,
   ExchangeRequest,
@@ -88,6 +89,15 @@ export class ExchangeService {
   }
 
   // ─────────────────────── Demandes ───────────────────────
+
+  /**
+   * Entités que le demandeur peut contacter (actives, triées).
+   *
+   * @returns la liste des entités
+   */
+  getDestinations(): Observable<ExchangeDestination[]> {
+    return this.http.get<ExchangeDestination[]>(`${this.base}/destinations`, { headers: this.authHeaders() });
+  }
 
   /**
    * Crée une nouvelle demande Exchange.

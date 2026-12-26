@@ -183,12 +183,25 @@ describe('ExchangeRequestDetailComponent', () => {
     expect(c.actionError()).toContain('Utilisateur inactif');
   });
 
-  it('le comité en lecture seule : ni traitement, ni attribution', () => {
-    login('ROLE_CE_SECRETARY');
-    const { labels, el } = create(request());
-    expect(labels()).toEqual([]);
+  it('un rôle de file (pharmacien) traite la demande mais ne peut ni attribuer ni créer d\'étude', () => {
+    login('ROLE_PHARMACIST');
+    const { labels, el, c } = create(request());
+    expect(labels()).toContain('Prendre en charge');
     expect(el.textContent).not.toContain('Attribuer à…');
+    expect(el.textContent).not.toContain('Transmettre au CE');
+    expect(c.canCreateStudy()).toBeFalse();
     expect(el.querySelector('#xr-msg')).not.toBeNull();
+  });
+
+  it('affiche l\'entité de la demande', () => {
+    expect(create(request({ destination: 'PHARMACY', destinationLabel: 'Pharmacie' })).el.querySelector('[data-testid="destination"]')?.textContent).toBe('Pharmacie');
+  });
+
+  it('le rôle CTC peut créer une étude, pas la facturation', () => {
+    expect(create(request()).c.canCreateStudy()).toBeTrue();
+    TestBed.resetTestingModule();
+    login('ROLE_CTC_COFI');
+    expect(create(request()).c.canCreateStudy()).toBeFalse();
   });
 
   it('CTC_MANAGER voit « Attribuer à… »', () => {

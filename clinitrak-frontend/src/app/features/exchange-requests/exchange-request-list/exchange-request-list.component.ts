@@ -48,7 +48,7 @@ export function exchangeReference(id: string): string {
         </button>
       </div>
 
-      <div class="tw-grid tw-gap-3 sm:tw-grid-cols-2 lg:tw-grid-cols-5" role="search">
+      <div class="tw-grid tw-gap-3 sm:tw-grid-cols-2 lg:tw-grid-cols-6" role="search">
         <div>
           <label for="xr-text" class="tw-block tw-text-xs tw-text-gray-500 tw-mb-1">Recherche</label>
           <input id="xr-text" type="search" [value]="text()" (input)="setText($any($event.target).value)"
@@ -76,6 +76,14 @@ export function exchangeReference(id: string): string {
             <input type="checkbox" [checked]="mineOnly()" (change)="setMine($any($event.target).checked)" data-testid="mine-filter" />
             Mes demandes
           </label>
+        </div>
+        <div>
+          <label for="xr-entity" class="tw-block tw-text-xs tw-text-gray-500 tw-mb-1">Entité</label>
+          <select id="xr-entity" [value]="entity()" (change)="setEntity($any($event.target).value)"
+                  class="tw-w-full tw-border tw-rounded tw-px-2 tw-py-1.5 tw-text-sm dark:tw-bg-gray-800 dark:tw-text-gray-100">
+            <option value="">Toutes les entités</option>
+            @for (e of entityOptions(); track e.value) { <option [value]="e.value">{{ e.label }}</option> }
+          </select>
         </div>
         <div>
           <label for="xr-module" class="tw-block tw-text-xs tw-text-gray-500 tw-mb-1">Module cible</label>
@@ -111,7 +119,7 @@ export function exchangeReference(id: string): string {
                   <th scope="col" class="tw-p-3">Type</th>
                   <th scope="col" class="tw-p-3">Objet</th>
                   <th scope="col" class="tw-p-3">Demandeur</th>
-                  <th scope="col" class="tw-p-3">Cible</th>
+                  <th scope="col" class="tw-p-3">Entité</th>
                   <th scope="col" class="tw-p-3">Propriétaire</th>
                   <th scope="col" class="tw-p-3">Avis</th>
                   <th scope="col" class="tw-p-3">Statut</th>
@@ -128,7 +136,7 @@ export function exchangeReference(id: string): string {
                     <td class="tw-p-3">{{ r.requestTypeLabel }}</td>
                     <td class="tw-p-3">{{ r.title }}</td>
                     <td class="tw-p-3">{{ r.externalUserName }}</td>
-                    <td class="tw-p-3">{{ r.targetModule }}</td>
+                    <td class="tw-p-3" data-testid="entity-cell">{{ r.destinationLabel || r.targetModule }}</td>
                     <td class="tw-p-3">{{ r.assignedToName || '—' }}</td>
                     <td class="tw-p-3" data-testid="opinion-cell">
                       @if (r.latestOpinionVerdict) {
@@ -183,10 +191,21 @@ export class ExchangeRequestListComponent implements OnInit {
   readonly page = signal(0);
   /** Ne montre que les demandes dont l'utilisateur courant est propriétaire. */
   readonly mineOnly = signal(false);
+  /** Code de l'entité filtrée ('' = toutes). */
+  readonly entity = signal('');
+  /** Entités présentes dans les demandes chargées (code → libellé), pour le filtre. */
+  readonly entityOptions = computed(() => {
+    const seen = new Map<string, string>();
+    for (const r of this.requests()) {
+      const code = r.destination ?? r.targetModule;
+      if (!seen.has(code)) { seen.set(code, r.destinationLabel || r.targetModule); }
+    }
+    return [...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+  });
 
   /** Demandes à traiter (soumises, pas encore prises en charge). */
   readonly toProcessCount = computed(() => this.requests().filter(r => r.status === ExchangeStatus.SUBMITTED).length);
-  readonly hasFilter = computed(() => !!(this.text() || this.mineOnly() || this.status() || this.type() || this.module()));
+  readonly hasFilter = computed(() => !!(this.text() || this.mineOnly() || this.entity() || this.status() || this.type() || this.module()));
 
   /** Demandes correspondant aux filtres, plus récentes d'abord. */
   readonly filtered = computed(() => {
@@ -194,6 +213,7 @@ export class ExchangeRequestListComponent implements OnInit {
     return this.requests()
       .filter(r => (!this.status() || r.status === this.status())
         && (!this.mineOnly() || (!!r.assignedTo && r.assignedTo === currentUser()?.id))
+        && (!this.entity() || (r.destination ?? r.targetModule) === this.entity())
         && (!this.type() || r.requestType === this.type())
         && (!this.module() || r.targetModule === this.module())
         && (!q || [r.title, r.externalUserName, r.description ?? '', exchangeReference(r.id)].some(v => v.toLowerCase().includes(q))))
@@ -227,6 +247,8 @@ export class ExchangeRequestListComponent implements OnInit {
   setText(v: string): void { this.text.set(v); this.page.set(0); }
   /** Active ou non le filtre « Mes demandes ». */
   setMine(v: boolean): void { this.mineOnly.set(v); this.page.set(0); }
+  /** Filtre sur l'entité destinataire. */
+  setEntity(v: string): void { this.entity.set(v); this.page.set(0); }
   /** Filtre sur le statut. */
   setStatus(v: string): void { this.status.set(v as ExchangeStatus | ''); this.page.set(0); }
   /** Filtre sur le type. */
