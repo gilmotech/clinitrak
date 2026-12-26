@@ -36,6 +36,7 @@ public class Role extends BaseEntity {
      *   <li>{@code ROLE_CTC_CRA} — Clinical Research Associate</li>
      *   <li>{@code ROLE_CTC_PM} — Project Manager CTC</li>
      *   <li>{@code ROLE_CTC_COFI} — Coordinateur financier CTC</li>
+     *   <li>{@code ROLE_CTC_COORDINATOR} — coordinateur de terrain CTC (périmètre du responsable CTC sans l'administration)</li>
      *   <li>{@code ROLE_PHARMACIST} — pharmacien responsable</li>
      *   <li>{@code ROLE_INVESTIGATOR} — investigateur principal/co-investigateur</li>
      *   <li>{@code ROLE_EXTERNAL} — collaborateur externe (lecture seule)</li>
@@ -50,6 +51,7 @@ public class Role extends BaseEntity {
         ROLE_CTC_CRA,
         ROLE_CTC_PM,
         ROLE_CTC_COFI,
+        ROLE_CTC_COORDINATOR,
         ROLE_PHARMACIST,
         ROLE_INVESTIGATOR,
         ROLE_EXTERNAL

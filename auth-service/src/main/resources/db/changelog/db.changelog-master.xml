@@ -27,5 +27,7 @@
     <include file="V6__missing_business_roles.sql" relativeToChangelogFile="true"/>
     <!-- V7 : libellés personnalisés par tenant -->
     <include file="V7__tenant_labels.sql" relativeToChangelogFile="true"/>
+    <!-- V8 : rôle système CTC_COORDINATOR -->
+    <include file="V8__ctc_coordinator_role.sql" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
