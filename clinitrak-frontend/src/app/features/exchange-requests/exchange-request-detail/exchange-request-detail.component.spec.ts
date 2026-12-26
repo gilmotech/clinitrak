@@ -26,8 +26,13 @@ describe('ExchangeRequestDetailComponent', () => {
   afterEach(() => clearAuthState());
 
   function create(r: ExchangeRequest, messages: ExchangeMessage[] = []) {
-    const api = jasmine.createSpyObj<ExchangeRequestsService>('ExchangeRequestsService', ['get', 'messages', 'updateStatus', 'sendMessage', 'linkStudy', 'assign']);
+    const api = jasmine.createSpyObj<ExchangeRequestsService>('ExchangeRequestsService', ['get', 'messages', 'updateStatus', 'sendMessage', 'linkStudy', 'assign', 'assignableUsers']);
     api.get.and.returnValue(of(r));
+    api.assignableUsers.and.returnValue(of([
+      { id: 'u1', displayName: 'Marie Coordinatrice', role: 'ROLE_CTC_COORDINATOR' },
+      { id: 'u2', displayName: 'Root', role: 'ROLE_SUPER_ADMIN' },
+      { id: 'u3', displayName: 'Paul Secrétaire', role: 'ROLE_CE_SECRETARY' },
+    ]));
     api.messages.and.returnValue(of(messages));
     api.sendMessage.and.callFake((_id, content) => of({ id: 'm', requestId: 'r1', senderId: 's', senderType: SenderType.INTERNAL, senderTypeLabel: '', content, sentAt: '2026-01-02T00:00:00' }));
     api.updateStatus.and.callFake((_id, status) => of({ ...r, status }));
@@ -186,5 +191,24 @@ describe('ExchangeRequestDetailComponent', () => {
 
   it('CTC_MANAGER voit « Attribuer à… »', () => {
     expect(create(request()).el.textContent).toContain('Attribuer à…');
+  });
+
+  it('charge les utilisateurs à l\'ouverture, sans super administrateur, avec libellé français, et filtre', () => {
+    const { c, api, f } = create(request());
+    c.toggleAssign();
+    f.detectChanges();
+    expect(api.assignableUsers).toHaveBeenCalled();
+    expect(c.filteredUsers().map(u => u.id)).toEqual(['u1', 'u3']);
+    expect(c.roleLabel('ROLE_CTC_COORDINATOR')).toBe("Coordinateur d'études (terrain)");
+    c.assigneeFilter.set('secr');
+    expect(c.filteredUsers().map(u => u.id)).toEqual(['u3']);
+  });
+
+  it('affiche une erreur de chargement des utilisateurs', () => {
+    const { c, api, f, el } = create(request());
+    api.assignableUsers.and.returnValue(throwError(() => ({ status: 403 })));
+    c.toggleAssign();
+    f.detectChanges();
+    expect(el.querySelector('[data-testid="assign-panel"]')?.textContent).toContain('Impossible de charger les utilisateurs');
   });
 });

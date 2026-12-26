@@ -77,6 +77,13 @@ export interface ExchangeRequest {
   createdAt: string;
 }
 
+/** Utilisateur interne attribuable (GET /api/v1/users/assignable) ; `role` est préfixé `ROLE_`. */
+export interface AssignableUser {
+  id: string;
+  displayName: string;
+  role: string;
+}
+
 /** Document joint à une demande Exchange. */
 export interface ExchangeDocument {
   id: string;

@@ -17,3 +17,8 @@ export const EXCHANGE_PROCESSING_ROLES: SystemRole[] = [
 
 /** Rôles qui attribuent une demande à un utilisateur interne (PUT /requests/{id}/assignee). */
 export const EXCHANGE_ASSIGN_ROLES: SystemRole[] = [SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.SUPER_ADMIN];
+
+/** Rôles proposés dans « Attribuer à… » (personnel pertinent ; le super administrateur n'est jamais proposé). */
+export const EXCHANGE_ASSIGNEE_ROLES: SystemRole[] = [
+  SystemRole.CTC_COORDINATOR, SystemRole.CTC_MANAGER, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR,
+];

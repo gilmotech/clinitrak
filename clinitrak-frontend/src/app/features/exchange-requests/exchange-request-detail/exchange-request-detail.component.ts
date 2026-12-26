@@ -10,7 +10,9 @@ import { ExchangeRequestsService } from '../../../core/services/exchange-request
 import { StudyService } from '../../../core/services/study.service';
 import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
 import { hasAnyRole } from '../../../core/store/auth.store';
-import { EXCHANGE_ASSIGN_ROLES, EXCHANGE_PROCESSING_ROLES } from '../exchange-requests.permissions';
+import { AssignableUser } from '../../../core/models/exchange.model';
+import { SYSTEM_ROLE_LABEL, SystemRole } from '../../../core/models/user.model';
+import { EXCHANGE_ASSIGNEE_ROLES, EXCHANGE_ASSIGN_ROLES, EXCHANGE_PROCESSING_ROLES } from '../exchange-requests.permissions';
 import { ExchangeStatusTagComponent } from '../exchange-status-tag.component';
 import { exchangeReference } from '../exchange-request-list/exchange-request-list.component';
 
@@ -100,19 +102,33 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
         <!-- Traitement -->
         @if (canAssign() && r.status !== draftStatus) {
           <section class="tw-space-y-2" aria-label="Attribution">
-            <button type="button" (click)="assigning.set(!assigning())" [attr.aria-expanded]="assigning()"
+            <button type="button" (click)="toggleAssign()" [attr.aria-expanded]="assigning()"
                     class="tw-px-3 tw-py-2 tw-rounded tw-border tw-text-sm">Attribuer à…</button>
             @if (assigning()) {
               <div class="tw-flex tw-flex-wrap tw-items-end tw-gap-2" data-testid="assign-panel">
-                <div>
-                  <label for="xr-assignee" class="tw-block tw-text-sm">Identifiant de l'utilisateur interne (UUID)</label>
-                  <input id="xr-assignee" type="text" [value]="assigneeId()" (input)="assigneeId.set($any($event.target).value)"
-                         class="tw-border tw-rounded tw-px-2 tw-py-1.5 tw-text-sm tw-w-96 dark:tw-bg-gray-900 dark:tw-text-gray-100" />
+                <div class="tw-space-y-1">
+                  <label for="xr-assignee-filter" class="tw-block tw-text-sm">Attribuer à</label>
+                  <input id="xr-assignee-filter" type="search" placeholder="Filtrer par nom ou rôle…" [value]="assigneeFilter()"
+                         (input)="assigneeFilter.set($any($event.target).value)"
+                         class="tw-border tw-rounded tw-px-2 tw-py-1.5 tw-text-sm tw-w-80 dark:tw-bg-gray-900 dark:tw-text-gray-100" />
+                  @if (usersLoading()) {
+                    <p class="tw-text-xs tw-text-gray-500" role="status">Chargement des utilisateurs…</p>
+                  } @else if (usersError()) {
+                    <p class="tw-text-xs tw-text-red-600" role="alert">{{ usersError() }}
+                      <button type="button" class="tw-underline" (click)="loadAssignable()">Réessayer</button></p>
+                  } @else {
+                    <select id="xr-assignee" aria-label="Utilisateur à qui attribuer la demande" [value]="assigneeId()"
+                            (change)="assigneeId.set($any($event.target).value)"
+                            class="tw-border tw-rounded tw-px-2 tw-py-1.5 tw-text-sm tw-w-80 dark:tw-bg-gray-900 dark:tw-text-gray-100">
+                      <option value="">— Choisir —</option>
+                      @for (u of filteredUsers(); track u.id) { <option [value]="u.id">{{ u.displayName }} ({{ roleLabel(u.role) }})</option> }
+                    </select>
+                    @if (filteredUsers().length === 0) { <p class="tw-text-xs tw-text-gray-500">Aucun utilisateur ne correspond.</p> }
+                  }
                 </div>
                 <button type="button" (click)="assign()" [disabled]="!assigneeId().trim() || busy()"
                         class="tw-px-3 tw-py-1.5 tw-rounded tw-bg-blue-600 tw-text-white tw-text-sm disabled:tw-opacity-50">Attribuer</button>
               </div>
-              <p class="tw-text-xs tw-text-gray-500">Saisie provisoire : aucune liste d'utilisateurs n'est accessible à ces rôles.</p>
             }
           </section>
         }
@@ -253,6 +269,16 @@ export class ExchangeRequestDetailComponent implements OnInit {
   readonly canAssign = hasAnyRole(...EXCHANGE_ASSIGN_ROLES);
   readonly assigning = signal(false);
   readonly assigneeId = signal('');
+  readonly assigneeFilter = signal('');
+  readonly users = signal<AssignableUser[]>([]);
+  readonly usersLoading = signal(false);
+  readonly usersError = signal<string | null>(null);
+  /** Utilisateurs proposés : personnel pertinent (jamais le super administrateur), filtrés par le texte saisi. */
+  readonly filteredUsers = computed(() => {
+    const q = this.assigneeFilter().trim().toLowerCase();
+    return this.users().filter(u => EXCHANGE_ASSIGNEE_ROLES.includes(u.role as SystemRole)
+      && (!q || (u.displayName + ' ' + this.roleLabel(u.role)).toLowerCase().includes(q)));
+  });
 
   readonly request = signal<ExchangeRequest | null>(null);
   readonly messages = signal<ExchangeMessage[]>([]);
@@ -367,6 +393,25 @@ export class ExchangeRequestDetailComponent implements OnInit {
     this.api.sendMessage(this.id(), content).subscribe({
       next: m => { this.sending.set(false); this.draft.set(''); this.messages.update(all => [...all, m]); },
       error: e => { this.sending.set(false); this.messagesError.set('Message non envoyé : ' + this.reason(e)); },
+    });
+  }
+
+  /** @param role code `ROLE_…` @returns son libellé français (le code brut si inconnu) */
+  roleLabel(role: string): string { return SYSTEM_ROLE_LABEL[role as SystemRole] ?? role; }
+
+  /** Ouvre ou ferme le panneau d'attribution ; charge la liste à la première ouverture. */
+  toggleAssign(): void {
+    this.assigning.set(!this.assigning());
+    if (this.assigning() && this.users().length === 0) { this.loadAssignable(); }
+  }
+
+  /** Charge les utilisateurs internes attribuables. */
+  loadAssignable(): void {
+    this.usersLoading.set(true);
+    this.usersError.set(null);
+    this.api.assignableUsers().subscribe({
+      next: u => { this.users.set(u); this.usersLoading.set(false); },
+      error: () => { this.usersLoading.set(false); this.usersError.set('Impossible de charger les utilisateurs.'); },
     });
   }
 

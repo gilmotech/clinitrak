@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '@env/environment';
 import { Observable, map, throwError } from 'rxjs';
-import { ExchangeMessage, ExchangeRequest, ExchangeStatus } from '../models/exchange.model';
+import { AssignableUser, ExchangeMessage, ExchangeRequest, ExchangeStatus } from '../models/exchange.model';
 
 /**
  * Accès du personnel (CE, CTC) aux demandes d'échange déposées par les sponsors, via le gateway
@@ -55,6 +55,17 @@ export class ExchangeRequestsService {
   linkStudy(id: string, studyId: string): Observable<ExchangeRequest> {
     if (!studyId) { return throwError(() => ({ status: 400 })); }
     return this.http.patch<ExchangeRequest>(`${this.base}/${id}/link-study`, { studyId });
+  }
+
+  /**
+   * Utilisateurs internes actifs du tenant auxquels une demande peut être attribuée (200 au plus, triés).
+   *
+   * @param role rôle facultatif (avec ou sans préfixe ROLE_) pour restreindre la liste
+   * @returns les utilisateurs attribuables
+   */
+  assignableUsers(role?: string): Observable<AssignableUser[]> {
+    const params = role ? { role } : undefined;
+    return this.http.get<AssignableUser[]>(`${environment.apiBaseUrl}/v1/users/assignable`, { params });
   }
 
   /**
