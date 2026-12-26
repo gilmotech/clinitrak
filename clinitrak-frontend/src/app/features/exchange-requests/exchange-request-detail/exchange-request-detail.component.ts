@@ -97,7 +97,7 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
             <div><dt class="tw-text-xs tw-text-gray-500">Demandeur</dt><dd>{{ r.externalUserName }}</dd></div>
             <div><dt class="tw-text-xs tw-text-gray-500">Propriétaire</dt>
               <dd data-testid="owner">{{ r.assignedToName || 'Non attribuée' }}
-                @if (r.assignedByName) { <span class="tw-text-gray-500" data-testid="forwarded-by"> · Transmise par {{ r.assignedByName }}</span> }</dd></div>
+                @if (r.assignedByName && !(r.assignedBy && r.assignedBy === r.assignedTo)) { <span class="tw-text-gray-500" data-testid="forwarded-by"> · Transmise par {{ r.assignedByName }}</span> }</dd></div>
             <div><dt class="tw-text-xs tw-text-gray-500">Soumise le</dt><dd>{{ r.submissionDate ? (r.submissionDate | date:'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
             <div class="sm:tw-col-span-2"><dt class="tw-text-xs tw-text-gray-500">Description</dt>
               <dd class="tw-whitespace-pre-wrap">{{ r.description || '—' }}</dd></div>

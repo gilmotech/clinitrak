@@ -293,6 +293,11 @@ describe('ExchangeRequestDetailComponent', () => {
     expect(el.textContent).toContain('Transmettre au CE');
   });
 
+  it('une demande prise en charge par son propre propriétaire n\'affiche pas « Transmise par »', () => {
+    const { el } = create(request({ assignedTo: 'u1', assignedToName: 'Jean Manager', assignedBy: 'u1', assignedByName: 'Jean Manager' }));
+    expect(el.textContent).not.toContain('Transmise par');
+  });
+
   it('un membre du comité ne voit pas « Transmettre au CE »', () => {
     login('ROLE_CE_SECRETARY');
     expect(create(request({ canAssign: false })).el.textContent).not.toContain('Transmettre au CE');
