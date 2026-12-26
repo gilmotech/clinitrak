@@ -67,6 +67,10 @@ export interface ExchangeRequest {
   status: ExchangeStatus;
   statusLabel: string;
   internalStudyId?: string;
+  /** Propriétaire interne (UUID) ; toujours null dans la vue externe du portail. */
+  assignedTo?: string | null;
+  /** Nom du propriétaire au moment de l'attribution (instantané). */
+  assignedToName?: string | null;
   documents: ExchangeDocument[];
   /** Champs configurables visibles pour le rôle externe de l'appelant (clé du champ → valeur). */
   customFields?: Record<string, unknown>;

@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ExchangeRequest, ExchangeRequestType, ExchangeStatus, TargetModule } from '../../../core/models/exchange.model';
 import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
+import { clearAuthState, setAuthenticated } from '../../../core/store/auth.store';
 import { ExchangeRequestListComponent } from './exchange-request-list.component';
 
 function req(n: number, over: Partial<ExchangeRequest> = {}): ExchangeRequest {
@@ -61,5 +62,17 @@ describe('ExchangeRequestListComponent', () => {
     expect(create([]).el.querySelector('[data-testid="empty"]')).not.toBeNull();
     TestBed.resetTestingModule();
     expect(create('error').el.querySelector('[role="alert"]')?.textContent).toContain('Impossible de charger');
+  });
+
+  afterEach(() => clearAuthState());
+
+  it('« Mes demandes » ne garde que celles dont l\'utilisateur est propriétaire, et la colonne affiche le propriétaire', () => {
+    setAuthenticated({ id: 'me', email: 'a@b.c', firstName: '', lastName: '', tenantId: 't', roles: ['ROLE_CTC_COORDINATOR'], displayName: '' } as never, 'tok', 'r');
+    const { c, f, el } = create([req(1, { assignedTo: 'me', assignedToName: 'Moi' }), req(2, { assignedTo: 'other', assignedToName: 'Autre' }), req(3)]);
+    expect(el.textContent).toContain('Autre');
+    c.setMine(true);
+    f.detectChanges();
+    expect(c.filtered().map(r => r.title)).toEqual(['Titre 1']);
+    expect(c.hasFilter()).toBeTrue();
   });
 });

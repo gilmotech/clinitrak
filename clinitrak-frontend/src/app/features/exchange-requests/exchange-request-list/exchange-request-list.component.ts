@@ -5,6 +5,7 @@ import {
   EXCHANGE_STATUS_LABELS, ExchangeRequest, ExchangeRequestType, ExchangeStatus, REQUEST_TYPE_OPTIONS, TARGET_MODULE_OPTIONS, TargetModule,
 } from '../../../core/models/exchange.model';
 import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
+import { currentUser } from '../../../core/store/auth.store';
 import { ExchangeStatusTagComponent } from '../exchange-status-tag.component';
 
 /** Taille de page de la liste. */
@@ -47,7 +48,7 @@ export function exchangeReference(id: string): string {
         </button>
       </div>
 
-      <div class="tw-grid tw-gap-3 sm:tw-grid-cols-2 lg:tw-grid-cols-4" role="search">
+      <div class="tw-grid tw-gap-3 sm:tw-grid-cols-2 lg:tw-grid-cols-5" role="search">
         <div>
           <label for="xr-text" class="tw-block tw-text-xs tw-text-gray-500 tw-mb-1">Recherche</label>
           <input id="xr-text" type="search" [value]="text()" (input)="setText($any($event.target).value)"
@@ -69,6 +70,12 @@ export function exchangeReference(id: string): string {
             <option value="">Tous les types</option>
             @for (t of typeOptions; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
           </select>
+        </div>
+        <div class="tw-flex tw-items-end">
+          <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm">
+            <input type="checkbox" [checked]="mineOnly()" (change)="setMine($any($event.target).checked)" data-testid="mine-filter" />
+            Mes demandes
+          </label>
         </div>
         <div>
           <label for="xr-module" class="tw-block tw-text-xs tw-text-gray-500 tw-mb-1">Module cible</label>
@@ -105,6 +112,7 @@ export function exchangeReference(id: string): string {
                   <th scope="col" class="tw-p-3">Objet</th>
                   <th scope="col" class="tw-p-3">Demandeur</th>
                   <th scope="col" class="tw-p-3">Cible</th>
+                  <th scope="col" class="tw-p-3">Propriétaire</th>
                   <th scope="col" class="tw-p-3">Statut</th>
                   <th scope="col" class="tw-p-3">Soumise le</th>
                   <th scope="col" class="tw-p-3">Étude liée</th>
@@ -120,6 +128,7 @@ export function exchangeReference(id: string): string {
                     <td class="tw-p-3">{{ r.title }}</td>
                     <td class="tw-p-3">{{ r.externalUserName }}</td>
                     <td class="tw-p-3">{{ r.targetModule }}</td>
+                    <td class="tw-p-3">{{ r.assignedToName || '—' }}</td>
                     <td class="tw-p-3"><app-exchange-status-tag [status]="r.status" /></td>
                     <td class="tw-p-3">{{ r.submissionDate ? (r.submissionDate | date:'dd/MM/yyyy') : '—' }}</td>
                     <td class="tw-p-3">
@@ -162,16 +171,19 @@ export class ExchangeRequestListComponent implements OnInit {
   readonly type = signal<ExchangeRequestType | ''>('');
   readonly module = signal<TargetModule | ''>('');
   readonly page = signal(0);
+  /** Ne montre que les demandes dont l'utilisateur courant est propriétaire. */
+  readonly mineOnly = signal(false);
 
   /** Demandes à traiter (soumises, pas encore prises en charge). */
   readonly toProcessCount = computed(() => this.requests().filter(r => r.status === ExchangeStatus.SUBMITTED).length);
-  readonly hasFilter = computed(() => !!(this.text() || this.status() || this.type() || this.module()));
+  readonly hasFilter = computed(() => !!(this.text() || this.mineOnly() || this.status() || this.type() || this.module()));
 
   /** Demandes correspondant aux filtres, plus récentes d'abord. */
   readonly filtered = computed(() => {
     const q = this.text().trim().toLowerCase();
     return this.requests()
       .filter(r => (!this.status() || r.status === this.status())
+        && (!this.mineOnly() || (!!r.assignedTo && r.assignedTo === currentUser()?.id))
         && (!this.type() || r.requestType === this.type())
         && (!this.module() || r.targetModule === this.module())
         && (!q || [r.title, r.externalUserName, r.description ?? '', exchangeReference(r.id)].some(v => v.toLowerCase().includes(q))))
@@ -195,7 +207,7 @@ export class ExchangeRequestListComponent implements OnInit {
       error: e => {
         this.loading.set(false);
         this.error.set(e?.status === 403
-          ? 'Accès refusé : cet écran est réservé aux responsables CTC, membres du comité d’éthique et super administrateurs.'
+          ? 'Accès refusé : cet écran est réservé au personnel CTC et du comité d’éthique.'
           : 'Impossible de charger les demandes d’échange.');
       },
     });
@@ -203,6 +215,8 @@ export class ExchangeRequestListComponent implements OnInit {
 
   /** Filtre sur le texte et revient à la première page. */
   setText(v: string): void { this.text.set(v); this.page.set(0); }
+  /** Active ou non le filtre « Mes demandes ». */
+  setMine(v: boolean): void { this.mineOnly.set(v); this.page.set(0); }
   /** Filtre sur le statut. */
   setStatus(v: string): void { this.status.set(v as ExchangeStatus | ''); this.page.set(0); }
   /** Filtre sur le type. */

@@ -38,7 +38,7 @@ describe('app.routes gardes de rôle', () => {
 
   it('un rôle sans lien avec le CTC est refoulé de /ctc', () => expect(allowed('ctc', SystemRole.PHARMACIST)).toBeFalse());
 
-  it('/exchange-requests : CTC_MANAGER, CE_MEMBER et SUPER_ADMIN passent, ADMIN_TENANT et CE_SECRETARY non', () => {
+  it('/exchange-requests : CTC_MANAGER, CE_MEMBER, SUPER_ADMIN et le comité (CE_SECRETARY, lecture seule) passent, ADMIN_TENANT non', () => {
     expect(allowed('exchange-requests', SystemRole.CTC_MANAGER)).toBeTrue();
     TestBed.resetTestingModule();
     expect(allowed('exchange-requests', SystemRole.CE_MEMBER)).toBeTrue();
@@ -47,7 +47,7 @@ describe('app.routes gardes de rôle', () => {
     TestBed.resetTestingModule();
     expect(allowed('exchange-requests', SystemRole.ADMIN_TENANT)).toBeFalse();
     TestBed.resetTestingModule();
-    expect(allowed('exchange-requests', SystemRole.CE_SECRETARY)).toBeFalse();
+    expect(allowed('exchange-requests', SystemRole.CE_SECRETARY)).toBeTrue();
   });
 
   it('/exchange-requests exige le module EXCHANGE', () => {

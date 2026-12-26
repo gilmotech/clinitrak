@@ -9,6 +9,8 @@ import { StudySummaryResponse } from '../../../core/models/study.model';
 import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
 import { StudyService } from '../../../core/services/study.service';
 import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { EXCHANGE_ASSIGN_ROLES, EXCHANGE_PROCESSING_ROLES } from '../exchange-requests.permissions';
 import { ExchangeStatusTagComponent } from '../exchange-status-tag.component';
 import { exchangeReference } from '../exchange-request-list/exchange-request-list.component';
 
@@ -87,6 +89,8 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
         <section class="tw-bg-white dark:tw-bg-gray-800 tw-rounded-xl tw-border tw-border-gray-100 dark:tw-border-gray-700 tw-p-4" aria-label="Informations de la demande">
           <dl class="tw-grid sm:tw-grid-cols-2 tw-gap-3 tw-text-sm">
             <div><dt class="tw-text-xs tw-text-gray-500">Demandeur</dt><dd>{{ r.externalUserName }}</dd></div>
+            <div><dt class="tw-text-xs tw-text-gray-500">Propriétaire</dt>
+              <dd data-testid="owner">{{ r.assignedToName || 'Non attribuée' }}</dd></div>
             <div><dt class="tw-text-xs tw-text-gray-500">Soumise le</dt><dd>{{ r.submissionDate ? (r.submissionDate | date:'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
             <div class="sm:tw-col-span-2"><dt class="tw-text-xs tw-text-gray-500">Description</dt>
               <dd class="tw-whitespace-pre-wrap">{{ r.description || '—' }}</dd></div>
@@ -94,6 +98,24 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
         </section>
 
         <!-- Traitement -->
+        @if (canAssign() && r.status !== draftStatus) {
+          <section class="tw-space-y-2" aria-label="Attribution">
+            <button type="button" (click)="assigning.set(!assigning())" [attr.aria-expanded]="assigning()"
+                    class="tw-px-3 tw-py-2 tw-rounded tw-border tw-text-sm">Attribuer à…</button>
+            @if (assigning()) {
+              <div class="tw-flex tw-flex-wrap tw-items-end tw-gap-2" data-testid="assign-panel">
+                <div>
+                  <label for="xr-assignee" class="tw-block tw-text-sm">Identifiant de l'utilisateur interne (UUID)</label>
+                  <input id="xr-assignee" type="text" [value]="assigneeId()" (input)="assigneeId.set($any($event.target).value)"
+                         class="tw-border tw-rounded tw-px-2 tw-py-1.5 tw-text-sm tw-w-96 dark:tw-bg-gray-900 dark:tw-text-gray-100" />
+                </div>
+                <button type="button" (click)="assign()" [disabled]="!assigneeId().trim() || busy()"
+                        class="tw-px-3 tw-py-1.5 tw-rounded tw-bg-blue-600 tw-text-white tw-text-sm disabled:tw-opacity-50">Attribuer</button>
+              </div>
+              <p class="tw-text-xs tw-text-gray-500">Saisie provisoire : aucune liste d'utilisateurs n'est accessible à ces rôles.</p>
+            }
+          </section>
+        }
         @if (actions().length > 0 && !pending()) {
           <section class="tw-flex tw-flex-wrap tw-gap-2" aria-label="Traitement de la demande">
             @for (a of actions(); track a.target) {
@@ -123,7 +145,7 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
         }
 
         <!-- Étude liée -->
-        @if (r.status === accepted) {
+        @if (r.status === accepted && canProcess()) {
           <section class="tw-bg-white dark:tw-bg-gray-800 tw-rounded-xl tw-border tw-border-gray-100 dark:tw-border-gray-700 tw-p-4 tw-space-y-3" aria-label="Étude liée">
             <h3 class="tw-text-base tw-font-semibold">Étude liée</h3>
             @if (r.internalStudyId) {
@@ -208,7 +230,7 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
           }
         </section>
 
-        <app-custom-values-panel objectType="EXCHANGE_REQUEST" [objectId]="r.id" [editable]="true" />
+        <app-custom-values-panel objectType="EXCHANGE_REQUEST" [objectId]="r.id" [editable]="canProcess()" />
       }
     </div>
   `,
@@ -223,6 +245,14 @@ export class ExchangeRequestDetailComponent implements OnInit {
   protected readonly newStudyType = ExchangeRequestType.NEW_STUDY;
   protected readonly accepted = ExchangeStatus.ACCEPTED;
   protected readonly internal = SenderType.INTERNAL;
+  protected readonly draftStatus = ExchangeStatus.DRAFT;
+
+  /** Vrai si le rôle change le statut et lie une étude (le comité d'éthique restreint ne fait que la messagerie). */
+  readonly canProcess = hasAnyRole(...EXCHANGE_PROCESSING_ROLES);
+  /** Vrai si le rôle peut attribuer la demande. */
+  readonly canAssign = hasAnyRole(...EXCHANGE_ASSIGN_ROLES);
+  readonly assigning = signal(false);
+  readonly assigneeId = signal('');
 
   readonly request = signal<ExchangeRequest | null>(null);
   readonly messages = signal<ExchangeMessage[]>([]);
@@ -246,7 +276,7 @@ export class ExchangeRequestDetailComponent implements OnInit {
   /** Boutons de traitement : uniquement les transitions que le serveur accepte depuis le statut courant. */
   readonly actions = computed<ProcessingAction[]>(() => {
     const r = this.request();
-    if (!r) { return []; }
+    if (!r || !this.canProcess()) { return []; }
     const allowed = EXCHANGE_INTERNAL_TRANSITIONS[r.status] ?? [];
     return ACTION_ORDER.filter(s => allowed.includes(s)).map(s => ACTIONS[s]!);
   });
@@ -337,6 +367,24 @@ export class ExchangeRequestDetailComponent implements OnInit {
     this.api.sendMessage(this.id(), content).subscribe({
       next: m => { this.sending.set(false); this.draft.set(''); this.messages.update(all => [...all, m]); },
       error: e => { this.sending.set(false); this.messagesError.set('Message non envoyé : ' + this.reason(e)); },
+    });
+  }
+
+  /** Attribue la demande à l'utilisateur dont l'identifiant est saisi. */
+  assign(): void {
+    const userId = this.assigneeId().trim();
+    if (!userId || this.busy()) { return; }
+    this.busy.set(true);
+    this.actionError.set(null);
+    this.api.assign(this.id(), userId).subscribe({
+      next: r => {
+        this.busy.set(false); this.request.set(r); this.assigning.set(false); this.assigneeId.set('');
+        this.notice.set('Demande attribuée à ' + (r.assignedToName ?? 'l’utilisateur') + '.');
+      },
+      error: e => {
+        this.busy.set(false);
+        this.actionError.set('Attribution impossible : ' + (e?.status === 400 ? (e.error?.detail ?? 'utilisateur inconnu, inactif ou d’un autre établissement') : this.reason(e)));
+      },
     });
   }
 

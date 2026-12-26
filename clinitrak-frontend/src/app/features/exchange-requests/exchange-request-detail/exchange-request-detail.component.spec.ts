@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { ExchangeMessage, ExchangeRequest, ExchangeRequestType, ExchangeStatus, SenderType, TargetModule } from '../../../core/models/exchange.model';
 import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
 import { StudyService } from '../../../core/services/study.service';
+import { clearAuthState, setAuthenticated } from '../../../core/store/auth.store';
 import { ExchangeRequestDetailComponent } from './exchange-request-detail.component';
 
 function request(over: Partial<ExchangeRequest> = {}): ExchangeRequest {
@@ -16,9 +17,16 @@ function request(over: Partial<ExchangeRequest> = {}): ExchangeRequest {
   };
 }
 
+function login(role: string): void {
+  setAuthenticated({ id: 'u1', email: 'a@b.c', firstName: '', lastName: '', tenantId: 't', roles: [role], displayName: '' } as never, 'tok', 'r');
+}
+
 describe('ExchangeRequestDetailComponent', () => {
+  beforeEach(() => login('ROLE_CTC_MANAGER'));
+  afterEach(() => clearAuthState());
+
   function create(r: ExchangeRequest, messages: ExchangeMessage[] = []) {
-    const api = jasmine.createSpyObj<ExchangeRequestsService>('ExchangeRequestsService', ['get', 'messages', 'updateStatus', 'sendMessage', 'linkStudy']);
+    const api = jasmine.createSpyObj<ExchangeRequestsService>('ExchangeRequestsService', ['get', 'messages', 'updateStatus', 'sendMessage', 'linkStudy', 'assign']);
     api.get.and.returnValue(of(r));
     api.messages.and.returnValue(of(messages));
     api.sendMessage.and.callFake((_id, content) => of({ id: 'm', requestId: 'r1', senderId: 's', senderType: SenderType.INTERNAL, senderTypeLabel: '', content, sentAt: '2026-01-02T00:00:00' }));
@@ -143,5 +151,40 @@ describe('ExchangeRequestDetailComponent', () => {
     c.linkExisting({ id: 's1' } as never);
     expect(api.linkStudy).toHaveBeenCalledWith('r1', 's1');
     expect(c.request()?.internalStudyId).toBe('s1');
+  });
+
+  it('affiche le propriétaire et « Non attribuée » sans propriétaire', () => {
+    expect(create(request({ assignedToName: 'Marie Coordinatrice' })).el.querySelector('[data-testid="owner"]')?.textContent).toContain('Marie Coordinatrice');
+    TestBed.resetTestingModule();
+    expect(create(request()).el.querySelector('[data-testid="owner"]')?.textContent).toContain('Non attribuée');
+  });
+
+  it('attribue la demande à l\'identifiant saisi', () => {
+    const { c, api } = create(request());
+    api.assign.and.returnValue(of(request({ assignedTo: 'u9', assignedToName: 'Paul' })));
+    c.assigneeId.set(' u9 ');
+    c.assign();
+    expect(api.assign).toHaveBeenCalledWith('r1', 'u9');
+    expect(c.request()?.assignedToName).toBe('Paul');
+  });
+
+  it('affiche le détail d\'un refus 400 d\'attribution', () => {
+    const { c, api } = create(request());
+    api.assign.and.returnValue(throwError(() => ({ status: 400, error: { detail: 'Utilisateur inactif' } })));
+    c.assigneeId.set('u9');
+    c.assign();
+    expect(c.actionError()).toContain('Utilisateur inactif');
+  });
+
+  it('le comité en lecture seule : ni traitement, ni attribution', () => {
+    login('ROLE_CE_SECRETARY');
+    const { labels, el } = create(request());
+    expect(labels()).toEqual([]);
+    expect(el.textContent).not.toContain('Attribuer à…');
+    expect(el.querySelector('#xr-msg')).not.toBeNull();
+  });
+
+  it('CTC_MANAGER voit « Attribuer à… »', () => {
+    expect(create(request()).el.textContent).toContain('Attribuer à…');
   });
 });

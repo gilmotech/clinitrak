@@ -1,7 +1,19 @@
 import { SystemRole } from '../../core/models/user.model';
 
 /**
- * Rôles autorisés par le serveur sur {@code /api/v1/exchange/internal/**} (CTC_MANAGER, CTC_COORDINATOR, CE_MEMBER, SUPER_ADMIN).
+ * Rôles autorisés par le serveur sur {@code /api/v1/exchange/internal/**} : traitement complet (CTC_MANAGER, CTC_COORDINATOR,
+ * CE_MEMBER, SUPER_ADMIN) et accès restreint du comité d'éthique (CE_SECRETARY, CE_COORDINATOR).
  * Ne pas élargir côté écran : l'ADMIN_TENANT n'a accès qu'aux champs configurables, pas au traitement.
  */
-export const EXCHANGE_STAFF_ROLES: SystemRole[] = [SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.CE_MEMBER, SystemRole.SUPER_ADMIN];
+export const EXCHANGE_STAFF_ROLES: SystemRole[] = [
+  SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.CE_MEMBER, SystemRole.SUPER_ADMIN,
+  SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR,
+];
+
+/** Rôles qui changent le statut et lient une étude (les autres rôles du comité lisent et écrivent dans la messagerie seulement). */
+export const EXCHANGE_PROCESSING_ROLES: SystemRole[] = [
+  SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.CE_MEMBER, SystemRole.SUPER_ADMIN,
+];
+
+/** Rôles qui attribuent une demande à un utilisateur interne (PUT /requests/{id}/assignee). */
+export const EXCHANGE_ASSIGN_ROLES: SystemRole[] = [SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.SUPER_ADMIN];

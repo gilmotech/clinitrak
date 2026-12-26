@@ -148,6 +148,13 @@ interface StatusTimelineEntry {
                   </div>
                 </div>
 
+                @if (selectedRequest()!.assignedToName) {
+                  <p class="tw-text-sm tw-mb-4" data-testid="contact">
+                    Votre interlocuteur : <span class="tw-font-medium">{{ selectedRequest()!.assignedToName }}</span>
+                    — <a [routerLink]="['/exchange/messages', selectedRequest()!.id]" class="tw-text-blue-600 tw-underline">lui écrire</a>
+                  </p>
+                }
+
                 <app-request-custom-fields [requestId]="selectedRequest()!.id" [status]="selectedRequest()!.status" />
 
                 <!-- Timeline statuts -->

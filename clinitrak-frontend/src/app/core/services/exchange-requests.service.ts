@@ -57,6 +57,18 @@ export class ExchangeRequestsService {
     return this.http.patch<ExchangeRequest>(`${this.base}/${id}/link-study`, { studyId });
   }
 
+  /**
+   * Attribue (ou réattribue) la demande à un utilisateur interne actif du même établissement.
+   * Erreurs : 400 utilisateur inconnu/inactif/autre établissement, 403, 404, 409 brouillon, 503.
+   *
+   * @param id demande
+   * @param userId identifiant de l'utilisateur interne
+   * @returns la demande mise à jour
+   */
+  assign(id: string, userId: string): Observable<ExchangeRequest> {
+    return this.http.put<ExchangeRequest>(`${environment.apiBaseUrl}/v1/exchange/requests/${id}/assignee`, { userId });
+  }
+
   /** @param id demande @returns le fil de messages, chronologique */
   messages(id: string): Observable<ExchangeMessage[]> {
     return this.http.get<ExchangeMessage[]>(`${this.base}/${id}/messages`);
