@@ -28,6 +28,8 @@ import java.util.UUID;
  * @param documents          liste des documents attachés
  * @param createdAt          date de création
  * @param customFields       valeurs des champs configurables lisibles par l'appelant (filtrées par rôle ; jamais les champs sensibles pour un externe)
+ * @param assignedTo         utilisateur interne propriétaire de la demande (null pour un appelant externe et tant que la demande n'est pas attribuée)
+ * @param assignedToName     nom affichable du propriétaire, visible aussi du demandeur externe (jamais l'e-mail interne)
  */
 public record ExchangeRequestResponse(
     UUID id,
@@ -45,5 +47,7 @@ public record ExchangeRequestResponse(
     String internalStudyId,
     List<ExchangeDocumentResponse> documents,
     LocalDateTime createdAt,
-    Map<String, Object> customFields
+    Map<String, Object> customFields,
+    UUID assignedTo,
+    String assignedToName
 ) {}

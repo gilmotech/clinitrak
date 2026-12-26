@@ -60,7 +60,7 @@ clinitrak:
     tables:
       EXCHANGE_REQUEST: exchange_requests
     write-roles:
-      EXCHANGE_REQUEST: "ROLE_CTC_MANAGER,ROLE_CE_MEMBER"
+      EXCHANGE_REQUEST: "ROLE_CTC_MANAGER,ROLE_CTC_COORDINATOR,ROLE_CE_MEMBER"
 
 management:
   health:

@@ -59,6 +59,10 @@ public class ServiceTokenService {
     public record Recipient(UUID userId, String email) {
     }
 
+    /** Utilisateur actif d'un tenant (affichage et notification : jamais de hash, de rôles ni de verrouillage). */
+    public record UserSummary(UUID userId, String email, String displayName) {
+    }
+
     /** Tenant actif avec ses modules effectifs. */
     public record TenantInfo(UUID id, String slug, List<String> modules) {
     }
@@ -116,6 +120,29 @@ public class ServiceTokenService {
         }
         return java.util.Optional.of(userRepository.findActiveByTenantIdAndRole(tenantId, role).stream()
             .map((User u) -> new Recipient(u.getId(), u.getEmail())).toList());
+    }
+
+    /**
+     * Résout un utilisateur actif d'un tenant par son identifiant. Un utilisateur d'un autre tenant, désactivé ou supprimé
+     * est indiscernable d'un identifiant inconnu (vide).
+     *
+     * @param tenantId tenant de l'appelant
+     * @param userId   utilisateur recherché
+     * @return l'utilisateur, ou vide s'il n'existe pas dans ce tenant ou n'est pas actif
+     */
+    public java.util.Optional<UserSummary> user(UUID tenantId, UUID userId) {
+        return userRepository.findById(userId)
+            .filter(u -> !u.isDeleted() && u.isEnabled() && tenantId.equals(u.getTenantId()))
+            .map(u -> new UserSummary(u.getId(), u.getEmail(), (u.getFirstName() + " " + u.getLastName()).trim()));
+    }
+
+    /**
+     * @param clientId identifiant du service
+     * @param secret   secret du service
+     * @return vrai si le client de service est reconnu
+     */
+    public boolean isAuthorized(String clientId, String secret) {
+        return authenticate(clientId, secret).isPresent();
     }
 
     private java.util.Optional<ServiceClientProperties.Client> authenticate(String clientId, String secret) {

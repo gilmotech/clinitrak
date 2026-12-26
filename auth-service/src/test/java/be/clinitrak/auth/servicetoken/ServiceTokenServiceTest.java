@@ -78,4 +78,24 @@ class ServiceTokenServiceTest {
             new JwtService(SECRET_B64, 900000), tenants, users, modules);
         assertThat(empty.issue("batch-service", "s3cret-value", TENANT)).isEmpty();
     }
+
+    @Test
+    @DisplayName("user : seul un utilisateur actif du même tenant est résolu (nom affichable, sans autre donnée)")
+    void resolvesOnlyActiveUsersOfTheTenant() {
+        UUID id = UUID.randomUUID();
+        var user = be.clinitrak.auth.domain.entity.User.builder().email("c@h.be").firstName("Cora").lastName("Dupont")
+            .tenantId(TENANT).passwordHash("x").enabled(true).build();
+        user.setId(id);
+        when(users.findById(id)).thenReturn(Optional.of(user));
+
+        assertThat(service.user(TENANT, id)).hasValueSatisfying(u -> {
+            assertThat(u.displayName()).isEqualTo("Cora Dupont");
+            assertThat(u.email()).isEqualTo("c@h.be");
+        });
+        assertThat(service.user(UUID.randomUUID(), id)).as("autre tenant").isEmpty();
+        user.setEnabled(false);
+        assertThat(service.user(TENANT, id)).as("désactivé").isEmpty();
+        assertThat(service.isAuthorized("batch-service", "mauvais")).isFalse();
+        assertThat(service.isAuthorized("batch-service", "s3cret-value")).isTrue();
+    }
 }

@@ -36,7 +36,7 @@ class ExchangeRequestFieldsControllerSecurityTest {
         int i = src.indexOf("\"/api/v1/exchange/field-definitions/**\", \"/api/v1/exchange/custom-values/**\"");
         assertThat(i).isPositive();
         String rule = src.substring(i, src.indexOf(".requestMatchers(\"/api/v1/exchange/requests/**\")", i));
-        assertThat(rule).contains(".hasAnyRole(\"CTC_MANAGER\", \"SUPER_ADMIN\", \"CE_MEMBER\", \"ADMIN_TENANT\")")
+        assertThat(rule).contains(".hasAnyRole(\"CTC_MANAGER\", \"CTC_COORDINATOR\", \"SUPER_ADMIN\", \"CE_MEMBER\", \"ADMIN_TENANT\")")
             .doesNotContain("EXTERNAL").doesNotContain("authenticated");
     }
 }

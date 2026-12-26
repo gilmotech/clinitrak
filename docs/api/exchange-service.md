@@ -282,6 +282,12 @@ Le corps ne porte **que** le statut : aucun motif ni message n'est enregistré a
 
 ---
 
+### PUT /api/v1/exchange/requests/{id}/assignee
+
+Attribue ou réattribue une demande soumise à un utilisateur interne. Rôles : `CTC_MANAGER`, `CTC_COORDINATOR`, `SUPER_ADMIN`.
+
+Corps : `{ "userId": "<UUID de l'utilisateur interne>" }`. Réponse 200 : la demande (`assignedTo`, `assignedToName`). Erreurs : 400 utilisateur inconnu, inactif ou d'un autre établissement ; 404 demande inconnue ; 409 demande en brouillon ; 503 annuaire des utilisateurs indisponible. L'attribué reçoit un courriel (lien vers `/exchange-requests/{id}`, sans titre ni donnée du demandeur) sauf s'il s'attribue lui-même la demande. « Prendre en charge » (`SUBMITTED` → `UNDER_REVIEW`) fait de l'appelant le propriétaire. Le demandeur externe voit `assignedToName` (jamais `assignedTo` ni l'e-mail). `CE_SECRETARY`/`CE_COORDINATOR` : `GET /internal/requests` ne renvoie que leurs demandes, et la messagerie interne (`GET`/`POST /internal/requests/{id}/messages`) leur est ouverte pour ces seules demandes (404 sinon).
+
 ### PATCH /api/v1/exchange/internal/requests/{id}/link-study
 
 **Description** : Associe une étude CliniTrak à la demande externe (après acceptation).

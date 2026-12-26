@@ -55,6 +55,15 @@ public class ExchangeRequestService {
         ExchangeStatus.MORE_INFO, java.util.Set.of(ExchangeStatus.UNDER_REVIEW, ExchangeStatus.REJECTED));
 
     /**
+     * Propriétaire interne d'une demande.
+     *
+     * @param userId      utilisateur d'auth-service
+     * @param displayName nom affichable (jamais l'e-mail), figé à l'attribution
+     */
+    public record Assignee(UUID userId, String displayName) {
+    }
+
+    /**
      * Crée une nouvelle demande d'échange avec le statut DRAFT.
      *
      * @param req            données de la demande
@@ -213,7 +222,7 @@ public class ExchangeRequestService {
     }
 
     /**
-     * Met à jour le statut d'une demande (réservé aux utilisateurs internes).
+     * Met à jour le statut d'une demande (réservé aux utilisateurs internes), sans changer son propriétaire.
      *
      * @param id       UUID de la demande
      * @param status   nouveau statut
@@ -223,6 +232,23 @@ public class ExchangeRequestService {
      */
     @Transactional
     public ExchangeRequestResponse updateStatus(UUID id, ExchangeStatus status, String tenantId) {
+        return updateStatus(id, status, tenantId, null);
+    }
+
+    /**
+     * Met à jour le statut d'une demande. Lors de la prise en charge (SUBMITTED → UNDER_REVIEW, ou reprise d'une demande
+     * sans propriétaire), l'appelant devient propriétaire de la demande.
+     *
+     * @param id       UUID de la demande
+     * @param status   nouveau statut
+     * @param tenantId identifiant du tenant
+     * @param takeOver appelant à inscrire comme propriétaire lors d'une prise en charge ; null pour ne rien changer
+     * @return demande mise à jour
+     * @throws ExchangeNotFoundException si la demande n'existe pas
+     * @throws ExchangeException         409 si la transition est interdite
+     */
+    @Transactional
+    public ExchangeRequestResponse updateStatus(UUID id, ExchangeStatus status, String tenantId, Assignee takeOver) {
         ExchangeRequest request = exchangeRequestRepository
             .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
@@ -233,12 +259,81 @@ public class ExchangeRequestService {
                 + (allowed.isEmpty() ? " (statut final ou brouillon non traitable)" : " (autorisées : " + allowed + ")"),
                 org.springframework.http.HttpStatus.CONFLICT);
         }
+        boolean takingOver = takeOver != null && status == ExchangeStatus.UNDER_REVIEW
+            && (request.getStatus() == ExchangeStatus.SUBMITTED || request.getAssignedTo() == null);
         request.setStatus(status);
+        if (takingOver) {
+            request.setAssignedTo(takeOver.userId());
+            request.setAssignedToName(takeOver.displayName());
+        }
         ExchangeRequest saved = exchangeRequestRepository.save(request);
         log.info("Statut de la demande {} mis à jour : {}", id, status);
 
         List<ExchangeDocumentResponse> docs = getDocumentResponses(saved.getId());
         return toInternalResponse(saved, docs);
+    }
+
+    /**
+     * Attribue (ou réattribue) une demande soumise à un utilisateur interne déjà validé par l'appelant.
+     *
+     * @param id       UUID de la demande
+     * @param assignee nouveau propriétaire
+     * @param tenantId identifiant du tenant
+     * @return demande mise à jour
+     * @throws ExchangeNotFoundException si la demande n'existe pas
+     * @throws ExchangeException         409 si la demande est encore en brouillon
+     */
+    @Transactional
+    public ExchangeRequestResponse assign(UUID id, Assignee assignee, String tenantId) {
+        ExchangeRequest request = exchangeRequestRepository
+            .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
+            .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
+        if (request.getStatus() == ExchangeStatus.DRAFT) {
+            throw new ExchangeException("Une demande en brouillon ne peut pas être attribuée",
+                org.springframework.http.HttpStatus.CONFLICT);
+        }
+        request.setAssignedTo(assignee.userId());
+        request.setAssignedToName(assignee.displayName());
+        ExchangeRequest saved = exchangeRequestRepository.save(request);
+        log.info("Demande {} attribuée à l'utilisateur {}", id, assignee.userId());
+        return toInternalResponse(saved, getDocumentResponses(saved.getId()));
+    }
+
+    /**
+     * Demandes d'un tenant attribuées à un utilisateur (vue restreinte du personnel CE).
+     *
+     * @param tenantId identifiant du tenant
+     * @param userId   propriétaire
+     * @return ses demandes
+     */
+    @Transactional(readOnly = true)
+    public List<ExchangeRequestResponse> getAssignedTo(String tenantId, UUID userId) {
+        return exchangeRequestRepository
+            .findByTenantIdInAndDeletedFalse(tenants.internal(tenantId).acceptedIds())
+            .stream()
+            .filter(r -> userId.equals(r.getAssignedTo()))
+            .map(r -> toInternalResponse(r, getDocumentResponses(r.getId())))
+            .toList();
+    }
+
+    /**
+     * Exige qu'une demande soit attribuée à l'utilisateur. Une demande inexistante ou attribuée à un autre est
+     * indiscernable (404).
+     *
+     * @param id       demande
+     * @param tenantId identifiant du tenant
+     * @param userId   utilisateur qui doit en être le propriétaire
+     * @throws ExchangeNotFoundException si la demande n'existe pas dans ce tenant ou n'est pas attribuée à cet utilisateur
+     */
+    @Transactional(readOnly = true)
+    public void requireAssignedTo(UUID id, String tenantId, UUID userId) {
+        boolean owner = exchangeRequestRepository
+            .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
+            .map(r -> userId != null && userId.equals(r.getAssignedTo()))
+            .orElse(false);
+        if (!owner) {
+            throw new ExchangeNotFoundException("Demande d'échange", id);
+        }
     }
 
     /**
@@ -317,15 +412,15 @@ public class ExchangeRequestService {
     private ExchangeRequestResponse toExternalResponse(ExchangeRequest request, List<ExchangeDocumentResponse> documents,
                                                        String tenantId) {
         return toResponse(request, documents,
-            requestFields.readExternal(request.getCustomFields(), tenantId, requestFields.externalRoles()));
+            requestFields.readExternal(request.getCustomFields(), tenantId, requestFields.externalRoles()), false);
     }
 
     private ExchangeRequestResponse toInternalResponse(ExchangeRequest request, List<ExchangeDocumentResponse> documents) {
-        return toResponse(request, documents, requestFields.readInternal(request.getCustomFields()));
+        return toResponse(request, documents, requestFields.readInternal(request.getCustomFields()), true);
     }
 
     private ExchangeRequestResponse toResponse(ExchangeRequest request, List<ExchangeDocumentResponse> documents,
-                                               Map<String, Object> visibleCustomFields) {
+                                               Map<String, Object> visibleCustomFields, boolean internal) {
         ExternalUser user = request.getExternalUser();
         String userName = user != null
             ? user.getFirstName() + " " + user.getLastName()
@@ -350,7 +445,10 @@ public class ExchangeRequestService {
             request.getCreatedAt() != null
                 ? LocalDateTime.ofInstant(request.getCreatedAt(), java.time.ZoneId.systemDefault())
                 : null,
-            visibleCustomFields
+            visibleCustomFields,
+            // Le demandeur externe ne voit que le nom du propriétaire, pas l'identifiant d'un compte interne
+            internal ? request.getAssignedTo() : null,
+            request.getAssignedToName()
         );
     }
 

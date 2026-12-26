@@ -64,6 +64,14 @@ public class ExchangeRequest extends BaseEntity {
     @Column(name = "internal_study_id", length = 255)
     private String internalStudyId;
 
+    /** Utilisateur interne propriétaire de la demande (identifiant d'auth-service) ; null tant qu'elle n'est pas attribuée. */
+    @Column(name = "assigned_to")
+    private java.util.UUID assignedTo;
+
+    /** Nom affichable du propriétaire, figé à l'attribution (jamais son e-mail). */
+    @Column(name = "assigned_to_name", length = 200)
+    private String assignedToName;
+
     /** Identifiant du tenant auquel appartient cette demande. */
     @Column(name = "tenant_id", nullable = false, length = 255)
     private String tenantId;

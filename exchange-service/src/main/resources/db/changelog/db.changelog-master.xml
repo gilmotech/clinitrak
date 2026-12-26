@@ -22,4 +22,7 @@
     <!-- V3 : expiration du jeton de vérification d'e-mail des comptes externes -->
     <include file="V3__email_verification_expiry.sql" relativeToChangelogFile="true"/>
 
+    <!-- V4 : propriétaire interne d'une demande (assigned_to, assigned_to_name) -->
+    <include file="V4__assignee.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

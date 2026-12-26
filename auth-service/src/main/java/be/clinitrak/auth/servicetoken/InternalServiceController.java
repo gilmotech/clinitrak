@@ -80,6 +80,26 @@ public class InternalServiceController {
             .<ResponseEntity<?>>map(ResponseEntity::ok).orElseGet(InternalServiceController::unauthorized);
     }
 
+    /** Demande d'un utilisateur par identifiant. */
+    public record UserRequest(@NotBlank String clientId, @NotBlank String clientSecret,
+                              @NotNull UUID tenantId, @NotNull UUID userId) {
+    }
+
+    /**
+     * Résout un utilisateur actif d'un tenant (validation d'une attribution, nom affichable, adresse de notification).
+     *
+     * @param request identifiants, tenant et utilisateur
+     * @return {@code {userId, email, displayName}}, 404 si l'utilisateur n'est pas un utilisateur actif de ce tenant, ou 401
+     */
+    @PostMapping("/service-user")
+    public ResponseEntity<?> user(@Valid @RequestBody UserRequest request) {
+        if (!service.isAuthorized(request.clientId(), request.clientSecret())) {
+            return unauthorized();
+        }
+        return service.user(request.tenantId(), request.userId())
+            .<ResponseEntity<?>>map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     private static ResponseEntity<List<Object>> unauthorized() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
