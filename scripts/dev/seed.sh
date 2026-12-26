@@ -6,6 +6,7 @@
 #   1. se connecte en SUPER_ADMIN (compte amorcé par auth-service, voir .env : CLINITRAK_BOOTSTRAP_*) ;
 #   2. active pour le tenant « saintluc » les modules de la recette (PUT /api/v1/tenants/{id}/modules/{code}) ;
 #   3. crée un compte par rôle de la recette (POST /api/v1/auth/register), <clé>@dev.clinitrak.local ;
+#   3 bis. renseigne les paramètres de facturation du tenant (vendeur, TVA, rôle à prévenir = CTC_COFI) s'ils manquent ;
 #   4. vérifie que chaque compte peut se connecter et reçoit les modules attendus ;
 #   5. écrit scripts/dev/.generated/dev-accounts.json et dev-accounts.env pour les tests Playwright.
 #
@@ -53,6 +54,7 @@ ACCOUNTS=(
   "admin_tenant|ROLE_ADMIN_TENANT|Alice|Administrateur"
   "ctc_pm|ROLE_CTC_PM|Camille|ProjectManager"
   "ctc_manager|ROLE_CTC_MANAGER|Charles|ResponsableCTC"
+  "ctc_coordinator|ROLE_CTC_COORDINATOR|Coralie|CoordinationTerrain"
   "ctc_cofi|ROLE_CTC_COFI|Corinne|CoordinationFinanciere"
   "ce_secretary|ROLE_CE_SECRETARY|Elise|SecretariatCE"
   "ce_coordinator|ROLE_CE_COORDINATOR|Emile|CoordinationCE"
@@ -193,6 +195,34 @@ create_accounts() {
   done
 }
 
+# ── 3 bis. Paramètres de facturation du tenant ───────────────────────────────
+# Mêmes valeurs que e2e/tests/06-facturation.spec.ts (C3.1). Une valeur déjà saisie n'est jamais écrasée, sauf « rôle à
+# prévenir » qui doit désigner CTC_COFI ; rien n'est écrit si les paramètres sont déjà conformes (idempotent).
+configure_billing_settings() {
+  log_step "Paramètres de facturation du tenant ${TENANT_SLUG}"
+  local defaults merged
+  defaults='{"sellerName":"CliniTrak Recette","sellerAddress":"Avenue Hippocrate 10, 1200 Bruxelles","sellerVat":"BE0123456789","structuredCommunication":false}'
+  api GET /api/v1/billing/settings "" "${ADMIN_TOKEN}"
+  case "${HTTP_STATUS}" in
+    200) merged="$(jq -c --argjson d "${defaults}" '$d * . * {draftNotificationRole: "ROLE_CTC_COFI"}' <<<"${HTTP_BODY}")"
+         if jq -e '.draftNotificationRole == "ROLE_CTC_COFI" and (.sellerVat // "") != ""' <<<"${HTTP_BODY}" >/dev/null; then
+           log_info "paramètres de facturation déjà conformes"
+           return 0
+         fi ;;
+    204) merged="$(jq -c '. + {draftNotificationRole: "ROLE_CTC_COFI"}' <<<"${defaults}")" ;;
+    *) log_warn "paramètres de facturation non lisibles (HTTP ${HTTP_STATUS}) : module BILLING actif ? $(problem_detail)"
+       FAILURES=$((FAILURES + 1))
+       return 0 ;;
+  esac
+  api PUT /api/v1/billing/settings "${merged}" "${ADMIN_TOKEN}"
+  if [ "${HTTP_STATUS}" = "200" ]; then
+    log_ok "paramètres de facturation enregistrés (rôle à prévenir : CTC_COFI)"
+  else
+    log_err "paramètres de facturation refusés (HTTP ${HTTP_STATUS}) : $(problem_detail)"
+    FAILURES=$((FAILURES + 1))
+  fi
+}
+
 # ── 4. Vérification par connexion réelle ─────────────────────────────────────
 declare -A LOGIN_STATUS=()
 ACCOUNTS_JSON="{}"
@@ -310,6 +340,7 @@ login_admin
 resolve_tenant
 activate_modules
 create_accounts
+configure_billing_settings
 verify_accounts
 write_generated_files
 print_table

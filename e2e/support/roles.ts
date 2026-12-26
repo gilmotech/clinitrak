@@ -2,6 +2,7 @@
 export type Role =
   | 'CTC_PM'
   | 'CTC_MANAGER'
+  | 'CTC_COORDINATOR'
   | 'CTC_COFI'
   | 'CE_SECRETARY'
   | 'CE_COORDINATOR'
@@ -10,7 +11,7 @@ export type Role =
   | 'ADMIN_TENANT';
 
 export const ALL_ROLES: Role[] = [
-  'CTC_PM', 'CTC_MANAGER', 'CTC_COFI', 'CE_SECRETARY', 'CE_COORDINATOR', 'CE_MEMBER', 'PHARMACIST', 'ADMIN_TENANT',
+  'CTC_PM', 'CTC_MANAGER', 'CTC_COORDINATOR', 'CTC_COFI', 'CE_SECRETARY', 'CE_COORDINATOR', 'CE_MEMBER', 'PHARMACIST', 'ADMIN_TENANT',
 ];
 
 /** Rôle tel que le renvoie l'API (préfixe Spring Security). */

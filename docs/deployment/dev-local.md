@@ -67,6 +67,7 @@ Tenant `saintluc` (créé par la migration V2 d'auth-service). E-mail = `<clé>@
 | `admin_tenant` | `ROLE_ADMIN_TENANT` | `admin_tenant@saintluc.clinitrak.local` |
 | `ctc_pm` | `ROLE_CTC_PM` | `ctc_pm@saintluc.clinitrak.local` |
 | `ctc_manager` | `ROLE_CTC_MANAGER` | `ctc_manager@saintluc.clinitrak.local` |
+| `ctc_coordinator` | `ROLE_CTC_COORDINATOR` | `ctc_coordinator@saintluc.clinitrak.local` |
 | `ctc_cofi` | `ROLE_CTC_COFI` | `ctc_cofi@saintluc.clinitrak.local` |
 | `ce_secretary` | `ROLE_CE_SECRETARY` | `ce_secretary@saintluc.clinitrak.local` |
 | `ce_coordinator` | `ROLE_CE_COORDINATOR` | `ce_coordinator@saintluc.clinitrak.local` |
@@ -106,7 +107,7 @@ Rappel : la liste des modules vit dans le jeton d'accès ; une désactivation n'
   "deploymentMode": "SAAS",                       // ou "ON_PREMISE"
   "modules": ["BILLING", "CTC", "..."],           // modules effectifs du tenant
   "commonPassword": "...",
-  "accounts": {                                   // clés : super_admin, admin_tenant, ctc_pm, ctc_manager, ctc_cofi,
+  "accounts": {                                   // clés : super_admin, admin_tenant, ctc_pm, ctc_manager, ctc_coordinator, ctc_cofi,
     "ctc_pm": { "email": "ctc_pm@saintluc.clinitrak.local", "password": "...", "role": "ROLE_CTC_PM",
                 "firstName": "Camille", "lastName": "ProjectManager", "loginVerified": true }
   },                                              //   ce_secretary, ce_coordinator, ce_member, pharmacist, investigator
