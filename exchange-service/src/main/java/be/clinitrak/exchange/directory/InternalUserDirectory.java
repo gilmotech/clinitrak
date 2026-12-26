@@ -23,6 +23,10 @@ public class InternalUserDirectory {
     public record UserInfo(UUID userId, String email, String displayName) {
     }
 
+    /** Destinataire de notification (utilisateur actif d'un rôle). */
+    public record Recipient(UUID userId, String email) {
+    }
+
     private final RestClient rest;
     private final String clientId;
     private final String clientSecret;
@@ -61,6 +65,25 @@ public class InternalUserDirectory {
                 return Optional.empty();
             }
             throw new IllegalStateException("Annuaire des utilisateurs indisponible (HTTP " + e.getStatusCode().value() + ")", e);
+        } catch (Exception e) {
+            throw new IllegalStateException("Annuaire des utilisateurs indisponible", e);
+        }
+    }
+
+    /**
+     * Utilisateurs actifs d'un rôle dans un tenant (destinataires de notification).
+     *
+     * @param tenantId tenant (UUID)
+     * @param role     rôle (ex. {@code ROLE_CE_SECRETARY})
+     * @return destinataires
+     * @throws IllegalStateException si auth-service est injoignable ou refuse l'identité de service
+     */
+    public java.util.List<Recipient> recipients(UUID tenantId, String role) {
+        try {
+            java.util.List<Recipient> found = rest.post().uri("/internal/v1/service-recipients")
+                .body(Map.of("clientId", clientId, "clientSecret", clientSecret, "tenantId", tenantId, "role", role))
+                .retrieve().body(new org.springframework.core.ParameterizedTypeReference<java.util.List<Recipient>>() { });
+            return found == null ? java.util.List.of() : found;
         } catch (Exception e) {
             throw new IllegalStateException("Annuaire des utilisateurs indisponible", e);
         }

@@ -129,6 +129,19 @@ class ExchangeOpinionTest {
     }
 
     @Test
+    @DisplayName("demande adressée au comité : tout membre du CE rend un avis sans en être l'attribué ; une demande CTC reste réservée à l'attribué")
+    void committeeQueueOpinionsAreOpenToCommittee() {
+        request.setDestination(be.clinitrak.exchange.domain.enums.ExchangeDestination.ETHICS_COMMITTEE);
+        request.setAssignedTo(null);
+        service.create(requestId, OpinionVerdict.FAVORABLE, "Avis de la file", otherCe, false, TENANT.toString());
+        assertThat(service.list(requestId, otherCe, false, TENANT.toString())).hasSize(1);
+
+        request.setStatus(ExchangeStatus.DRAFT);
+        assertThatThrownBy(() -> service.create(requestId, OpinionVerdict.FAVORABLE, "x", otherCe, false, TENANT.toString()))
+            .isInstanceOf(ExchangeNotFoundException.class);
+    }
+
+    @Test
     @DisplayName("SUPER_ADMIN peut rendre un avis sur toute demande ; le CTC lit sans être attribué")
     void superAdminAndCtcReadAny() {
         service.create(requestId, OpinionVerdict.UNFAVORABLE, "Motif", UUID.randomUUID(), true, TENANT.toString());

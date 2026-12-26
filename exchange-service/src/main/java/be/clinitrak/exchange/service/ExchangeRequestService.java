@@ -3,6 +3,7 @@ package be.clinitrak.exchange.service;
 import be.clinitrak.exchange.domain.entity.ExchangeDocument;
 import be.clinitrak.exchange.domain.entity.ExchangeRequest;
 import be.clinitrak.exchange.domain.entity.ExternalUser;
+import be.clinitrak.exchange.domain.enums.ExchangeDestination;
 import be.clinitrak.exchange.domain.enums.ExchangeStatus;
 import be.clinitrak.exchange.domain.repository.ExchangeDocumentRepository;
 import be.clinitrak.exchange.domain.repository.ExchangeRequestRepository;
@@ -84,6 +85,7 @@ public class ExchangeRequestService {
         ExchangeRequest request = new ExchangeRequest();
         request.setExternalUser(user);
         request.setTargetModule(req.targetModule());
+        request.setDestination(req.destination() != null ? req.destination() : ExchangeDestination.CTC);
         request.setRequestType(req.requestType());
         request.setTitle(req.title());
         request.setDescription(req.description());
@@ -306,39 +308,71 @@ public class ExchangeRequestService {
     }
 
     /**
-     * Demandes d'un tenant attribuées à un utilisateur (vue restreinte du personnel CE).
+     * Vue du personnel CE (CE_SECRETARY, CE_COORDINATOR) : la file commune des demandes adressées au comité d'éthique (soumises,
+     * hors brouillon) et, pour les demandes du CTC, uniquement celles qui lui sont attribuées.
      *
      * @param tenantId identifiant du tenant
-     * @param userId   propriétaire
-     * @return ses demandes
+     * @param userId   utilisateur du CE
+     * @return demandes visibles par lui
      */
     @Transactional(readOnly = true)
-    public List<ExchangeRequestResponse> getAssignedTo(String tenantId, UUID userId) {
+    public List<ExchangeRequestResponse> getVisibleToCommittee(String tenantId, UUID userId) {
         return exchangeRequestRepository
             .findByTenantIdInAndDeletedFalse(tenants.internal(tenantId).acceptedIds())
             .stream()
-            .filter(r -> userId.equals(r.getAssignedTo()))
+            .filter(r -> committeeCanSee(r, userId))
             .map(r -> toInternalResponse(r, getDocumentResponses(r.getId())))
             .toList();
     }
 
+    /** La demande est dans la file commune du comité : adressée au CE et déjà soumise. */
+    static boolean inCommitteeQueue(ExchangeRequest r) {
+        return r.getDestination() == ExchangeDestination.ETHICS_COMMITTEE && r.getStatus() != ExchangeStatus.DRAFT;
+    }
+
+    /** Le personnel CE voit la file du comité et, pour le CTC, ce qui lui est attribué. */
+    static boolean committeeCanSee(ExchangeRequest r, UUID userId) {
+        return inCommitteeQueue(r) || (userId != null && userId.equals(r.getAssignedTo()));
+    }
+
     /**
-     * Exige qu'une demande soit attribuée à l'utilisateur. Une demande inexistante ou attribuée à un autre est
-     * indiscernable (404).
+     * Exige que la demande soit visible du personnel CE (file du comité ou attribuée à l'utilisateur). Inconnue ou invisible : 404.
      *
      * @param id       demande
      * @param tenantId identifiant du tenant
-     * @param userId   utilisateur qui doit en être le propriétaire
-     * @throws ExchangeNotFoundException si la demande n'existe pas dans ce tenant ou n'est pas attribuée à cet utilisateur
+     * @param userId   utilisateur du CE
+     * @throws ExchangeNotFoundException si la demande n'existe pas ou n'est pas visible de lui
      */
     @Transactional(readOnly = true)
-    public void requireAssignedTo(UUID id, String tenantId, UUID userId) {
-        boolean owner = exchangeRequestRepository
+    public void requireCommitteeAccess(UUID id, String tenantId, UUID userId) {
+        boolean visible = exchangeRequestRepository
             .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
-            .map(r -> userId != null && userId.equals(r.getAssignedTo()))
+            .map(r -> committeeCanSee(r, userId))
             .orElse(false);
-        if (!owner) {
+        if (!visible) {
             throw new ExchangeNotFoundException("Demande d'échange", id);
+        }
+    }
+
+    /**
+     * Exige que le personnel CE puisse <b>traiter</b> la demande (statut, lien à une étude) : seulement dans la file du comité.
+     * Une demande du CTC reste en lecture, messagerie et avis : 403 si elle lui est attribuée, 404 sinon.
+     *
+     * @param id       demande
+     * @param tenantId identifiant du tenant
+     * @param userId   utilisateur du CE
+     * @throws ExchangeNotFoundException si la demande n'existe pas ou n'est pas visible de lui
+     * @throws ExchangeException         403 si la demande est adressée au CTC
+     */
+    @Transactional(readOnly = true)
+    public void requireCommitteeProcessing(UUID id, String tenantId, UUID userId) {
+        ExchangeRequest r = exchangeRequestRepository
+            .findByIdAndTenantIdInAndDeletedFalse(id, tenants.internal(tenantId).acceptedIds())
+            .filter(x -> committeeCanSee(x, userId))
+            .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", id));
+        if (!inCommitteeQueue(r)) {
+            throw new ExchangeException("Cette demande est adressée au CTC : le comité peut la lire, y écrire et rendre un avis, "
+                + "mais pas la traiter", org.springframework.http.HttpStatus.FORBIDDEN);
         }
     }
 
@@ -463,7 +497,8 @@ public class ExchangeRequestService {
             internal ? request.getAssignedByName() : null,
             internal ? latest.map(o -> o.getVerdict()).orElse(null) : null,
             internal ? count : 0L,
-            count > 0
+            count > 0,
+            request.getDestination()
         );
     }
 

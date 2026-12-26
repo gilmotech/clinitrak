@@ -28,4 +28,7 @@
     <!-- V5 : avis officiels du CE sur une demande, et auteur de l'attribution -->
     <include file="V5__opinions.sql" relativeToChangelogFile="true"/>
 
+    <!-- V6 : destination de la demande (CTC par défaut, comité d'éthique) -->
+    <include file="V6__destination.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

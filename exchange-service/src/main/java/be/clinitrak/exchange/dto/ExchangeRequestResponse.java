@@ -35,6 +35,7 @@ import java.util.UUID;
  * @param latestOpinionVerdict sens du dernier avis du comité (null pour un appelant externe ou sans avis)
  * @param opinionsCount      nombre d'avis du comité (0 pour un appelant externe : voir {@code committeeOpinionReceived})
  * @param committeeOpinionReceived vrai si le comité a rendu au moins un avis ; seul indicateur visible du demandeur externe (jamais le texte ni le sens)
+ * @param destination        destination choisie par le demandeur (CTC ou ETHICS_COMMITTEE), immuable après la soumission
  */
 public record ExchangeRequestResponse(
     UUID id,
@@ -59,5 +60,6 @@ public record ExchangeRequestResponse(
     String assignedByName,
     be.clinitrak.exchange.domain.enums.OpinionVerdict latestOpinionVerdict,
     long opinionsCount,
-    boolean committeeOpinionReceived
+    boolean committeeOpinionReceived,
+    be.clinitrak.exchange.domain.enums.ExchangeDestination destination
 ) {}

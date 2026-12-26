@@ -288,12 +288,16 @@ Attribue ou réattribue une demande soumise à un utilisateur interne. Rôles : 
 
 Corps : `{ "userId": "<UUID de l'utilisateur interne>" }`. Réponse 200 : la demande (`assignedTo`, `assignedToName`). Erreurs : 400 utilisateur inconnu, inactif ou d'un autre établissement ; 404 demande inconnue ; 409 demande en brouillon ; 503 annuaire des utilisateurs indisponible. L'attribué reçoit un courriel (lien vers `/exchange-requests/{id}`, sans titre ni donnée du demandeur) sauf s'il s'attribue lui-même la demande. « Prendre en charge » (`SUBMITTED` → `UNDER_REVIEW`) fait de l'appelant le propriétaire. Le demandeur externe voit `assignedToName` (jamais `assignedTo` ni l'e-mail). `CE_SECRETARY`/`CE_COORDINATOR` : `GET /internal/requests` ne renvoie que leurs demandes, et la messagerie interne (`GET`/`POST /internal/requests/{id}/messages`) leur est ouverte pour ces seules demandes (404 sinon).
 
+### Destination d'une demande (`destination`)
+
+`POST /api/v1/exchange/requests` accepte `"destination": "CTC" | "ETHICS_COMMITTEE"` (absent = `CTC`). La valeur est renvoyée dans toutes les vues (`ExchangeRequestResponse.destination`) et ne change plus. Demande `ETHICS_COMMITTEE` soumise = file commune du comité : `CE_SECRETARY` / `CE_COORDINATOR` la voient toute, la prennent en charge, changent son statut, écrivent dans la messagerie, rendent des avis et la lient à une étude existante (`PATCH /internal/requests/{id}/link-study`, facultatif, sans création d'étude). Demande `CTC` : le CE ne voit que celles qui lui sont attribuées (lecture, messagerie, avis) ; statut et lien renvoient 403. Les secrétaires CE actifs reçoivent un courriel (lien seul) à la soumission d'une demande `ETHICS_COMMITTEE`.
+
 ### Avis officiels du comité (`/api/v1/exchange/requests/{id}/opinions`)
 
 Flux : le responsable CTC prend la demande en charge puis la transmet au CE en l'attribuant (`PUT /requests/{id}/assignee`) à un secrétaire ou coordinateur CE, qui peut alors utiliser la messagerie et rendre des avis.
 
-- `POST` (201) : corps `{ "verdict": "FAVORABLE|UNFAVORABLE|COMPLEMENT_REQUIRED", "comment": "<obligatoire, 4000 car. max>" }`. Rôles : CE_SECRETARY / CE_COORDINATOR **attribués à la demande** (404 sinon), SUPER_ADMIN. 400 corps invalide ; 409 demande en brouillon, `ACCEPTED` ou `REJECTED`.
-- `GET` (200) : liste chronologique `[{ "id", "authorName", "verdict", "comment", "createdAt" }]`. Rôles : CTC_MANAGER, CTC_COORDINATOR, SUPER_ADMIN (toute demande du tenant), CE_SECRETARY / CE_COORDINATOR attribués (404 sinon).
+- `POST` (201) : corps `{ "verdict": "FAVORABLE|UNFAVORABLE|COMPLEMENT_REQUIRED", "comment": "<obligatoire, 4000 car. max>" }`. Rôles : CE_SECRETARY / CE_COORDINATOR **pour une demande de leur file (`ETHICS_COMMITTEE`) ou qui leur est attribuée** (404 sinon), SUPER_ADMIN. 400 corps invalide ; 409 demande en brouillon, `ACCEPTED` ou `REJECTED`.
+- `GET` (200) : liste chronologique `[{ "id", "authorName", "verdict", "comment", "createdAt" }]`. Rôles : CTC_MANAGER, CTC_COORDINATOR, SUPER_ADMIN (toute demande du tenant), CE_SECRETARY / CE_COORDINATOR (file du comité ou demandes attribuées ; 404 sinon).
 - Les avis sont immuables : un nouvel avis s'ajoute, l'historique est conservé.
 - `ExchangeRequestResponse` (interne) : `assignedBy`, `assignedByName`, `latestOpinionVerdict`, `opinionsCount`, `committeeOpinionReceived`. Vue externe : seulement `committeeOpinionReceived` (booléen) ; `latestOpinionVerdict` et `assignedBy*` sont `null`, `opinionsCount` vaut 0.
 - L'auteur de l'attribution est prévenu par courriel (lien seul) à la création d'un avis.

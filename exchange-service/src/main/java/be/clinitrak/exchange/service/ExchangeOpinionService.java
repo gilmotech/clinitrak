@@ -25,7 +25,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Avis officiels du comité d'éthique sur les demandes d'échange transmises au CE (attribuées à un de ses membres).
+ * Avis officiels du comité d'éthique sur les demandes d'échange qui le concernent : file commune des demandes adressées au CE, et
+ * demandes du CTC attribuées à un de ses membres.
  *
  * <p>Les avis sont immuables : chaque avis s'ajoute à l'historique. Le texte d'un avis n'est jamais journalisé.
  */
@@ -102,7 +103,7 @@ public class ExchangeOpinionService {
     private ExchangeRequest visibleRequest(UUID requestId, UUID callerId, boolean anyRequest, TenantScope scope) {
         ExchangeRequest request = requests.findByIdAndTenantIdInAndDeletedFalse(requestId, scope.acceptedIds())
             .orElseThrow(() -> new ExchangeNotFoundException("Demande d'échange", requestId));
-        if (!anyRequest && (callerId == null || !callerId.equals(request.getAssignedTo()))) {
+        if (!anyRequest && !ExchangeRequestService.committeeCanSee(request, callerId)) {
             throw new ExchangeNotFoundException("Demande d'échange", requestId);
         }
         return request;

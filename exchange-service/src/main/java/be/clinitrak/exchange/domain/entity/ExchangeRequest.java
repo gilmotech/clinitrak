@@ -55,6 +55,11 @@ public class ExchangeRequest extends BaseEntity {
     @Column(name = "submission_date")
     private LocalDateTime submissionDate;
 
+    /** Destination choisie par le demandeur ; fixée à la création, jamais modifiée ensuite. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "destination", nullable = false, updatable = false, length = 30)
+    private be.clinitrak.exchange.domain.enums.ExchangeDestination destination = be.clinitrak.exchange.domain.enums.ExchangeDestination.CTC;
+
     /** Statut courant de la demande. Vaut {@link ExchangeStatus#DRAFT} à la création. */
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)

@@ -153,16 +153,16 @@ class ExchangeAssignmentTest {
     @Test
     @DisplayName("liste et accès restreints : seules les demandes attribuées à l'utilisateur sont visibles, le reste est un 404")
     void ceRestrictedVisibility() {
-        assertThat(service.getAssignedTo(TENANT.toString(), me)).isEmpty();
-        assertThatThrownBy(() -> service.requireAssignedTo(requestId, TENANT.toString(), me))
+        assertThat(service.getVisibleToCommittee(TENANT.toString(), me)).isEmpty();
+        assertThatThrownBy(() -> service.requireCommitteeAccess(requestId, TENANT.toString(), me))
             .isInstanceOf(ExchangeNotFoundException.class);
 
         request.setAssignedTo(me);
-        assertThat(service.getAssignedTo(TENANT.toString(), me)).hasSize(1);
-        service.requireAssignedTo(requestId, TENANT.toString(), me);
-        assertThatThrownBy(() -> service.requireAssignedTo(requestId, TENANT.toString(), colleague))
+        assertThat(service.getVisibleToCommittee(TENANT.toString(), me)).hasSize(1);
+        service.requireCommitteeAccess(requestId, TENANT.toString(), me);
+        assertThatThrownBy(() -> service.requireCommitteeAccess(requestId, TENANT.toString(), colleague))
             .isInstanceOf(ExchangeNotFoundException.class);
-        assertThatThrownBy(() -> service.requireAssignedTo(requestId, TENANT.toString(), null))
+        assertThatThrownBy(() -> service.requireCommitteeAccess(requestId, TENANT.toString(), null))
             .isInstanceOf(ExchangeNotFoundException.class);
     }
 
@@ -176,13 +176,14 @@ class ExchangeAssignmentTest {
     }
 
     @Test
-    @DisplayName("droits des endpoints : CE_SECRETARY/CE_COORDINATOR lisent et écrivent des messages, jamais statut / lien / attribution")
+    @DisplayName("droits des endpoints : le CE n'attribue jamais ; statut et lien sont ouverts mais restreints à sa file par le service")
     void endpointRoles() {
         assertThat(rolesOf("getAllRequests")).contains("CE_SECRETARY", "CE_COORDINATOR", "CTC_COORDINATOR");
         assertThat(rolesOf("getInternalMessages")).contains("CE_SECRETARY", "CE_COORDINATOR");
         assertThat(rolesOf("sendInternalMessage")).contains("CE_SECRETARY", "CE_COORDINATOR");
         for (String m : List.of("updateStatus", "linkStudy")) {
-            assertThat(rolesOf(m)).contains("CTC_MANAGER", "CTC_COORDINATOR").doesNotContain("CE_SECRETARY", "CE_COORDINATOR");
+            // Le CE traite les demandes de sa file (destination ETHICS_COMMITTEE) : contrôlé par requireCommitteeProcessing
+            assertThat(rolesOf(m)).contains("CTC_MANAGER", "CTC_COORDINATOR", "CE_SECRETARY", "CE_COORDINATOR");
         }
         assertThat(rolesOf("assign")).containsExactlyInAnyOrder("CTC_MANAGER", "CTC_COORDINATOR", "SUPER_ADMIN");
     }

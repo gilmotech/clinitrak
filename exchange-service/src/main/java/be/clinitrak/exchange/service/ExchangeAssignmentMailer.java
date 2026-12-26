@@ -113,4 +113,32 @@ public class ExchangeAssignmentMailer {
             log.warn("Notification d'avis impossible ({})", e.getClass().getSimpleName());
         }
     }
+
+    /**
+     * Prévient un membre du secrétariat du comité qu'une demande est arrivée dans la file du CE. Lien seul : ni titre ni donnée du
+     * demandeur. Asynchrone, sans propagation d'erreur.
+     *
+     * @param email     destinataire (jamais journalisé)
+     * @param requestId demande
+     */
+    @Async
+    public void sendCommitteeRequestArrived(String email, UUID requestId) {
+        try {
+            String link = requestLink(requestId);
+            String text = "Bonjour,\n\nUne nouvelle demande d'échange est arrivée dans la file du comité d'éthique sur CliniTrak.\n"
+                + "Ouvrez-la ici : " + link + "\n";
+            String html = "<p>Bonjour,</p><p>Une nouvelle demande d'échange est arrivée dans la file du comité d'éthique sur CliniTrak.</p>"
+                + "<p><a href=\"" + HtmlUtils.htmlEscape(link) + "\">Ouvrir la demande</a></p>";
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+            helper.setFrom(from);
+            helper.setTo(email);
+            helper.setSubject("CliniTrak — Nouvelle demande pour le comité d'éthique");
+            helper.setText(text, html);
+            mailSender.send(message);
+            log.info("Notification de nouvelle demande envoyée pour la demande {}", requestId);
+        } catch (Exception e) {
+            log.warn("Notification de nouvelle demande impossible ({})", e.getClass().getSimpleName());
+        }
+    }
 }
