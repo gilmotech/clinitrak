@@ -45,7 +45,7 @@ describe('InvoiceDetailComponent', () => {
         provideRouter([]),
         ConfirmationService,
         { provide: BillingService, useValue: billing },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'inv-1' }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'inv-1' }) }, paramMap: of(convertToParamMap({ id: 'inv-1' })) } },
       ],
     });
     router = TestBed.inject(Router);
