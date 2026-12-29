@@ -7,7 +7,8 @@
  * @returns le texte à afficher, ou une chaîne vide si la date est invalide
  */
 export function relativeTime(iso: string | undefined | null, now: Date = new Date()): string {
-  const t = iso ? new Date(iso).getTime() : NaN;
+  // Le serveur renvoie des dates UTC sans désignateur de fuseau : sans « Z », le navigateur les lirait en heure locale.
+  const t = iso ? new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : iso + 'Z').getTime() : NaN;
   if (Number.isNaN(t)) { return ''; }
   const seconds = Math.max(0, Math.floor((now.getTime() - t) / 1000));
   if (seconds < 60) { return 'à l\'instant'; }

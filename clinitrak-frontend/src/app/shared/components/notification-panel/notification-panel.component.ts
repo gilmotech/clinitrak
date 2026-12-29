@@ -1,7 +1,7 @@
 import { Component, ElementRef, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NotificationService } from '../../../core/services/notification.service';
-import { Notification } from '../../../core/models/notification.model';
+import { Notification, navigableTarget } from '../../../core/models/notification.model';
 import { relativeTime } from './relative-time';
 
 /** Nombre de notifications chargées dans le panneau. */
@@ -150,8 +150,8 @@ export class NotificationPanelComponent implements OnInit, OnDestroy {
     if (!n.read) {
       this.service.markAsRead(n.id).subscribe({ next: () => this.service.markReadLocally(n.id), error: () => undefined });
     }
-    const target = n.targetUrl;
-    if (target && target.startsWith('/') && !target.startsWith('//')) {
+    const target = navigableTarget(n.targetUrl);
+    if (target) {
       this.close();
       void this.router.navigateByUrl(target);
     }

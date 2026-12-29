@@ -16,7 +16,7 @@ describe('NotificationPanelComponent', () => {
   function mount(list: Notification[] | 'error', unread?: number) {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     const svc = TestBed.inject(NotificationService);
-    spyOn(svc, 'connectToStream').and.returnValue(null);
+    spyOn(svc, 'connectToStream');
     spyOn(svc, 'closeStream');
     spyOn(svc, 'getMyNotifications').and.returnValue(list === 'error'
       ? throwError(() => ({ status: 500 }))

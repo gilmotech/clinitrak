@@ -7,7 +7,8 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { MessageService } from 'primeng/api';
 import { catchError, throwError } from 'rxjs';
 import { NotificationService } from '../../core/services/notification.service';
-import { Notification, NotificationType } from '../../core/models/notification.model';
+import { Router } from '@angular/router';
+import { Notification, NotificationType, navigableTarget } from '../../core/models/notification.model';
 
 /**
  * Page complete des notifications de l'utilisateur.
@@ -134,6 +135,7 @@ export class NotificationsComponent implements OnInit {
 
   protected readonly notificationService = inject(NotificationService);
   private readonly messageService = inject(MessageService);
+  private readonly router = inject(Router);
 
   protected readonly isLoading = signal(true);
   protected readonly isLoadingMore = signal(false);
@@ -166,6 +168,14 @@ export class NotificationsComponent implements OnInit {
       [NotificationType.USER_INVITATION]:   'Invitation',
       [NotificationType.SYSTEM]:            'Systeme',
       [NotificationType.EXPIRY_WARNING]:    'Expiration',
+      [NotificationType.SUBMISSION_RECEIVED]:    'Soumission reçue',
+      [NotificationType.USER_INVITED]:           'Invitation',
+      [NotificationType.TASK_ASSIGNED]:          'Tâche assignée',
+      [NotificationType.ANNUAL_REPORT_DUE]:      'Rapport annuel',
+      [NotificationType.SYSTEM_ALERT]:           'Alerte système',
+      [NotificationType.BILLING_DRAFTS_CREATED]: 'Brouillons de facture',
+      [NotificationType.BILLING_EXPORT_FAILED]:  'Export comptable en échec',
+      [NotificationType.STUDY_STATUS_CHANGE]:    'Statut d\'étude',
     };
     return labels[type] ?? type;
   }
@@ -182,17 +192,28 @@ export class NotificationsComponent implements OnInit {
       [NotificationType.USER_INVITATION]:   'info',
       [NotificationType.SYSTEM]:            'secondary',
       [NotificationType.EXPIRY_WARNING]:    'warning',
+      [NotificationType.SUBMISSION_RECEIVED]:    'info',
+      [NotificationType.USER_INVITED]:           'info',
+      [NotificationType.TASK_ASSIGNED]:          'info',
+      [NotificationType.ANNUAL_REPORT_DUE]:      'warning',
+      [NotificationType.SYSTEM_ALERT]:           'secondary',
+      [NotificationType.BILLING_DRAFTS_CREATED]: 'success',
+      [NotificationType.BILLING_EXPORT_FAILED]:  'danger',
+      [NotificationType.STUDY_STATUS_CHANGE]:    'info',
     };
     return severities[type] ?? 'secondary';
   }
 
   /** Marque une notification comme lue. */
   protected onMarkAsRead(notif: Notification): void {
-    if (notif.read) return;
-    this.notificationService.markAsRead(notif.id).subscribe({
-      next: () => this.notificationService.markReadLocally(notif.id),
-      error: () => {},
-    });
+    if (!notif.read) {
+      this.notificationService.markAsRead(notif.id).subscribe({
+        next: () => this.notificationService.markReadLocally(notif.id),
+        error: () => {},
+      });
+    }
+    const target = navigableTarget(notif.targetUrl);
+    if (target) { void this.router.navigateByUrl(target); }
   }
 
   /** Marque toutes les notifications comme lues. */
