@@ -23,11 +23,11 @@ export const NOTIFICATION_PANEL_SIZE = 10;
     <div class="tw-relative">
       <button type="button" (click)="toggle()" [attr.aria-expanded]="open()" aria-haspopup="true"
               [attr.aria-label]="'Notifications' + (service.unreadCount() > 0 ? ' : ' + service.unreadCount() + ' non lue(s)' : '')"
-              class="tw-relative tw-p-2 tw-text-gray-600 hover:tw-text-gray-900 hover:tw-bg-gray-100 tw-rounded-lg tw-transition-colors tw-flex tw-items-center tw-justify-center"
+              class="tw-relative tw-p-2 tw-text-shell-topbar-text hover:tw-bg-shell-topbar-hover tw-rounded-lg tw-transition-colors tw-flex tw-items-center tw-justify-center focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-shell-focus"
               title="Notifications" data-testid="bell">
         <i class="pi pi-bell tw-text-lg"></i>
         @if (service.unreadCount() > 0) {
-          <span data-testid="badge" class="tw-absolute tw-top-0 tw-right-0 tw-min-w-[18px] tw-h-[18px] tw-bg-red-600 tw-text-white tw-text-xs tw-font-bold
+          <span data-testid="badge" class="tw-absolute tw-top-0 tw-right-0 tw-min-w-[18px] tw-h-[18px] tw-bg-red-600 tw-text-white tw-text-xs tw-font-bold tw-ring-2 tw-ring-shell-topbar
                        tw-rounded-full tw-flex tw-items-center tw-justify-center tw-px-1">
             {{ service.unreadCount() > 99 ? '99+' : service.unreadCount() }}
           </span>

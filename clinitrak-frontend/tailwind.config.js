@@ -24,6 +24,22 @@ module.exports = {
           900: '#1e3a8a',
           950: '#172554',
         },
+        // Mise en page : valeurs centralisées dans les variables CSS --shell-* de src/styles.css
+        shell: {
+          sidebar:         'var(--shell-sidebar-bg)',
+          'sidebar-text':  'var(--shell-sidebar-text)',
+          'sidebar-hover': 'var(--shell-sidebar-hover)',
+          'sidebar-active':'var(--shell-sidebar-active)',
+          'active-text':   'var(--shell-sidebar-active-text)',
+          accent:          'var(--shell-sidebar-accent)',
+          border:          'var(--shell-sidebar-border)',
+          topbar:          'var(--shell-topbar-bg)',
+          'topbar-text':   'var(--shell-topbar-text)',
+          'topbar-muted':  'var(--shell-topbar-muted)',
+          'topbar-hover':  'var(--shell-topbar-hover)',
+          focus:           'var(--shell-focus-ring)',
+          content:         'var(--shell-content-bg)',
+        },
         clinical: {
           // Couleurs spécifiques à l'interface médicale
           success:  '#22c55e',

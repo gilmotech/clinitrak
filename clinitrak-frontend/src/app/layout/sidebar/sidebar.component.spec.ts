@@ -33,10 +33,11 @@ describe('SidebarComponent', () => {
     expect(create().el.textContent).not.toContain('Notifications');
   });
 
-  it('est clair, pleine hauteur, avec navigation défilante et pied collé en bas', () => {
+  it('est bleu foncé (variables du layout), pleine hauteur, avec navigation défilante et pied collé en bas', () => {
     const aside = create().el.querySelector('aside')!;
-    expect(aside.className).toContain('tw-bg-white');
-    expect(aside.className).not.toMatch(/(^|\s)tw-bg-slate-900/);
+    expect(aside.className).toContain('tw-bg-shell-sidebar');
+    expect(aside.className).not.toMatch(/tw-bg-(white|slate|gray)/);
+    expect(aside.innerHTML).not.toMatch(/#[0-9a-fA-F]{6}/);
     expect(aside.className).toContain('tw-h-screen');
     expect(aside.querySelector('nav')!.className).toContain('tw-overflow-y-auto');
     expect(aside.lastElementChild!.className).toContain('tw-flex-shrink-0');

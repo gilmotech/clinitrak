@@ -58,7 +58,7 @@ import { OfflineBannerComponent } from '../../shared/components/offline-banner/o
     />
 
     <!-- Mise en page principale -->
-    <div class="tw-flex tw-h-screen tw-overflow-hidden tw-bg-gray-50 dark:tw-bg-slate-950">
+    <div class="tw-flex tw-h-screen tw-overflow-hidden tw-bg-shell-content">
       <!-- Sidebar fixe a gauche -->
       <app-sidebar class="tw-flex-shrink-0" />
 

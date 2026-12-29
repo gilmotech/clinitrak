@@ -42,17 +42,17 @@ interface TenantOption {
   ],
   template: `
     <header class="tw-flex tw-items-center tw-justify-between tw-h-16 tw-px-4 md:tw-px-6
-                   tw-bg-white tw-border-b tw-border-gray-200 tw-shadow-sm tw-relative tw-z-40">
+                   tw-bg-shell-topbar tw-text-shell-topbar-text tw-border-b tw-border-shell-border tw-shadow-sm tw-relative tw-z-40">
 
       <!-- Titre de la page -->
       <div class="tw-flex tw-items-center tw-gap-2">
-        <button type="button" (click)="layout.toggleMobileMenu()" class="md:tw-hidden tw-p-2 tw-mr-1 tw-rounded-lg tw-text-gray-600 hover:tw-bg-gray-100"
+        <button type="button" (click)="layout.toggleMobileMenu()" class="md:tw-hidden tw-p-2 tw-mr-1 tw-rounded-lg tw-text-shell-topbar-text hover:tw-bg-shell-topbar-hover focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-shell-focus"
                 aria-label="Ouvrir le menu">
           <i class="pi pi-bars tw-text-lg"></i>
         </button>
-        <h1 class="tw-text-lg tw-font-semibold tw-text-gray-800">CliniTrak</h1>
-        <span class="tw-text-gray-400">/</span>
-        <span class="tw-text-sm tw-text-gray-500">Tableau de bord</span>
+        <h1 class="tw-text-lg tw-font-semibold tw-text-shell-topbar-text">CliniTrak</h1>
+        <span class="tw-text-shell-topbar-muted" aria-hidden="true">/</span>
+        <span class="tw-text-sm tw-text-shell-topbar-muted">Tableau de bord</span>
       </div>
 
       <!-- Actions droite -->
@@ -61,7 +61,7 @@ interface TenantOption {
         <!-- TenantSwitcher — visible uniquement pour SUPER_ADMIN -->
         @if (isSuperAdmin()) {
           <div class="tw-flex tw-items-center tw-gap-2 tw-mr-2">
-            <i class="pi pi-building tw-text-gray-400 tw-text-sm"></i>
+            <i class="pi pi-building tw-text-shell-topbar-muted tw-text-sm"></i>
             <p-dropdown
               [options]="availableTenants()"
               [(ngModel)]="selectedTenant"
@@ -80,31 +80,31 @@ interface TenantOption {
         <app-notification-panel />
 
         <!-- Separateur -->
-        <div class="tw-w-px tw-h-6 tw-bg-gray-200 tw-mx-1"></div>
+        <div class="tw-w-px tw-h-6 tw-bg-shell-border tw-mx-1" aria-hidden="true"></div>
 
         <!-- Menu utilisateur -->
         <div class="tw-flex tw-items-center tw-gap-2">
           <!-- Avatar avec initiales -->
-          <div class="tw-w-8 tw-h-8 tw-rounded-full tw-bg-blue-500
+          <div class="tw-w-8 tw-h-8 tw-rounded-full tw-bg-shell-sidebar
                       tw-flex tw-items-center tw-justify-center
-                      tw-text-white tw-text-sm tw-font-bold tw-flex-shrink-0">
+                      tw-text-shell-topbar-text tw-text-sm tw-font-bold tw-flex-shrink-0">
             {{ initials() }}
           </div>
 
           <!-- Nom et role (masques sur mobile) -->
           <div class="tw-hidden md:tw-block">
-            <p class="tw-text-sm tw-font-medium tw-text-gray-700 tw-leading-tight">
+            <p class="tw-text-sm tw-font-medium tw-text-shell-topbar-text tw-leading-tight">
               {{ currentUser()?.displayName }}
             </p>
-            <p class="tw-text-xs tw-text-gray-500 tw-leading-tight">{{ firstRole() }}</p>
+            <p class="tw-text-xs tw-text-shell-topbar-muted tw-leading-tight">{{ firstRole() }}</p>
           </div>
 
           <!-- Bouton deconnexion -->
           <button
             (click)="onLogout()"
-            class="tw-ml-1 tw-p-2 tw-text-gray-500 hover:tw-text-red-600
-                   hover:tw-bg-red-50 tw-rounded-lg tw-transition-colors"
-            title="Deconnexion"
+            class="tw-ml-1 tw-p-2 tw-text-shell-topbar-text hover:tw-bg-shell-topbar-hover
+                   tw-rounded-lg tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-shell-focus"
+            title="Deconnexion" aria-label="Déconnexion"
           >
             <i class="pi pi-sign-out tw-text-lg"></i>
           </button>

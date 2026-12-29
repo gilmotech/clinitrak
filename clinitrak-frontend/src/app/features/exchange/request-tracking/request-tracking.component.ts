@@ -34,7 +34,7 @@ interface StatusTimelineEntry {
   standalone: true,
   imports: [SlicePipe, RouterLink, TableModule, TagModule, TimelineModule, ButtonModule, CardModule, RequestCustomFieldsComponent],
   template: `
-    <div class="tw-min-h-screen tw-bg-gray-50 tw-p-6">
+    <div class="tw-min-h-screen tw-bg-shell-content tw-p-6">
       <div class="tw-max-w-6xl tw-mx-auto">
 
         <!-- En-tête -->

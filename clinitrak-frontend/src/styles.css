@@ -21,6 +21,21 @@
   --primary-color: #2563eb;
   --surface-ground: #f8fafc;
   --border-radius: 8px;
+
+  /* ----- Couleurs de la mise en page (menu latéral, barre du haut, fond de page) : à ajuster ici uniquement ----- */
+  --shell-sidebar-bg: #0C447C;           /* menu latéral */
+  --shell-sidebar-text: #CFE3F7;         /* texte du menu (7,5:1 sur le fond ; 5,0:1 au survol) */
+  --shell-sidebar-hover: #185FA5;        /* survol d'une entrée */
+  --shell-sidebar-active: #2A73C5;       /* entrée active (blanc dessus : 4,8:1 ; #378ADD ne donnait que 3,6:1) */
+  --shell-sidebar-active-text: #FFFFFF;
+  --shell-sidebar-accent: #FFFFFF;       /* liseré de l'entrée active */
+  --shell-sidebar-border: #042C53;       /* séparateurs du menu et de la barre */
+  --shell-topbar-bg: #185FA5;            /* barre du haut */
+  --shell-topbar-text: #FFFFFF;          /* icônes, nom (6,5:1 sur la barre) */
+  --shell-topbar-muted: #CFE3F7;         /* texte secondaire de la barre (5,0:1) */
+  --shell-topbar-hover: #0C447C;         /* survol des boutons de la barre */
+  --shell-focus-ring: #BFDBFE;           /* anneau de focus clavier sur fond bleu */
+  --shell-content-bg: #EEF4FB;           /* fond de la zone de contenu (cartes blanches bordées dessus) */
 }
 
 * {
