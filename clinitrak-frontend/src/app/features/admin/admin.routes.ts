@@ -60,6 +60,11 @@ export const ADMIN_ROUTES: Routes = [
     data: { module: ModuleCode.EXCHANGE },
     title: 'CliniTrak — Entités d\'échange',
   },
+  {
+    path: 'links',
+    loadComponent: () => import('./links/links-admin.component').then(m => m.LinksAdminComponent),
+    title: 'CliniTrak — Liens externes',
+  },
   { path: 'labels', redirectTo: 'personalization/labels', pathMatch: 'full' },
   {
     path: 'audit',

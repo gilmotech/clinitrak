@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SystemRole } from '../../core/models/user.model';
@@ -14,12 +16,15 @@ describe('SidebarComponent', () => {
   beforeEach(() => {
     setAuthenticated({ id: 'u', email: 'a@b.c', firstName: 'A', lastName: 'B', tenantId: 't', roles: [SystemRole.SUPER_ADMIN], displayName: 'A B' } as never,
       token(['CTC', 'ETHICS', 'PHARMACY', 'EXCHANGE', 'DOCUMENT', 'BILLING']), 'r');
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
   });
   afterEach(() => clearAuthState());
 
-  function create() {
+  function create(dataCollect: string | null | 'error' = null) {
     const f = TestBed.createComponent(SidebarComponent);
+    f.detectChanges();
+    const req = TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/v1/tenant/links'));
+    if (dataCollect === 'error') { req.flush({}, { status: 500, statusText: 'Erreur' }); } else { req.flush({ dataCollectUrl: dataCollect }); }
     f.detectChanges();
     return { f, el: f.nativeElement as HTMLElement };
   }
@@ -55,5 +60,22 @@ describe('SidebarComponent', () => {
     (el.querySelector('[aria-hidden="true"]') as HTMLElement).click();
     f.detectChanges();
     expect(layout.mobileMenuOpen()).toBeFalse();
+  });
+
+  it('DataCollect : absent sans adresse, ou si le chargement échoue (le menu reste intact)', () => {
+    expect(create(null).el.querySelector('[data-testid="datacollect"]')).toBeNull();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const { el } = create('error');
+    expect(el.querySelector('[data-testid="datacollect"]')).toBeNull();
+    expect(el.querySelectorAll('nav li').length).toBeGreaterThan(3);
+  });
+
+  it('DataCollect : lien externe dans un nouvel onglet, sans opener', () => {
+    const a = create('https://dc.example.be').el.querySelector('[data-testid="datacollect"]') as HTMLAnchorElement;
+    expect(a.getAttribute('href')).toBe('https://dc.example.be');
+    expect(a.target).toBe('_blank');
+    expect(a.rel).toBe('noopener noreferrer');
+    expect(a.textContent).toContain('DataCollect');
   });
 });

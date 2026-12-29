@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { TenantLinksService } from '../../core/services/tenant-links.service';
 import { LayoutStateService } from '../layout-state.service';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { currentUser, hasAnyRole, hasModule } from '../../core/store/auth.store';
@@ -99,6 +100,21 @@ interface NavItem {
               </a>
             </li>
           }
+          @if (links.dataCollectUrl(); as dataCollect) {
+            <li>
+              <a [href]="dataCollect" target="_blank" rel="noopener noreferrer" data-testid="datacollect"
+                 class="tw-flex tw-items-center tw-gap-3 tw-px-3 tw-py-2.5 tw-rounded-lg tw-border-l-4 tw-border-transparent
+                        tw-text-gray-700 dark:tw-text-slate-200 hover:tw-bg-gray-100 hover:tw-text-gray-900
+                        dark:hover:tw-bg-slate-800 dark:hover:tw-text-white tw-transition-colors tw-no-underline"
+                 [title]="collapsed() ? 'DataCollect' : ''" (click)="layout.closeMobileMenu()">
+                <i class="pi pi-external-link tw-text-lg tw-flex-shrink-0" aria-hidden="true"></i>
+                @if (!collapsed() || layout.mobileMenuOpen()) {
+                  <span class="tw-text-sm tw-font-medium tw-flex-1 tw-truncate">DataCollect</span>
+                  <span class="tw-sr-only">(s'ouvre dans un nouvel onglet)</span>
+                }
+              </a>
+            </li>
+          }
         </ul>
       </nav>
 
@@ -131,6 +147,13 @@ interface NavItem {
 export class SidebarComponent {
 
   protected readonly layout = inject(LayoutStateService);
+  protected readonly links = inject(TenantLinksService);
+
+  constructor() {
+    // Chargé une fois à l'affichage du menu (donc après la connexion) puis mis en cache dans un signal.
+    this.links.load();
+  }
+
   protected readonly currentUser = currentUser;
   protected readonly collapsed = signal(false);
 
@@ -243,6 +266,15 @@ export class SidebarComponent {
       icon: 'pi pi-share-alt',
       route: '/admin/exchange-destinations',
       module: ModuleCode.EXCHANGE,
+      roles: [
+        SystemRole.ADMIN_TENANT,
+        SystemRole.SUPER_ADMIN,
+      ],
+    },
+    {
+      label: 'Liens externes',
+      icon: 'pi pi-link',
+      route: '/admin/links',
       roles: [
         SystemRole.ADMIN_TENANT,
         SystemRole.SUPER_ADMIN,
