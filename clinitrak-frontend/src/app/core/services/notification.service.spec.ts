@@ -78,6 +78,23 @@ describe('NotificationService (flux temps réel)', () => {
     expect(svc.notifications().length).toBe(1);
   });
 
+  it('un événement en texte brut recharge la liste et le compteur depuis le serveur ; CONNECTED est ignoré', async () => {
+    responses.push(okStream());
+    svc.connectToStream();
+    await settle();
+    streams[0].send('event:CONNECTED\ndata: Connexion SSE établie\n\n');
+    await settle();
+    http.expectNone(r => r.url.includes('/v1/notifications/my'));
+    streams[0].send('id:abc\nevent:SYSTEM_ALERT\ndata: Sujet seul\n\n');
+    await settle();
+    const my = http.expectOne(r => r.url.includes('/v1/notifications/my'));
+    const count = http.expectOne(r => r.url.includes('/v1/notifications/unread-count'));
+    my.flush({ content: [notif('n9')], totalElements: 1, totalPages: 1, number: 0, size: 10, first: true, last: true });
+    count.flush({ count: 3 });
+    expect(svc.notifications().map(n => n.id)).toEqual(['n9']);
+    expect(svc.unreadCount()).toBe(3);
+  });
+
   it('reconnecte après une coupure (fermeture serveur) avec une attente courte', async () => {
     responses.push(okStream(), okStream());
     svc.connectToStream();

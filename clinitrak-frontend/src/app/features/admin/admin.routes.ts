@@ -37,4 +37,10 @@ export const ADMIN_ROUTES: Routes = [
       import('./audit-log-viewer/audit-log-viewer.component').then(m => m.AuditLogViewerComponent),
     title: 'CliniTrak — Journal d\'audit',
   },
+  {
+    path: 'links',
+    loadComponent: () =>
+      import('./links/links-admin.component').then(m => m.LinksAdminComponent),
+    title: 'CliniTrak — Liens externes',
+  },
 ];

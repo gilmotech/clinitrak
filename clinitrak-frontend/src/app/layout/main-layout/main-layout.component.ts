@@ -1,13 +1,14 @@
 import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { GdsIcon, GdsIconName, GdsSelect } from '@gilmotech/design-system';
+import { GdsIcon, GdsIconName, GdsNavGroup, GdsNavItem, GdsSelect } from '@gilmotech/design-system';
 import { GtAppShell, GtNavSection, GtUser } from '@gilmotech/design-system/app';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 import { NotificationPanelComponent } from '../../shared/components/notification-panel/notification-panel.component';
 import { currentUser, hasAnyRole } from '../../core/store/auth.store';
 import { SystemRole } from '../../core/models/user.model';
 import { AuthService } from '../../core/services/auth.service';
+import { TenantLinksService } from '../../core/services/tenant-links.service';
 
 /** Entrée de navigation de la sidebar. */
 interface NavEntry {
@@ -29,7 +30,7 @@ interface NavEntry {
   standalone: true,
   imports: [
     RouterOutlet, FormsModule,
-    GtAppShell, GdsSelect, GdsIcon,
+    GtAppShell, GdsSelect, GdsIcon, GdsNavGroup, GdsNavItem,
     OfflineBannerComponent, NotificationPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -53,6 +54,13 @@ interface NavEntry {
 
       <app-notification-panel gtTopbarActions />
 
+      @if (links.dataCollectUrl(); as url) {
+        <!-- Lien externe : ouvert dans un nouvel onglet, sans référent ni accès à la fenêtre d'origine. -->
+        <gds-nav-group gtSidebarFooter>
+          <gds-nav-item icon="external-link" label="DataCollect" (select)="openExternal(url)" />
+        </gds-nav-group>
+      }
+
       <div class="p-4 md:p-6">
         <router-outlet />
       </div>
@@ -61,6 +69,7 @@ interface NavEntry {
 })
 export class MainLayoutComponent {
   private readonly authService = inject(AuthService);
+  protected readonly links = inject(TenantLinksService);
 
   protected readonly currentUser = currentUser;
   protected readonly isSuperAdmin = hasAnyRole(SystemRole.SUPER_ADMIN);
@@ -92,6 +101,8 @@ export class MainLayoutComponent {
     { label: 'Documents', icon: 'file-text', route: '/documents' },
     { label: 'Administration', icon: 'settings', route: '/admin',
       roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
+    { label: 'Liens externes', icon: 'link', route: '/admin/links',
+      roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
   ];
 
   /** Entrées filtrées selon les rôles de l'utilisateur courant. */
@@ -114,6 +125,20 @@ export class MainLayoutComponent {
   protected firstRole(): string {
     const roles = currentUser()?.roles ?? [];
     return roles.length ? roles[0].replace('ROLE_', '').replace(/_/g, ' ') : (currentUser()?.email ?? '');
+  }
+
+  /** Charge les liens externes de l'établissement (DataCollect) pour le menu. */
+  constructor() {
+    this.links.load();
+  }
+
+  /**
+   * Ouvre un lien externe dans un nouvel onglet (noopener + noreferrer).
+   *
+   * @param url adresse validée par le serveur
+   */
+  protected openExternal(url: string): void {
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
 
   /** Déclenche la déconnexion. */

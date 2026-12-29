@@ -27,10 +27,10 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-need_cmd node "Installer Node.js >= 20.19 (https://nodejs.org ou nvm)."
+need_cmd node "Installer Node.js >= 22.22 (https://nodejs.org ou nvm)."
 need_cmd npm  "npm est fourni avec Node.js."
 node_major="$(node -p 'process.versions.node.split(".")[0]')"
-[ "${node_major}" -ge 20 ] || die "Node.js $(node -v) est trop ancien : Angular 20 exige Node >= 20.19."
+[ "${node_major}" -ge 22 ] || die "Node.js $(node -v) est trop ancien : Angular 22 exige Node >= 22.22."
 
 if port_listening "${PORT}"; then
   die "Le port ${PORT} est déjà utilisé (un ng serve tourne peut-être déjà). Utiliser --port <autre>."
@@ -43,7 +43,7 @@ fi
 cd "${ROOT_DIR}/clinitrak-frontend"
 if [ "${FORCE_INSTALL}" -eq 1 ] || [ ! -d node_modules ]; then
   log_step "Installation des dépendances (npm ci)"
-  npm ci || npm ci --legacy-peer-deps   # peerDependencies PrimeNG/Angular en conflit : repli documenté
+  npm ci || npm ci --legacy-peer-deps   # repli documenté (--legacy-peer-deps)
 fi
 
 mkdir -p "${GENERATED_DIR}"

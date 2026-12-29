@@ -6,7 +6,10 @@ import { environment } from '@env/environment';
 import { Notification, NotificationType, Page } from '../models/notification.model';
 import { accessToken, isAuthenticated } from '../store/auth.store';
 import { AuthService } from './auth.service';
-import { SseParser } from './sse-parser';
+import { SseEvent, SseParser } from './sse-parser';
+
+/** Nombre de notifications rechargées quand le flux ne fournit pas la notification complète. */
+const STREAM_REFRESH_SIZE = 10;
 
 /** Implémentation de {@code fetch} (remplaçable dans les tests par un faux flux). */
 export const NOTIFICATION_FETCH = new InjectionToken<typeof fetch>('NOTIFICATION_FETCH', {
@@ -165,23 +168,40 @@ export class NotificationService {
       while (this.running && generation === this.generation) {
         const { done, value } = await reader.read();
         if (done) { return; }
-        for (const ev of parser.push(decoder.decode(value, { stream: true }))) { this.handle(ev.data); }
+        for (const ev of parser.push(decoder.decode(value, { stream: true }))) { this.handle(ev); }
       }
     } finally {
       reader.cancel().catch(() => undefined);
     }
   }
 
-  /** Ajoute une notification reçue en temps réel (messages malformés ignorés, doublons écartés). */
-  private handle(data: string): void {
+  /**
+   * Applique un événement du flux. Une notification complète (JSON avec identifiant) est ajoutée en tête, doublons écartés ;
+   * tout autre événement de notification (le serveur n'envoie parfois que le sujet en texte brut) sert de signal et
+   * recharge la liste et le compteur depuis le serveur. L'événement d'accueil {@code CONNECTED} est ignoré.
+   */
+  private handle(ev: SseEvent): void {
+    if (ev.event === 'CONNECTED') { return; }
+    let notif: Notification | null = null;
     try {
-      const notif = JSON.parse(data) as Notification;
-      if (!notif?.id || this.notifications().some(n => n.id === notif.id)) { return; }
-      this.notifications.update(list => [notif, ...list]);
-      if (!notif.read) { this.unreadCount.update(n => n + 1); }
+      const parsed = JSON.parse(ev.data) as Notification;
+      notif = parsed?.id ? parsed : null;
     } catch {
-      // Ignore les messages malformés
+      notif = null;
     }
+    if (!notif) { this.refreshFromServer(); return; }
+    if (this.notifications().some(n => n.id === notif!.id)) { return; }
+    this.notifications.update(list => [notif!, ...list]);
+    if (!notif.read) { this.unreadCount.update(n => n + 1); }
+  }
+
+  /** Recharge les dernières notifications et le compteur exact de non lues. */
+  private refreshFromServer(): void {
+    this.getMyNotifications(0, STREAM_REFRESH_SIZE).subscribe({
+      next: page => this.notifications.set(page.content),
+      error: () => undefined,
+    });
+    this.getUnreadCount().subscribe({ next: r => this.unreadCount.set(r.count), error: () => undefined });
   }
 
   /** En-tête du tenant, comme l'intercepteur HTTP (le flux passe par fetch, hors intercepteurs). */
