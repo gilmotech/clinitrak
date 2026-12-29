@@ -13,14 +13,13 @@ import be.clinitrak.ethics.security.JwtAuthenticationFilter;
 import be.clinitrak.ethics.security.JwtService;
 import be.clinitrak.ethics.service.EthicsDashboardService;
 import be.clinitrak.ethics.service.EthicsReviewService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -47,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests de la couche contrôleur pour les APIs CE.
  *
  * <p>Utilise @WebMvcTest pour tester uniquement la couche MVC.
- * Les services sont mockés via @MockBean.
+ * Les services sont mockés via @MockitoBean.
  */
 @WebMvcTest({EthicsReviewController.class, EthicsDashboardController.class})
 @Import({SecurityConfig.class, GlobalExceptionHandler.class})
@@ -57,17 +56,38 @@ class EthicsReviewControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean(name = "auditorProvider")
+    private org.springframework.data.domain.AuditorAware<?> auditorProvider;
+
+    @MockitoBean
+    private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
+
+    @MockitoBean
+    private be.clinitrak.ethics.tenant.TenantResolver tenantResolver;
+
+    @MockitoBean
     private EthicsReviewService reviewService;
 
-    @MockBean
+    @MockitoBean
+    private be.clinitrak.ethics.service.EthicsReviewExportService exportService;
+
+    @MockitoBean
     private EthicsDashboardService dashboardService;
 
-    @MockBean
+    @MockitoBean
     private JwtService jwtService;
 
-    @MockBean
+    @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    /** Les filtres JWT mockés doivent laisser passer la requête dans la chaîne. */
+    @org.junit.jupiter.api.BeforeEach
+    void passThroughMockedFilters() throws Exception {
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(jwtAuthenticationFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
 
     private ObjectMapper objectMapper;
 
@@ -76,8 +96,7 @@ class EthicsReviewControllerTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper = tools.jackson.databind.json.JsonMapper.builder().build();
     }
 
     @Test
@@ -86,7 +105,7 @@ class EthicsReviewControllerTest {
     void createReview_shouldReturn201_withCreatedReview() throws Exception {
         // given
         EthicsReviewCreateRequest request = new EthicsReviewCreateRequest(
-            STUDY_ID, ReviewType.INITIAL, LocalDate.now(), "Dr. Dupont", null
+            STUDY_ID, ReviewType.INITIAL, LocalDate.now(), "Dr. Dupont", null, null
         );
         EthicsReviewResponse response = buildMockResponse();
         when(reviewService.createReview(any(EthicsReviewCreateRequest.class))).thenReturn(response);
@@ -118,6 +137,26 @@ class EthicsReviewControllerTest {
             .andExpect(jsonPath("$.content").isArray())
             .andExpect(jsonPath("$.content[0].ethicsNumber").value("2026/0001"))
             .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/ethics/reviews/export — renvoie le classeur .xlsx")
+    @WithMockUser(roles = "CE_SECRETARY")
+    void exportReviews_shouldReturnXlsx() throws Exception {
+        when(exportService.export()).thenReturn(new byte[] {1, 2, 3});
+
+        mockMvc.perform(get("/api/v1/ethics/reviews/export"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .andExpect(header().string("Content-Disposition", "attachment; filename=\"avis-ce.xlsx\""));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/ethics/reviews/export — refusé hors rôles du comité")
+    @WithMockUser(roles = "CTC_MANAGER")
+    void exportReviews_shouldBeForbiddenForOtherRoles() throws Exception {
+        mockMvc.perform(get("/api/v1/ethics/reviews/export")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -220,6 +259,7 @@ class EthicsReviewControllerTest {
             null,
             "Dr. Dupont",
             false,
+            null,
             Instant.now(),
             Instant.now()
         );

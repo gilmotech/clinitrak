@@ -24,6 +24,7 @@ jobs:
           - { name: ctc-service, port: 8084 }
           - { name: pharmacy-service, port: 8085 }
           - { name: exchange-service, port: 8086 }
+          - { name: billing-service, port: 8087 }
           - { name: document-service, port: 8088 }
           - { name: batch-service, port: 8089 }
           - { name: notification-service, port: 8090 }

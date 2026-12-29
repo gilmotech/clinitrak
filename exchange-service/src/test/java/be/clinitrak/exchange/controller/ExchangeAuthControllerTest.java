@@ -9,12 +9,12 @@ import be.clinitrak.exchange.security.ExchangeJwtService;
 import be.clinitrak.exchange.security.JwtAuthenticationFilter;
 import be.clinitrak.exchange.security.JwtService;
 import be.clinitrak.exchange.service.ExternalUserService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -44,20 +44,50 @@ class ExchangeAuthControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean(name = "auditorProvider")
+    private org.springframework.data.domain.AuditorAware<?> auditorProvider;
+
+    @MockitoBean
+    private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
+
+    @MockitoBean
+    private be.clinitrak.exchange.tenant.TenantResolver tenantResolver;
+
+    @MockitoBean
     private ExternalUserService externalUserService;
 
-    @MockBean
+    @MockitoBean
     private JwtService jwtService;
 
-    @MockBean
+    @MockitoBean
     private ExchangeJwtService exchangeJwtService;
 
-    @MockBean
+    @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @MockBean
+    @MockitoBean
     private ExchangeJwtFilter exchangeJwtFilter;
+
+    /** Le contrôle du module EXCHANGE est testé séparément (ExchangeModuleFilterTest). */
+    @MockitoBean
+    private be.clinitrak.exchange.module.ExchangeModuleFilter exchangeModuleFilter;
+
+    /** Les filtres JWT mockés doivent laisser passer la requête dans la chaîne. */
+    @org.junit.jupiter.api.BeforeEach
+    void passThroughMockedFilters() throws Exception {
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(jwtAuthenticationFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(exchangeJwtFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(exchangeModuleFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
 
     @Test
     @DisplayName("POST /register → 201 Created")

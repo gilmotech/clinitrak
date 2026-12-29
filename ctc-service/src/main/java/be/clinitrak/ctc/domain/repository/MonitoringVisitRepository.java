@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -42,4 +43,13 @@ public interface MonitoringVisitRepository extends JpaRepository<MonitoringVisit
      * @return liste des visites dans ce statut pour ce tenant
      */
     List<MonitoringVisit> findByTenantIdAndStatusAndDeletedFalse(String tenantId, VisitStatus status);
+
+    /**
+     * Retourne l'objet d'identifiant donné pour un tenant donné (hors supprimés).
+     *
+     * @param id       identifiant
+     * @param tenantId identifiant du tenant
+     * @return optionnel de l'objet s'il existe
+     */
+    Optional<MonitoringVisit> findByIdAndTenantIdAndDeletedFalse(UUID id, String tenantId);
 }

@@ -1,0 +1,10 @@
+# Configuration d'exemple pour tester le test de conformité lui-même (ne pas nommer application.yml : ce fichier est publié dans le jar de tests)
+clinitrak:
+  fields:
+    object-types: SAMPLE
+    tables:
+      SAMPLE: sample_objects
+    write-roles:
+      SAMPLE: "ROLE_SAMPLE_WRITER"
+    write-guards:
+      SAMPLE: "status=DRAFT|OPEN"

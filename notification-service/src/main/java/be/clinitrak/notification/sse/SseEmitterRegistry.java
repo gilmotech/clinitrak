@@ -38,7 +38,7 @@ public class SseEmitterRegistry {
     public SseEmitter register(UUID userId) {
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
 
-        emitters.computeIfAbsent(userId, k -> new ArrayList<>()).add(emitter);
+        emitters.computeIfAbsent(userId, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(emitter);
         log.debug("Nouvelle connexion SSE enregistrée pour l'utilisateur {}", userId);
 
         // Nettoyage automatique à la complétion/expiration

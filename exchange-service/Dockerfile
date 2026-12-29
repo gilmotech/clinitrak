@@ -2,14 +2,14 @@
 # CliniTrak Exchange Service — Dockerfile multi-stage
 # ============================================================
 
-FROM maven:3.9.6-eclipse-temurin-21 AS builder
+FROM maven:3.9.11-eclipse-temurin-25 AS builder
 WORKDIR /build
 COPY pom.xml .
 RUN mvn dependency:go-offline -q
 COPY src ./src
 RUN mvn package -DskipTests -q
 
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM eclipse-temurin:25-jre-alpine AS runtime
 WORKDIR /app
 RUN addgroup -S clinitrak && adduser -S clinitrak -G clinitrak
 USER clinitrak

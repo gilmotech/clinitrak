@@ -21,7 +21,7 @@ clinitrak.gilmotech.be    AAAA  2a02:c207:2293:6009::1
 
 ```
 /home/claude-worker/tools/
-├── jdk-21.0.5+11/          # Java 21 (JAVA_HOME)
+├── jdk-25/          # Java 25 (JAVA_HOME)
 └── apache-maven-3.9.6/     # Maven 3.9
 ```
 
@@ -321,7 +321,7 @@ pg_isready -h localhost -p 5433
 Les migrations s'exécutent automatiquement au démarrage. Pour vérifier manuellement :
 
 ```bash
-export JAVA_HOME=/home/claude-worker/tools/jdk-21.0.5+11
+export JAVA_HOME=/home/claude-worker/tools/jdk-25
 export PATH=$JAVA_HOME/bin:$PATH
 /home/claude-worker/tools/apache-maven-3.9.6/bin/mvn liquibase:status \
     -pl auth-service \
@@ -457,3 +457,9 @@ En bare-metal, l'endpoint est `http://localhost:9000` (pas `http://minio:9000` c
 ### Liquibase : "Table already exists"
 
 Ne jamais modifier les migrations existantes. Créer `V{n+1}__description.sql`.
+
+
+> **Mise à jour sécurité (chantier 6)** : `POST /api/v1/auth/register` n'est plus public. Le premier administrateur se crée
+> par `CLINITRAK_BOOTSTRAP_ADMIN_EMAIL` / `CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD` au démarrage d'auth-service ; les
+> procédures de ce document qui appellent `/register` sans jeton doivent utiliser un jeton SUPER_ADMIN
+> (`scripts/create-admin.sh`, `CLINITRAK_ADMIN_TOKEN`). Voir `docs/api/auth-service.md`.

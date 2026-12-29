@@ -57,7 +57,7 @@ public class EthicsDashboardService {
      *   <li>5 derniers avis en attente</li>
      *   <li>{@code pendingSubmissions} : alias de pendingReviews pour le widget frontend</li>
      *   <li>{@code urgentDeadlines} : séances CE planifiées dans les 7 prochains jours</li>
-     *   <li>{@code averageProcessingDays} : délai moyen en jours entre soumission et décision (défaut 38.0)</li>
+     *   <li>{@code averageProcessingDays} : délai moyen en jours entre soumission et décision (0.0 si aucune décision)</li>
      * </ul>
      *
      * @return réponse agrégée du tableau de bord
@@ -112,9 +112,9 @@ public class EthicsDashboardService {
             tenantId, MeetingStatus.PLANNED, today, today.plusDays(7)
         );
 
-        // Délai moyen de traitement (soumission → décision) — défaut 38.0 si aucune donnée
+        // Délai moyen de traitement (soumission → décision) — 0.0 si aucune donnée (pas de valeur inventée)
         Double rawAverage = reviewRepository.computeAverageProcessingDays(tenantId);
-        double averageProcessingDays = rawAverage != null ? rawAverage : 38.0;
+        double averageProcessingDays = rawAverage != null ? rawAverage : 0.0;
 
         log.debug("Dashboard CE calculé pour tenant {} : {} avis en attente, {} réunions à venir, {} délais urgents",
             tenantId, pendingReviews, upcomingMeetings, urgentDeadlines);

@@ -25,12 +25,14 @@ npm install && npm start
 
 **Documentation complète** → [`docs/deployment/local.md`](docs/deployment/local.md)
 
+**Pile complète en une commande, avec comptes de recette** (`scripts/dev/up.sh`, puis `scripts/dev/frontend.sh`) → [`docs/deployment/dev-local.md`](docs/deployment/dev-local.md)
+
 ## Architecture
 
 | Couche | Technologie | Version |
 |--------|-------------|---------|
-| Backend | Spring Boot | 3.3.4 |
-| Langage | Java | 21 |
+| Backend | Spring Boot | 4.2.x |
+| Langage | Java | 25 |
 | Frontend | Angular | 20 |
 | UI Components | PrimeNG | 17 |
 | CSS | Tailwind | 3.4 |

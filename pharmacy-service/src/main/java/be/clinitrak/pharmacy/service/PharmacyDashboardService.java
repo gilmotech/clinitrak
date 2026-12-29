@@ -65,9 +65,13 @@ public class PharmacyDashboardService {
         long totalDrugs = drugRepo.findByTenantIdAndDeletedFalse(tenantId).size();
         long availableStocks = stockRepo.findByTenantIdAndStatusAndDeletedFalse(tenantId, StockStatus.AVAILABLE).size();
         long lowStockCount = stockRepo.findLowStock(tenantId, LOW_STOCK_THRESHOLD).size();
+        // Lots encore utilisables qui périment dans les 30 jours (hors déjà périmés, dispensés, détruits, retournés)
         long expiringIn30Days = stockRepo.findByTenantIdAndExpiryDateBeforeAndDeletedFalse(
             tenantId, today.plusDays(31)
-        ).size();
+        ).stream()
+            .filter(s -> s.getExpiryDate() != null && !s.getExpiryDate().isBefore(today))
+            .filter(s -> s.getStatus() == StockStatus.AVAILABLE || s.getStatus() == StockStatus.QUARANTINE)
+            .count();
         long pendingDispensations = dispensationRepo.findByTenantIdAndDeletedFalse(tenantId).size();
         long openUnblindings = unblindingRepo.findByTenantIdAndDeletedFalse(tenantId).stream()
             .filter(u -> u.getApprovedBy() == null)

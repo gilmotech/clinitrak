@@ -27,6 +27,11 @@ import java.util.UUID;
  * @param status               statut courant
  * @param statusLabel          libellé français du statut
  * @param createdAt            timestamp de création
+ * @param billingCustomerName  client à facturer (plan de facturation)
+ * @param billingCustomerVat   n° de TVA du client
+ * @param billingCustomerAddress adresse du client
+ * @param billingVatRate       taux de TVA des échéances
+ * @param installments         échéancier daté (vide si pas de plan)
  */
 public record FinancialContractResponse(
     UUID id,
@@ -42,5 +47,10 @@ public record FinancialContractResponse(
     String paymentTerms,
     ContractStatus status,
     String statusLabel,
-    LocalDateTime createdAt
+    LocalDateTime createdAt,
+    String billingCustomerName,
+    String billingCustomerVat,
+    String billingCustomerAddress,
+    BigDecimal billingVatRate,
+    java.util.List<InstallmentResponse> installments
 ) {}

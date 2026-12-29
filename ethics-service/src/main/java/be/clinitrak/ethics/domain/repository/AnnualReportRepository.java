@@ -43,38 +43,22 @@ public interface AnnualReportRepository extends JpaRepository<AnnualReport, UUID
     );
 
     /**
-     * Retourne les rapports en attente dont la date d'échéance est dans 60 jours
-     * et dont le rappel J-60 n'a pas encore été envoyé.
+     * Rapports d'un statut dont l'échéance est antérieure à une date (tous tenants), hors supprimés.
      *
-     * @param status   statut du rapport (PENDING)
-     * @param dueDate  date d'échéance limite
-     * @return liste des rapports éligibles au rappel J-60
+     * @param status  statut
+     * @param dueDate date limite exclue
+     * @return rapports concernés
      */
-    List<AnnualReport> findByStatusAndDueDateBeforeAndReminderSent60False(
-        AnnualReportStatus status,
-        LocalDate dueDate
-    );
+    List<AnnualReport> findByStatusAndDueDateBeforeAndDeletedFalse(AnnualReportStatus status, LocalDate dueDate);
 
     /**
-     * Retourne les rapports en attente dont la date d'échéance est dans 30 jours
-     * et dont le rappel J-30 n'a pas encore été envoyé.
+     * Rapports encore ouverts (PENDING ou OVERDUE) d'un tenant.
      *
-     * @param status   statut du rapport (PENDING)
-     * @param dueDate  date d'échéance limite
-     * @return liste des rapports éligibles au rappel J-30
+     * @param tenantId tenant
+     * @return rapports ouverts
      */
-    List<AnnualReport> findByStatusAndDueDateBeforeAndReminderSent30False(
-        AnnualReportStatus status,
-        LocalDate dueDate
-    );
-
-    /**
-     * Retourne les rapports en retard dont le rappel J-0 n'a pas encore été envoyé.
-     *
-     * @param status statut OVERDUE
-     * @return liste des rapports éligibles au rappel J-0
-     */
-    List<AnnualReport> findByStatusAndReminderSent0False(AnnualReportStatus status);
+    @Query("SELECT ar FROM AnnualReport ar WHERE ar.tenantId = :tenantId AND ar.status IN ('PENDING', 'OVERDUE') AND ar.deleted = false")
+    List<AnnualReport> findOpenByTenant(@Param("tenantId") UUID tenantId);
 
     /**
      * Vérifie si un rapport existe déjà pour une étude, une année et un tenant donnés.

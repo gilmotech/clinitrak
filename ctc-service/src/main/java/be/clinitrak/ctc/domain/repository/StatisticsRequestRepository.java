@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -23,4 +24,13 @@ public interface StatisticsRequestRepository extends JpaRepository<StatisticsReq
      * @return liste des demandes non supprimées du tenant
      */
     List<StatisticsRequest> findByTenantIdAndDeletedFalse(String tenantId);
+
+    /**
+     * Retourne l'objet d'identifiant donné pour un tenant donné (hors supprimés).
+     *
+     * @param id       identifiant
+     * @param tenantId identifiant du tenant
+     * @return optionnel de l'objet s'il existe
+     */
+    Optional<StatisticsRequest> findByIdAndTenantIdAndDeletedFalse(UUID id, String tenantId);
 }

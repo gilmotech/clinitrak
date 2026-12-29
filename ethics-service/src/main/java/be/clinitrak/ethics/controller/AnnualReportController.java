@@ -1,5 +1,6 @@
 package be.clinitrak.ethics.controller;
 
+import be.clinitrak.ethics.dto.AnnualReportReminder;
 import be.clinitrak.ethics.dto.AnnualReportResponse;
 import be.clinitrak.ethics.service.AnnualReportService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -101,19 +102,59 @@ public class AnnualReportController {
     }
 
     /**
-     * Déclenche manuellement la vérification et l'envoi des rappels de rapports annuels.
+     * Marque un rapport reçu comme examiné ({@code REVIEWED}) ou un rapport attendu comme dispensé ({@code WAIVED}).
      *
-     * <p>Endpoint batch utilisable par les administrateurs ou dans un contexte de CI/CD.
-     * Normalement exécuté automatiquement chaque jour à 8h.
+     * @param id     identifiant du rapport
+     * @param status statut cible ({@code REVIEWED} ou {@code WAIVED})
+     * @return 200 OK avec le rapport mis à jour, 409 si la transition est impossible
+     */
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('CE_COORDINATOR', 'ADMIN_TENANT', 'SUPER_ADMIN')")
+    @Operation(summary = "Examiner ou dispenser", description = "REVIEWED depuis RECEIVED ; WAIVED depuis PENDING/OVERDUE")
+    public ResponseEntity<AnnualReportResponse> updateStatus(
+        @PathVariable UUID id,
+        @RequestParam be.clinitrak.ethics.domain.enums.AnnualReportStatus status
+    ) {
+        return ResponseEntity.ok(annualReportService.updateStatus(id, status));
+    }
+
+    /**
+     * Rappels à envoyer pour le tenant courant (J-60, J-30, échéance dépassée), lus par batch-service.
+     *
+     * @return rappels en attente d'envoi
+     */
+    @GetMapping("/reminders")
+    @PreAuthorize("hasAnyRole('CE_COORDINATOR', 'ADMIN_TENANT', 'SUPER_ADMIN', 'SERVICE_BATCH')")
+    @Operation(summary = "Rappels en attente d'envoi")
+    public ResponseEntity<List<AnnualReportReminder>> pendingReminders() {
+        return ResponseEntity.ok(annualReportService.pendingReminders());
+    }
+
+    /**
+     * Marque un rappel comme envoyé (après envoi réussi par batch-service).
+     *
+     * @param id        rapport annuel
+     * @param threshold J-60, J-30 ou J-0
+     * @return 204
+     */
+    @PostMapping("/{id}/reminders/{threshold}")
+    @PreAuthorize("hasAnyRole('CE_COORDINATOR', 'ADMIN_TENANT', 'SUPER_ADMIN', 'SERVICE_BATCH')")
+    @Operation(summary = "Marquer un rappel comme envoyé")
+    public ResponseEntity<Void> markReminderSent(@PathVariable UUID id, @PathVariable String threshold) {
+        annualReportService.markReminderSent(id, threshold);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Passe en retard les rapports dont l'échéance est dépassée (tous tenants ; aussi exécuté chaque jour à 8h).
      *
      * @return 202 Accepted
      */
     @PostMapping("/check-due")
     @PreAuthorize("hasAnyRole('CE_COORDINATOR', 'ADMIN_TENANT', 'SUPER_ADMIN')")
-    @Operation(summary = "Vérifier les rappels", description = "Déclenche manuellement la vérification des rappels de rapports annuels")
+    @Operation(summary = "Actualiser les statuts en retard")
     public ResponseEntity<Void> checkAndSendReminders() {
-        log.info("Vérification manuelle des rappels déclenchée via API");
-        annualReportService.checkAndSendReminders();
+        annualReportService.refreshOverdue();
         return ResponseEntity.accepted().build();
     }
 }

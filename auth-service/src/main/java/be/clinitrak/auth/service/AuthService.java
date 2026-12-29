@@ -13,6 +13,7 @@ import be.clinitrak.auth.dto.LoginResponse;
 import be.clinitrak.auth.dto.RefreshTokenRequest;
 import be.clinitrak.auth.dto.RegisterRequest;
 import be.clinitrak.auth.exception.AuthException;
+import be.clinitrak.auth.license.LicenseService;
 import be.clinitrak.auth.security.JwtService;
 import be.clinitrak.auth.tenant.TenantContext;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -45,6 +49,8 @@ public class AuthService {
 
     private static final int REFRESH_TOKEN_DAYS = 7;
     private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final String ROLE_SUPER_ADMIN = "ROLE_SUPER_ADMIN";
+    private static final String ROLE_ADMIN_TENANT = "ROLE_ADMIN_TENANT";
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
@@ -53,6 +59,8 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final ModuleEntitlementService moduleEntitlementService;
+    private final LicenseService licenseService;
 
     /**
      * Authentifie un utilisateur et génère les tokens JWT.
@@ -62,7 +70,7 @@ public class AuthService {
      * @return paire access + refresh token avec informations utilisateur
      * @throws AuthException si les credentials sont invalides ou le compte verrouillé
      */
-    @Transactional
+    @Transactional(noRollbackFor = AuthException.class)   // le compteur d'échecs doit survivre à l'exception de refus
     public LoginResponse login(LoginRequest request, HttpServletRequest httpRequest) {
         String tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
@@ -109,7 +117,7 @@ public class AuthService {
             user.getEmail(),
             user.getId(),
             user.getTenantId(),
-            Map.of("roles", roleNames, "tenantSlug", tenant.getSlug())
+            accessTokenClaims(roleNames, tenant)
         );
 
         String refreshTokenValue = UUID.randomUUID().toString();
@@ -148,13 +156,24 @@ public class AuthService {
      * @return nouveau couple de tokens
      * @throws AuthException si le refresh token est invalide, révoqué ou expiré
      */
-    @Transactional
+    @Transactional(noRollbackFor = AuthException.class)
     public LoginResponse refresh(RefreshTokenRequest request, HttpServletRequest httpRequest) {
         RefreshToken storedToken = refreshTokenRepository.findByToken(request.refreshToken())
             .orElseThrow(() -> new AuthException("Refresh token invalide"));
 
+        if (storedToken.isRevoked() && !storedToken.isExpired()) {
+            // Jeton déjà tourné présenté une seconde fois : vol probable, toute la famille de jetons est révoquée
+            refreshTokenRepository.revokeAllByUserId(storedToken.getUser().getId());
+            log.warn("Réutilisation d'un refresh token révoqué : sessions de l'utilisateur {} révoquées", storedToken.getUser().getId());
+            throw new AuthException("Refresh token expiré ou révoqué");
+        }
         if (!storedToken.isUsable()) {
             throw new AuthException("Refresh token expiré ou révoqué");
+        }
+        User owner = storedToken.getUser();
+        if (!owner.isEnabled() || owner.isDeleted()) {
+            refreshTokenRepository.revokeAllByUserId(owner.getId());
+            throw new AuthException("Compte désactivé");
         }
 
         // Rotation : révocation de l'ancien token
@@ -173,7 +192,7 @@ public class AuthService {
             user.getEmail(),
             user.getId(),
             user.getTenantId(),
-            Map.of("roles", roleNames, "tenantSlug", tenant.getSlug())
+            accessTokenClaims(roleNames, tenant)
         );
 
         String newRefreshTokenValue = UUID.randomUUID().toString();
@@ -214,20 +233,62 @@ public class AuthService {
     }
 
     /**
-     * Enregistre un nouvel utilisateur dans le tenant courant.
+     * Enregistre un nouvel utilisateur dans le tenant courant, pour le compte d'un administrateur authentifié.
+     *
+     * <p>Règles : {@code ROLE_SUPER_ADMIN} peut créer dans tout tenant et accorder tout rôle ;
+     * {@code ROLE_ADMIN_TENANT} ne crée que dans son propre tenant (celui de son jeton) et ne peut pas accorder
+     * {@code ROLE_SUPER_ADMIN}. Tout autre appelant (ou absence d'appelant) est refusé.
      *
      * @param request données d'inscription
+     * @param caller  administrateur authentifié (principal {@code email:tenantId})
      * @return l'utilisateur créé (sans mot de passe)
-     * @throws AuthException si l'email est déjà utilisé ou le rôle demandé est invalide
+     * @throws AccessDeniedException si l'appelant n'a pas le droit d'effectuer cette création
+     * @throws AuthException         si l'email est déjà utilisé ou le rôle demandé est invalide
      */
     @Transactional
-    public User register(RegisterRequest request) {
+    public User register(RegisterRequest request, Authentication caller) {
         String tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
             throw new AuthException("Tenant non résolu");
         }
+        authorizeRegistration(request.roleName(), UUID.fromString(tenantId), caller);
+        return createUser(request, UUID.fromString(tenantId));
+    }
 
-        UUID tenantUuid = UUID.fromString(tenantId);
+    private void authorizeRegistration(String requestedRole, UUID targetTenant, Authentication caller) {
+        if (caller == null || !caller.isAuthenticated()) {
+            throw new AccessDeniedException("Authentification requise");
+        }
+        boolean superAdmin = hasAuthority(caller, ROLE_SUPER_ADMIN);
+        boolean tenantAdmin = hasAuthority(caller, ROLE_ADMIN_TENANT);
+        if (!superAdmin && !tenantAdmin) {
+            throw new AccessDeniedException("Réservé à un administrateur");
+        }
+        if (superAdmin) {
+            return;
+        }
+        if (ROLE_SUPER_ADMIN.equals(requestedRole)) {
+            throw new AccessDeniedException("Seul un SUPER_ADMIN peut accorder ROLE_SUPER_ADMIN");
+        }
+        String name = caller.getName();
+        int sep = name == null ? -1 : name.lastIndexOf(':');
+        UUID callerTenant;
+        try {
+            callerTenant = sep < 0 ? null : UUID.fromString(name.substring(sep + 1));
+        } catch (IllegalArgumentException e) {
+            callerTenant = null;
+        }
+        if (!targetTenant.equals(callerTenant)) {
+            throw new AccessDeniedException("Un ADMIN_TENANT ne peut créer des utilisateurs que dans son tenant");
+        }
+    }
+
+    private static boolean hasAuthority(Authentication auth, String authority) {
+        return auth.getAuthorities().stream().anyMatch(a -> authority.equals(a.getAuthority()));
+    }
+
+    private User createUser(RegisterRequest request, UUID tenantUuid) {
+        String tenantId = tenantUuid.toString();
 
         if (userRepository.existsByEmailIgnoreCaseAndTenantId(request.email(), tenantUuid)) {
             throw new AuthException("Un compte existe déjà avec cet email dans ce tenant");
@@ -249,6 +310,19 @@ public class AuthService {
         User saved = userRepository.save(user);
         log.info("Nouvel utilisateur enregistré : {} (tenant: {})", saved.getEmail(), tenantId);
         return saved;
+    }
+
+    /** Claims additionnelles de l'access token : rôles, slug et modules actifs du tenant (recalculés à chaque émission). */
+    private Map<String, Object> accessTokenClaims(Set<String> roleNames, Tenant tenant) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("roles", roleNames);
+        claims.put("tenantSlug", tenant.getSlug());
+        claims.put(JwtService.MODULES_CLAIM, moduleEntitlementService.getActiveModuleCodes(tenant.getId()));
+        if (licenseService.isReadOnly()) {
+            // Licence en période de lecture seule : le gateway refuse toute écriture
+            claims.put(JwtService.READ_ONLY_CLAIM, true);
+        }
+        return claims;
     }
 
     /** Incrémente le compteur d'échecs et verrouille si nécessaire. */

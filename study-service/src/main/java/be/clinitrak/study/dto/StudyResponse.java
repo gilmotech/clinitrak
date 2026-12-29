@@ -7,6 +7,7 @@ import be.clinitrak.study.domain.enums.SponsorType;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -41,6 +42,7 @@ import java.util.UUID;
  * @param currentEnrollment    nombre actuel de patients inclus
  * @param isSponsorCusl        indique si les CUSL sont promoteur
  * @param description          description libre du protocole
+ * @param customFields         valeurs des champs configurables lisibles par l'utilisateur courant
  * @param createdAt            timestamp de création
  * @param updatedAt            timestamp de dernière modification
  * @param createdBy            email de l'utilisateur créateur
@@ -72,7 +74,17 @@ public record StudyResponse(
     Integer currentEnrollment,
     boolean isSponsorCusl,
     String description,
+    Map<String, Object> customFields,
     Instant createdAt,
     Instant updatedAt,
     String createdBy
-) {}
+) {
+
+    /**
+     * @param values valeurs de champs configurables à exposer
+     * @return une copie de la réponse avec ces valeurs
+     */
+    public StudyResponse withCustomFields(Map<String, Object> values) {
+        return new StudyResponse(id, tenantId, studyNumber, ethicsNumber, eudractNumber, ctisNumber, title, acronym, studyType, studyTypeLabel, sponsorType, sponsorTypeLabel, sponsor, principalInvestigator, therapeuticArea, phase, phaseLabel, currentStatus, currentStatusLabel, startDate, endDate, approvalDate, targetEnrollment, currentEnrollment, isSponsorCusl, description, values, createdAt, updatedAt, createdBy);
+    }
+}

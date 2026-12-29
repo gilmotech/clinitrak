@@ -8,7 +8,10 @@ import be.clinitrak.pharmacy.domain.repository.DrugStockRepository;
 import be.clinitrak.pharmacy.domain.repository.InvestigationalDrugRepository;
 import be.clinitrak.pharmacy.dto.DispensationCreateRequest;
 import be.clinitrak.pharmacy.dto.DispensationResponse;
+import be.clinitrak.pharmacy.domain.entity.InvestigationalDrug;
+import be.clinitrak.pharmacy.exception.PharmacyException;
 import be.clinitrak.pharmacy.exception.PharmacyNotFoundException;
+import org.springframework.http.HttpStatus;
 import be.clinitrak.pharmacy.mapper.PharmacyMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -35,6 +39,7 @@ public class DispensationService {
     private final DrugStockRepository stockRepo;
     private final InvestigationalDrugRepository drugRepo;
     private final PharmacyMapper mapper;
+    private final StudyReferenceService studyReferenceService;
 
     /**
      * Retourne toutes les dispensations non supprimées du tenant.
@@ -68,41 +73,59 @@ public class DispensationService {
     /**
      * Crée une dispensation et décrémente le stock disponible correspondant.
      *
-     * <p>Recherche le premier stock AVAILABLE pour ce médicament et décrémente sa quantité.
-     * Si la quantité atteint 0, le stock est marqué comme DISPENSED.
+     * <p>Consomme les lots AVAILABLE non périmés par date de péremption croissante (FEFO) ; un lot vidé passe
+     * à DISPENSED. La dispensation est refusée (409) si le total disponible est inférieur à la quantité.
      *
      * @param req      données de la dispensation
      * @param tenantId identifiant du tenant
      * @return DTO de la dispensation créée
      * @throws PharmacyNotFoundException si le médicament n'existe pas
+     * @throws PharmacyException 400 si le médicament n'est pas de l'étude, 409 si le stock non périmé est insuffisant
      */
     public DispensationResponse create(DispensationCreateRequest req, String tenantId) {
-        // Vérification que le médicament existe
-        drugRepo.findById(req.drugId())
+        studyReferenceService.requireKnownStudy(req.studyId(), tenantId);
+        // Vérification que le médicament existe et appartient à l'étude demandée
+        InvestigationalDrug drug = drugRepo.findById(req.drugId())
             .filter(d -> d.getTenantId().equals(tenantId) && !d.isDeleted())
             .orElseThrow(() -> new PharmacyNotFoundException("Drug not found: " + req.drugId()));
+        if (drug.getStudyId() != null && !drug.getStudyId().equals(req.studyId())) {
+            throw new PharmacyException("Le médicament n'appartient pas à l'étude " + req.studyId(),
+                HttpStatus.BAD_REQUEST);
+        }
 
-        // Décrémentation du stock disponible
-        List<DrugStock> availableStocks = stockRepo.findByTenantIdAndStatusAndDeletedFalse(tenantId, StockStatus.AVAILABLE)
+        // Lots disponibles non périmés, du plus proche de la péremption au plus lointain (FEFO)
+        LocalDate today = LocalDate.now();
+        List<DrugStock> lots = stockRepo.findByTenantIdAndStatusAndDeletedFalse(tenantId, StockStatus.AVAILABLE)
             .stream()
             .filter(s -> s.getDrug().getId().equals(req.drugId()))
+            .filter(s -> s.getExpiryDate() == null || !s.getExpiryDate().isBefore(today))
+            .sorted(Comparator.comparing(DrugStock::getExpiryDate, Comparator.nullsLast(Comparator.naturalOrder())))
             .toList();
+        int available = lots.stream().mapToInt(DrugStock::getQuantity).sum();
+        if (available < req.quantity()) {
+            throw new PharmacyException("Stock insuffisant : " + available + " disponible(s) non périmé(s), "
+                + req.quantity() + " demandé(s)", HttpStatus.CONFLICT);
+        }
 
-        if (!availableStocks.isEmpty()) {
-            DrugStock stock = availableStocks.get(0);
-            stock.setQuantity(Math.max(0, stock.getQuantity() - req.quantity()));
-            if (stock.getQuantity() == 0) {
-                stock.setStatus(StockStatus.DISPENSED);
+        // Décrémentation lot par lot
+        int remaining = req.quantity();
+        for (DrugStock lot : lots) {
+            if (remaining == 0) {
+                break;
             }
-            stockRepo.save(stock);
-            log.info("Décrémentation stock {} : -{} unités (tenant: {})", stock.getId(), req.quantity(), tenantId);
-        } else {
-            log.warn("Aucun stock AVAILABLE trouvé pour le médicament {} (tenant: {})", req.drugId(), tenantId);
+            int taken = Math.min(remaining, lot.getQuantity());
+            lot.setQuantity(lot.getQuantity() - taken);
+            if (lot.getQuantity() == 0) {
+                lot.setStatus(StockStatus.DISPENSED);
+            }
+            stockRepo.save(lot);
+            remaining -= taken;
+            log.info("Décrémentation stock {} : -{} unités (tenant: {})", lot.getId(), taken, tenantId);
         }
 
         // Création de la dispensation
         Dispensation d = new Dispensation();
-        drugRepo.findById(req.drugId()).ifPresent(d::setDrug);
+        d.setDrug(drug);
         d.setStudyId(req.studyId());
         d.setPatientCode(req.patientCode());
         d.setDispensationDate(req.dispensationDate() != null ? req.dispensationDate() : LocalDate.now());

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
  *   <li>POST /register — inscription d'un nouvel utilisateur externe</li>
  *   <li>POST /login — connexion et obtention du JWT externe</li>
  *   <li>GET /verify/{token} — vérification de l'email</li>
+ *   <li>POST /resend-verification — renvoi du courriel de vérification (réponse neutre)</li>
  * </ul>
  */
 @RestController
@@ -66,5 +67,21 @@ public class ExchangeAuthController {
                description = "Valide le token de vérification et active le compte")
     public ResponseEntity<ExternalUserResponse> verifyEmail(@PathVariable String token) {
         return ResponseEntity.ok(externalUserService.verifyEmail(token));
+    }
+
+    /**
+     * Renvoie le courriel de vérification. La réponse est identique que l'adresse existe ou non.
+     *
+     * @param req adresse e-mail du compte
+     * @return 202 Accepted avec un message neutre
+     */
+    @PostMapping("/resend-verification")
+    @Operation(summary = "Renvoi du courriel de vérification",
+               description = "Réponse neutre : ne révèle pas si l'adresse correspond à un compte")
+    public ResponseEntity<java.util.Map<String, String>> resendVerification(
+            @Valid @RequestBody ResendVerificationRequest req) {
+        externalUserService.resendVerification(req.email());
+        return ResponseEntity.accepted().body(java.util.Map.of("message",
+            "Si un compte non vérifié existe pour cette adresse, un nouveau courriel vient d'être envoyé."));
     }
 }

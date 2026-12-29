@@ -12,6 +12,9 @@
 #   bash /home/claude-worker/clinitrak/scripts/demo-data.sh
 #
 # Prérequis :
+#   - un SUPER_ADMIN existant (POST /auth/register n'est plus public) : le créer via l'amorçage
+#     CLINITRAK_BOOTSTRAP_ADMIN_EMAIL / CLINITRAK_BOOTSTRAP_ADMIN_PASSWORD (voir create-admin.sh),
+#     puis fournir DEMO_ADMIN_EMAIL (défaut admin@saintluc.be) et DEMO_ADMIN_PASSWORD (sinon saisi)
 #   - auth-service   UP sur localhost:8081
 #   - study-service  UP sur localhost:8092
 #   - ethics-service UP sur localhost:8093
@@ -83,6 +86,13 @@ echo ""
 read -rp "Continuer ? (oui/non) : " CONFIRM
 [ "$CONFIRM" != "oui" ] && { echo "Annulé."; exit 0; }
 
+# ── Authentification de l'administrateur (register n'est plus public) ────────
+DEMO_ADMIN_EMAIL="${DEMO_ADMIN_EMAIL:-admin@saintluc.be}"
+if [ -z "${DEMO_ADMIN_PASSWORD:-}" ]; then
+    read -rsp "Mot de passe de ${DEMO_ADMIN_EMAIL} (SUPER_ADMIN) : " DEMO_ADMIN_PASSWORD
+    echo ""
+fi
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 # Crée un utilisateur et renvoie son email (ou warning si déjà existant)
@@ -94,6 +104,7 @@ create_user() {
         -X POST "${BASE_AUTH}/register" \
         -H "Content-Type: application/json" \
         -H "X-Tenant-ID: ${TENANT}" \
+        -H "Authorization: Bearer ${REGISTER_TOKEN}" \
         -d "{\"email\":\"${email}\",\"password\":\"${DEMO_PASSWORD}\",\"firstName\":\"${first}\",\"lastName\":\"${last}\",\"roleName\":\"${role}\"}")
 
     local status body
@@ -151,6 +162,16 @@ json_get() {
 # ════════════════════════════════════════════════════════════════════════════
 log_step "Phase 1 — Création des 10 comptes utilisateurs"
 
+REGISTER_TOKEN=$(curl -s -X POST "${BASE_AUTH}/login" \
+    -H "Content-Type: application/json" \
+    -H "X-Tenant-ID: ${TENANT}" \
+    -d "{\"email\":\"${DEMO_ADMIN_EMAIL}\",\"password\":\"${DEMO_ADMIN_PASSWORD}\"}" \
+    | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('accessToken',''))" 2>/dev/null || true)
+if [ -z "$REGISTER_TOKEN" ]; then
+    log_err "Connexion de ${DEMO_ADMIN_EMAIL} impossible : créer d'abord un SUPER_ADMIN (amorçage CLINITRAK_BOOTSTRAP_*)."
+    exit 1
+fi
+
 create_user "admin@saintluc.be"           "Gilles"    "Gilmoreau"   "ROLE_SUPER_ADMIN"
 create_user "coordination@saintluc.be"    "Marie"     "Dupont"      "ROLE_ADMIN_TENANT"
 create_user "secretariat.ce@saintluc.be"  "Sophie"    "Martin"      "ROLE_CE_SECRETARY"
@@ -164,7 +185,7 @@ create_user "externe@pharmalab.com"       "John"      "Smith"       "ROLE_EXTERN
 
 # Connexion admin pour toutes les étapes suivantes
 log_info "Connexion admin..."
-ADMIN_TOKEN=$(login "admin@saintluc.be")
+ADMIN_TOKEN="$REGISTER_TOKEN"
 if [ -z "$ADMIN_TOKEN" ]; then
     log_err "Impossible de s'authentifier en tant qu'admin."
     exit 1

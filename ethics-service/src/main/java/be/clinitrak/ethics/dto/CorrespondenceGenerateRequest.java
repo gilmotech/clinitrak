@@ -1,5 +1,6 @@
 package be.clinitrak.ethics.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -15,6 +16,8 @@ import java.util.UUID;
  * @param recipientEmail      email du destinataire (obligatoire)
  * @param recipientName       nom du destinataire (obligatoire)
  * @param additionalVariables variables supplémentaires pour le template (optionnel)
+ * @param studyInfo           informations d'étude saisies à la main : obligatoires si le module CTC n'est pas
+ *                            souscrit, sinon utilisées en repli si study-service est injoignable
  */
 public record CorrespondenceGenerateRequest(
     @NotNull(message = "L'identifiant de l'étude est obligatoire")
@@ -31,5 +34,8 @@ public record CorrespondenceGenerateRequest(
     @NotBlank(message = "Le nom du destinataire est obligatoire")
     String recipientName,
 
-    Map<String, String> additionalVariables
+    Map<String, String> additionalVariables,
+
+    @Valid
+    ManualStudyInfo studyInfo
 ) {}

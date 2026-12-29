@@ -19,6 +19,7 @@ import java.util.UUID;
 public record AgendaItemResponse(
     UUID id,
     UUID studyId,
+    UUID reviewId,
     int itemOrder,
     String itemType,
     int durationMinutes,

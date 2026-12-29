@@ -6,8 +6,12 @@ import be.clinitrak.exchange.domain.enums.TargetModule;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Demande d'échange soumise par un utilisateur externe.
@@ -51,6 +55,10 @@ public class ExchangeRequest extends BaseEntity {
     @Column(name = "submission_date")
     private LocalDateTime submissionDate;
 
+    /** Code de la destination choisie par le demandeur (une {@code ExchangeDestination} du tenant) ; fixée à la création, jamais modifiée ensuite. */
+    @Column(name = "destination", nullable = false, updatable = false, length = 50)
+    private String destination = "CTC";
+
     /** Statut courant de la demande. Vaut {@link ExchangeStatus#DRAFT} à la création. */
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
@@ -60,7 +68,31 @@ public class ExchangeRequest extends BaseEntity {
     @Column(name = "internal_study_id", length = 255)
     private String internalStudyId;
 
+    /** Utilisateur interne propriétaire de la demande (identifiant d'auth-service) ; null tant qu'elle n'est pas attribuée. */
+    @Column(name = "assigned_to")
+    private java.util.UUID assignedTo;
+
+    /** Nom affichable du propriétaire, figé à l'attribution (jamais son e-mail). */
+    @Column(name = "assigned_to_name", length = 200)
+    private String assignedToName;
+
+    /** Utilisateur interne qui a attribué la demande (le responsable CTC qui la transmet) ; prévenu des avis du CE. */
+    @Column(name = "assigned_by")
+    private java.util.UUID assignedBy;
+
+    /** Nom affichable de l'auteur de l'attribution, figé à l'attribution. */
+    @Column(name = "assigned_by_name", length = 200)
+    private String assignedByName;
+
     /** Identifiant du tenant auquel appartient cette demande. */
     @Column(name = "tenant_id", nullable = false, length = 255)
     private String tenantId;
+
+    /**
+     * Valeurs des champs configurables du tenant (JSONB), voir le module {@code custom-fields} (type d'objet
+     * {@code EXCHANGE_REQUEST}). Jamais exposées brutes : toujours filtrées par rôle (voir {@code ExchangeRequestFields}).
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_fields", columnDefinition = "jsonb", nullable = false)
+    private Map<String, Object> customFields = new HashMap<>();
 }

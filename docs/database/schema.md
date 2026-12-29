@@ -120,6 +120,28 @@ users (1) ──── (*) audit_logs (soft ref)
 **Index** : `user_id`, `tenant_id`, `created_at DESC`, `action`
 **Règle** : aucune UPDATE autorisée sur cette table
 
+#### `modules` (V3 — catalogue des modules vendables)
+
+| Colonne | Type | Description |
+|---|---|---|
+| `code` | VARCHAR(30) UNIQUE | `CTC`, `ETHICS`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING`, `CUSTOM_FIELDS` + sous-modules `CTC_PATIENTS`, `CTC_MONITORING`, `CTC_QUALITY`, `CTC_FINANCE`, `CTC_STATISTICS`, `CTC_TRIALDESK` |
+| `parent_code` | VARCHAR(30) NULL FK → `modules(code)` | Un seul niveau ; un sous-module n'est effectif que si son parent l'est |
+| `name`, `description`, `display_order` | | Affichage |
+| `active` | BOOLEAN | FALSE = retiré de la vente |
+
+#### `tenant_modules` (V3 — droits d'un tenant)
+
+| Colonne | Type | Description |
+|---|---|---|
+| `tenant_id` | UUID FK → `tenants` (CASCADE) | |
+| `module_code` | VARCHAR(30) FK → `modules(code)` | UNIQUE avec `tenant_id` |
+| `start_date` | DATE NOT NULL | Début de validité |
+| `end_date` | DATE NULL | Fin incluse ; NULL = sans échéance ; CHECK `end_date >= start_date` |
+| `active` | BOOLEAN | Interrupteur manuel |
+| `options` | JSONB NULL | Options de l'abonnement |
+
+Seed V3 : 12 modules (6 + 6 sous-modules CTC), tous activés pour le tenant `saintluc`. Voir [modules.md](../api/modules.md).
+
 ### Tables de liaison
 
 | Table | Relation |
@@ -876,3 +898,28 @@ Chaque nouveau service doit avoir sa propre base de données :
 - Dev : `clinitrak_<module>` (ex: `clinitrak_study`)
 - Toutes les tables héritent des colonnes `BaseEntity` :
   `id (UUID), created_at, updated_at, created_by, updated_by, deleted, version`
+
+---
+
+## Référentiels d'études locaux (V3 ethics, V2 pharmacy)
+
+- `ethics_studies` : `tenant_id`, `study_id` (UUID référencé par avis/rapports/correspondances ; UUID du CTC si `source = CTC`), `study_number`, `title`, `acronym`, `principal_investigator`, `sponsor`, `source` (`MANUAL`/`CTC`) ; unique (`tenant_id`, `study_id`).
+- `pharmacy_studies` : mêmes champs, `tenant_id` et `study_id` en texte, sans `source` ; unique (`tenant_id`, `study_id`).
+
+Aucune clé étrangère vers les tables existantes : les autres tables référencent `study_id` par valeur.
+
+## admin-service — lien avec auth-service (V2)
+
+`admin_tenants.auth_tenant_id` (UUID, unique) référence le tenant d'auth-service (propriétaire des tenants et modules) ;
+`admin_tenant_active_modules` est supprimée. Saint-Luc est relié à `00000000-0000-0000-0000-000000000001`.
+
+
+## ethics-service — V5 / V6
+
+- V5 : `ethics_reviews (tenant_id, ethics_number)` unique par tenant (la contrainte globale de V1 est supprimée) ; `correspondence_templates` unique sur `(tenant_id ou 0, template_code)`.
+- V6 : `committee_members`, `review_assignments` (unique `review_id, member_id`), `meeting_participants` (unique `meeting_id, member_id`), `review_documents` (unique `review_id, document_id`, référence vers document-service sans clé étrangère), colonne `meeting_agenda_items.review_id` (FK `ethics_reviews`).
+
+
+## pharmacy-service — V4
+
+`pharmacy_catalog` (catalogue ; `tenant_id` null = partagé ; `source`, `source_id`, `source_synced_at` ; unique partiel `(tenant, source, source_id)`), `pharmacy_drug_components` (composition d'une préparation ; exactement un de `catalog_id` / `source_drug_id`), colonne `pharmacy_drugs.catalog_id`.

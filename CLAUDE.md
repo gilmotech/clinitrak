@@ -7,7 +7,7 @@ refonte de l'application "Claire" des Cliniques Universitaires Saint-Luc (Bruxel
 
 - **Dossier racine** : `/home/claude-worker/clinitrak/`
 - **Démarré le** : 2026-05-09
-- **Stack** : Spring Boot 3.3.4 / Java 21 / Angular 20 / PostgreSQL 16 / Redis / MinIO
+- **Stack** : Spring Boot 4.2.x / Java 25 / Angular 20 / PostgreSQL 16 / Redis / MinIO
 
 ---
 
@@ -53,15 +53,15 @@ Lancer **séquentiellement** quand :
 
 ```
 clinitrak/
-├── pom.xml                    # Parent : Spring Boot 3.3.4, Java 21
+├── pom.xml                    # Parent : Spring Boot 4.2.x, Java 25
 ├── gateway/                   # Spring Cloud Gateway (port 8080)
 ├── auth-service/              # Auth JWT multi-tenant (port 8081) ← COMPLET
 ├── study-service/             # Gestion des études cliniques (port 8092) ← COMPLET
 ├── ethics-service/            # Comité d'Éthique (port 8093) ← COMPLET
-├── ctc-service/               # Centre de Thérapie Cellulaire (port 8084) ← COMPLET
+├── ctc-service/               # Clinical Trial Center (CTC) (port 8084) ← COMPLET
 ├── pharmacy-service/          # Pharmacie (port 8085) ← COMPLET
 ├── exchange-service/          # Portail échanges externes (port 8086) ← COMPLET
-├── billing-service/           # Facturation (port 8087) — À développer
+├── billing-service/           # Facturation (port 8087) ← factures manuelles (v1)
 ├── document-service/          # GED MinIO (port 8088) ← COMPLET
 ├── batch-service/             # Jobs Spring Batch (port 8089) ← COMPLET
 ├── notification-service/      # Email/SMS (port 8090) ← COMPLET
@@ -180,7 +180,7 @@ Ports production :
 ### Complété (2026-05-09 — Session 1)
 
 - [x] Structure Maven multi-modules (13 modules)
-- [x] Parent POM complet (Spring Boot 3.3.4, Java 21, toutes les dépendances)
+- [x] Parent POM complet (Spring Boot 4.2.x, Java 25, toutes les dépendances)
 - [x] **auth-service** complet :
   - Entités JPA : `Tenant`, `User`, `Role`, `Permission`, `RefreshToken`, `AuditLog`
   - Multi-tenant : `TenantContext`, `TenantFilter`, `TenantResolver`
@@ -193,7 +193,7 @@ Ports production :
   - Liquibase : `V1__init.sql` + `V2__seed_data.sql` (11 rôles, 23 permissions)
 - [x] **study-service** complet (CRUD, recherche multicritères, 19 endpoints, tests)
 - [x] **ethics-service** complet (Feign, séquence CE, templates Thymeleaf, PDF, 16 endpoints)
-- [x] **ctc-service** complet (Feign, 6 entités, 17 enums, dashboard, timeline, 15 endpoints)
+- [x] **ctc-service** (Clinical Trial Center) complet (Feign, 6 entités, 17 enums, dashboard, timeline, 15 endpoints)
 - [x] **pharmacy-service** complet (AES-256, Apache POI, Flying Saucer, alertes @Scheduled, levée d'aveugle, 12 endpoints)
 - [x] **exchange-service** complet (JWT externe distinct, register+verify email, CRUD demandes, messagerie, endpoints internes)
 - [x] **admin-service** complet (gestion tenants, invitation utilisateurs, audit logs, export Excel, health check)
