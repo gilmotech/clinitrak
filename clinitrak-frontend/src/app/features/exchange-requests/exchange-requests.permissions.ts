@@ -24,3 +24,12 @@ export const EXCHANGE_OPINION_READER_ROLES: SystemRole[] = EXCHANGE_STAFF_ROLES;
 export const EXCHANGE_CREATE_STUDY_ROLES: SystemRole[] = [
   SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.SUPER_ADMIN,
 ];
+
+/**
+ * Rôles autorisés par exchange-service (`SecurityConfig`) à lire l'API générique des champs configurables
+ * (`/exchange/field-definitions`, `/exchange/custom-values`). Les autres rôles du personnel (CE_SECRETARY, CE_COORDINATOR...)
+ * reçoivent un 401 qui fermerait leur session : le panneau n'est pas monté pour eux.
+ */
+export const EXCHANGE_CUSTOM_FIELDS_ROLES: SystemRole[] = [
+  SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.SUPER_ADMIN, SystemRole.CE_MEMBER, SystemRole.ADMIN_TENANT,
+];

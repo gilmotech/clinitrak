@@ -20,7 +20,7 @@ import {
 } from '../../../core/models/exchange.model';
 import { SYSTEM_ROLE_LABEL, SystemRole } from '../../../core/models/user.model';
 import {
-  EXCHANGE_ASSIGNEE_ROLES, EXCHANGE_COMMITTEE_ROLES, EXCHANGE_CREATE_STUDY_ROLES, EXCHANGE_OPINION_READER_ROLES,
+  EXCHANGE_ASSIGNEE_ROLES, EXCHANGE_COMMITTEE_ROLES, EXCHANGE_CREATE_STUDY_ROLES, EXCHANGE_CUSTOM_FIELDS_ROLES, EXCHANGE_OPINION_READER_ROLES,
 } from '../exchange-requests.permissions';
 import { ExchangeStatusTagComponent } from '../exchange-status-tag.component';
 import { exchangeReference } from '../exchange-request-list/exchange-request-list.component';
@@ -274,7 +274,9 @@ const ACTION_ORDER = [ExchangeStatus.UNDER_REVIEW, ExchangeStatus.ACCEPTED, Exch
           </section>
         </gds-card>
 
-        <app-custom-values-panel objectType="EXCHANGE_REQUEST" [objectId]="r.id" [editable]="canProcess()" />
+        @if (canReadCustomFields()) {
+          <app-custom-values-panel objectType="EXCHANGE_REQUEST" [objectId]="r.id" [editable]="canProcess()" />
+        }
       }
     </div>
 
@@ -357,6 +359,8 @@ export class ExchangeRequestDetailComponent implements OnInit {
   readonly assignMode = signal<'assign' | 'committee'>('assign');
   /** « Créer l'étude » : demande traitable par l'appelant et rôle CTC. */
   private readonly hasCtcRole = hasAnyRole(...EXCHANGE_CREATE_STUDY_ROLES);
+  /** Les champs configurables ne sont lisibles que par certains rôles (sinon 401 et fermeture de session). */
+  protected readonly canReadCustomFields = hasAnyRole(...EXCHANGE_CUSTOM_FIELDS_ROLES);
   readonly canCreateStudy = computed(() => this.canProcess() && this.hasCtcRole());
   /** « Transmettre au CE » suit le droit d'attribuer. */
   readonly canForward = this.canAssign;

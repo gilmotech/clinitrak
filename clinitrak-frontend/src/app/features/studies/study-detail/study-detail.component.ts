@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -696,6 +698,7 @@ export class StudyDetailComponent implements OnInit {
   ];
 
   // ─── Formulaires de saisie ──────────────────────────────────
+  private readonly dateCache = new Map<string, Date>();
   protected statusForm:     Partial<StatusUpdateRequest>  = {};
   protected contactForm:    Partial<ContactRequest>       = { isPrimary: false };
   protected submissionForm: Partial<SubmissionRequest>    = {};
@@ -710,17 +713,18 @@ export class StudyDetailComponent implements OnInit {
 
   /**
    * Charge l'étude, les contacts, les soumissions, les patients et l'historique
-   * en parallèle pour minimiser le temps de chargement.
+   * en parallèle pour minimiser le temps de chargement. Seule l'étude est indispensable : un refus (403) sur une
+   * liste annexe (patients pour un rôle sans accès, par exemple) laisse la liste vide au lieu de bloquer la fiche.
    */
   private loadAll(): void {
     this.isLoading.set(true);
 
     Promise.all([
       this.studyService.getStudy(this.studyId).toPromise(),
-      this.studyService.getContacts(this.studyId).toPromise(),
-      this.studyService.getSubmissions(this.studyId).toPromise(),
-      this.studyService.getPatients(this.studyId).toPromise(),
-      this.studyService.getStatusHistory(this.studyId).toPromise(),
+      this.studyService.getContacts(this.studyId).pipe(catchError(() => of(undefined))).toPromise(),
+      this.studyService.getSubmissions(this.studyId).pipe(catchError(() => of(undefined))).toPromise(),
+      this.studyService.getPatients(this.studyId).pipe(catchError(() => of(undefined))).toPromise(),
+      this.studyService.getStatusHistory(this.studyId).pipe(catchError(() => of(undefined))).toPromise(),
     ]).then(([study, contacts, submissionsPage, patientsPage, history]) => {
       if (study)            this.study.set(study);
       if (contacts)         this.contacts.set(contacts);
@@ -780,8 +784,14 @@ export class StudyDetailComponent implements OnInit {
    */
   protected toDate(iso: string | undefined | null): Date | null {
     if (!iso) return null;
+    // Même instance tant que la chaîne ne change pas : une nouvelle Date à chaque détection de changement
+    // relancerait writeValue sur le sélecteur de date en boucle (la fiche se figerait au choix d'une date).
+    const cached = this.dateCache.get(iso);
+    if (cached) return cached;
     const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y, (m ?? 1) - 1, d ?? 1);
+    const date = new Date(y, (m ?? 1) - 1, d ?? 1);
+    this.dateCache.set(iso, date);
+    return date;
   }
 
   /**

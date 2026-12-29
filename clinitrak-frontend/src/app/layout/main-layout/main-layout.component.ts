@@ -90,7 +90,7 @@ export class MainLayoutComponent {
   /** Utilisateur du menu du compte (nom + rôle principal). */
   protected readonly shellUser = computed<GtUser | null>(() => {
     const u = currentUser();
-    return u ? { name: u.displayName, email: this.firstRole() } : null;
+    return u ? { name: u.displayName || [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email || '', email: this.firstRole() } : null;
   });
 
   /** Rôle principal, affiché sous le nom. */

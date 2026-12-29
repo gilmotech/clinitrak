@@ -30,9 +30,9 @@ import { EXTERNAL_ROLE_OPTIONS } from '../../../core/models/exchange.model';
         <div class="py-6 text-center">
           <gds-icon name="message-square" [size]="40" class="mb-4 text-brand-700" aria-hidden="true" />
           <h2 class="m-0 mb-2 text-xl font-semibold text-ink">Vérifiez votre email</h2>
-          <p class="m-0 mb-6 text-ink-soft">
-            Un lien de confirmation a été envoyé à votre adresse email.
-            Cliquez sur ce lien pour activer votre compte.
+          <p class="m-0 mb-6 text-ink-soft" data-testid="register-done">
+            Un e-mail de vérification vous a été envoyé à votre adresse.
+            Cliquez sur le lien qu’il contient pour activer votre compte.
           </p>
           <a routerLink="../login" class="no-underline">
             <gds-button variant="secondary">Retour à la connexion</gds-button>
