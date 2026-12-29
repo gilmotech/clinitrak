@@ -140,6 +140,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - Correctif : le prénom et le nom ne se perdent plus au rechargement de la page (le jeton ne les porte pas : identité mémorisée à la connexion, relue seulement si elle correspond au jeton).
 - Karma : 142 tests (specs de l'ancienne branche portés et adaptés aux composants `gds-*` et aux fenêtres en surcouche).
 
+#### Lot C1 : design system 0.8.1 et modules vendables
+
+- Design system 0.8.1 : DataCollect devient une entrée de navigation avec `href` (nouvel onglet, `noopener noreferrer`, visible seulement si l'adresse est renseignée) ; activation « le plus spécifique gagne » (« Administration » n'est plus allumée avec ses sous-pages), option `exact`.
+- Toutes les entrées du menu et les tuiles du tableau de bord sont filtrées par module souscrit (claim `modules`), et les routes études, éthique, CTC (+ sous-modules CTC_MONITORING, CTC_FINANCE, CTC_QUALITY, CTC_STATISTICS, CTC_TRIALDESK), pharmacie, facturation, documents et échanges sont protégées par `moduleGuard`. Un module absent redirige vers `/forbidden?module=…` qui nomme le module.
+- Specs : filtrage du menu, `moduleGuard`, page d'accès refusé, couverture des routes, tuiles du tableau de bord, libellés de stock (160 tests).
+
 ### Added
 - feat(auth): catalogue de modules vendables à deux niveaux (`CTC` = Clinical Trial Center, qui absorbe STUDY, avec sous-modules `CTC_PATIENTS/MONITORING/QUALITY/FINANCE/STATISTICS/TRIALDESK` ; `ETHICS`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING`) et droits par tenant — migration `V3__modules.sql` (`modules` avec `parent_code`, `tenant_modules`, saintluc = tout activé ; un sous-module exige son parent effectif), `ModuleEntitlementService`, API `/api/v1/modules`, `/api/v1/modules/me`, `/api/v1/tenants/{id}/modules[/{code}]` (PUT réservé SUPER_ADMIN), claim JWT `modules` recalculée au login et au refresh. Voir `docs/api/modules.md`
 - test(auth): 24 tests (service, contrôleur MockMvc, JwtService, refresh)
