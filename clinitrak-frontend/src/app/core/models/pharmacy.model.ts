@@ -34,6 +34,15 @@ export enum StockStatus {
   DESTROYED  = 'DESTROYED',
 }
 
+/** Libellés français des statuts de stock (les valeurs envoyées au serveur restent les codes). */
+export const STOCK_STATUS_LABEL: Record<StockStatus, string> = {
+  [StockStatus.QUARANTINE]: 'Quarantaine',
+  [StockStatus.AVAILABLE]:  'Disponible',
+  [StockStatus.DISPENSED]:  'Dispensé',
+  [StockStatus.RETURNED]:   'Retourné',
+  [StockStatus.DESTROYED]:  'Détruit',
+};
+
 /** Forme galénique d'un médicament. */
 export enum DrugForm {
   TABLET    = 'TABLET',
@@ -256,6 +265,6 @@ export const DRUG_CATEGORY_OPTIONS = [
 
 /** Options dropdown pour le champ statut de stock. */
 export const STOCK_STATUS_OPTIONS = Object.values(StockStatus).map(s => ({
-  label: s,
+  label: STOCK_STATUS_LABEL[s],
   value: s,
 }));

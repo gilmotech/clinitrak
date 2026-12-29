@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import {
   GdsBadge, GdsButton, GdsCard, GdsIcon, GdsInput, GdsInputNumber, GdsModal, GdsSelect,
@@ -18,6 +19,8 @@ import {
   Currency,
   FinancialContract,
 } from '../../../core/models/ctc.model';
+import { SystemRole } from '../../../core/models/user.model';
+import { hasAnyRole } from '../../../core/store/auth.store';
 
 /** Options devise. */
 const CURRENCY_OPTIONS = [
@@ -161,10 +164,41 @@ const CURRENCY_OPTIONS = [
             <ng-template gdsCell="statusLabel" let-contract="row">
               <gds-badge [variant]="getContractStatusSeverity(contract)">{{ contract.statusLabel }}</gds-badge>
             </ng-template>
+            <ng-template gdsCell="actions" let-contract="row">
+              @if (canActivate() && contract.status === 'DRAFT') {
+                <gds-button size="sm" variant="secondary" (click)="askActivate(contract)">
+                  <gds-icon gdsIconLeading name="play" [size]="16" />
+                  Activer
+                </gds-button>
+              }
+            </ng-template>
           </gds-table>
         </gds-card>
 
       }
+
+      <!-- Modale : confirmation d'activation du contrat -->
+      <gds-modal
+        [open]="activateTarget() !== null"
+        heading="Activer le contrat"
+        closeLabel="Fermer"
+        (dismiss)="cancelActivate()"
+      >
+        <p class="m-0 text-sm text-ink-soft">
+          Activer ce contrat ? Le plan de facturation ne sera plus modifiable que par avenant,
+          et les échéances pourront être facturées.
+        </p>
+        @if (activateError(); as err) {
+          <p class="mt-3 text-sm text-accent-red" role="alert">{{ err }}</p>
+        }
+        <div gdsFooter class="flex justify-end gap-2">
+          <gds-button variant="secondary" (click)="cancelActivate()">Annuler</gds-button>
+          <gds-button [loading]="isActivating()" (click)="confirmActivate()">
+            <gds-icon gdsIconLeading name="check" [size]="18" />
+            Confirmer l'activation
+          </gds-button>
+        </div>
+      </gds-modal>
 
       <!-- Modale : nouveau contrat -->
       <gds-modal
@@ -252,6 +286,18 @@ export class FinancialDashboardComponent implements OnInit {
   /** Indicateur de soumission. */
   protected readonly isSubmitting = signal(false);
 
+  /** Vrai si le rôle peut activer un contrat (le serveur reste juge). */
+  protected readonly canActivate = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COFI, SystemRole.CTC_COORDINATOR);
+
+  /** Contrat en attente de confirmation d'activation. */
+  protected readonly activateTarget = signal<FinancialContract | null>(null);
+
+  /** Activation en cours. */
+  protected readonly isActivating = signal(false);
+
+  /** Message d'erreur du serveur (détail du ProblemDetail) lors de l'activation. */
+  protected readonly activateError = signal<string | null>(null);
+
   /** Visibilité du dialog de création. */
   protected showCreateDialog = false;
 
@@ -309,6 +355,7 @@ export class FinancialDashboardComponent implements OnInit {
     { field: 'amount', header: 'Montant', align: 'end' },
     { field: 'currencyLabel', header: 'Devise' },
     { field: 'statusLabel', header: 'Statut' },
+    { field: 'actions', header: '', align: 'end' },
   ];
 
   /** Formulaire de création de contrat. */
@@ -350,6 +397,41 @@ export class FinancialDashboardComponent implements OnInit {
   protected openCreateDialog(): void {
     this.createForm.reset({ currency: Currency.EUR });
     this.showCreateDialog = true;
+  }
+
+  /**
+   * Ouvre la confirmation d'activation d'un contrat en brouillon.
+   *
+   * @param contract contrat à activer
+   */
+  protected askActivate(contract: FinancialContract): void {
+    this.activateError.set(null);
+    this.activateTarget.set(contract);
+  }
+
+  /** Abandonne l'activation. */
+  protected cancelActivate(): void {
+    this.activateTarget.set(null);
+    this.activateError.set(null);
+  }
+
+  /** Passe le contrat au statut ACTIVE ; en cas d'échec affiche le détail du ProblemDetail. */
+  protected confirmActivate(): void {
+    const contract = this.activateTarget();
+    if (!contract) return;
+    this.isActivating.set(true);
+    this.activateError.set(null);
+    this.ctcService.updateFinancialContractStatus(contract.id, ContractStatus.ACTIVE).subscribe({
+      next: updated => {
+        this.contracts.update(list => list.map(c => (c.id === updated.id ? updated : c)));
+        this.isActivating.set(false);
+        this.activateTarget.set(null);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.isActivating.set(false);
+        this.activateError.set(e.error?.detail ?? e.error?.title ?? 'Activation impossible');
+      },
+    });
   }
 
   /**

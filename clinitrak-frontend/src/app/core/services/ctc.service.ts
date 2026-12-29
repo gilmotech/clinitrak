@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  ContractStatus,
   CTCDashboard,
   FinancialContract,
   MonitoringVisit,
@@ -146,6 +147,18 @@ export class CtcService {
    */
   createFinancialContract(req: Partial<FinancialContract>): Observable<FinancialContract> {
     return this.http.post<FinancialContract>(`${this.API}/financial-contracts`, req);
+  }
+
+  /**
+   * Change le statut d'un contrat financier (PATCH /financial-contracts/{id}/status).
+   * Les erreurs métier (409 statut final, 403) reviennent en ProblemDetail.
+   *
+   * @param id contrat
+   * @param status nouveau statut
+   * @returns contrat mis à jour
+   */
+  updateFinancialContractStatus(id: string, status: ContractStatus): Observable<FinancialContract> {
+    return this.http.patch<FinancialContract>(`${this.API}/financial-contracts/${id}/status`, { status });
   }
 
   // ─────────────────────────────────────────────────────────────

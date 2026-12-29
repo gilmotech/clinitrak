@@ -633,7 +633,7 @@ export class StudyDetailComponent implements OnInit {
 
   // ─── Permissions RBAC ───────────────────────────────────────
   protected readonly canEdit = hasAnyRole(
-    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
+    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
   );
 
   // ─── Options de dropdowns ───────────────────────────────────

@@ -484,6 +484,8 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
       SystemRole.CTC_CRA,
       SystemRole.CTC_PM,
       SystemRole.CTC_COFI,
+      SystemRole.CTC_MANAGER,
+      SystemRole.CTC_COORDINATOR,
       SystemRole.ADMIN_TENANT,
       SystemRole.SUPER_ADMIN,
     ],
@@ -558,8 +560,14 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     trendUp:    true,
     requiredRoles: [
       SystemRole.CTC_COFI,
+      SystemRole.CTC_PM,
+      SystemRole.CTC_MANAGER,
+      SystemRole.CTC_COORDINATOR,
       SystemRole.ADMIN_TENANT,
       SystemRole.SUPER_ADMIN,
+      SystemRole.PHARMACIST,
+      SystemRole.CE_SECRETARY,
+      SystemRole.CE_COORDINATOR,
     ],
     actions: [
       { label: 'Nouvelle facture',  icon: 'plus',     route: '/billing/new' },
