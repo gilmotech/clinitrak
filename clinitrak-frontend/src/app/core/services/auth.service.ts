@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, catchError, throwError } from 'rxjs';
 import { environment } from '@env/environment';
-import { AuthTokens, LoginCredentials } from '../models/user.model';
+import { AuthTokens, CurrentUser, LoginCredentials } from '../models/user.model';
 import {
   clearAuthState,
   setAuthenticated,
@@ -31,6 +31,8 @@ export class AuthService {
   private readonly AUTH_URL = `${environment.apiBaseUrl}/v1/auth`;
   private readonly ACCESS_TOKEN_KEY  = 'ct_access_token';
   private readonly REFRESH_TOKEN_KEY = 'ct_refresh_token';
+  /** Identité de l'utilisateur (le jeton ne porte ni prénom ni nom) : relue au rechargement de la page. */
+  private readonly USER_KEY = 'ct_user';
 
   /**
    * Authentifie l'utilisateur et stocke les tokens.
@@ -43,6 +45,7 @@ export class AuthService {
     return this.http.post<AuthTokens>(`${this.AUTH_URL}/login`, credentials).pipe(
       tap(response => {
         this.storeTokens(response.accessToken, response.refreshToken);
+        this.storeUser(response.user);
         setAuthenticated(response.user, response.accessToken, response.refreshToken);
       }),
       catchError(err => {
@@ -103,17 +106,18 @@ export class AuthService {
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
       if (payload.exp * 1000 > Date.now()) {
+        const known = this.getStoredUser(payload.userId);
         // Token encore valide — on pourrait appeler /me pour récupérer le profil
         // Pour l'instant on reconstruit l'état minimal depuis le payload
         setAuthenticated(
           {
             id:          payload.userId,
             email:       payload.sub,
-            firstName:   payload.firstName ?? '',
-            lastName:    payload.lastName ?? '',
+            firstName:   known?.firstName ?? payload.firstName ?? '',
+            lastName:    known?.lastName ?? payload.lastName ?? '',
             tenantId:    payload.tenantId,
             roles:       payload.roles ?? [],
-            displayName: `${payload.firstName ?? ''} ${payload.lastName ?? ''}`.trim(),
+            displayName: `${known?.firstName ?? payload.firstName ?? ''} ${known?.lastName ?? payload.lastName ?? ''}`.trim(),
           },
           token,
           this.getStoredRefreshToken() ?? ''
@@ -142,7 +146,25 @@ export class AuthService {
     localStorage.setItem(this.REFRESH_TOKEN_KEY, refreshToken);
   }
 
+  /** Mémorise l'identité (prénom, nom) de l'utilisateur connecté. */
+  private storeUser(user: CurrentUser): void {
+    localStorage.setItem(this.USER_KEY, JSON.stringify({
+      id: user.id, firstName: user.firstName, lastName: user.lastName,
+    }));
+  }
+
+  /** Identité mémorisée, seulement si elle correspond à l'utilisateur du jeton. */
+  private getStoredUser(userId: string): { firstName: string; lastName: string } | null {
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.USER_KEY) ?? 'null');
+      return raw?.id === userId ? raw : null;
+    } catch {
+      return null;
+    }
+  }
+
   private clearStoredTokens(): void {
+    localStorage.removeItem(this.USER_KEY);
     localStorage.removeItem(this.ACCESS_TOKEN_KEY);
     localStorage.removeItem(this.REFRESH_TOKEN_KEY);
   }
