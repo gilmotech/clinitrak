@@ -74,6 +74,9 @@ public class SecurityConfig {
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
+            // Requête non authentifiée (jeton absent, illisible ou d'une autre clé) : 401, pas le 403 par défaut
+            .exceptionHandling(e -> e.authenticationEntryPoint(
+                new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 // CE_SECRETARY / CE_COORDINATOR : lecture et messagerie des demandes qui leur sont attribuées (contrôleur)
