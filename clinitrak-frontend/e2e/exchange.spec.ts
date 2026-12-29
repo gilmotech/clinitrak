@@ -27,6 +27,11 @@ const REQUESTS = [
   },
 ];
 
+const DESTINATIONS = [
+  { code: 'CTC', label: 'Centre de Thérapie Cellulaire (CTC)', description: null },
+  { code: 'ETHICS_COMMITTEE', label: "Comité d'Éthique (CE)", description: null },
+];
+
 const MESSAGES = [
   { id: 'm1', requestId: 'req-aaaa-1111', senderId: 'i1', senderType: 'INTERNAL', senderTypeLabel: 'Interne',
     content: 'Bonjour, pouvez-vous préciser la durée de suivi ?', sentAt: '2026-11-04T10:15:00' },
@@ -37,7 +42,7 @@ const MESSAGES = [
 for (const theme of ['light', 'dark'] as const) {
   test(`exchange : suivi des demandes en thème ${theme}`, async ({ page }) => {
     await seedSession(page, theme);
-    await mockApi(page, { '/requests/my': REQUESTS });
+    await mockApi(page, { '/exchange/requests': REQUESTS });
     await page.goto('/exchange/tracking/req-aaaa-1111');
     await expect(page.getByRole('heading', { name: 'Mes demandes' })).toBeVisible();
     await expect(page.getByText('Amendement n°2')).toBeVisible();
@@ -56,11 +61,11 @@ for (const theme of ['light', 'dark'] as const) {
 
   test(`exchange : assistant de demande en thème ${theme}`, async ({ page }) => {
     await seedSession(page, theme);
-    await mockApi(page);
+    await mockApi(page, { '/destinations': DESTINATIONS, '/custom-field-definitions': [] });
     await page.goto('/exchange/submit');
     await expect(page.getByRole('heading', { name: 'Nouvelle demande' })).toBeVisible();
-    await page.getByRole('button', { name: /Comité d'Éthique/ }).click();
-    await page.getByRole('button', { name: 'Amendement' }).click();
+    await page.getByRole('radio', { name: /Comité d'Éthique/ }).click();
+    await page.getByRole('radio', { name: /Amendement/ }).click();
     await page.screenshot({ path: `e2e/.results/exchange-wizard-1-${theme}.png`, fullPage: true });
     await page.getByRole('button', { name: /Suivant/ }).click();
     await expect(page.getByRole('heading', { name: /Étape 2/ })).toBeVisible();
@@ -70,6 +75,8 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByLabel(/Investigateur principal/).fill('Dr Test');
     await page.getByLabel(/Institution/).fill('Saint-Luc');
     await page.getByRole('button', { name: /Suivant/ }).click();
+    await expect(page.getByRole('heading', { name: /Étape 4/ })).toBeVisible();
+    await expect(page.getByTestId('documents-not-sent')).toContainText('ne seront pas joints');
     await page.getByRole('button', { name: /Suivant/ }).click();
     await expect(page.getByRole('heading', { name: /Étape 5/ })).toBeVisible();
     await page.screenshot({ path: `e2e/.results/exchange-wizard-5-${theme}.png`, fullPage: true });
