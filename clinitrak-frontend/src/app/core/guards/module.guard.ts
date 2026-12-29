@@ -25,5 +25,5 @@ export const moduleGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   if (!required || hasModule(required)) {
     return true;
   }
-  return router.createUrlTree(['/forbidden']);
+  return router.createUrlTree(['/forbidden'], { queryParams: { module: required } });
 };

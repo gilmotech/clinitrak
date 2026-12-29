@@ -61,4 +61,30 @@ describe('app.routes gardes de rôle', () => {
   it('/exchange-requests exige le module EXCHANGE', () => {
     expect(route('exchange-requests').data?.['module']).toBe('EXCHANGE');
   });
+
+  it('chaque module vendable protège sa route principale', () => {
+    const expected: Record<string, string> = {
+      studies: 'CTC', ethics: 'ETHICS', ctc: 'CTC', pharmacy: 'PHARMACY', billing: 'BILLING', documents: 'DOCUMENT', 'exchange-requests': 'EXCHANGE',
+    };
+    for (const [path, module] of Object.entries(expected)) {
+      const r = route(path);
+      expect(r.data?.['module']).withContext(path).toBe(module);
+      expect(r.canActivate?.map(g => (g as { name: string }).name)).withContext(path).toContain('moduleGuard');
+    }
+  });
+
+  it('l\'administration et le tableau de bord restent du socle (sans module)', () => {
+    expect(route('admin').data?.['module']).toBeUndefined();
+    expect(route('dashboard').data?.['module']).toBeUndefined();
+  });
+
+  it('les sous-modules CTC sont gardés page par page', async () => {
+    const { CTC_ROUTES } = await import('./features/ctc/ctc.routes');
+    const mod = (p: string) => CTC_ROUTES.find(r => r.path === p)?.data?.['module'];
+    expect(mod('monitoring')).toBe('CTC_MONITORING');
+    expect(mod('financials')).toBe('CTC_FINANCE');
+    expect(mod('quality')).toBe('CTC_QUALITY');
+    expect(mod('statistics')).toBe('CTC_STATISTICS');
+    expect(mod('desk-requests')).toBe('CTC_TRIALDESK');
+  });
 });

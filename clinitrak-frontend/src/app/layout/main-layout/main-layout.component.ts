@@ -1,26 +1,15 @@
 import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { GdsIcon, GdsIconName, GdsNavGroup, GdsNavItem, GdsSelect } from '@gilmotech/design-system';
+import { GdsIcon, GdsIconName, GdsSelect } from '@gilmotech/design-system';
 import { GtAppShell, GtNavSection, GtUser } from '@gilmotech/design-system/app';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 import { NotificationPanelComponent } from '../../shared/components/notification-panel/notification-panel.component';
 import { currentUser, hasAnyRole, hasModule } from '../../core/store/auth.store';
-import { ModuleCode, SystemRole } from '../../core/models/user.model';
-import { EXCHANGE_STAFF_ROLES } from '../../features/exchange-requests/exchange-requests.permissions';
+import { SystemRole } from '../../core/models/user.model';
+import { toShellItem, visibleNavEntries } from './nav-entries';
 import { AuthService } from '../../core/services/auth.service';
 import { TenantLinksService } from '../../core/services/tenant-links.service';
-
-/** Entrée de navigation de la sidebar. */
-interface NavEntry {
-  label: string;
-  icon: GdsIconName;
-  route: string;
-  /** Rôles autorisés — absent ou vide = tous les utilisateurs connectés. */
-  roles?: SystemRole[];
-  /** Module vendable requis : absent = toujours proposé (claim JWT {@code modules}). */
-  module?: ModuleCode;
-}
 
 /**
  * Layout principal de CliniTrak, bâti sur le shell du design system Gilmotech.
@@ -33,7 +22,7 @@ interface NavEntry {
   standalone: true,
   imports: [
     RouterOutlet, FormsModule,
-    GtAppShell, GdsSelect, GdsIcon, GdsNavGroup, GdsNavItem,
+    GtAppShell, GdsSelect, GdsIcon,
     OfflineBannerComponent, NotificationPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -56,13 +45,6 @@ interface NavEntry {
       }
 
       <app-notification-panel gtTopbarActions />
-
-      @if (links.dataCollectUrl(); as url) {
-        <!-- Lien externe : ouvert dans un nouvel onglet, sans référent ni accès à la fenêtre d'origine. -->
-        <gds-nav-group gtSidebarFooter>
-          <gds-nav-item icon="external-link" label="DataCollect" (select)="openExternal(url)" />
-        </gds-nav-group>
-      }
 
       <div class="p-4 md:p-6">
         <router-outlet />
@@ -88,38 +70,21 @@ export class MainLayoutComponent {
     { label: 'Demo', value: 'demo' },
   ];
 
-  private readonly allNavItems: NavEntry[] = [
-    { label: 'Tableau de bord', icon: 'home', route: '/dashboard' },
-    { label: 'Études', icon: 'clipboard-list', route: '/studies' },
-    { label: 'Éthique (CE)', icon: 'file-check', route: '/ethics',
-      roles: [SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
-    { label: 'CTC', icon: 'activity', route: '/ctc',
-      roles: [SystemRole.CTC_DESK, SystemRole.CTC_CRA, SystemRole.CTC_PM, SystemRole.CTC_COFI, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
-    { label: 'Pharmacie', icon: 'package', route: '/pharmacy',
-      roles: [SystemRole.PHARMACIST, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
-    { label: 'Facturation', icon: 'credit-card', route: '/billing',
-      roles: [SystemRole.CTC_COFI, SystemRole.CTC_PM, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN, SystemRole.PHARMACIST, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR] },
-    { label: 'Demandes d\'échange', icon: 'inbox', route: '/exchange-requests',
-      roles: EXCHANGE_STAFF_ROLES, module: ModuleCode.EXCHANGE },
-    { label: 'Échanges externes', icon: 'external-link', route: '/exchange',
-      roles: [SystemRole.EXTERNAL, SystemRole.INVESTIGATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN], module: ModuleCode.EXCHANGE },
-    { label: 'Documents', icon: 'file-text', route: '/documents' },
-    { label: 'Administration', icon: 'settings', route: '/admin',
-      roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
-    { label: 'Entités d\'échange', icon: 'building', route: '/admin/exchange-destinations',
-      roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN], module: ModuleCode.EXCHANGE },
-    { label: 'Liens externes', icon: 'link', route: '/admin/links',
-      roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
-  ];
 
-  /** Entrées filtrées selon les rôles de l'utilisateur courant. */
+  /** Entrées filtrées selon les rôles de l'utilisateur et les modules souscrits par l'établissement. */
   protected readonly visibleNavItems = computed(() =>
-    this.allNavItems.filter(item => (!item.roles?.length || hasAnyRole(...item.roles)()) && (!item.module || hasModule(item.module))));
+    visibleNavEntries(roles => hasAnyRole(...roles)(), hasModule));
 
   /** Navigation au format du shell (une seule section, sans titre). */
   protected readonly navigation = computed<GtNavSection[]>(() => [{
     label: '',
-    items: this.visibleNavItems().map(i => ({ label: i.label, icon: i.icon, link: i.route, exact: i.route === '/dashboard' })),
+    items: [
+      ...this.visibleNavItems().map(toShellItem),
+      // Lien externe (nouvel onglet, sans référent) : seulement si l'adresse est renseignée.
+      ...(this.links.dataCollectUrl()
+        ? [{ label: 'DataCollect', icon: 'external-link' as GdsIconName, href: this.links.dataCollectUrl()! }]
+        : []),
+    ],
   }]);
 
   /** Utilisateur du menu du compte (nom + rôle principal). */
@@ -137,15 +102,6 @@ export class MainLayoutComponent {
   /** Charge les liens externes de l'établissement (DataCollect) pour le menu. */
   constructor() {
     this.links.load();
-  }
-
-  /**
-   * Ouvre un lien externe dans un nouvel onglet (noopener + noreferrer).
-   *
-   * @param url adresse validée par le serveur
-   */
-  protected openExternal(url: string): void {
-    window.open(url, '_blank', 'noopener,noreferrer');
   }
 
   /** Déclenche la déconnexion. */
