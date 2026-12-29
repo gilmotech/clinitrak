@@ -11,6 +11,7 @@ import {
 import { GtPageHeader, GtProgress, GtSpinner, GtTooltip } from '@gilmotech/design-system/app';
 import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
 import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
 import { StudyService } from '../../../core/services/study.service';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
@@ -79,6 +80,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
   selector: 'app-study-detail',
   standalone: true,
   imports: [
+    DynamicFieldsComponent,
     DatePipe,
     FormsModule,
     GdsBadge,
@@ -260,6 +262,13 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                   <gds-card variant="outlined" padding="p-5" class="lg:col-span-2">
                     <h2 class="mb-4 text-lg font-semibold text-ink">Description</h2>
                     <p class="m-0 whitespace-pre-wrap text-sm text-ink-soft">{{ study()!.description }}</p>
+                  </gds-card>
+                }
+
+                <!-- Champs configurables -->
+                @if (study()!.customFields) {
+                  <gds-card variant="outlined" padding="p-5" class="lg:col-span-2" data-testid="custom-fields">
+                    <app-dynamic-fields objectType="STUDY" [values]="study()!.customFields!" [readonly]="true" />
                   </gds-card>
                 }
 

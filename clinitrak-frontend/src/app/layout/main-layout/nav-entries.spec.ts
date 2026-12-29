@@ -15,7 +15,7 @@ describe('nav-entries : filtrage par module souscrit', () => {
     for (const [module, label] of [
       [ModuleCode.CTC, 'CTC'], [ModuleCode.CTC, 'Études'], [ModuleCode.ETHICS, 'Éthique (CE)'], [ModuleCode.PHARMACY, 'Pharmacie'],
       [ModuleCode.BILLING, 'Facturation'], [ModuleCode.DOCUMENT, 'Documents'], [ModuleCode.EXCHANGE, 'Demandes d\'échange'],
-      [ModuleCode.EXCHANGE, 'Entités d\'échange'], [ModuleCode.EXCHANGE, 'Échanges externes'],
+      [ModuleCode.EXCHANGE, 'Entités d\'échange'], [ModuleCode.CUSTOM_FIELDS, 'Champs configurables'], [ModuleCode.EXCHANGE, 'Échanges externes'],
     ] as const) {
       expect(full).toContain(label);
       expect(labels(everything.filter(m => m !== module))).not.toContain(label);

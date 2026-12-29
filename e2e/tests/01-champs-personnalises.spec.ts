@@ -3,7 +3,7 @@ import { api } from '../support/api';
 import { createStudyViaUi } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { fieldKey, loadState, need, saveState, uniq } from '../support/state';
-import { loginAs, openAs } from '../support/ui';
+import { choose, dropdown, loginAs, openAs } from '../support/ui';
 
 /**
  * Scénario D — Champs personnalisés (ADMIN_TENANT).
@@ -19,7 +19,7 @@ const FIELDS_ROUTE = '/admin/personalization/fields';
 async function startNewField(page: Page, objectTitle: string): Promise<void> {
   await openAs(page, 'ADMIN_TENANT', FIELDS_ROUTE);
   await expect(page.getByRole('heading', { name: 'Champs configurables' })).toBeVisible();
-  await page.locator('#cf-type').selectOption({ label: objectTitle });
+  await choose(page, dropdown(page, 0), objectTitle);
   const add = page.getByRole('button', { name: 'Nouveau champ' });
   await expect(add, "« Nouveau champ » absent : l'option vendable CUSTOM_FIELDS n'est pas active pour ce tenant, ou le rôle n'est pas administrateur").toBeVisible();
   await add.click();
@@ -27,8 +27,8 @@ async function startNewField(page: Page, objectTitle: string): Promise<void> {
 
 /** Remplit libellé et clé du brouillon de champ. */
 async function fillIdentity(page: Page, label: string, key: string): Promise<void> {
-  await page.locator('#cf-label').fill(label);
-  await page.locator('#cf-key').fill(key);
+  await page.getByRole('textbox', { name: /^Libellé/ }).fill(label);
+  await page.getByRole('textbox', { name: /^Clé technique/ }).fill(key);
 }
 
 async function save(page: Page): Promise<void> {
@@ -73,17 +73,17 @@ test.describe('D — Champs personnalisés', () => {
       await fillIdentity(page, label, key);
     });
     await test.step('Une case « sensible » rend « imprimable » impossible', async () => {
-      await page.locator('#cf-sensitive').check();
-      await expect(page.locator('#cf-printable')).toBeDisabled();
-      await page.locator('#cf-sensitive').uncheck();
-      await expect(page.locator('#cf-printable')).toBeEnabled();
+      await page.getByLabel('Champ sensible').check();
+      await expect(page.getByLabel(/^Imprimable/)).toBeDisabled();
+      await page.getByLabel('Champ sensible').uncheck();
+      await expect(page.getByLabel(/^Imprimable/)).toBeEnabled();
     });
     await test.step('Cocher « Imprimable » et enregistrer', async () => {
-      await page.locator('#cf-printable').check();
+      await page.getByLabel(/^Imprimable/).check();
       await save(page);
     });
     await test.step('La liste porte les badges attendus', async () => {
-      const row = page.locator('div', { hasText: label }).filter({ hasText: `clé ${key}` }).last();
+      const row = page.getByRole('listitem').filter({ hasText: label }).filter({ hasText: `clé ${key}` });
       await expect(row.getByText('Imprimable')).toBeVisible();
       await expect(row.getByText('Sensible')).toHaveCount(0);
     });
@@ -98,14 +98,14 @@ test.describe('D — Champs personnalisés', () => {
     await test.step('Objet « Études cliniques » : nouveau champ sensible', async () => {
       await startNewField(page, 'Études cliniques');
       await fillIdentity(page, label, key);
-      await page.locator('#cf-sensitive').check();
+      await page.getByLabel('Champ sensible').check();
       // « ctc pm » est le libellé du rôle ROLE_CTC_PM dans les deux groupes de cases
       await page.getByRole('group', { name: /Qui peut lire/ }).getByLabel('ctc pm', { exact: true }).check();
       await page.getByRole('group', { name: /Qui peut le modifier/ }).getByLabel('ctc pm', { exact: true }).check();
       await save(page);
     });
     await test.step('Le champ apparaît avec le badge « Sensible »', async () => {
-      const row = page.locator('div', { hasText: label }).filter({ hasText: `clé ${key}` }).last();
+      const row = page.getByRole('listitem').filter({ hasText: label }).filter({ hasText: `clé ${key}` });
       await expect(row.getByText('Sensible')).toBeVisible();
     });
     await remember('STUDY', key);
@@ -125,7 +125,7 @@ test.describe('D — Champs personnalisés', () => {
       await loginAs(page, 'CTC_PM');
       const study = await createStudyViaUi(page, {
         title: uniq('Étude champs E2E'), sponsor: 'Sponsor E2E', principalInvestigator: 'Dr. Champs',
-        customValues: { [studyKey]: studyValue, [sensitiveKey]: secret },
+        customValues: { [studyLabel!]: studyValue, [sensitiveLabel!]: secret },
       });
       studyId = study.id;
     });

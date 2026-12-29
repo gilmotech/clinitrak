@@ -107,6 +107,8 @@ export interface StudySummaryResponse {
 
 /** Détail complet d'une étude. */
 export interface StudyResponse {
+  /** Valeurs des champs configurables (clé du champ -> valeur), filtrées par droit de lecture. */
+  customFields?: Record<string, unknown>;
   id: string;
   tenantId: string;
   studyNumber: string;
@@ -241,6 +243,8 @@ export interface StudySearchCriteria {
 
 /** Corps de requête pour créer une étude. */
 export interface StudyCreateRequest {
+  /** Valeurs des champs configurables saisis. */
+  customFields?: Record<string, unknown>;
   title: string;
   acronym?: string;
   studyType: StudyType;

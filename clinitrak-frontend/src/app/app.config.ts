@@ -11,6 +11,12 @@ import { provideGilmotech } from '@gilmotech/design-system/app';
 import { AuthService } from './core/services/auth.service';
 import { provideCustomObjectTypes } from './core/custom-fields/custom-object-types';
 import { EXCHANGE_CUSTOM_OBJECTS } from './features/exchange/exchange.custom-objects';
+import { STUDY_CUSTOM_OBJECTS } from './features/studies/studies.custom-objects';
+import { ETHICS_CUSTOM_OBJECTS } from './features/ethics/ethics.custom-objects';
+import { PHARMACY_CUSTOM_OBJECTS } from './features/pharmacy/pharmacy.custom-objects';
+import { CTC_CUSTOM_OBJECTS } from './features/ctc/ctc.custom-objects';
+import { BILLING_CUSTOM_OBJECTS } from './features/billing/billing.custom-objects';
+import { DOCUMENTS_CUSTOM_OBJECTS } from './features/documents/documents.custom-objects';
 
 registerLocaleData(localeFr);
 
@@ -44,7 +50,10 @@ export const appConfig: ApplicationConfig = {
     provideGilmotech({ language: 'fr' }),
 
     // Types d'objets à champs configurables
-    provideCustomObjectTypes(...EXCHANGE_CUSTOM_OBJECTS),
+    provideCustomObjectTypes(
+      ...STUDY_CUSTOM_OBJECTS, ...ETHICS_CUSTOM_OBJECTS, ...PHARMACY_CUSTOM_OBJECTS, ...CTC_CUSTOM_OBJECTS,
+      ...BILLING_CUSTOM_OBJECTS, ...DOCUMENTS_CUSTOM_OBJECTS, ...EXCHANGE_CUSTOM_OBJECTS,
+    ),
 
     // Initialisation : restauration de la session depuis localStorage
     provideAppInitializer(() => {

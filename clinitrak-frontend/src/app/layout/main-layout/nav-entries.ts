@@ -37,6 +37,8 @@ export const NAV_ENTRIES: NavEntry[] = [
     roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
   { label: 'Entités d\'échange', icon: 'building', route: '/admin/exchange-destinations',
     roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN], module: ModuleCode.EXCHANGE },
+  { label: 'Champs configurables', icon: 'tag', route: '/admin/personalization/fields',
+    roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN], module: ModuleCode.CUSTOM_FIELDS },
   { label: 'Liens externes', icon: 'link', route: '/admin/links',
     roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
 ];

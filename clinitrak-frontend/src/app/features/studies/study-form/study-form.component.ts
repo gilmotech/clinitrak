@@ -6,6 +6,7 @@ import {
 } from '@gilmotech/design-system';
 import { GtPageHeader, GtSpinner } from '@gilmotech/design-system/app';
 import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
 import { StudyService } from '../../../core/services/study.service';
 import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
 import { exchangeReference } from '../../exchange-requests/exchange-request-list/exchange-request-list.component';
@@ -40,6 +41,7 @@ import {
   selector: 'app-study-form',
   standalone: true,
   imports: [
+    DynamicFieldsComponent,
     ReactiveFormsModule,
     GdsButton,
     GdsCard,
@@ -201,6 +203,10 @@ import {
               />
             </gds-card>
 
+            <gds-card variant="outlined" padding="p-5" data-testid="custom-fields">
+              <app-dynamic-fields objectType="STUDY" [(values)]="customFields" (validChange)="customFieldsValid.set($event)" />
+            </gds-card>
+
             <div class="flex justify-between">
               <gds-button variant="secondary" (click)="prevStep()">
                 <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
@@ -326,7 +332,7 @@ import {
                 <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
                 Précédent
               </gds-button>
-              <gds-button [loading]="isSubmitting()" [disabled]="studyForm.invalid" (click)="onSubmit()">
+              <gds-button [loading]="isSubmitting()" [disabled]="studyForm.invalid || !customFieldsValid()" (click)="onSubmit()">
                 <gds-icon gdsIconLeading [name]="isEditMode() ? 'check' : 'plus'" [size]="18" />
                 {{ isEditMode() ? 'Enregistrer les modifications' : submitLabel }}
               </gds-button>
@@ -368,6 +374,9 @@ export class StudyFormComponent implements OnInit {
   protected readonly isLoadingStudy = signal(false);
   /** true pendant la soumission du formulaire. */
   protected readonly isSubmitting   = signal(false);
+  /** Valeurs des champs configurables et leur validité. */
+  protected readonly customFields      = signal<Record<string, unknown>>({});
+  protected readonly customFieldsValid = signal(true);
   /** Index de l'étape active de l'étape active (0-based). */
   protected activeStepIndex         = 0;
   /** Libellés des étapes du formulaire. */
@@ -506,6 +515,7 @@ export class StudyFormComponent implements OnInit {
           targetEnrollment:      study.targetEnrollment ?? null,
           description:           study.description ?? '',
         });
+        this.customFields.set({ ...(study.customFields ?? {}) });
         this.isLoadingStudy.set(false);
       },
       error: (err) => {
@@ -592,6 +602,7 @@ export class StudyFormComponent implements OnInit {
       ethicsNumber:          values.ethicsNumber || undefined,
       eudractNumber:         values.eudractNumber || undefined,
       ctisNumber:            values.ctisNumber || undefined,
+      customFields:          this.customFields(),
     };
 
     this.isSubmitting.set(true);

@@ -40,8 +40,8 @@ export async function createStudyViaUi(page: Page, input: StudyInput): Promise<C
   // Étape 2 — Détails scientifiques
   await page.getByLabel('Sponsor', { exact: true }).fill(input.sponsor);
   await page.getByLabel('Investigateur principal').fill(input.principalInvestigator);
-  for (const [key, value] of Object.entries(input.customValues ?? {})) {
-    await page.locator(`#cf-${key}`).fill(value);
+  for (const [label, value] of Object.entries(input.customValues ?? {})) {
+    await page.getByLabel(label).fill(value);
   }
   await page.getByRole('button', { name: 'Suivant' }).click();
 

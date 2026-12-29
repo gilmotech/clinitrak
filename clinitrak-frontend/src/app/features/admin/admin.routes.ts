@@ -47,6 +47,15 @@ export const ADMIN_ROUTES: Routes = [
     data: { module: ModuleCode.EXCHANGE },
     title: 'CliniTrak — Entités d\'échange',
   },
+  { path: 'personalization', redirectTo: 'personalization/fields', pathMatch: 'full' },
+  {
+    path: 'personalization/fields',
+    loadComponent: () =>
+      import('./custom-fields/custom-fields-admin.component').then(m => m.CustomFieldsAdminComponent),
+    canActivate: [moduleGuard],
+    data: { module: ModuleCode.CUSTOM_FIELDS },
+    title: 'CliniTrak — Champs configurables',
+  },
   {
     path: 'links',
     loadComponent: () =>
