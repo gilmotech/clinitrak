@@ -30,13 +30,13 @@ test.describe('C4 — Pharmacie', () => {
     await test.step('Pharmacie → Médicaments → Nouveau', async () => {
       await openAs(page, 'PHARMACIST', '/pharmacy/drugs/new');
       await expect(page.getByRole('heading', { name: 'Nouveau médicament' })).toBeVisible();
-      await page.locator('#drug-study').fill(study.id);
-      await page.locator('#drug-name').fill(name);
-      await page.locator('#drug-inn').fill('inn-e2e');
-      await page.locator('#drug-dosage').fill('100 mg');
+      await page.getByLabel(/Étude \(identifiant\)/).fill(study.id);
+      await page.getByLabel(/Nom du médicament/).fill(name);
+      await page.getByLabel(/DCI/).fill('inn-e2e');
+      await page.getByLabel(/Dosage/).fill('100 mg');
       await choose(page, dropdown(page, 0), 'Comprimé');
       await choose(page, dropdown(page, 1), 'Médicament expérimental (IMP)');
-      await page.locator('#drug-batch').fill(`LOT-${loadState().runId}`);
+      await page.getByLabel(/N° de lot/).fill(`LOT-${loadState().runId}`);
       await page.getByRole('button', { name: 'Créer le médicament' }).click();
     });
 

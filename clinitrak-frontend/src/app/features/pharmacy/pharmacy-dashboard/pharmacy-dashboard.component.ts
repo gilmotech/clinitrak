@@ -130,6 +130,7 @@ export class PharmacyDashboardComponent implements OnInit {
 
   /** Raccourcis vers les sous-modules. */
   protected readonly quickLinks: QuickLink[] = [
+    { route: '/pharmacy/drugs',         label: 'Médicaments',       icon: 'list' },
     { route: '/pharmacy/stocks',        label: 'Stocks',            icon: 'package' },
     { route: '/pharmacy/dispensations', label: 'Dispensations',     icon: 'arrow-right' },
     { route: '/pharmacy/alerts',        label: 'Alertes',           icon: 'bell' },

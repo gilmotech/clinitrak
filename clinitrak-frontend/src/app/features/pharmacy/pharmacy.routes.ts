@@ -16,6 +16,24 @@ export const PHARMACY_ROUTES: Routes = [
     title: 'Pharmacie — Tableau de bord',
   },
   {
+    path: 'drugs',
+    loadComponent: () =>
+      import('./drug-list/drug-list.component').then(m => m.DrugListComponent),
+    title: 'Pharmacie — Médicaments',
+  },
+  {
+    path: 'drugs/new',
+    loadComponent: () =>
+      import('./drug-form/drug-form.component').then(m => m.DrugFormComponent),
+    title: 'Pharmacie — Nouveau médicament',
+  },
+  {
+    path: 'drugs/:id',
+    loadComponent: () =>
+      import('./drug-form/drug-form.component').then(m => m.DrugFormComponent),
+    title: 'Pharmacie — Médicament',
+  },
+  {
     path: 'stocks',
     loadComponent: () =>
       import('./drug-stock/drug-stock.component').then(
