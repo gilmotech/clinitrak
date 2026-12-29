@@ -58,17 +58,17 @@ import { OfflineBannerComponent } from '../../shared/components/offline-banner/o
     />
 
     <!-- Mise en page principale -->
-    <div class="tw-flex tw-h-screen tw-overflow-hidden tw-bg-gray-50">
+    <div class="tw-flex tw-h-screen tw-overflow-hidden tw-bg-gray-50 dark:tw-bg-slate-950">
       <!-- Sidebar fixe a gauche -->
       <app-sidebar class="tw-flex-shrink-0" />
 
       <!-- Zone principale droite -->
-      <div class="tw-flex tw-flex-col tw-flex-1 tw-overflow-hidden">
+      <div class="tw-flex tw-flex-col tw-flex-1 tw-min-w-0 tw-overflow-hidden">
         <!-- Topbar -->
         <app-topbar />
 
         <!-- Contenu de la page courante -->
-        <main class="tw-flex-1 tw-overflow-y-auto tw-p-6">
+        <main class="tw-flex-1 tw-overflow-y-auto tw-p-4 md:tw-p-6">
           <router-outlet />
         </main>
       </div>

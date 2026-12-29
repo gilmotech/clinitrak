@@ -7,6 +7,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { FormsModule } from '@angular/forms';
 import { currentUser, hasAnyRole } from '../../core/store/auth.store';
 import { SystemRole } from '../../core/models/user.model';
+import { LayoutStateService } from '../layout-state.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationPanelComponent } from '../../shared/components/notification-panel/notification-panel.component';
 
@@ -40,11 +41,15 @@ interface TenantOption {
     NotificationPanelComponent,
   ],
   template: `
-    <header class="tw-flex tw-items-center tw-justify-between tw-h-16 tw-px-6
+    <header class="tw-flex tw-items-center tw-justify-between tw-h-16 tw-px-4 md:tw-px-6
                    tw-bg-white tw-border-b tw-border-gray-200 tw-shadow-sm tw-relative tw-z-40">
 
       <!-- Titre de la page -->
       <div class="tw-flex tw-items-center tw-gap-2">
+        <button type="button" (click)="layout.toggleMobileMenu()" class="md:tw-hidden tw-p-2 tw-mr-1 tw-rounded-lg tw-text-gray-600 hover:tw-bg-gray-100"
+                aria-label="Ouvrir le menu">
+          <i class="pi pi-bars tw-text-lg"></i>
+        </button>
         <h1 class="tw-text-lg tw-font-semibold tw-text-gray-800">CliniTrak</h1>
         <span class="tw-text-gray-400">/</span>
         <span class="tw-text-sm tw-text-gray-500">Tableau de bord</span>
@@ -110,6 +115,7 @@ interface TenantOption {
 })
 export class TopbarComponent {
 
+  protected readonly layout = inject(LayoutStateService);
   private readonly authService = inject(AuthService);
 
   protected readonly currentUser = currentUser;

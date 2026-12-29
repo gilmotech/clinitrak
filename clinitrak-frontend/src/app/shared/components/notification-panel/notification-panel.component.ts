@@ -1,204 +1,172 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
-import { BadgeModule } from 'primeng/badge';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { MessageService } from 'primeng/api';
-import { catchError, throwError } from 'rxjs';
+import { Component, ElementRef, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Notification } from '../../../core/models/notification.model';
+import { relativeTime } from './relative-time';
+
+/** Nombre de notifications chargées dans le panneau. */
+export const NOTIFICATION_PANEL_SIZE = 10;
 
 /**
- * Panneau de notifications accessible depuis la topbar.
+ * Cloche de notifications de la barre du haut : badge du nombre de non lues, panneau déroulant des dernières notifications
+ * (titre, extrait, date relative, point non lu), « Tout marquer comme lu » et lien vers la page complète.
  *
- * <p>Affiche les notifications de l'utilisateur dans un OverlayPanel PrimeNG.
- * Se connecte au flux SSE au démarrage et se déconnecte à la destruction.
+ * <p>Flux temps réel par SSE (déjà en place dans {@link NotificationService}) ; le compteur de non lues vient de
+ * {@code GET /notifications/unread-count}. Un clic marque la notification comme lue puis ouvre sa cible ({@code targetUrl})
+ * quand elle existe et pointe vers l'application. Sans composant PrimeNG : panneau natif fermé par clic extérieur ou Échap.
  */
 @Component({
   selector: 'app-notification-panel',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    ButtonModule,
-    OverlayPanelModule,
-    BadgeModule,
-    ProgressSpinnerModule,
-    DatePipe,
-  ],
+  imports: [RouterLink],
   template: `
-    <!-- Bouton cloche avec badge -->
     <div class="tw-relative">
-      <button
-        (click)="panel.toggle($event)"
-        class="tw-relative tw-p-2 tw-text-gray-500 hover:tw-text-gray-700
-               hover:tw-bg-gray-100 tw-rounded-lg tw-transition-colors tw-flex tw-items-center tw-justify-center"
-        title="Notifications"
-      >
+      <button type="button" (click)="toggle()" [attr.aria-expanded]="open()" aria-haspopup="true"
+              [attr.aria-label]="'Notifications' + (service.unreadCount() > 0 ? ' : ' + service.unreadCount() + ' non lue(s)' : '')"
+              class="tw-relative tw-p-2 tw-text-gray-600 hover:tw-text-gray-900 hover:tw-bg-gray-100 tw-rounded-lg tw-transition-colors tw-flex tw-items-center tw-justify-center"
+              title="Notifications" data-testid="bell">
         <i class="pi pi-bell tw-text-lg"></i>
-        @if (notificationService.unreadCount() > 0) {
-          <span class="tw-absolute tw-top-0.5 tw-right-0.5 tw-min-w-[18px] tw-h-[18px]
-                       tw-bg-red-500 tw-text-white tw-text-xs tw-font-bold
+        @if (service.unreadCount() > 0) {
+          <span data-testid="badge" class="tw-absolute tw-top-0 tw-right-0 tw-min-w-[18px] tw-h-[18px] tw-bg-red-600 tw-text-white tw-text-xs tw-font-bold
                        tw-rounded-full tw-flex tw-items-center tw-justify-center tw-px-1">
-            {{ notificationService.unreadCount() > 99 ? '99+' : notificationService.unreadCount() }}
+            {{ service.unreadCount() > 99 ? '99+' : service.unreadCount() }}
           </span>
         }
       </button>
+
+      @if (open()) {
+        <div role="dialog" aria-label="Notifications" data-testid="panel"
+             class="tw-fixed tw-inset-x-2 tw-top-16 md:tw-absolute md:tw-inset-x-auto md:tw-top-auto md:tw-right-0 md:tw-mt-2 md:tw-w-[22rem] tw-bg-white tw-border tw-border-gray-200 tw-rounded-xl tw-shadow-lg tw-z-50">
+          <div class="tw-flex tw-justify-between tw-items-center tw-px-4 tw-py-3 tw-border-b tw-border-gray-100">
+            <h3 class="tw-font-semibold tw-text-gray-900 tw-text-base">Notifications</h3>
+            @if (service.unreadCount() > 0) {
+              <button type="button" (click)="markAll()" class="tw-text-xs tw-text-blue-700 hover:tw-text-blue-900 tw-font-medium">
+                Tout marquer comme lu
+              </button>
+            }
+          </div>
+
+          <div class="tw-max-h-96 tw-overflow-y-auto">
+            @if (loading()) {
+              <p class="tw-text-sm tw-text-gray-600 tw-text-center tw-py-8" role="status">Chargement…</p>
+            } @else if (error()) {
+              <div class="tw-text-center tw-py-8 tw-px-4" role="alert" data-testid="error">
+                <p class="tw-text-sm tw-text-red-700">{{ error() }}</p>
+                <button type="button" (click)="load()" class="tw-text-sm tw-text-blue-700 tw-underline tw-mt-2">Réessayer</button>
+              </div>
+            } @else if (service.notifications().length === 0) {
+              <div class="tw-text-center tw-py-10 tw-px-4" data-testid="empty">
+                <i class="pi pi-bell-slash tw-text-3xl tw-text-gray-400 tw-mb-2 tw-block"></i>
+                <p class="tw-text-sm tw-text-gray-600">Aucune notification</p>
+              </div>
+            } @else {
+              <ul>
+                @for (n of service.notifications(); track n.id) {
+                  <li>
+                    <button type="button" (click)="select(n)" data-testid="item"
+                            class="tw-w-full tw-text-left tw-flex tw-items-start tw-gap-3 tw-px-4 tw-py-3 tw-border-b tw-border-gray-50 hover:tw-bg-gray-50"
+                            [class.tw-bg-blue-50]="!n.read">
+                      <i [class]="icon(n) + ' tw-text-base tw-mt-0.5 tw-flex-shrink-0'" aria-hidden="true"></i>
+                      <span class="tw-flex-1 tw-min-w-0">
+                        <span class="tw-block tw-text-sm tw-text-gray-900 tw-leading-snug" [class.tw-font-semibold]="!n.read">{{ n.subject }}</span>
+                        <span class="tw-block tw-text-xs tw-text-gray-600 tw-mt-0.5 tw-line-clamp-2">{{ n.message }}</span>
+                        <span class="tw-block tw-text-xs tw-text-gray-500 tw-mt-1">{{ relative(n.createdAt) }}</span>
+                      </span>
+                      @if (!n.read) {
+                        <span class="tw-flex-shrink-0 tw-w-2 tw-h-2 tw-rounded-full tw-bg-blue-600 tw-mt-2" data-testid="unread-dot" aria-label="Non lue"></span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <div class="tw-border-t tw-border-gray-100 tw-px-4 tw-py-2.5 tw-text-center">
+            <a routerLink="/notifications" (click)="close()" class="tw-text-sm tw-text-blue-700 hover:tw-text-blue-900 tw-font-medium">Voir tout</a>
+          </div>
+        </div>
+      }
     </div>
-
-    <!-- OverlayPanel des notifications -->
-    <p-overlayPanel #panel styleClass="tw-w-96 !tw-p-0">
-      <!-- En-tête -->
-      <div class="tw-flex tw-justify-between tw-items-center tw-px-4 tw-py-3 tw-border-b tw-border-gray-100">
-        <h3 class="tw-font-semibold tw-text-gray-800 tw-text-base">Notifications</h3>
-        @if (notificationService.unreadCount() > 0) {
-          <button
-            (click)="onMarkAllAsRead()"
-            class="tw-text-xs tw-text-blue-600 hover:tw-text-blue-800 tw-font-medium tw-transition-colors"
-          >
-            Tout marquer comme lu
-          </button>
-        }
-      </div>
-
-      <!-- Liste des notifications -->
-      <div class="tw-max-h-96 tw-overflow-y-auto">
-        @if (isLoading()) {
-          <div class="tw-flex tw-justify-center tw-py-8">
-            <p-progressSpinner styleClass="tw-w-8 tw-h-8" />
-          </div>
-        } @else if (notificationService.notifications().length === 0) {
-          <div class="tw-text-center tw-py-10 tw-px-4">
-            <i class="pi pi-bell-slash tw-text-3xl tw-text-gray-300 tw-mb-2 tw-block"></i>
-            <p class="tw-text-sm tw-text-gray-400">Aucune notification</p>
-          </div>
-        } @else {
-          @for (notif of notificationService.notifications(); track notif.id) {
-            <div
-              class="tw-flex tw-items-start tw-gap-3 tw-px-4 tw-py-3 tw-cursor-pointer
-                     tw-border-b tw-border-gray-50 tw-transition-colors
-                     hover:tw-bg-gray-50"
-              [class.tw-bg-blue-50]="!notif.read"
-              (click)="onMarkAsRead(notif)"
-            >
-              <!-- Icône colorée selon le type -->
-              <div class="tw-flex-shrink-0 tw-mt-0.5">
-                <i [class]="getIcon(notif) + ' tw-text-base'"></i>
-              </div>
-
-              <!-- Contenu -->
-              <div class="tw-flex-1 tw-min-w-0">
-                <p class="tw-text-sm tw-font-medium tw-text-gray-800 tw-leading-snug">
-                  {{ notif.subject }}
-                </p>
-                <p class="tw-text-xs tw-text-gray-500 tw-mt-0.5 tw-line-clamp-2">
-                  {{ notif.message }}
-                </p>
-                <p class="tw-text-xs tw-text-gray-400 tw-mt-1">
-                  {{ notif.createdAt | date:'dd/MM/yy HH:mm' }}
-                </p>
-              </div>
-
-              <!-- Point non-lu -->
-              @if (!notif.read) {
-                <div class="tw-flex-shrink-0 tw-w-2 tw-h-2 tw-rounded-full tw-bg-blue-500 tw-mt-2"></div>
-              }
-            </div>
-          }
-        }
-      </div>
-
-      <!-- Pied de panneau -->
-      <div class="tw-border-t tw-border-gray-100 tw-px-4 tw-py-2.5 tw-text-center">
-        <a
-          routerLink="/notifications"
-          class="tw-text-sm tw-text-blue-600 hover:tw-text-blue-800 tw-font-medium tw-transition-colors"
-          (click)="panel.hide()"
-        >
-          Voir toutes les notifications
-        </a>
-      </div>
-    </p-overlayPanel>
   `,
 })
 export class NotificationPanelComponent implements OnInit, OnDestroy {
+  protected readonly service = inject(NotificationService);
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly notificationService = inject(NotificationService);
-  private readonly messageService = inject(MessageService);
+  /** Panneau ouvert. */
+  readonly open = signal(false);
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
 
-  /** Indicateur de chargement initial des notifications. */
-  protected readonly isLoading = signal(false);
-
-  /** Charge les notifications initiales et ouvre le flux SSE si active. */
+  /** Charge le compteur et les dernières notifications, puis ouvre le flux SSE. */
   ngOnInit(): void {
-    this.loadNotifications();
-    this.notificationService.connectToStream();
+    this.load();
+    this.service.connectToStream();
   }
 
-  /** Ferme le flux SSE à la destruction du composant. */
-  ngOnDestroy(): void {
-    this.notificationService.closeStream();
+  /** Ferme le flux SSE à la destruction. */
+  ngOnDestroy(): void { this.service.closeStream(); }
+
+  /** Ouvre ou ferme le panneau ; rafraîchit la liste à l'ouverture. */
+  toggle(): void {
+    this.open.update(v => !v);
+    if (this.open()) { this.load(); }
+  }
+
+  /** Ferme le panneau. */
+  close(): void { this.open.set(false); }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void { this.close(); }
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: Event): void {
+    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) { this.close(); }
+  }
+
+  /** Charge la première page et le nombre exact de non lues. */
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.service.getMyNotifications(0, NOTIFICATION_PANEL_SIZE).subscribe({
+      next: page => {
+        this.service.notifications.set(page.content);
+        this.service.unreadCount.set(page.content.filter(n => !n.read).length);
+        this.loading.set(false);
+        this.service.getUnreadCount().subscribe({ next: r => this.service.unreadCount.set(r.count), error: () => undefined });
+      },
+      error: () => { this.loading.set(false); this.error.set('Impossible de charger les notifications.'); },
+    });
   }
 
   /**
-   * Retourne la classe d'icône avec couleur pour un type de notification.
+   * Marque la notification comme lue puis ouvre sa cible si elle existe et pointe vers l'application.
    *
-   * @param notif Notification à afficher
-   * @returns Classes CSS combinées (icône + couleur)
+   * @param n notification cliquée
    */
-  protected getIcon(notif: Notification): string {
-    return `${this.notificationService.getIconForType(notif.type)} ${this.notificationService.getColorForType(notif.type)}`;
-  }
-
-  /** Marque une notification individuelle comme lue. */
-  protected onMarkAsRead(notif: Notification): void {
-    if (notif.read) return;
-    this.notificationService.markAsRead(notif.id).pipe(
-      catchError(err => {
-        this.messageService.add({
-          severity: 'warn',
-          summary: 'Attention',
-          detail: 'Impossible de marquer la notification comme lue',
-        });
-        return throwError(() => err);
-      })
-    ).subscribe(() => {
-      this.notificationService.markReadLocally(notif.id);
-    });
+  select(n: Notification): void {
+    if (!n.read) {
+      this.service.markAsRead(n.id).subscribe({ next: () => this.service.markReadLocally(n.id), error: () => undefined });
+    }
+    const target = n.targetUrl;
+    if (target && target.startsWith('/') && !target.startsWith('//')) {
+      this.close();
+      void this.router.navigateByUrl(target);
+    }
   }
 
   /** Marque toutes les notifications comme lues. */
-  protected onMarkAllAsRead(): void {
-    this.notificationService.markAllAsRead().pipe(
-      catchError(err => {
-        this.messageService.add({
-          severity: 'warn',
-          summary: 'Attention',
-          detail: 'Impossible de marquer toutes les notifications comme lues',
-        });
-        return throwError(() => err);
-      })
-    ).subscribe(() => {
-      this.notificationService.markAllReadLocally();
-    });
+  markAll(): void {
+    this.service.markAllAsRead().subscribe({ next: () => this.service.markAllReadLocally(), error: () => this.error.set('Impossible de tout marquer comme lu.') });
   }
 
-  /** Charge la premiere page de notifications depuis le backend. */
-  private loadNotifications(): void {
-    this.isLoading.set(true);
-    this.notificationService.getMyNotifications(0, 20).subscribe({
-      next: page => {
-        this.notificationService.notifications.set(page.content);
-        const unread = page.content.filter(n => !n.read).length;
-        this.notificationService.unreadCount.set(unread);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.isLoading.set(false);
-        // Silencieux si le service n'est pas disponible
-      },
-    });
+  /** @param n notification @returns classes d'icône et de couleur */
+  protected icon(n: Notification): string {
+    return `${this.service.getIconForType(n.type)} ${this.service.getColorForType(n.type)}`;
   }
+
+  /** @param iso date ISO @returns date relative en français */
+  protected relative(iso: string): string { return relativeTime(iso); }
 }

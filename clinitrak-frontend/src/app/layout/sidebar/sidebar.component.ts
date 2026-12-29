@@ -1,6 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { LayoutStateService } from '../layout-state.service';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { NgClass } from '@angular/common';
 import { currentUser, hasAnyRole, hasModule } from '../../core/store/auth.store';
 import { ModuleCode, SystemRole } from '../../core/models/user.model';
 import { EXCHANGE_STAFF_ROLES } from '../../features/exchange-requests/exchange-requests.permissions';
@@ -29,51 +29,69 @@ interface NavItem {
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, NgClass],
+  imports: [RouterLink, RouterLinkActive],
   template: `
+    <!-- Fond du tiroir (petit écran seulement) -->
+    @if (layout.mobileMenuOpen()) {
+      <div class="md:tw-hidden tw-fixed tw-inset-0 tw-z-40 tw-bg-black/40" (click)="layout.closeMobileMenu()" aria-hidden="true"></div>
+    }
+
     <aside
-      class="tw-flex tw-flex-col tw-bg-slate-900 tw-text-white tw-shadow-xl tw-transition-all tw-duration-300"
-      [class.tw-w-64]="!collapsed()"
-      [class.tw-w-16]="collapsed()"
+      class="tw-flex tw-flex-col tw-h-screen tw-bg-white dark:tw-bg-slate-900 tw-text-gray-700 dark:tw-text-slate-200
+             tw-border-r tw-border-gray-200 dark:tw-border-slate-700 tw-transition-all tw-duration-300 tw-w-64 md:tw-translate-x-0
+             tw-fixed tw-inset-y-0 tw-left-0 tw-z-50 md:tw-sticky md:tw-top-0 md:tw-z-auto"
+      [class.md:tw-w-16]="collapsed()"
+      [class.-tw-translate-x-full]="!layout.mobileMenuOpen()"
+      aria-label="Navigation principale"
     >
       <!-- Logo -->
-      <div class="tw-flex tw-items-center tw-justify-between tw-px-4 tw-py-5 tw-border-b tw-border-slate-700 tw-flex-shrink-0">
-        @if (!collapsed()) {
+      <div class="tw-flex tw-items-center tw-justify-between tw-px-4 tw-h-16 tw-border-b tw-border-gray-200 dark:tw-border-slate-700 tw-flex-shrink-0">
+        @if (!collapsed() || layout.mobileMenuOpen()) {
           <div class="tw-flex tw-items-center tw-gap-2">
-            <i class="pi pi-heart-fill tw-text-blue-400 tw-text-2xl"></i>
-            <span class="tw-font-bold tw-text-lg tw-tracking-wide">CliniTrak</span>
+            <i class="pi pi-heart-fill tw-text-blue-600 tw-text-2xl"></i>
+            <span class="tw-font-bold tw-text-lg tw-tracking-wide tw-text-gray-900 dark:tw-text-white">CliniTrak</span>
           </div>
         }
         <button
           (click)="toggleCollapse()"
-          class="tw-p-1.5 tw-rounded tw-text-slate-400 hover:tw-text-white hover:tw-bg-slate-700 tw-transition-colors tw-flex-shrink-0"
+          class="tw-hidden md:tw-block tw-p-1.5 tw-rounded tw-text-gray-600 hover:tw-text-gray-900 hover:tw-bg-gray-100
+                 dark:tw-text-slate-300 dark:hover:tw-bg-slate-800 tw-transition-colors tw-flex-shrink-0"
           [title]="collapsed() ? 'Agrandir la sidebar' : 'Reduire la sidebar'"
+          [attr.aria-label]="collapsed() ? 'Agrandir le menu' : 'Réduire le menu'"
         >
           <i [class]="'pi ' + (collapsed() ? 'pi-chevron-right' : 'pi-chevron-left')"></i>
         </button>
+        <button
+          (click)="layout.closeMobileMenu()"
+          class="md:tw-hidden tw-p-1.5 tw-rounded tw-text-gray-600 hover:tw-bg-gray-100 dark:tw-text-slate-300 dark:hover:tw-bg-slate-800"
+          aria-label="Fermer le menu"
+        >
+          <i class="pi pi-times"></i>
+        </button>
       </div>
 
-      <!-- Navigation principale -->
-      <nav class="tw-flex-1 tw-py-4 tw-overflow-y-auto">
+      <!-- Navigation principale : défile seule quand elle dépasse -->
+      <nav class="tw-flex-1 tw-min-h-0 tw-py-4 tw-overflow-y-auto">
         <ul class="tw-space-y-0.5 tw-px-2">
           @for (item of visibleNavItems(); track item.route) {
             <li>
               <a
                 [routerLink]="item.route"
-                routerLinkActive="tw-bg-blue-600 !tw-text-white"
+                routerLinkActive="tw-bg-blue-50 !tw-text-blue-700 tw-font-semibold dark:tw-bg-blue-900/40 dark:!tw-text-blue-200 tw-border-blue-600"
                 [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
-                class="tw-flex tw-items-center tw-gap-3 tw-px-3 tw-py-2.5 tw-rounded-lg
-                       tw-text-slate-300 hover:tw-bg-slate-700 hover:tw-text-white
-                       tw-transition-colors tw-group tw-no-underline"
+                class="tw-flex tw-items-center tw-gap-3 tw-px-3 tw-py-2.5 tw-rounded-lg tw-border-l-4 tw-border-transparent
+                       tw-text-gray-700 dark:tw-text-slate-200 hover:tw-bg-gray-100 hover:tw-text-gray-900
+                       dark:hover:tw-bg-slate-800 dark:hover:tw-text-white
+                       tw-transition-colors tw-no-underline"
                 [title]="collapsed() ? item.label : ''"
+                (click)="layout.closeMobileMenu()"
               >
-                <!-- Icone du module -->
                 <i [class]="item.icon + ' tw-text-lg tw-flex-shrink-0'"></i>
 
-                @if (!collapsed()) {
+                @if (!collapsed() || layout.mobileMenuOpen()) {
                   <span class="tw-text-sm tw-font-medium tw-flex-1 tw-truncate">{{ item.label }}</span>
                   @if (item.badge) {
-                    <span class="tw-bg-blue-500 tw-text-white tw-text-xs tw-px-1.5 tw-py-0.5 tw-rounded-full tw-flex-shrink-0">
+                    <span class="tw-bg-blue-600 tw-text-white tw-text-xs tw-px-1.5 tw-py-0.5 tw-rounded-full tw-flex-shrink-0">
                       {{ item.badge }}
                     </span>
                   }
@@ -84,23 +102,23 @@ interface NavItem {
         </ul>
       </nav>
 
-      <!-- Utilisateur connecte (pied de sidebar) -->
-      <div class="tw-border-t tw-border-slate-700 tw-flex-shrink-0">
-        @if (!collapsed()) {
+      <!-- Utilisateur connecte (pied de menu, toujours collé en bas) -->
+      <div class="tw-border-t tw-border-gray-200 dark:tw-border-slate-700 tw-flex-shrink-0">
+        @if (!collapsed() || layout.mobileMenuOpen()) {
           <div class="tw-px-4 tw-py-3">
             <div class="tw-flex tw-items-center tw-gap-2">
-              <div class="tw-w-8 tw-h-8 tw-rounded-full tw-bg-blue-500 tw-flex tw-items-center tw-justify-center tw-text-sm tw-font-bold tw-flex-shrink-0">
+              <div class="tw-w-8 tw-h-8 tw-rounded-full tw-bg-blue-600 tw-text-white tw-flex tw-items-center tw-justify-center tw-text-sm tw-font-bold tw-flex-shrink-0">
                 {{ userInitials() }}
               </div>
               <div class="tw-flex-1 tw-min-w-0">
-                <p class="tw-text-sm tw-font-medium tw-text-white tw-truncate">{{ currentUser()?.displayName }}</p>
-                <p class="tw-text-xs tw-text-slate-400 tw-truncate">{{ currentUser()?.email }}</p>
+                <p class="tw-text-sm tw-font-medium tw-text-gray-900 dark:tw-text-white tw-truncate">{{ currentUser()?.displayName }}</p>
+                <p class="tw-text-xs tw-text-gray-600 dark:tw-text-slate-400 tw-truncate">{{ currentUser()?.email }}</p>
               </div>
             </div>
           </div>
         } @else {
           <div class="tw-px-2 tw-py-3 tw-flex tw-justify-center">
-            <div class="tw-w-8 tw-h-8 tw-rounded-full tw-bg-blue-500 tw-flex tw-items-center tw-justify-center tw-text-sm tw-font-bold">
+            <div class="tw-w-8 tw-h-8 tw-rounded-full tw-bg-blue-600 tw-text-white tw-flex tw-items-center tw-justify-center tw-text-sm tw-font-bold">
               {{ userInitials() }}
             </div>
           </div>
@@ -108,9 +126,11 @@ interface NavItem {
       </div>
     </aside>
   `,
+  host: { class: 'tw-block tw-h-full', '(document:keydown.escape)': 'layout.closeMobileMenu()' },
 })
 export class SidebarComponent {
 
+  protected readonly layout = inject(LayoutStateService);
   protected readonly currentUser = currentUser;
   protected readonly collapsed = signal(false);
 
@@ -208,11 +228,6 @@ export class SidebarComponent {
       icon: 'pi pi-folder',
       route: '/documents',
       module: ModuleCode.DOCUMENT,
-    },
-    {
-      label: 'Notifications',
-      icon: 'pi pi-bell',
-      route: '/notifications',
     },
     {
       label: 'Personnalisation',

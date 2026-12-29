@@ -7,6 +7,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ## [Non publié] — Champs configurables JSON sur 15 objets
 
+- feat(frontend): menu latéral clair (fond blanc, état actif bleu lisible, contrastes AA, variantes `dark:`), pleine hauteur d'écran (sticky 100vh, navigation à défilement interne, pied collé en bas), version repliée conservée, tiroir sur petit écran (bouton « menu » dans la barre du haut, fond, Échap) ; l'entrée « Notifications » quitte le menu (la route `/notifications` reste). La cloche de la barre du haut devient un panneau natif (sans PrimeNG) : badge exact de non lues (`/unread-count`), dernières notifications (titre, extrait, date relative, point non lu), clic = marquer lue + ouvrir `targetUrl` interne s'il existe, « Tout marquer comme lu », états vide et erreur, « Voir tout ». Constat : `NotificationResponse` du backend n'a pas de `targetUrl` : aucune cible n'est ouverte tant qu'il n'est pas ajouté.
+
 - fix(frontend): `authInterceptor` ne modifie plus une requête qui porte déjà un en-tête `Authorization` (jeton externe du portail Exchange, auparavant écrasé par le jeton interne quand une session interne existait dans le même navigateur : « Impossible de charger vos demandes ») ni les appels publics `/exchange/auth/**` ; un 401 de ces requêtes ne lance ni refresh ni `logout()` interne. Tests Karma de l'intercepteur.
 
 - fix(exchange): un jeton illisible, expiré ou signé avec une autre clé (par ex. un jeton interne présenté sur `GET /api/v1/exchange/requests`) répond désormais 401 ProblemDetail au lieu de 500 (`JwtException` traitée par `GlobalExceptionHandler`, ni jeton ni message de la bibliothèque journalisés ou renvoyés).
