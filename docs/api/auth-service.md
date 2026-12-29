@@ -212,7 +212,7 @@ Content-Type: application/json
 
 | Méthode | Rôles | Corps / réponse |
 |---|---|---|
-| GET | tout utilisateur authentifié | `{"dataCollectUrl": "https://..."}` ; la clé est absente si aucun lien (jamais d'autre réglage du tenant) |
+| GET | tout utilisateur authentifié | `{"dataCollectUrl": "https://..."}` ; la clé est présente, à `null`, si aucun lien (jamais d'autre réglage du tenant) |
 | PUT | ADMIN_TENANT, SUPER_ADMIN | `{"dataCollectUrl": "https://..." \| null \| ""}` ; vide ou nul supprime le lien ; 400 si l'adresse est refusée |
 
 Validation : `https`, ou `http` vers `localhost`, `127.0.0.1`, `[::1]` ou `*.localhost` (développement) ; 500 caractères au plus ; ni identifiants dans l'adresse, ni espace ou caractère de contrôle ; `javascript:`, `data:`, `ftp:` et adresses relatives refusés. Stockage : clé `dataCollectUrl` du jsonb `Tenant.settings`.

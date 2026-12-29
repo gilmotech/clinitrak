@@ -86,7 +86,7 @@ class TenantLinksControllerTest {
     @DisplayName("lecture ouverte à tout utilisateur connecté : lien nul par défaut, jamais d'autre réglage du tenant")
     void readByAnyUser() throws Exception {
         mockMvc.perform(get("/api/v1/tenant/links")).andExpect(status().isOk())
-            .andExpect(jsonPath("$.dataCollectUrl").doesNotExist())
+            .andExpect(jsonPath("$.dataCollectUrl").value((Object) null))
             .andExpect(jsonPath("$.secretSetting").doesNotExist());
     }
 
