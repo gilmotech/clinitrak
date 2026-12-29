@@ -14,7 +14,8 @@ requireEnvironment();
 test.describe('B — Demande d\'étude interne', () => {
   test('B1 · CTC_PM crée l\'étude (étape « Détails » avec le champ configurable) puis la soumet', async ({ page }) => {
     const fields = loadState().fields;
-    const customValues = fields?.studyKey ? { [fields.studyKey]: `INT-${Date.now().toString(36)}` } : undefined;
+    const studyValue = `INT-${Date.now().toString(36)}`;
+    const customValues = fields?.studyKey && fields.studyLabel ? { [fields.studyLabel]: studyValue } : undefined;
     let studyId = '';
     let title = '';
 
@@ -31,7 +32,7 @@ test.describe('B — Demande d\'étude interne', () => {
       await expect(page.getByText(title).first()).toBeVisible();
       expect((await api().getStudy('CTC_PM', studyId)).currentStatus).toBe('DRAFT');
       if (fields?.studyKey && customValues) {
-        await expect(page.locator(`[data-field="${fields.studyKey}"]`)).toHaveText(customValues[fields.studyKey]);
+        await expect(page.locator(`[data-field="${fields.studyKey}"]`)).toHaveText(studyValue);
       }
     });
 
