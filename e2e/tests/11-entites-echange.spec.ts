@@ -38,7 +38,7 @@ function entity(producer: string) {
 
 async function processAction(page: Page, label: string): Promise<void> {
   await page.getByRole('button', { name: label, exact: true }).click();
-  const confirm = page.getByRole('alertdialog');
+  const confirm = page.getByRole('dialog');
   await expect(confirm).toBeVisible();
   await confirm.getByRole('button', { name: 'Confirmer' }).click();
   await expect(confirm).toBeHidden();
@@ -46,7 +46,7 @@ async function processAction(page: Page, label: string): Promise<void> {
 
 /** Ligne de l'écran d'administration dont la colonne « Code » vaut exactement `code`. */
 function destinationRow(page: Page, code: string) {
-  return page.getByTestId('rows').getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) });
+  return page.getByRole('row').filter({ has: page.getByRole('cell', { name: code, exact: true }) });
 }
 
 /** Libellés proposés par l'assistant du portail dans « Entité à contacter ». */
@@ -54,8 +54,8 @@ async function portalDestinationLabels(page: Page): Promise<string[]> {
   await page.goto('/exchange/submit');
   const box = page.getByTestId('destinations');
   await expect(box).toBeVisible();
-  await expect(box.locator('p.tw-font-semibold').first()).toBeVisible();
-  return box.locator('p.tw-font-semibold').allInnerTexts();
+  await expect(box.getByRole('radio').first()).toBeVisible();
+  return (await box.getByRole('radio').allInnerTexts()).map(t => t.split('\n')[0].trim());
 }
 
 /** Rôles qui ne doivent pas voir une demande : ni dans la liste de l'API, ni par la messagerie (404). */
@@ -105,16 +105,16 @@ test.describe('K — Entités d\'échange configurables', () => {
 
     await test.step('Le code doit respecter le format (message, enregistrement impossible)', async () => {
       await page.getByRole('button', { name: 'Nouvelle entité' }).click();
-      await page.locator('#xd-code').fill('1 mauvais code');
+      await page.getByRole('textbox', { name: /^Code/ }).fill('1 mauvais code');
       await expect(page.getByText('Lettres majuscules, chiffres et _')).toBeVisible();
-      await page.locator('#xd-label').fill(label);
+      await page.getByRole('textbox', { name: /^Libellé/ }).fill(label);
       await page.getByLabel('Coordinateur du comité d\'éthique', { exact: true }).check();
       await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
     });
 
     await test.step('Code valide, libellé, description, rôle CE_COORDINATOR : Enregistrer', async () => {
-      await page.locator('#xd-code').fill(code);
-      await page.locator('#xd-desc').fill('Entité créée par la recette E2E');
+      await page.getByRole('textbox', { name: /^Code/ }).fill(code);
+      await page.getByRole('textbox', { name: /^Description/ }).fill('Entité créée par la recette E2E');
       await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
       await page.getByRole('button', { name: 'Enregistrer' }).click();
       await expect(destinationRow(page, code)).toBeVisible();
@@ -290,8 +290,8 @@ test.describe('K — Entités d\'échange configurables', () => {
       expect((await api().exchangeDestinations(token)).map(d => d.code)).not.toContain(state.code);
       await page.goto('/exchange/login');
       await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
-      await page.locator('#email').fill(portal.email);
-      await page.locator('#password').fill(portal.password);
+      await page.getByLabel('Email').fill(portal.email);
+      await page.getByRole('textbox', { name: 'Mot de passe' }).fill(portal.password);
       await page.getByRole('button', { name: 'Se connecter' }).click();
       await expect(page).toHaveURL(/\/exchange\/tracking/);
       const labels = await portalDestinationLabels(page);

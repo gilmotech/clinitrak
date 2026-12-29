@@ -3,7 +3,7 @@ import { api, isoDate } from '../support/api';
 import { flowStudy } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { choose, dropdown, fillCalendar, fillNumber, frDate, idFromUrl, loginAs, openAs, rowAcrossPages } from '../support/ui';
+import { choose, dropdown, fillCalendar, fillNumber, frDate, idFromUrl, loginAs, openAs, rowAcrossPages, ph } from '../support/ui';
 
 /**
  * Scénario C2 — Dossier promoteur et contrat financier (étape 6 de docs/RECETTE-FLUX.md), rôle CTC_MANAGER :
@@ -44,11 +44,11 @@ test.describe('C2 — Dossier promoteur et contrat financier', () => {
       await page.getByRole('button', { name: 'Nouveau contrat' }).click();
       const dialog = page.getByRole('dialog', { name: 'Nouveau contrat financier' });
       await expect(dialog).toBeVisible();
-      await dialog.getByPlaceholder("UUID de l'étude").fill(study.id);
+      await ph(dialog, "UUID de l'étude").fill(study.id);
       await choose(page, dropdown(dialog, 0), 'Convention');
-      await fillCalendar(dialog.locator('p-calendar'), frDate());
-      await fillNumber(dialog.locator('p-inputNumber'), String(AMOUNT));
-      await dialog.getByPlaceholder('Ex : 30 jours fin de mois').fill('30 jours fin de mois');
+      await fillCalendar(dialog.locator('gds-date-picker'), frDate());
+      await fillNumber(dialog.locator('gds-input-number'), String(AMOUNT));
+      await ph(dialog, 'Ex : 30 jours fin de mois').fill('30 jours fin de mois');
       await dialog.getByRole('button', { name: 'Créer le contrat' }).click();
       await expect(dialog).toBeHidden();
     });
@@ -78,11 +78,11 @@ test.describe('C2 — Dossier promoteur et contrat financier', () => {
     await test.step('Client, TVA et deux échéances dont la somme égale le montant du contrat', async () => {
       await dialog.locator('label', { hasText: 'Client à facturer' }).locator('xpath=following-sibling::input').fill(customer);
       await dialog.locator('label', { hasText: 'TVA (%)' }).locator('xpath=following-sibling::input').fill('21');
-      await dialog.getByPlaceholder('Libellé').first().fill('Acompte E2E');
+      await ph(dialog, 'Libellé').first().fill('Acompte E2E');
       await dialog.locator('input[type="date"]').first().fill(isoDate(-1));
       await dialog.locator('input[type="number"][step="0.01"]').first().fill('6000');
       await dialog.getByRole('button', { name: 'Ajouter une échéance' }).click();
-      await dialog.getByPlaceholder('Libellé').nth(1).fill('Solde E2E');
+      await ph(dialog, 'Libellé').nth(1).fill('Solde E2E');
       await dialog.locator('input[type="date"]').nth(1).fill(isoDate(30));
       await dialog.locator('input[type="number"][step="0.01"]').nth(1).fill('4000');
       await expect(dialog.getByText('Somme conforme')).toBeVisible();

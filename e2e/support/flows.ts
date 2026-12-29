@@ -1,7 +1,7 @@
 import { expect, Page } from '@playwright/test';
 import { api, isoDate } from './api';
 import { StudyRef } from './state';
-import { choose, clearSession, dropdown, idFromUrl } from './ui';
+import { choose, clearSession, dropdown, fillCalendar, frDate, idFromUrl } from './ui';
 
 /** Données saisies dans le formulaire de création d'étude. */
 export interface StudyInput {
@@ -32,14 +32,14 @@ export async function createStudyViaUi(page: Page, input: StudyInput): Promise<C
   }
 
   // Étape 1 — Identification (les libellés ne sont pas reliés aux champs : placeholders et ordre des listes)
-  await page.getByPlaceholder("Titre officiel de l'étude...").fill(input.title);
+  await page.getByLabel('Titre complet').fill(input.title);
   await choose(page, dropdown(page, 0), 'Interventionnelle');
   await choose(page, dropdown(page, 1), 'Commercial');
   await page.getByRole('button', { name: 'Suivant' }).click();
 
   // Étape 2 — Détails scientifiques
-  await page.getByPlaceholder('Nom du sponsor...').fill(input.sponsor);
-  await page.getByPlaceholder('Dr. ...').fill(input.principalInvestigator);
+  await page.getByLabel('Sponsor', { exact: true }).fill(input.sponsor);
+  await page.getByLabel('Investigateur principal').fill(input.principalInvestigator);
   for (const [key, value] of Object.entries(input.customValues ?? {})) {
     await page.locator(`#cf-${key}`).fill(value);
   }
@@ -77,9 +77,9 @@ export async function changeStudyStatusViaUi(page: Page, studyId: string, target
   await page.getByRole('button', { name: 'Modifier le statut' }).click();
   const dialog = page.getByRole('dialog', { name: "Modifier le statut de l'étude" });
   await expect(dialog).toBeVisible();
-  await choose(page, dialog.locator('p-dropdown'), targetLabel);
-  await dialog.locator('input[type="date"]').fill(isoDate());
-  await dialog.getByPlaceholder('Motif du changement...').fill(comment);
+  await choose(page, dialog.locator('gds-select'), targetLabel);
+  await fillCalendar(dialog.locator('gds-date-picker'), frDate());
+  await dialog.getByLabel('Commentaire').fill(comment);
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Statut mis à jour.')).toBeVisible();
   const study = await api().getStudy('CTC_PM', studyId);
@@ -187,8 +187,8 @@ export const CTC_DESTINATION_LABEL = 'Centre de recherche clinique (CTC)';
 export async function loginPortal(page: Page, portal: PortalAccount): Promise<void> {
   await clearSession(page);
   await page.goto('/exchange/login');
-  await page.locator('#email').fill(portal.email);
-  await page.locator('#password').fill(portal.password);
+  await page.getByLabel('Email').fill(portal.email);
+  await page.getByRole('textbox', { name: 'Mot de passe' }).fill(portal.password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page).toHaveURL(/\/exchange\/tracking/);
 }
@@ -204,11 +204,11 @@ export async function submitRequestViaUi(page: Page, portal: PortalAccount, titl
   await page.getByTestId('destinations').getByText(options.destinationLabel ?? CTC_DESTINATION_LABEL, { exact: true }).click();
   await page.getByText(options.typeLabel ?? 'Nouvelle étude', { exact: true }).click();
   await page.getByRole('button', { name: 'Suivant' }).click();
-  await page.locator('#title').fill(title);
-  await page.locator('#description').fill('Demande déposée par le portail externe (recette E2E).');
+  await page.getByLabel("Titre de l'étude").fill(title);
+  await page.getByLabel('Description').fill('Demande déposée par le portail externe (recette E2E).');
   await page.getByRole('button', { name: 'Suivant' }).click();
-  await page.locator('#principalInvestigator').fill('Dr. Portail');
-  await page.locator('#institution').fill('Pharma E2E');
+  await page.getByLabel('Investigateur principal').fill('Dr. Portail');
+  await page.getByLabel(/Institution/).fill('Pharma E2E');
   await page.getByRole('button', { name: 'Suivant' }).click();      // Documents
   await page.getByRole('button', { name: 'Suivant' }).click();      // Déclarations
   await page.getByRole('button', { name: 'Suivant' }).click();      // Récapitulatif

@@ -4,7 +4,7 @@ import { api } from '../support/api';
 import { flowStudy } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { choose, dropdown, fillCalendar, fillNumber, frDate, idFromUrl, loginAs, openAs } from '../support/ui';
+import { choose, dropdown, fillCalendar, fillNumber, frDate, idFromUrl, loginAs, openAs, ph } from '../support/ui';
 
 /**
  * Scénario C4 — Pharmacie (étape 8 de docs/RECETTE-FLUX.md), rôle PHARMACIST :
@@ -54,14 +54,14 @@ test.describe('C4 — Pharmacie', () => {
     await openAs(page, 'PHARMACIST', '/pharmacy/receive');
 
     await test.step('Saisie manuelle : médicament, lot, quantité, unité, dates', async () => {
-      await dropdown(page, 0).click();
+      await dropdown(page, 0).getByRole('combobox').click();
       await page.getByRole('option', { name: new RegExp(drug.name) }).click();
-      await page.getByPlaceholder('Ex : LOT-2026-001').fill(`LOT-${loadState().runId}`);
-      await fillNumber(page.locator('p-inputNumber:visible').first(), String(RECEIVED));
-      await page.getByPlaceholder('Ex : comprimés, mL, flacons').fill('comprimés');
-      await fillCalendar(page.locator('p-calendar:visible').nth(0), frDate());
-      await fillCalendar(page.locator('p-calendar:visible').nth(1), frDate(365));
-      await page.getByPlaceholder('Ex : Armoire A, Réfrigérateur 2').fill('Armoire E2E');
+      await ph(page, 'Ex : LOT-2026-001').fill(`LOT-${loadState().runId}`);
+      await fillNumber(page.locator('gds-input-number:visible').first(), String(RECEIVED));
+      await ph(page, 'Ex : comprimés, mL, flacons').fill('comprimés');
+      await fillCalendar(page.locator('gds-date-picker:visible').nth(0), frDate());
+      await fillCalendar(page.locator('gds-date-picker:visible').nth(1), frDate(365));
+      await ph(page, 'Ex : Armoire A, Réfrigérateur 2').fill('Armoire E2E');
       await page.getByRole('button', { name: 'Enregistrer la réception' }).click();
       await expect(page.getByText('Stock enregistré avec succès.')).toBeVisible();
     });
@@ -69,18 +69,18 @@ test.describe('C4 — Pharmacie', () => {
     await test.step('Pharmacie → Stocks : le stock du médicament a augmenté', async () => {
       expect(await stockOf(drug.id)).toBe(before + RECEIVED);
       await openAs(page, 'PHARMACIST', '/pharmacy/stocks');
-      await page.getByPlaceholder('Médicament, lot, emplacement…').fill(drug.name);
+      await ph(page, 'Médicament, lot, emplacement…').fill(drug.name);
       await expect(page.getByRole('row').filter({ hasText: drug.name }).first()).toBeVisible();
     });
 
     await test.step('Libérer le lot de la quarantaine (Changer le statut : QUARANTINE vers AVAILABLE)', async () => {
       const row = page.getByRole('row').filter({ hasText: `LOT-${loadState().runId}` }).first();
-      await row.locator('button:has(.pi-pencil)').click();
+      await row.getByRole('button', { name: 'Changer le statut' }).click();
       const dialog = page.getByRole('dialog', { name: 'Changer le statut du stock' });
       await expect(dialog).toBeVisible();
       // La valeur initiale (statut courant) est écrite dans la liste après l'ouverture : attendre qu'elle soit posée avant de choisir.
-      await expect(dialog.locator('.p-dropdown-label')).toContainText('Quarantaine');
-      await choose(page, dialog.locator('p-dropdown'), 'Disponible');
+      await expect(dialog.getByRole('combobox')).toContainText('Quarantaine');
+      await choose(page, dialog.locator('gds-select'), 'Disponible');
       const patched = page.waitForResponse(r => r.request().method() === 'PATCH' && /\/pharmacy\/stocks\/[^/]+\/status$/.test(r.url()));
       await dialog.getByRole('button', { name: 'Confirmer' }).click();
       const res = await patched;
@@ -99,15 +99,15 @@ test.describe('C4 — Pharmacie', () => {
     await openAs(page, 'PHARMACIST', '/pharmacy/dispensations');
 
     await test.step('Nouvelle dispensation : patient, étude, médicament, visite, quantité', async () => {
-      await page.getByPlaceholder('Ex : PAT-001').fill(patient);
-      await page.getByPlaceholder("UUID de l'étude").fill(drug.studyId);
-      await dropdown(page, 0).click();
+      await ph(page, 'Ex : PAT-001').fill(patient);
+      await ph(page, "UUID de l'étude").fill(drug.studyId);
+      await dropdown(page, 0).getByRole('combobox').click();
       await page.getByRole('option', { name: new RegExp(drug.name) }).click();
-      await page.getByPlaceholder('Ex : V3').fill('V1');
-      await fillCalendar(page.locator('p-calendar:visible').first(), frDate());
-      await fillNumber(page.locator('p-inputNumber:visible').first(), String(DISPENSED));
-      await page.getByPlaceholder('UUID du pharmacien').fill(pharmacistId);
-      await page.getByPlaceholder('UUID du prescripteur').fill(randomUUID());
+      await ph(page, 'Ex : V3').fill('V1');
+      await fillCalendar(page.locator('gds-date-picker:visible').first(), frDate());
+      await fillNumber(page.locator('gds-input-number:visible').first(), String(DISPENSED));
+      await ph(page, 'UUID du pharmacien').fill(pharmacistId);
+      await ph(page, 'UUID du prescripteur').fill(randomUUID());
       await page.getByRole('button', { name: 'Enregistrer la dispensation' }).click();
       await expect(page.getByText('Dispensation enregistrée avec succès.')).toBeVisible();
     });

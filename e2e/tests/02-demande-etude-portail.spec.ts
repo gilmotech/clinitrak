@@ -30,13 +30,13 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
     await test.step('Inscription sur /exchange/register', async () => {
       await clearSession(page);
       await page.goto('/exchange/register');
-      await page.locator('#firstName').fill('Sophie');
-      await page.locator('#lastName').fill(`Sponsor ${runId()}`);
-      await page.locator('#email').fill(portal.email);
-      await page.locator('#organization').fill('Pharma E2E');
-      await choose(page, page.locator('p-dropdown'), 'Firme pharmaceutique');
-      await page.locator('#password').fill(portal.password);
-      await page.locator('#password').press('Tab');   // referme la jauge de robustesse PrimeNG qui recouvre le bouton
+      await page.getByLabel('Prénom').fill('Sophie');
+      await page.getByRole('textbox', { name: /\bNom\b/ }).fill(`Sponsor ${runId()}`);
+      await page.getByLabel('Email').fill(portal.email);
+      await page.getByLabel('Organisation').fill('Pharma E2E');
+      await choose(page, page.locator('gds-select'), 'Firme pharmaceutique');
+      await page.getByRole('textbox', { name: 'Mot de passe' }).fill(portal.password);
+      await page.getByRole('textbox', { name: 'Mot de passe' }).press('Tab');   // referme la jauge de robustesse PrimeNG qui recouvre le bouton
       await page.getByRole('button', { name: 'Créer mon compte' }).click();
       await expect(page.getByTestId('register-done')).toContainText('Un e-mail de vérification vous a été envoyé');
     });
@@ -61,8 +61,8 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
 
     await test.step('Connexion sur /exchange/login', async () => {
       await page.goto('/exchange/login');
-      await page.locator('#email').fill(portal.email);
-      await page.locator('#password').fill(portal.password);
+      await page.getByLabel('Email').fill(portal.email);
+      await page.getByRole('textbox', { name: 'Mot de passe' }).fill(portal.password);
       await page.getByRole('button', { name: 'Se connecter' }).click();
       await expect(page).toHaveURL(/\/exchange\/tracking/);
     });
@@ -76,8 +76,8 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
     await test.step('Se connecter au portail', async () => {
       await clearSession(page);
       await page.goto('/exchange/login');
-      await page.locator('#email').fill(portal.email);
-      await page.locator('#password').fill(portal.password);
+      await page.getByLabel('Email').fill(portal.email);
+      await page.getByRole('textbox', { name: 'Mot de passe' }).fill(portal.password);
       await page.getByRole('button', { name: 'Se connecter' }).click();
       await expect(page).toHaveURL(/\/exchange\/tracking/);
     });
@@ -88,12 +88,15 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
       await page.getByTestId('destinations').getByText(CTC_DESTINATION_LABEL, { exact: true }).click();
       await page.getByText('Nouvelle étude', { exact: true }).click();
       await page.getByRole('button', { name: 'Suivant' }).click();
-      await page.locator('#title').fill(title);
-      await page.locator('#description').fill('Étude de phase II déposée par le portail externe (recette E2E).');
+      await page.getByLabel("Titre de l'étude").fill(title);
+      await page.getByLabel('Description').fill('Étude de phase II déposée par le portail externe (recette E2E).');
       await page.getByRole('button', { name: 'Suivant' }).click();
-      await page.locator('#principalInvestigator').fill('Dr. Portail');
-      await page.locator('#institution').fill('Pharma E2E');
+      await page.getByLabel('Investigateur principal').fill('Dr. Portail');
+      await page.getByLabel(/Institution/).fill('Pharma E2E');
       await page.getByRole('button', { name: 'Suivant' }).click();      // Documents
+      // L'envoi des pièces jointes n'existe pas encore côté serveur : l'assistant doit le dire clairement
+      await expect(page.getByRole('heading', { name: /Étape 4/ })).toBeVisible();
+      await expect(page.getByTestId('documents-not-sent')).toContainText('ne seront pas joints');
       await page.getByRole('button', { name: 'Suivant' }).click();      // Déclarations
       await page.getByRole('button', { name: 'Suivant' }).click();      // Récapitulatif
       await expect(page.getByText(title)).toBeVisible();
@@ -150,7 +153,7 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
     });
 
     await test.step('Écrire au demandeur dans la messagerie', async () => {
-      await page.locator('#xr-msg').fill('Bonjour, votre demande est prise en charge (recette E2E).');
+      await page.getByLabel('Votre message').fill('Bonjour, votre demande est prise en charge (recette E2E).');
       await page.getByRole('button', { name: 'Envoyer' }).click();
       await expect(page.getByTestId('messages')).toContainText('votre demande est prise en charge');
     });
@@ -222,10 +225,10 @@ test.describe('A — Demande d\'étude via le portail externe', () => {
  */
 async function processAction(page: Page, label: string, text?: string): Promise<void> {
   await page.getByRole('button', { name: label, exact: true }).click();
-  const confirm = page.getByRole('alertdialog');
+  const confirm = page.getByRole('dialog');
   await expect(confirm).toBeVisible();
   if (text) {
-    await page.locator('#xr-confirm-text').fill(text);
+    await page.getByRole('dialog').getByRole('textbox').fill(text);
   }
   await confirm.getByRole('button', { name: 'Confirmer' }).click();
   await expect(confirm).toBeHidden();

@@ -33,7 +33,7 @@ export async function loginAs(page: Page, role: Role): Promise<void> {
   await clearSession(page);
   await page.goto('/auth/login');
   await page.getByLabel('Adresse email').fill(email);
-  await page.locator('#password').fill(password);
+  await page.getByRole('textbox', { name: 'Mot de passe' }).fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page, `Connexion de ${role} <${email}> : le tableau de bord n'est pas affiché`).toHaveURL(/\/dashboard/, { timeout: 30_000 });
 }
@@ -45,35 +45,40 @@ export async function openAs(page: Page, role: Role, route: string): Promise<voi
     .toHaveURL(url => url.pathname === route || url.pathname.startsWith(`${route}/`), { timeout: 15_000 });
 }
 
-/** n-ième `p-dropdown` visible de la page (ou du conteneur). */
+/** n-ième `gds-select` visible de la page (ou du conteneur). */
 export function dropdown(scope: Page | Locator, index: number): Locator {
-  return scope.locator('p-dropdown:visible').nth(index);
+  return scope.locator('gds-select:visible').nth(index);
 }
 
-/** Ouvre un `p-dropdown` et choisit l'option d'intitulé exact. */
+/** Ouvre un `gds-select` et choisit l'option d'intitulé exact. */
 export async function choose(page: Page, select: Locator, optionLabel: string): Promise<void> {
-  // Le libellé affiché (et non tout le texte du composant, qui contient aussi les options quand la liste est ouverte)
-  // prouve que la valeur est prise ; le formulaire peut se réinitialiser après son chargement asynchrone : on réessaie.
-  const label = select.locator('.p-dropdown-label');
+  // Le libellé affiché (le combobox) prouve que la valeur est prise ; le formulaire peut se réinitialiser après son
+  // chargement asynchrone : on réessaie.
+  const label = select.getByRole('combobox');
   await expect(async () => {
     if (!(await label.innerText()).includes(optionLabel)) {
-      await select.click();
+      await label.click();
       await page.getByRole('option', { name: optionLabel, exact: true }).click();
     }
     await expect(label).toContainText(optionLabel, { timeout: 1_500 });
   }).toPass({ timeout: 15_000 });
 }
 
-/** Saisit une date `jj/mm/aaaa` dans un `p-calendar` (champ texte) et ferme le calendrier. */
+/** Choisit une date `jj/mm/aaaa` dans un `gds-date-picker` (champ en lecture seule : on passe par le calendrier). */
 export async function fillCalendar(calendar: Locator, ddmmyyyy: string): Promise<void> {
-  const input = calendar.locator('input').first();
-  await input.click();
-  await input.fill('');
-  await input.pressSequentially(ddmmyyyy, { delay: 15 });   // le p-calendar n'analyse la saisie qu'aux évènements clavier
-  await input.press('Tab');                                  // la perte de focus valide la date et referme le calendrier
+  const [dd, mm, yyyy] = ddmmyyyy.split('/');
+  const iso = `${yyyy}-${mm}-${dd}`;
+  const page = calendar.page();
+  await calendar.locator('input').first().click();
+  const day = page.locator(`gds-calendar button[data-date="${iso}"]`);
+  for (let i = 0; i < 36 && !(await day.isVisible()); i++) {
+    await page.locator('gds-calendar').getByRole('button', { name: /^(Suivant|Next)/i }).click();
+  }
+  await day.click();
+  await expect(calendar.locator('input').first()).toHaveValue(ddmmyyyy);
 }
 
-/** Saisit un nombre dans un `p-inputNumber`. */
+/** Saisit un nombre dans un `gds-input-number`. */
 export async function fillNumber(inputNumber: Locator, value: string): Promise<void> {
   const input = inputNumber.locator('input').first();
   await input.fill(value);
@@ -115,4 +120,9 @@ export async function rowAcrossPages(page: Page, text: string | RegExp): Promise
     await next.first().click();
   }
   return row;
+}
+
+/** Champ saisissable portant ce placeholder (le composant `gds-*` hôte recopie l'attribut : on ne vise que l'`input`/`textarea`). */
+export function ph(scope: Page | Locator, placeholder: string): Locator {
+  return scope.getByPlaceholder(placeholder).and(scope.locator('input, textarea'));
 }

@@ -154,8 +154,8 @@ test.describe('C3 — Facturation', () => {
       await expect(dialog).toBeVisible();
       await dialog.locator('label', { hasText: 'Motif (obligatoire)' }).locator('xpath=following-sibling::input').fill('Remise commerciale E2E');
       await dialog.locator('label', { hasText: 'Libellé de la ligne' }).locator('xpath=following-sibling::input').fill('Remise E2E');
-      await fillNumber(dialog.locator('p-inputNumber').nth(0), '500');
-      await fillNumber(dialog.locator('p-inputNumber').nth(1), '21');
+      await fillNumber(dialog.locator('gds-input-number').nth(0), '500');
+      await fillNumber(dialog.locator('gds-input-number').nth(1), '21');
       await dialog.getByRole('button', { name: 'Créer le brouillon' }).click();
       await expect(page).toHaveURL(url => /\/billing\/[0-9a-f-]{36}$/.test(url.pathname) && !url.pathname.endsWith(invoice.id));
       await expect(page.getByRole('heading', { name: /Brouillon de note de crédit/ })).toBeVisible();

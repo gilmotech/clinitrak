@@ -5,7 +5,7 @@ import { loginPortal, portalAccount, submitRequestViaUi } from '../support/flows
 import { requireEnvironment } from '../support/health';
 import { listMessages, waitForMail } from '../support/mailhog';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { loginAs, openAs } from '../support/ui';
+import { choose, loginAs, openAs, ph } from '../support/ui';
 
 /**
  * Scénario J — Demande adressée directement au comité d'éthique : le demandeur choisit « Comité d'éthique » dans le portail ;
@@ -26,7 +26,7 @@ function direct(producer: string) {
 
 async function processAction(page: Page, label: string): Promise<void> {
   await page.getByRole('button', { name: label, exact: true }).click();
-  const confirm = page.getByRole('alertdialog');
+  const confirm = page.getByRole('dialog');
   await expect(confirm).toBeVisible();
   await confirm.getByRole('button', { name: 'Confirmer' }).click();
   await expect(confirm).toBeHidden();
@@ -111,14 +111,14 @@ test.describe('J — Demande directe au comité d\'éthique', () => {
 
     await loginAs(page, 'CE_SECRETARY');
     await openAs(page, 'CE_SECRETARY', `/exchange-requests/${requestId}`);
-    await page.locator('#xr-msg').fill(question);
+    await page.getByLabel('Votre message').fill(question);
     await page.getByRole('button', { name: 'Envoyer' }).click();
     await expect(page.getByTestId('messages')).toContainText(question);
 
     await loginPortal(page, portal);
     await page.goto(`/exchange/messages/${requestId}`);
     await expect(page.getByText(question)).toBeVisible();
-    await page.getByPlaceholder('Écrivez votre message...').fill(REPLY);
+    await ph(page, 'Écrivez votre message...').fill(REPLY);
     await page.getByRole('button', { name: 'Envoyer' }).click();
     await expect(page.getByText(REPLY)).toBeVisible();
 
@@ -134,7 +134,7 @@ test.describe('J — Demande directe au comité d\'éthique', () => {
     await openAs(page, 'CE_SECRETARY', `/exchange-requests/${state.requestId}`);
 
     const form = page.getByTestId('opinion-form');
-    await form.getByLabel('Verdict').selectOption('FAVORABLE');
+    await choose(page, form.locator('gds-select'), 'Favorable');
     await form.getByLabel('Commentaire (obligatoire)').fill(OPINION);
     await form.getByRole('button', { name: "Rendre l'avis" }).click();
     saveState({ directCe: { ...state, opinionComment: OPINION } });

@@ -5,7 +5,7 @@ import { createStudyViaUi, CTC_DESTINATION_LABEL, loginPortal, portalAccount, su
 import { requireEnvironment } from '../support/health';
 import { waitForMail } from '../support/mailhog';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { loginAs, openAs } from '../support/ui';
+import { choose, loginAs, openAs } from '../support/ui';
 
 /**
  * Scénario I — Circuit CTC vers comité d'éthique avec avis officiel : une demande du portail adressée au CTC est prise en
@@ -26,7 +26,7 @@ function circuit(producer: string) {
 /** Clique une action de traitement puis la confirme dans la boîte `alertdialog`. */
 async function processAction(page: Page, label: string): Promise<void> {
   await page.getByRole('button', { name: label, exact: true }).click();
-  const confirm = page.getByRole('alertdialog');
+  const confirm = page.getByRole('dialog');
   await expect(confirm).toBeVisible();
   await confirm.getByRole('button', { name: 'Confirmer' }).click();
   await expect(confirm).toBeHidden();
@@ -82,11 +82,13 @@ test.describe('I — Circuit CTC vers comité d\'éthique avec avis', () => {
     await page.getByRole('button', { name: 'Transmettre au CE' }).click();
     await expect(page.getByTestId('assign-panel')).toBeVisible();
     // Le panneau « comité » ne propose que des rôles du comité d'éthique
-    const options = await page.locator('#xr-assignee option').allInnerTexts();
-    const people = options.filter(o => !o.startsWith('— Choisir'));
+    await page.getByTestId('assign-panel').getByRole('combobox').click();
+    const people = (await page.getByRole('option').allInnerTexts()).map(o => o.trim());
     expect(people.length, 'Aucun utilisateur du comité proposé').toBeGreaterThan(0);
     expect(people.every(o => /comité d.éthique/i.test(o)), `Le panneau « Transmettre au CE » propose des rôles hors comité : ${people.join(' | ')}`).toBe(true);
-    await page.locator('#xr-assignee').selectOption(secretaryId);
+    const assignable = await api().call<{ id: string; displayName: string }[]>('CTC_MANAGER', 'GET', '/api/v1/users/assignable');
+    const secretaryName = assignable.find(u => u.id === secretaryId)!.displayName;
+    await page.getByRole('option', { name: new RegExp(secretaryName) }).first().click();
     await page.getByRole('button', { name: 'Transmettre', exact: true }).click();
     saveState({ circuitCe: { ...state, forwardedAt: startedAt } });
     await expect(page.getByRole('status').filter({ hasText: 'Demande transmise à' })).toBeVisible();
@@ -137,7 +139,7 @@ test.describe('I — Circuit CTC vers comité d\'éthique avec avis', () => {
       await expect(form).toBeVisible();
       const submit = form.getByRole('button', { name: "Rendre l'avis" });
       await expect(submit, 'Le bouton doit rester désactivé sans verdict ni commentaire').toBeDisabled();
-      await form.getByLabel('Verdict').selectOption('FAVORABLE');
+      await choose(page, form.locator('gds-select'), 'Favorable');
       await expect(submit, 'Le commentaire est obligatoire').toBeDisabled();
       await form.getByLabel('Commentaire (obligatoire)').fill(OPINION);
       await expect(submit).toBeEnabled();

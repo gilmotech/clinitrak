@@ -3,7 +3,7 @@ import { api } from '../support/api';
 import { changeStudyStatusViaUi, flowStudy } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { loadState, need, saveState } from '../support/state';
-import { choose, dropdown, fillCalendar, frDate, loginAs, openAs } from '../support/ui';
+import { choose, dropdown, fillCalendar, frDate, loginAs, openAs, ph } from '../support/ui';
 
 /**
  * Scénario C1 — Comité d'éthique (étapes 4 et 5 de docs/RECETTE-FLUX.md) :
@@ -22,15 +22,15 @@ test.describe('C1 — Comité d\'éthique', () => {
     await test.step('Éthique → Avis → Nouvel avis : identification de l\'étude', async () => {
       await openAs(page, 'CE_SECRETARY', '/ethics/reviews/new');
       await expect(page.getByRole('heading', { name: 'Nouvel avis CE' })).toBeVisible();
-      await page.getByPlaceholder('xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx').fill(study.id);
+      await ph(page, 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx').fill(study.id);
       await choose(page, dropdown(page, 0), 'Initial');
-      await page.getByPlaceholder('Nom du rapporteur désigné').fill('Dr. Rapporteur E2E');
+      await ph(page, 'Nom du rapporteur désigné').fill('Dr. Rapporteur E2E');
       await page.getByRole('button', { name: 'Suivant' }).click();
     });
 
     await test.step('Détails : date de soumission, commentaire, « Soumettre l\'avis »', async () => {
-      await fillCalendar(page.locator('p-calendar:visible').first(), frDate());
-      await page.getByPlaceholder('Informations complémentaires sur la soumission...').fill('Avis créé par la recette E2E');
+      await fillCalendar(page.locator('gds-date-picker:visible').first(), frDate());
+      await ph(page, 'Informations complémentaires sur la soumission...').fill('Avis créé par la recette E2E');
       await page.getByRole('button', { name: "Soumettre l'avis" }).click();
       await expect(page.getByText('Avis CE soumis avec succès.')).toBeVisible();
     });
@@ -57,8 +57,8 @@ test.describe('C1 — Comité d\'éthique', () => {
 
     await test.step('Choisir « Approuvé », saisir la date de décision et enregistrer', async () => {
       await choose(page, dropdown(page, 0), 'Approuvé');
-      await fillCalendar(page.locator('p-calendar:visible').first(), frDate());
-      await page.getByPlaceholder("Motivations, conditions d'approbation, informations complémentaires requises...").fill('Approuvé en recette E2E');
+      await fillCalendar(page.locator('gds-date-picker:visible').first(), frDate());
+      await ph(page, "Motivations, conditions d'approbation, informations complémentaires requises...").fill('Approuvé en recette E2E');
       await page.getByRole('button', { name: 'Enregistrer la décision' }).click();
       await expect(page.getByText('Décision enregistrée.')).toBeVisible();
     });

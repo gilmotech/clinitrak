@@ -5,7 +5,7 @@ import { createStudyViaUi, portalAccount, submitNewStudyRequestViaUi } from '../
 import { requireEnvironment } from '../support/health';
 import { waitForMail } from '../support/mailhog';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { choose, clearSession, dropdown, fillCalendar, fillNumber, frDate, loginAs, openAs, rowAcrossPages } from '../support/ui';
+import { choose, clearSession, dropdown, fillCalendar, fillNumber, frDate, loginAs, openAs, rowAcrossPages, ph } from '../support/ui';
 
 /**
  * Scénario H — Coordination : CTC_COORDINATOR prend en charge une demande du portail, l'attribue à CE_SECRETARY (accès restreint,
@@ -26,7 +26,7 @@ function coordination(producer: string) {
 /** Clique une action de traitement puis la confirme dans la boîte `alertdialog`. */
 async function processAction(page: Page, label: string): Promise<void> {
   await page.getByRole('button', { name: label, exact: true }).click();
-  const confirm = page.getByRole('alertdialog');
+  const confirm = page.getByRole('dialog');
   await expect(confirm).toBeVisible();
   await confirm.getByRole('button', { name: 'Confirmer' }).click();
   await expect(confirm).toBeHidden();
@@ -77,7 +77,7 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
       const others = (await api().internalExchangeRequests('CTC_COORDINATOR')).filter(r => r.assignedTo !== me.userId);
       const mine = (await api().internalExchangeRequests('CTC_COORDINATOR')).find(r => r.id === requestId)!;
       await openAs(page, 'CTC_COORDINATOR', '/exchange-requests');
-      await page.getByTestId('mine-filter').check();
+      await page.getByTestId('mine-filter').getByRole('checkbox').check();
       const row = page.getByRole('row', { name: new RegExp(title) });
       await expect(row).toBeVisible();
       await expect(row.getByRole('cell').nth(5)).toHaveText(mine.assignedToName!);
@@ -107,9 +107,9 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
     await test.step('Ouvrir « Attribuer à… », filtrer, choisir l\'utilisateur (par identifiant) puis Attribuer', async () => {
       await page.getByRole('button', { name: 'Attribuer à…' }).click();
       await expect(page.getByTestId('assign-panel')).toBeVisible();
-      await page.getByPlaceholder('Filtrer par nom ou rôle…').fill(entry!.displayName);
-      await expect(page.locator('#xr-assignee option', { hasText: entry!.displayName }).first()).toBeAttached();
-      await page.locator('#xr-assignee').selectOption(secretaryId);
+      await page.getByTestId('assign-panel').getByRole('combobox').click();
+      await page.getByPlaceholder('Filtrer par nom ou rôle…').and(page.locator('input')).fill(entry!.displayName);
+      await page.getByRole('option', { name: new RegExp(entry!.displayName) }).first().click();
       await page.getByRole('button', { name: 'Attribuer', exact: true }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Demande attribuée à' })).toContainText(entry!.displayName);
       await expect(page.getByTestId('owner')).toContainText(entry!.displayName);
@@ -170,7 +170,7 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
     });
 
     await test.step('Elle écrit au demandeur dans la messagerie', async () => {
-      await page.locator('#xr-msg').fill('Bonjour, le secrétariat du comité suit votre demande (recette E2E).');
+      await page.getByLabel('Votre message').fill('Bonjour, le secrétariat du comité suit votre demande (recette E2E).');
       await page.getByRole('button', { name: 'Envoyer' }).click();
       await expect(page.getByTestId('messages')).toContainText('le secrétariat du comité suit votre demande');
     });
@@ -186,8 +186,8 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
 
     await clearSession(page);
     await page.goto('/exchange/login');
-    await page.locator('#email').fill(portal.email);
-    await page.locator('#password').fill(portal.password);
+    await page.getByLabel('Email').fill(portal.email);
+    await page.getByRole('textbox', { name: 'Mot de passe' }).fill(portal.password);
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).toHaveURL(/\/exchange\/tracking/);
     await page.getByRole('row', { name: new RegExp(state.title) }).click();
@@ -221,11 +221,11 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
       await page.getByRole('button', { name: 'Nouveau contrat' }).click();
       const dialog = page.getByRole('dialog', { name: 'Nouveau contrat financier' });
       await expect(dialog).toBeVisible();
-      await dialog.getByPlaceholder("UUID de l'étude").fill(study.id);
+      await ph(dialog, "UUID de l'étude").fill(study.id);
       await choose(page, dropdown(dialog, 0), 'Convention');
-      await fillCalendar(dialog.locator('p-calendar'), frDate());
-      await fillNumber(dialog.locator('p-inputNumber'), String(AMOUNT));
-      await dialog.getByPlaceholder('Ex : 30 jours fin de mois').fill('30 jours fin de mois');
+      await fillCalendar(dialog.locator('gds-date-picker'), frDate());
+      await fillNumber(dialog.locator('gds-input-number'), String(AMOUNT));
+      await ph(dialog, 'Ex : 30 jours fin de mois').fill('30 jours fin de mois');
       await dialog.getByRole('button', { name: 'Créer le contrat' }).click();
       await expect(dialog).toBeHidden();
       const contract = (await api().contracts('CTC_COORDINATOR')).find(c => c.studyId === study.id);
@@ -244,11 +244,11 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
       await dialog.locator('label', { hasText: 'TVA (%)' }).locator('xpath=following-sibling::input').fill('21');
       // La première échéance est préremplie avec le montant du contrat après l'ouverture : attendre cette valeur avant de la remplacer.
       await expect(dialog.locator('input[type="number"][step="0.01"]').first()).toHaveValue(String(AMOUNT));
-      await dialog.getByPlaceholder('Libellé').first().fill('Acompte E2E');
+      await ph(dialog, 'Libellé').first().fill('Acompte E2E');
       await dialog.locator('input[type="date"]').first().fill(isoDate(-1));
       await dialog.locator('input[type="number"][step="0.01"]').first().fill('5000');
       await dialog.getByRole('button', { name: 'Ajouter une échéance' }).click();
-      await dialog.getByPlaceholder('Libellé').nth(1).fill('Solde E2E');
+      await ph(dialog, 'Libellé').nth(1).fill('Solde E2E');
       await dialog.locator('input[type="date"]').nth(1).fill(isoDate(30));
       await dialog.locator('input[type="number"][step="0.01"]').nth(1).fill('3000');
       await expect(dialog.getByText('Somme conforme')).toBeVisible();
