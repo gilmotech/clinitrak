@@ -5,7 +5,7 @@ import { createStudyViaUi, portalAccount, submitNewStudyRequestViaUi } from '../
 import { requireEnvironment } from '../support/health';
 import { waitForMail } from '../support/mailhog';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { choose, clearSession, dropdown, fillCalendar, fillNumber, frDate, loginAs, openAs, rowAcrossPages, ph, fillManualInvoice } from '../support/ui';
+import { choose, clearSession, fillBillingPlan, dropdown, fillCalendar, fillNumber, frDate, loginAs, openAs, rowAcrossPages, ph, fillManualInvoice } from '../support/ui';
 
 /**
  * Scénario H — Coordination : CTC_COORDINATOR prend en charge une demande du portail, l'attribue à CE_SECRETARY (accès restreint,
@@ -240,17 +240,12 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
       await row.getByRole('button', { name: 'Plan' }).click();
       const dialog = page.getByRole('dialog', { name: 'Plan de facturation' });
       await expect(dialog).toBeVisible();
-      await dialog.locator('label', { hasText: 'Client à facturer' }).locator('xpath=following-sibling::input').fill(customer);
-      await dialog.locator('label', { hasText: 'TVA (%)' }).locator('xpath=following-sibling::input').fill('21');
       // La première échéance est préremplie avec le montant du contrat après l'ouverture : attendre cette valeur avant de la remplacer.
-      await expect(dialog.locator('input[type="number"][step="0.01"]').first()).toHaveValue(String(AMOUNT));
-      await ph(dialog, 'Libellé').first().fill('Acompte E2E');
-      await dialog.locator('input[type="date"]').first().fill(isoDate(-1));
-      await dialog.locator('input[type="number"][step="0.01"]').first().fill('5000');
-      await dialog.getByRole('button', { name: 'Ajouter une échéance' }).click();
-      await ph(dialog, 'Libellé').nth(1).fill('Solde E2E');
-      await dialog.locator('input[type="date"]').nth(1).fill(isoDate(30));
-      await dialog.locator('input[type="number"][step="0.01"]').nth(1).fill('3000');
+      await expect(dialog.getByLabel('Montant de l’échéance 1')).toHaveValue(new RegExp(String(AMOUNT).replace(/(\d)(\d{3})$/, '$1.?$2')));
+      await fillBillingPlan(dialog, customer, '21', [
+        { label: 'Acompte E2E', dueDate: isoDate(-1), amount: '5000' },
+        { label: 'Solde E2E', dueDate: isoDate(30), amount: '3000' },
+      ]);
       await expect(dialog.getByText('Somme conforme')).toBeVisible();
       await dialog.getByRole('button', { name: 'Enregistrer le plan' }).click();
       await expect(dialog).toBeHidden();

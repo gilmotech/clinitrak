@@ -3,7 +3,7 @@ import { api, isoDate } from '../support/api';
 import { flowStudy } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { choose, dropdown, fillCalendar, fillNumber, frDate, idFromUrl, loginAs, openAs, rowAcrossPages, ph } from '../support/ui';
+import { choose, dropdown, fillBillingPlan, fillCalendar, fillNumber, frDate, idFromUrl, loginAs, openAs, rowAcrossPages, ph } from '../support/ui';
 
 /**
  * Scénario C2 — Dossier promoteur et contrat financier (étape 6 de docs/RECETTE-FLUX.md), rôle CTC_MANAGER :
@@ -22,8 +22,8 @@ test.describe('C2 — Dossier promoteur et contrat financier', () => {
     await test.step('CTC → Études promoteur → Nouvelle : étude et budget', async () => {
       await openAs(page, 'CTC_MANAGER', '/ctc/sponsor-studies/new');
       await expect(page.getByRole('heading', { name: 'Nouvelle étude promoteur' })).toBeVisible();
-      await page.locator('#ss-study').fill(study.id);
-      await page.locator('#ss-budget').fill('25000');
+      await page.getByLabel(/Étude \(identifiant\)/).fill(study.id);
+      await fillNumber(page.locator('gds-input-number').filter({ hasText: 'Budget total' }), '25000');
       await page.getByRole('button', { name: 'Créer' }).click();
     });
 
@@ -76,15 +76,10 @@ test.describe('C2 — Dossier promoteur et contrat financier', () => {
     await expect(dialog).toBeVisible();
 
     await test.step('Client, TVA et deux échéances dont la somme égale le montant du contrat', async () => {
-      await dialog.locator('label', { hasText: 'Client à facturer' }).locator('xpath=following-sibling::input').fill(customer);
-      await dialog.locator('label', { hasText: 'TVA (%)' }).locator('xpath=following-sibling::input').fill('21');
-      await ph(dialog, 'Libellé').first().fill('Acompte E2E');
-      await dialog.locator('input[type="date"]').first().fill(isoDate(-1));
-      await dialog.locator('input[type="number"][step="0.01"]').first().fill('6000');
-      await dialog.getByRole('button', { name: 'Ajouter une échéance' }).click();
-      await ph(dialog, 'Libellé').nth(1).fill('Solde E2E');
-      await dialog.locator('input[type="date"]').nth(1).fill(isoDate(30));
-      await dialog.locator('input[type="number"][step="0.01"]').nth(1).fill('4000');
+      await fillBillingPlan(dialog, customer, '21', [
+        { label: 'Acompte E2E', dueDate: isoDate(-1), amount: '6000' },
+        { label: 'Solde E2E', dueDate: isoDate(30), amount: '4000' },
+      ]);
       await expect(dialog.getByText('Somme conforme')).toBeVisible();
     });
 
@@ -117,9 +112,9 @@ test.describe('C2 — Dossier promoteur et contrat financier', () => {
 
     await test.step('L\'avenant exige un motif', async () => {
       const dialog = page.getByRole('dialog', { name: 'Plan de facturation' });
-      await expect(dialog.getByText("Motif de l'avenant *")).toBeVisible();
+      await expect(dialog.getByText(/Motif de l.avenant/)).toBeVisible();
       await expect(dialog.getByRole('button', { name: /Enregistrer l.avenant/ })).toBeDisabled();
-      await dialog.getByRole('button', { name: 'Fermer' }).click();
+      await dialog.getByRole('button', { name: 'Fermer' }).first().click();
     });
   });
 });

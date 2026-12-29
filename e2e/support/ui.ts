@@ -135,3 +135,25 @@ export async function fillManualInvoice(page: Page, customer: string, descriptio
   await fillNumber(page.locator('gds-input-number').filter({ hasText: 'Prix unit. HT' }).first(), '100');
   await fillNumber(page.locator('gds-input-number').filter({ hasText: 'TVA %' }).first(), '21');
 }
+
+/** Une échéance du plan de facturation (dialogue « Plan de facturation »). */
+export interface PlanRow { label: string; dueDate: string; amount: string }
+
+/**
+ * Renseigne le dialogue « Plan de facturation » : client, TVA puis les échéances (la première existe déjà, les suivantes
+ * sont ajoutées par « Ajouter une échéance »). Les dates sont saisies au format ISO dans le champ date natif.
+ */
+export async function fillBillingPlan(dialog: Locator, customer: string, vat: string, rows: PlanRow[]): Promise<void> {
+  await dialog.getByLabel(/Client à facturer/).fill(customer);
+  await fillNumber(dialog.locator('gds-input-number').filter({ hasText: 'TVA (%)' }), vat);
+  for (const [i, row] of rows.entries()) {
+    if (i > 0) {
+      await dialog.getByRole('button', { name: 'Ajouter une échéance' }).click();
+    }
+    await dialog.getByLabel(`Libellé de l’échéance ${i + 1}`).fill(row.label);
+    await dialog.getByLabel(`Date de l’échéance ${i + 1}`).fill(row.dueDate);
+    const amount = dialog.getByLabel(`Montant de l’échéance ${i + 1}`);
+    await amount.fill(row.amount);
+    await amount.press('Tab');
+  }
+}
