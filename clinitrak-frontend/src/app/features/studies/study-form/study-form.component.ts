@@ -454,7 +454,7 @@ export class StudyFormComponent implements OnInit {
   private prefillFromRequest(requestId: string): void {
     this.exchangeRequests.get(requestId).subscribe({
       next: r => this.studyForm.patchValue({ title: r.title, description: r.description ?? '' }),
-      error: () => this.toasts.info('Préremplissage impossible : saisissez les informations.'),
+      error: () => this.toasts.warning('Préremplissage impossible : saisissez les informations.'),
     });
   }
 

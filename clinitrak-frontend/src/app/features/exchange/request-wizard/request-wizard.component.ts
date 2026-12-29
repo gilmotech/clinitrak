@@ -192,9 +192,16 @@ const STUDY_PHASE_OPTIONS = [
               (submitted)="onFilesSelected($event)"
             />
 
+            <div class="mt-4" data-testid="documents-not-sent">
+              <gt-alert variant="warning" heading="Pièces non transmises pour le moment">
+                L'envoi des documents n'est pas encore disponible : ils ne seront pas joints à votre demande.
+                Indiquez dans votre demande les pièces disponibles, vous pourrez les transmettre ensuite par la messagerie ou à votre interlocuteur.
+              </gt-alert>
+            </div>
+
             @if (selectedFiles().length > 0) {
               <div class="mt-4 flex flex-col gap-2">
-                <p class="m-0 text-sm font-medium text-ink" role="status">Documents retenus pour la demande :</p>
+                <p class="m-0 text-sm font-medium text-ink" role="status">Fichiers sélectionnés (non transmis) :</p>
                 @for (file of selectedFiles(); track file.name) {
                   <div class="flex items-center justify-between rounded-control bg-muted px-4 py-2">
                     <div class="flex items-center gap-2">
@@ -280,6 +287,9 @@ const STUDY_PHASE_OPTIONS = [
                       <li class="text-ink">{{ file.name }} ({{ formatFileSize(file.size) }})</li>
                     }
                   </ul>
+                  <p class="m-0 mt-2 text-xs text-accent-amber" data-testid="documents-not-sent-recap">
+                    Ces fichiers ne seront pas transmis avec la demande : l'envoi n'est pas encore disponible.
+                  </p>
                 }
               </div>
 
