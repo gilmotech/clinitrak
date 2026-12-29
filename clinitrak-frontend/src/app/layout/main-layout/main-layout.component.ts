@@ -5,8 +5,9 @@ import { GdsIcon, GdsIconName, GdsNavGroup, GdsNavItem, GdsSelect } from '@gilmo
 import { GtAppShell, GtNavSection, GtUser } from '@gilmotech/design-system/app';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 import { NotificationPanelComponent } from '../../shared/components/notification-panel/notification-panel.component';
-import { currentUser, hasAnyRole } from '../../core/store/auth.store';
-import { SystemRole } from '../../core/models/user.model';
+import { currentUser, hasAnyRole, hasModule } from '../../core/store/auth.store';
+import { ModuleCode, SystemRole } from '../../core/models/user.model';
+import { EXCHANGE_STAFF_ROLES } from '../../features/exchange-requests/exchange-requests.permissions';
 import { AuthService } from '../../core/services/auth.service';
 import { TenantLinksService } from '../../core/services/tenant-links.service';
 
@@ -17,6 +18,8 @@ interface NavEntry {
   route: string;
   /** Rôles autorisés — absent ou vide = tous les utilisateurs connectés. */
   roles?: SystemRole[];
+  /** Module vendable requis : absent = toujours proposé (claim JWT {@code modules}). */
+  module?: ModuleCode;
 }
 
 /**
@@ -96,18 +99,22 @@ export class MainLayoutComponent {
       roles: [SystemRole.PHARMACIST, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
     { label: 'Facturation', icon: 'credit-card', route: '/billing',
       roles: [SystemRole.CTC_COFI, SystemRole.CTC_PM, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN, SystemRole.PHARMACIST, SystemRole.CE_SECRETARY, SystemRole.CE_COORDINATOR] },
+    { label: 'Demandes d\'échange', icon: 'inbox', route: '/exchange-requests',
+      roles: EXCHANGE_STAFF_ROLES, module: ModuleCode.EXCHANGE },
     { label: 'Échanges externes', icon: 'external-link', route: '/exchange',
-      roles: [SystemRole.EXTERNAL, SystemRole.INVESTIGATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
+      roles: [SystemRole.EXTERNAL, SystemRole.INVESTIGATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN], module: ModuleCode.EXCHANGE },
     { label: 'Documents', icon: 'file-text', route: '/documents' },
     { label: 'Administration', icon: 'settings', route: '/admin',
       roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
+    { label: 'Entités d\'échange', icon: 'building', route: '/admin/exchange-destinations',
+      roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN], module: ModuleCode.EXCHANGE },
     { label: 'Liens externes', icon: 'link', route: '/admin/links',
       roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
   ];
 
   /** Entrées filtrées selon les rôles de l'utilisateur courant. */
   protected readonly visibleNavItems = computed(() =>
-    this.allNavItems.filter(item => !item.roles?.length || hasAnyRole(...item.roles)()));
+    this.allNavItems.filter(item => (!item.roles?.length || hasAnyRole(...item.roles)()) && (!item.module || hasModule(item.module))));
 
   /** Navigation au format du shell (une seule section, sans titre). */
   protected readonly navigation = computed<GtNavSection[]>(() => [{

@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
-import { SystemRole } from './core/models/user.model';
+import { moduleGuard } from './core/guards/module.guard';
+import { ModuleCode, SystemRole } from './core/models/user.model';
+import { EXCHANGE_STAFF_ROLES } from './features/exchange-requests/exchange-requests.permissions';
 
 /**
  * Configuration des routes principales de CliniTrak.
@@ -98,6 +100,15 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/documents/documents.routes').then(m => m.DOCUMENTS_ROUTES),
         title: 'CliniTrak — Documents',
+      },
+
+      {
+        path: 'exchange-requests',
+        loadChildren: () =>
+          import('./features/exchange-requests/exchange-requests.routes').then(m => m.EXCHANGE_REQUESTS_ROUTES),
+        canActivate: [moduleGuard, roleGuard],
+        data: { module: ModuleCode.EXCHANGE, roles: EXCHANGE_STAFF_ROLES },
+        title: 'CliniTrak — Demandes d\'échange',
       },
 
       {
