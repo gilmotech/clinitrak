@@ -130,6 +130,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - Karma (Chrome headless, `karma.conf.js`, `tsconfig.spec.json`) : store d'authentification, `roleGuard`, badge de statut d'étude.
 - Playwright : 102 parcours/écrans en thème clair et sombre (shell, connexion, dashboard, administration, documents, études, éthique, CTC, pharmacie, échanges), API mockée. Lancer : `npm run e2e` (démarre `ng serve` sur le port 4300).
 
+#### Report de l'espace échanges sur la refonte (lot B, base Angular 22 / design system 0.8.0)
+
+- Personnel : `/exchange-requests` (liste `gds-table` avec colonnes Entité, Propriétaire, Avis, filtre par entité, « Mes demandes », recherche) et `/exchange-requests/:id` (messagerie, « Prendre en charge », « Attribuer à… » et « Transmettre au CE » dans une `gds-modal` avec liste filtrable `GET /users/assignable`, « Transmise par », avis du comité, « Créer l'étude » avec préremplissage `?fromRequest=` et liaison automatique, « Lier à une étude existante », champs configurables). Les boutons suivent uniquement `canProcess` / `canOpine` / `canAssign`.
+- Portail externe : assistant en `gds-stepper`, « Entité à contacter » (`GET /exchange/destinations`, `destination` et `targetModule` cohérents), types de demande en `gds-option-tiles variant="text"`, documents en `gds-file-drop queue`, suivi en `gds-timeline` (entité, « Votre interlocuteur », « Le comité d'éthique a rendu son avis » sans verdict ni texte), champs configurables du portail, page `/exchange/verify` (vérification de l'e-mail et renvoi).
+- Administration : `/admin/exchange-destinations` (liste, création, modification, activation ; CTC non désactivable).
+- Habilitations par module : `ModuleCode`, `hasModule`, `moduleGuard`, entrées de menu filtrées sur la claim `modules` pour l'échange.
+- Champs configurables : socle `core/custom-fields`, `dynamic-fields` et `custom-values-panel` réécrits en `gds-*`.
+- Correctif : le prénom et le nom ne se perdent plus au rechargement de la page (le jeton ne les porte pas : identité mémorisée à la connexion, relue seulement si elle correspond au jeton).
+- Karma : 142 tests (specs de l'ancienne branche portés et adaptés aux composants `gds-*` et aux fenêtres en surcouche).
+
 ### Added
 - feat(auth): catalogue de modules vendables à deux niveaux (`CTC` = Clinical Trial Center, qui absorbe STUDY, avec sous-modules `CTC_PATIENTS/MONITORING/QUALITY/FINANCE/STATISTICS/TRIALDESK` ; `ETHICS`, `PHARMACY`, `EXCHANGE`, `DOCUMENT`, `BILLING`) et droits par tenant — migration `V3__modules.sql` (`modules` avec `parent_code`, `tenant_modules`, saintluc = tout activé ; un sous-module exige son parent effectif), `ModuleEntitlementService`, API `/api/v1/modules`, `/api/v1/modules/me`, `/api/v1/tenants/{id}/modules[/{code}]` (PUT réservé SUPER_ADMIN), claim JWT `modules` recalculée au login et au refresh. Voir `docs/api/modules.md`
 - test(auth): 24 tests (service, contrôleur MockMvc, JwtService, refresh)
