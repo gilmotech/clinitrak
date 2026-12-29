@@ -48,6 +48,21 @@ export enum SystemRole {
   EXTERNAL       = 'ROLE_EXTERNAL',
 }
 
+/**
+ * Codes des modules vendables (catalogue d'auth-service, claim JWT `modules`).
+ * Un sous-module n'est effectif que si son parent l'est (déjà calculé côté serveur).
+ */
+export enum ModuleCode {
+  CTC      = 'CTC',
+  ETHICS   = 'ETHICS',
+  PHARMACY = 'PHARMACY',
+  EXCHANGE = 'EXCHANGE',
+  DOCUMENT = 'DOCUMENT',
+  BILLING  = 'BILLING',
+  /** Option payante : création et modification des champs configurables. */
+  CUSTOM_FIELDS = 'CUSTOM_FIELDS',
+}
+
 /** Libellés français des rôles système. */
 export const SYSTEM_ROLE_LABEL: Record<SystemRole, string> = {
   [SystemRole.SUPER_ADMIN]:     'Super administrateur',
