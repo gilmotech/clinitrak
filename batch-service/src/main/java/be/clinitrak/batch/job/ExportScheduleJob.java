@@ -81,6 +81,8 @@ public class ExportScheduleJob {
                     request.put("type", "BILLING_EXPORT_FAILED");
                     request.put("subject", "[CliniTrak] Envoi d'export comptable en échec");
                     request.put("templateName", "billing-export-failed");
+            // Chemin interne ouvert au clic sur la notification dans l'application
+            request.put("targetUrl", "/billing");
                     request.put("templateVars", vars);
                     notificationClient.sendNotification(bearer, request);
                 } catch (Exception ex) {

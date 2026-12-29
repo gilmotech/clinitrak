@@ -47,7 +47,7 @@ class NotificationRulesTest {
     }
 
     private SendNotificationRequest req(String template, UUID tenantId, NotificationType type) {
-        return new SendNotificationRequest("a@h.test", UUID.randomUUID(), type, "Sujet", template, Map.of(), tenantId);
+        return new SendNotificationRequest("a@h.test", UUID.randomUUID(), type, "Sujet", template, Map.of(), tenantId, null);
     }
 
     @Test
@@ -96,5 +96,29 @@ class NotificationRulesTest {
         UUID u = UUID.randomUUID();
         service.markAllAsRead(u);
         verify(repo).markAllRead(eq(u), any());
+    }
+
+    @Test
+    @DisplayName("targetUrl : conservé et exposé dans la réponse ; nul quand non fourni")
+    void targetUrlIsStoredAndExposed() {
+        SendNotificationRequest with = new SendNotificationRequest("a@h.test", UUID.randomUUID(), NotificationType.STOCK_ALERT, "Sujet",
+            null, Map.of(), null, "/pharmacy");
+        assertThat(service.send(with, tenant.toString(), false).targetUrl()).isEqualTo("/pharmacy");
+        assertThat(service.send(req(null, null, NotificationType.STOCK_ALERT), tenant.toString(), false).targetUrl()).isNull();
+    }
+
+    @Test
+    @DisplayName("targetUrl : chemin interne seulement, jamais d'URL absolue, de // ni de javascript:")
+    void targetUrlValidation() {
+        var validator = jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator();
+        for (String ok : new String[]{null, "/", "/studies", "/studies/abc?tab=1", "/exchange-requests"}) {
+            assertThat(validator.validate(new SendNotificationRequest("a@h.test", UUID.randomUUID(), NotificationType.STOCK_ALERT, "S",
+                null, null, null, ok))).as(String.valueOf(ok)).isEmpty();
+        }
+        for (String bad : new String[]{"https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "studies", "/a b", "/a\nb",
+            "/" + "a".repeat(300)}) {
+            assertThat(validator.validate(new SendNotificationRequest("a@h.test", UUID.randomUUID(), NotificationType.STOCK_ALERT, "S",
+                null, null, null, bad))).as(bad).isNotEmpty();
+        }
     }
 }

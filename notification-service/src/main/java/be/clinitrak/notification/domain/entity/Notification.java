@@ -83,6 +83,12 @@ public class Notification extends BaseEntity {
     private LocalDateTime emailSentAt;
 
     /**
+     * Chemin interne de l'application ouvert au clic sur la notification (commence par {@code /}, jamais une URL absolue) ; nul si aucun.
+     */
+    @Column(name = "target_url", length = 300)
+    private String targetUrl;
+
+    /**
      * Nom du template Thymeleaf utilisé pour l'email (sans extension).
      */
     @Column(name = "template_name")

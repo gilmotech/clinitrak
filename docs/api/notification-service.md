@@ -33,6 +33,10 @@ Préfixe `/api/v1/notifications` ; socle toujours accessible (non soumis à un m
 - Adresses e-mail retirées des journaux ; rôle insuffisant → 403 (avant : 500) ; « tout marquer lu » en une requête ;
   registre SSE thread-safe.
 
+## Chemin ouvert au clic (`targetUrl`)
+
+`NotificationResponse.targetUrl` : chemin interne de l'application (commence par `/`, jamais une URL absolue ni `//` ni `\`), ou absent. Il est fourni à la création par `SendNotificationRequest.targetUrl` (facultatif, 300 caractères au plus, validé). Les jobs de batch-service renseignent `/studies` (rapport annuel), `/billing` (brouillons de factures, export comptable) et `/pharmacy` (alertes de stock).
+
 ## Limites connues
 
 - L'e-mail bloque la requête d'envoi pendant les reprises (jusqu'à ~6 s) : un envoi massif devrait passer par une file.

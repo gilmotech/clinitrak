@@ -145,6 +145,8 @@ public class BillingDueJob {
                     request.put("type", "BILLING_DRAFTS_CREATED");
                     request.put("subject", "[CliniTrak] " + drafts.size() + " brouillon(s) de facture à relire");
                     request.put("templateName", "billing-drafts-created");
+            // Chemin interne ouvert au clic sur la notification dans l'application
+            request.put("targetUrl", "/billing");
                     request.put("templateVars", vars);
                     notificationClient.sendNotification(bearer, request);
                     delivered = true;

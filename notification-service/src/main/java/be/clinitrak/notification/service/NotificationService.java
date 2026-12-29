@@ -83,6 +83,7 @@ public class NotificationService {
                 .subject(request.subject())
                 .message(request.subject()) // Message court = sujet par défaut
                 .templateName(templateName)
+                .targetUrl(request.targetUrl())
                 .build());
 
         boolean sent = false;
@@ -172,6 +173,7 @@ public class NotificationService {
                 notification.getMessage(),
                 notification.isRead(),
                 notification.getReadAt(),
-                notification.getCreatedAt());
+                notification.getCreatedAt(),
+                notification.getTargetUrl());
     }
 }

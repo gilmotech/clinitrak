@@ -137,6 +137,8 @@ public class NightlyReminderJob {
         request.put("type", "ANNUAL_REPORT_DUE");
         request.put("subject", days < 0 ? "[CliniTrak] Rapport annuel en retard" : "[CliniTrak] Rappel : rapport annuel à recevoir");
         request.put("templateName", "annual-report-due");
+            // Chemin interne ouvert au clic sur la notification dans l'application
+            request.put("targetUrl", "/studies");
         request.put("templateVars", vars);
         return request;
     }

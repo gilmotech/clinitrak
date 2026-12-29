@@ -208,6 +208,15 @@ Content-Type: application/json
 - Scripts : `scripts/create-admin.sh` utilise `CLINITRAK_ADMIN_TOKEN` (jeton d'un SUPER_ADMIN) sinon indique les
   variables d'amorçage ; `scripts/demo-data.sh` se connecte avec `DEMO_ADMIN_EMAIL` / `DEMO_ADMIN_PASSWORD`.
 
+## Liens externes du tenant (`/api/v1/tenant/links`)
+
+| Méthode | Rôles | Corps / réponse |
+|---|---|---|
+| GET | tout utilisateur authentifié | `{"dataCollectUrl": "https://..."}` ; la clé est absente si aucun lien (jamais d'autre réglage du tenant) |
+| PUT | ADMIN_TENANT, SUPER_ADMIN | `{"dataCollectUrl": "https://..." \| null \| ""}` ; vide ou nul supprime le lien ; 400 si l'adresse est refusée |
+
+Validation : `https`, ou `http` vers `localhost`, `127.0.0.1`, `[::1]` ou `*.localhost` (développement) ; 500 caractères au plus ; ni identifiants dans l'adresse, ni espace ou caractère de contrôle ; `javascript:`, `data:`, `ftp:` et adresses relatives refusés. Stockage : clé `dataCollectUrl` du jsonb `Tenant.settings`.
+
 ## Libellés d'écran personnalisés (`/api/v1/tenants/me/labels`)
 
 | Méthode | Rôle | Description |

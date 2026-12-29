@@ -72,6 +72,7 @@ class ExportScheduleJobTest {
         verify(notif).sendNotification(eq("Bearer " + withBilling), captor.capture());
         assertThat(captor.getValue().get("type")).isEqualTo("BILLING_EXPORT_FAILED");
         assertThat(captor.getValue().get("templateName")).isEqualTo("billing-export-failed");
+        assertThat(captor.getValue().get("targetUrl")).isEqualTo("/billing");
         assertThat(String.valueOf(captor.getValue().get("templateVars"))).contains("SAP → ERP : Le serveur distant a répondu 401");
     }
 

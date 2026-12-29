@@ -121,6 +121,8 @@ public class WeeklyReportJob {
             request.put("type", "STOCK_ALERT");
             request.put("subject", String.format("[CliniTrak] Rapport hebdomadaire : %d alerte(s) de stock", alerts.size()));
             request.put("templateName", "stock-alert");
+            // Chemin interne ouvert au clic sur la notification dans l'application
+            request.put("targetUrl", "/pharmacy");
             request.put("templateVars", Map.of("alertCount", alerts.size(), "alerts", alerts));
             notificationClient.sendNotification(bearer, request);
         }

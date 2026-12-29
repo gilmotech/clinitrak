@@ -100,6 +100,7 @@ class BillingDueJobTest {
         Map<?, ?> sent = captor.getAllValues().get(0);
         org.assertj.core.api.Assertions.assertThat(sent.get("type")).isEqualTo("BILLING_DRAFTS_CREATED");
         org.assertj.core.api.Assertions.assertThat(sent.get("templateName")).isEqualTo("billing-drafts-created");
+        org.assertj.core.api.Assertions.assertThat(sent.get("targetUrl")).isEqualTo("/billing");
         org.assertj.core.api.Assertions.assertThat(((Map<?, ?>) sent.get("templateVars")).get("lines").toString()).contains("Promoteur SA — 1210.00 EUR TTC");
     }
 
