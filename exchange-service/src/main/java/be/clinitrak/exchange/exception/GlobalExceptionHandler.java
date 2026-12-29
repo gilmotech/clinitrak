@@ -81,6 +81,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * Jeton illisible, expiré ou signé avec une autre clé (ex. jeton interne présenté sur le portail externe) : 401, jamais 500.
+     * Ni le jeton ni le message de la bibliothèque ne sont journalisés ou renvoyés.
+     *
+     * @param ex      erreur jjwt
+     * @param request requête web courante
+     * @return 401 Unauthorized avec ProblemDetail
+     */
+    @ExceptionHandler(io.jsonwebtoken.JwtException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidJwt(io.jsonwebtoken.JwtException ex, WebRequest request) {
+        log.debug("Jeton refusé : {}", ex.getClass().getSimpleName());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Jeton invalide ou expiré");
+        problem.setType(PROBLEM_BASE_URI.resolve("unauthenticated"));
+        problem.setTitle("Non authentifié");
+        problem.setProperty("timestamp", Instant.now());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
+    }
+
+    /**
      * Gère les erreurs d'authentification Spring Security.
      *
      * @param ex      exception Spring Security
