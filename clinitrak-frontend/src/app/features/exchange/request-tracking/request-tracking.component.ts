@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { GdsBadge, GdsButton, GdsCard, GdsIcon, GdsIconName } from '@gilmotech/design-system';
+import { GdsBadge, GdsButton, GdsCard, GdsIcon, GdsIconName, GdsTimeline, GdsTimelineItem } from '@gilmotech/design-system';
 import { GtPageHeader, GtSpinner } from '@gilmotech/design-system/app';
 import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { ExchangeService } from '../../../core/services/exchange.service';
@@ -11,15 +11,7 @@ import {
   ExchangeRequest,
   ExchangeStatus,
 } from '../../../core/models/exchange.model';
-
-/** Entrée pour la chronologie du statut d'une demande. */
-interface StatusTimelineEntry {
-  status: string;
-  date: string | undefined;
-  icon: GdsIconName;
-  /** Classes Tailwind (jetons du thème) de la pastille. */
-  markerClass: string;
-}
+import { RequestCustomFieldsComponent } from '../request-custom-fields/request-custom-fields.component';
 
 /**
  * Composant de suivi des demandes Exchange.
@@ -28,13 +20,14 @@ interface StatusTimelineEntry {
  * En sélectionnant une demande, l'utilisateur peut voir la chronologie de statuts
  * et accéder à la messagerie associée.
  *
- * <p>Pas d'équivalent de p-timeline dans le design system : liste ordonnée Tailwind.
+ * <p>Chronologie par {@code gds-timeline}.
  */
 @Component({
   selector: 'app-request-tracking',
   standalone: true,
   imports: [
-    SlicePipe, RouterLink, GdsBadge, GdsButton, GdsCard, GdsIcon, GtPageHeader, GtSpinner, GdsTable, GdsTableCell,
+    SlicePipe, RouterLink, GdsBadge, GdsButton, GdsCard, GdsIcon, GdsTimeline, GtPageHeader, GtSpinner, GdsTable, GdsTableCell,
+    RequestCustomFieldsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -63,6 +56,11 @@ interface StatusTimelineEntry {
                 <div class="flex flex-col items-center gap-2 py-8 text-ink-faint">
                   <gt-spinner />
                   <p class="m-0">Chargement des demandes...</p>
+                </div>
+              } @else if (loadError()) {
+                <div class="py-8 text-center" data-testid="tracking-error">
+                  <p class="m-0 mb-3 text-accent-red">{{ loadError() }}</p>
+                  <a routerLink="/exchange/login" class="no-underline"><gds-button variant="secondary">Se connecter</gds-button></a>
                 </div>
               } @else if (requests().length === 0) {
                 <div class="py-12 text-center">
@@ -98,6 +96,9 @@ interface StatusTimelineEntry {
                   <ng-template gdsCell="title" let-req="row">
                     <span class="block max-w-xs truncate font-medium text-ink">{{ req.title }}</span>
                   </ng-template>
+                  <ng-template gdsCell="destination" let-req="row">
+                    <span class="text-ink-soft">{{ req.destinationLabel || req.targetModuleLabel }}</span>
+                  </ng-template>
                   <ng-template gdsCell="statusLabel" let-req="row">
                     <gds-badge [variant]="getStatusSeverity(req.status)" dot>{{ req.statusLabel }}</gds-badge>
                   </ng-template>
@@ -131,8 +132,8 @@ interface StatusTimelineEntry {
                 <!-- Infos -->
                 <div class="mb-4 flex flex-col gap-2 text-sm">
                   <div class="flex justify-between">
-                    <span class="text-ink-faint">Module :</span>
-                    <span class="font-medium text-ink">{{ sel.targetModuleLabel }}</span>
+                    <span class="text-ink-faint">Entité :</span>
+                    <span class="font-medium text-ink" data-testid="destination">{{ sel.destinationLabel || sel.targetModuleLabel }}</span>
                   </div>
                   <div class="flex justify-between">
                     <span class="text-ink-faint">Type :</span>
@@ -144,29 +145,24 @@ interface StatusTimelineEntry {
                   </div>
                 </div>
 
+                @if (sel.assignedToName) {
+                  <p class="m-0 mb-4 text-sm text-ink" data-testid="contact">
+                    Votre interlocuteur : <span class="font-medium">{{ sel.assignedToName }}</span>
+                    — <a [routerLink]="['/exchange/messages', sel.id]" class="text-brand-700 underline">lui écrire</a>
+                  </p>
+                }
+
+                @if (sel.committeeOpinionReceived) {
+                  <p class="m-0 mb-4 flex items-center gap-2 text-sm text-accent-green" data-testid="opinion-received">
+                    <gds-icon name="check" [size]="16" aria-hidden="true" /> Le comité d'éthique a rendu son avis
+                  </p>
+                }
+
+                <app-request-custom-fields [requestId]="sel.id" [status]="sel.status" />
+
                 <!-- Chronologie des statuts -->
                 <p class="m-0 mb-3 text-xs font-semibold uppercase text-ink-faint">Historique</p>
-                <ol class="m-0 mb-4 list-none p-0">
-                  @for (entry of buildTimeline(sel); track entry.status; let last = $last) {
-                    <li class="relative flex gap-3 pb-4 text-xs">
-                      @if (!last) {
-                        <span class="absolute bottom-0 left-3 top-6 -ml-px w-px bg-border" aria-hidden="true"></span>
-                      }
-                      <span
-                        class="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full"
-                        [class]="entry.markerClass"
-                      >
-                        <gds-icon [name]="entry.icon" [size]="14" aria-hidden="true" />
-                      </span>
-                      <div>
-                        <p class="m-0 font-medium text-ink">{{ entry.status }}</p>
-                        @if (entry.date) {
-                          <p class="m-0 text-ink-faint">{{ entry.date | slice:0:10 }}</p>
-                        }
-                      </div>
-                    </li>
-                  }
-                </ol>
+                <gds-timeline class="mb-4 block" ariaLabel="Historique de la demande" [items]="buildTimeline(sel)" />
 
                 <!-- Lien messagerie -->
                 <a [routerLink]="['/exchange/messages', sel.id]" class="block no-underline">
@@ -204,7 +200,7 @@ export class RequestTrackingComponent implements OnInit {
   /** Colonnes du tableau des demandes. */
   protected readonly columns: GdsTableColumn[] = [
     { field: 'title', header: 'Titre' },
-    { field: 'targetModuleLabel', header: 'Module' },
+    { field: 'destination', header: 'Entité' },
     { field: 'requestTypeLabel', header: 'Type' },
     { field: 'statusLabel', header: 'Statut' },
     { field: 'createdAt', header: 'Date' },
@@ -217,6 +213,9 @@ export class RequestTrackingComponent implements OnInit {
 
   /** Indique si le chargement est en cours. */
   protected readonly isLoading = signal(false);
+
+  /** Message d'erreur de chargement (session expirée ou service indisponible). */
+  protected readonly loadError = signal('');
 
   /** Variante de badge par statut. */
   protected getStatusSeverity(status: ExchangeStatus): BadgeSeverity {
@@ -240,7 +239,12 @@ export class RequestTrackingComponent implements OnInit {
           }
         }
       },
-      error: () => this.isLoading.set(false),
+      error: (err: { status?: number }) => {
+        this.isLoading.set(false);
+        this.loadError.set(err.status === 401 || err.status === 403
+          ? 'Votre session a expiré ou vous n\'êtes pas connecté. Connectez-vous pour voir vos demandes.'
+          : 'Impossible de charger vos demandes pour le moment.');
+      },
     });
   }
 
@@ -259,24 +263,24 @@ export class RequestTrackingComponent implements OnInit {
    * @param req La demande Exchange
    * @returns Entrées de la chronologie
    */
-  protected buildTimeline(req: ExchangeRequest): StatusTimelineEntry[] {
-    const neutral = 'bg-muted text-ink-soft border border-border';
-    const info = 'bg-accent-blue-soft text-accent-blue';
-    const warn = 'bg-accent-amber-soft text-accent-amber';
-    const entries: StatusTimelineEntry[] = [
-      { status: 'Créée',              date: req.createdAt,      icon: 'plus',        markerClass: neutral },
-      { status: 'Soumise',            date: req.submissionDate, icon: 'arrow-right', markerClass: info },
-      { status: 'En cours d\'examen', date: undefined,          icon: 'search',      markerClass: warn },
+  protected buildTimeline(req: ExchangeRequest): GdsTimelineItem[] {
+    const entries: (GdsTimelineItem & { shown: boolean })[] = [
+      { title: 'Créée', time: this.day(req.createdAt), icon: 'plus', tone: 'neutral', shown: true },
+      { title: 'Soumise', time: this.day(req.submissionDate), icon: 'send', tone: 'blue', shown: !!req.submissionDate || req.status !== ExchangeStatus.DRAFT },
+      { title: 'En cours d\'examen', icon: 'search', tone: 'amber', shown: req.status !== ExchangeStatus.DRAFT },
     ];
-
     if (req.status === ExchangeStatus.ACCEPTED) {
-      entries.push({ status: 'Acceptée', date: undefined, icon: 'check', markerClass: 'bg-accent-green-soft text-accent-green' });
+      entries.push({ title: 'Acceptée', icon: 'check', tone: 'green', shown: true });
     } else if (req.status === ExchangeStatus.REJECTED) {
-      entries.push({ status: 'Refusée', date: undefined, icon: 'x', markerClass: 'bg-accent-red-soft text-accent-red' });
+      entries.push({ title: 'Refusée', icon: 'x', tone: 'red', shown: true });
     } else if (req.status === ExchangeStatus.MORE_INFO) {
-      entries.push({ status: 'Informations demandées', date: undefined, icon: 'circle-help', markerClass: warn });
+      entries.push({ title: 'Informations demandées', icon: 'circle-help', tone: 'amber', shown: true });
     }
+    return entries.filter(e => e.shown).map(({ shown, ...item }) => { void shown; return item; });
+  }
 
-    return entries.filter(e => e.date || req.status !== ExchangeStatus.DRAFT);
+  /** @param iso date ISO @returns la partie jour (aaaa-mm-jj) ou undefined */
+  private day(iso: string | undefined): string | undefined {
+    return iso ? iso.slice(0, 10) : undefined;
   }
 }
