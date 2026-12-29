@@ -13,6 +13,15 @@ export enum NotificationType {
   USER_INVITATION    = 'USER_INVITATION',
   SYSTEM             = 'SYSTEM',
   EXPIRY_WARNING     = 'EXPIRY_WARNING',
+  // Types émis par notification-service (enum serveur)
+  SUBMISSION_RECEIVED    = 'SUBMISSION_RECEIVED',
+  USER_INVITED           = 'USER_INVITED',
+  TASK_ASSIGNED          = 'TASK_ASSIGNED',
+  ANNUAL_REPORT_DUE      = 'ANNUAL_REPORT_DUE',
+  SYSTEM_ALERT           = 'SYSTEM_ALERT',
+  BILLING_DRAFTS_CREATED = 'BILLING_DRAFTS_CREATED',
+  BILLING_EXPORT_FAILED  = 'BILLING_EXPORT_FAILED',
+  STUDY_STATUS_CHANGE    = 'STUDY_STATUS_CHANGE',
 }
 
 /** Représentation d'une notification utilisateur. */
@@ -24,9 +33,19 @@ export interface Notification {
   read: boolean;
   createdAt: string;
   /** Lien optionnel vers la ressource concernée. */
-  targetUrl?: string;
+  targetUrl?: string | null;
   /** Identifiant de la ressource liée (étude, dossier CE, etc.). */
   referenceId?: string;
+}
+
+/**
+ * Cible navigable d'une notification : un chemin interne commençant par {@code /} (et pas {@code //}).
+ *
+ * @param url {@code targetUrl} de la notification
+ * @returns le chemin à ouvrir par le routeur, ou null si la cible est absente ou externe
+ */
+export function navigableTarget(url: string | null | undefined): string | null {
+  return url && url.startsWith('/') && !url.startsWith('//') ? url : null;
 }
 
 /** Page paginée générique retournée par le backend Spring. */

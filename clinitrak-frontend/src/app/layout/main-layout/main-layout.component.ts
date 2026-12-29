@@ -1,11 +1,8 @@
 import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import {
-  GdsIcon, GdsMenuItem, GdsNavGroup, GdsNavItem, GdsSelect, GdsShell, GdsSidebar,
-  GdsThemeToggle, GdsToastHost, GdsTopbar, GdsUserMenu, GdsIconName,
-} from '@gilmotech/design-system';
-import { GT_TEXTS } from '@gilmotech/design-system/app';
+import { GdsIcon, GdsIconName, GdsSelect } from '@gilmotech/design-system';
+import { GtAppShell, GtNavSection, GtUser } from '@gilmotech/design-system/app';
 import { OfflineBannerComponent } from '../../shared/components/offline-banner/offline-banner.component';
 import { NotificationPanelComponent } from '../../shared/components/notification-panel/notification-panel.component';
 import { currentUser, hasAnyRole } from '../../core/store/auth.store';
@@ -24,71 +21,45 @@ interface NavEntry {
 /**
  * Layout principal de CliniTrak, bâti sur le shell du design system Gilmotech.
  *
- * <p>Structure : barre supérieure (tenant switcher SUPER_ADMIN, notifications, thème clair/sombre,
- * menu du compte), sidebar filtrée par rôles, contenu routé et hôte de toasts.
+ * <p>Structure : {@code gt-app-shell} (barre bleue, menu bleu foncé plein hauteur, tiroir mobile) avec le tenant switcher
+ * SUPER_ADMIN, la cloche de notifications, la navigation filtrée par rôles, le contenu routé et l'hôte de toasts.
  * */
 @Component({
   selector: 'app-main-layout',
   standalone: true,
   imports: [
     RouterOutlet, FormsModule,
-    GdsShell, GdsTopbar, GdsSidebar, GdsNavGroup, GdsNavItem, GdsUserMenu, GdsMenuItem,
-    GdsThemeToggle, GdsToastHost, GdsSelect, GdsIcon,
+    GtAppShell, GdsSelect, GdsIcon,
     OfflineBannerComponent, NotificationPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-offline-banner />
 
-    <gds-shell>
-      <gds-topbar gdsTopbar appName="CliniTrak" [menuLabel]="texts.openMenu">
-        <gds-icon gdsLogo name="activity" [size]="28" class="text-white" aria-hidden="true" />
+    <gt-app-shell
+      appName="CliniTrak" [navigation]="navigation()" [user]="shellUser()" (logout)="onLogout()"
+    >
+      <gds-icon gtTopbarLogo name="activity" [size]="28" class="text-white" aria-hidden="true" />
 
-        <div gdsActions class="flex items-center gap-2">
-          @if (isSuperAdmin()) {
-            <gds-select
-              class="hidden w-44 md:block"
-              appearance="on-brand" size="sm"
-              ariaLabel="Changer de tenant" placeholder="Changer de tenant"
-              [options]="tenants" optionLabel="label" optionValue="value"
-              [ngModel]="selectedTenant" (ngModelChange)="onTenantChange($event)"
-            />
-          }
-          <app-notification-panel />
-          <gds-theme-toggle appearance="on-brand" [darkLabel]="texts.darkMode" [lightLabel]="texts.lightMode" />
-          @if (currentUser(); as u) {
-            <gds-user-menu
-              appearance="on-brand" [name]="u.displayName" [email]="firstRole()"
-              [initials]="initials()" [menuLabel]="texts.accountMenu"
-            >
-              <gds-menu-item icon="log-out" [label]="texts.signOut" tone="danger" (select)="onLogout()" />
-            </gds-user-menu>
-          }
-        </div>
-      </gds-topbar>
+      @if (isSuperAdmin()) {
+        <gds-select
+          gtTopbarLead class="hidden w-44 md:block"
+          appearance="on-brand" size="sm"
+          ariaLabel="Changer de tenant" placeholder="Changer de tenant"
+          [options]="tenants" optionLabel="label" optionValue="value"
+          [ngModel]="selectedTenant" (ngModelChange)="onTenantChange($event)"
+        />
+      }
 
-      <gds-sidebar
-        gdsSidebar [navLabel]="texts.navigation" [collapseLabel]="texts.collapseMenu"
-        [expandLabel]="texts.expandMenu" [closeLabel]="texts.closeMenu"
-      >
-        <gds-nav-group>
-          @for (item of visibleNavItems(); track item.route) {
-            <gds-nav-item [icon]="item.icon" [label]="item.label" [link]="item.route" [exact]="item.route === '/dashboard'" />
-          }
-        </gds-nav-group>
-      </gds-sidebar>
+      <app-notification-panel gtTopbarActions />
 
       <div class="p-4 md:p-6">
         <router-outlet />
       </div>
-    </gds-shell>
-
-    <gds-toast-host [closeLabel]="texts.close" />
-
+    </gt-app-shell>
   `,
 })
 export class MainLayoutComponent {
-  protected readonly texts = inject(GT_TEXTS);
   private readonly authService = inject(AuthService);
 
   protected readonly currentUser = currentUser;
@@ -119,7 +90,6 @@ export class MainLayoutComponent {
     { label: 'Échanges externes', icon: 'external-link', route: '/exchange',
       roles: [SystemRole.EXTERNAL, SystemRole.INVESTIGATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
     { label: 'Documents', icon: 'file-text', route: '/documents' },
-    { label: 'Notifications', icon: 'bell', route: '/notifications' },
     { label: 'Administration', icon: 'settings', route: '/admin',
       roles: [SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN] },
   ];
@@ -128,13 +98,16 @@ export class MainLayoutComponent {
   protected readonly visibleNavItems = computed(() =>
     this.allNavItems.filter(item => !item.roles?.length || hasAnyRole(...item.roles)()));
 
-  /** Initiales de l'utilisateur pour l'avatar. */
-  protected readonly initials = computed(() => {
-    const user = currentUser();
-    if (!user) return '?';
-    const first = user.firstName?.charAt(0) ?? '';
-    const last = user.lastName?.charAt(0) ?? '';
-    return `${first}${last}`.toUpperCase() || user.email.charAt(0).toUpperCase();
+  /** Navigation au format du shell (une seule section, sans titre). */
+  protected readonly navigation = computed<GtNavSection[]>(() => [{
+    label: '',
+    items: this.visibleNavItems().map(i => ({ label: i.label, icon: i.icon, link: i.route, exact: i.route === '/dashboard' })),
+  }]);
+
+  /** Utilisateur du menu du compte (nom + rôle principal). */
+  protected readonly shellUser = computed<GtUser | null>(() => {
+    const u = currentUser();
+    return u ? { name: u.displayName, email: this.firstRole() } : null;
   });
 
   /** Rôle principal, affiché sous le nom. */
