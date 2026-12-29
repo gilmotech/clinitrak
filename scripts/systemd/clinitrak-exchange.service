@@ -32,6 +32,7 @@ ExecStart=/home/claude-worker/tools/jdk-25/bin/java \
   -DEXCHANGE_JWT_SECRET=PLACEHOLDER_EXCHANGE_JWT_SECRET \
   -DMAIL_HOST=PLACEHOLDER_MAIL_HOST \
   -DMAIL_PORT=PLACEHOLDER_MAIL_PORT \
+  -DEXCHANGE_PORTAL_URL=https://clinitrak.gilmotech.be \
   -jar /home/claude-worker/clinitrak/jars/exchange-service.jar
 
 Restart=always
