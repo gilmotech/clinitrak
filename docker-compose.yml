@@ -343,7 +343,7 @@ services:
       AUTH_SERVICE_URL: http://clinitrak-auth:8081
       MAIL_HOST: ${MAIL_HOST:-mailhog}
       MAIL_PORT: ${MAIL_PORT:-1025}
-      EXCHANGE_PORTAL_URL: ${EXCHANGE_PORTAL_URL:-http://localhost:4200}
+      EXCHANGE_PORTAL_URL: ${EXCHANGE_PORTAL_URL:-http://localhost:${FRONTEND_PORT:-4200}}
       SERVICE_CLIENT_SECRET: ${EXCHANGE_CLIENT_SECRET:-}
       ROOT_DOMAIN: ${CLINITRAK_ROOT_DOMAIN:-localhost}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
