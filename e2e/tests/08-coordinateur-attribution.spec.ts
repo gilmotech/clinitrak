@@ -5,7 +5,7 @@ import { createStudyViaUi, portalAccount, submitNewStudyRequestViaUi } from '../
 import { requireEnvironment } from '../support/health';
 import { waitForMail } from '../support/mailhog';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { choose, clearSession, dropdown, fillCalendar, fillNumber, frDate, loginAs, openAs, rowAcrossPages, ph } from '../support/ui';
+import { choose, clearSession, dropdown, fillCalendar, fillNumber, frDate, loginAs, openAs, rowAcrossPages, ph, fillManualInvoice } from '../support/ui';
 
 /**
  * Scénario H — Coordination : CTC_COORDINATOR prend en charge une demande du portail, l'attribue à CE_SECRETARY (accès restreint,
@@ -277,11 +277,7 @@ test.describe('H — Coordination et attribution d\'une demande d\'échange', ()
     await openAs(page, 'CTC_COORDINATOR', '/billing/new');
     await expect(page.getByRole('heading', { name: 'Nouvelle facture' })).toBeVisible();
 
-    await page.locator('input[formcontrolname="customerName"]').fill(customer);
-    await page.locator('input[formcontrolname="description"]').first().fill('Prestation manuelle E2E (coordination)');
-    await fillNumber(page.locator('p-inputnumber[formcontrolname="quantity"]').first(), '2');
-    await fillNumber(page.locator('p-inputnumber[formcontrolname="unitPrice"]').first(), '100');
-    await fillNumber(page.locator('p-inputnumber[formcontrolname="vatRate"]').first(), '21');
+    await fillManualInvoice(page, customer, 'Prestation manuelle E2E (coordination)');
     await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
 
     await expect(page).toHaveURL(/\/billing\/[0-9a-f-]{36}$/);

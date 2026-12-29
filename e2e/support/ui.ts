@@ -113,7 +113,7 @@ export async function rowAcrossPages(page: Page, text: string | RegExp): Promise
     if (await row.isVisible()) {
       return row;
     }
-    const next = page.locator('.p-paginator-next');
+    const next = page.getByRole('button', { name: 'Page suivante' });
     if ((await next.count()) === 0 || (await next.first().isDisabled())) {
       break;
     }
@@ -125,4 +125,13 @@ export async function rowAcrossPages(page: Page, text: string | RegExp): Promise
 /** Champ saisissable portant ce placeholder (le composant `gds-*` hôte recopie l'attribut : on ne vise que l'`input`/`textarea`). */
 export function ph(scope: Page | Locator, placeholder: string): Locator {
   return scope.getByPlaceholder(placeholder).and(scope.locator('input, textarea'));
+}
+
+/** Saisit une facture manuelle d'une ligne (2 × 100 € à 21 %) dans `/billing/new`, sans l'enregistrer. */
+export async function fillManualInvoice(page: Page, customer: string, description: string): Promise<void> {
+  await page.getByLabel('Nom', { exact: false }).first().fill(customer);
+  await page.getByLabel(/Description/).first().fill(description);
+  await fillNumber(page.locator('gds-input-number').filter({ hasText: 'Quantité' }).first(), '2');
+  await fillNumber(page.locator('gds-input-number').filter({ hasText: 'Prix unit. HT' }).first(), '100');
+  await fillNumber(page.locator('gds-input-number').filter({ hasText: 'TVA %' }).first(), '21');
 }

@@ -6,7 +6,7 @@ import { activeContract } from '../support/flows';
 import { requireEnvironment } from '../support/health';
 import { waitForMail } from '../support/mailhog';
 import { loadState, need, saveState, uniq } from '../support/state';
-import { fillNumber, loginAs, openAs, rowAcrossPages } from '../support/ui';
+import { choose, fillNumber, loginAs, openAs, rowAcrossPages, fillManualInvoice } from '../support/ui';
 
 /**
  * Scénario C3 — Facturation (étape 7 de docs/RECETTE-FLUX.md), rôle CTC_COFI :
@@ -79,7 +79,7 @@ test.describe('C3 — Facturation', () => {
 
     await test.step('Émettre : confirmation, numéro continu attribué', async () => {
       await page.getByRole('button', { name: 'Émettre' }).click();
-      const confirm = page.locator('.p-confirm-dialog');
+      const confirm = page.getByRole('dialog', { name: 'Émettre la facture' });
       await expect(confirm).toBeVisible();
       await confirm.getByRole('button', { name: 'Émettre' }).click();
       const heading = page.getByRole('heading', { name: /^\s*Facture\s+\S+/ });
@@ -152,8 +152,8 @@ test.describe('C3 — Facturation', () => {
       await page.getByRole('button', { name: 'Note de crédit' }).click();
       const dialog = page.getByRole('dialog', { name: 'Note de crédit' });
       await expect(dialog).toBeVisible();
-      await dialog.locator('label', { hasText: 'Motif (obligatoire)' }).locator('xpath=following-sibling::input').fill('Remise commerciale E2E');
-      await dialog.locator('label', { hasText: 'Libellé de la ligne' }).locator('xpath=following-sibling::input').fill('Remise E2E');
+      await dialog.getByLabel(/Motif/).fill('Remise commerciale E2E');
+      await dialog.getByLabel(/Libellé de la ligne/).fill('Remise E2E');
       await fillNumber(dialog.locator('gds-input-number').nth(0), '500');
       await fillNumber(dialog.locator('gds-input-number').nth(1), '21');
       await dialog.getByRole('button', { name: 'Créer le brouillon' }).click();
@@ -178,7 +178,7 @@ test.describe('C3 — Facturation', () => {
 
     await test.step('Nouveau profil : nom, une colonne native et la colonne du champ personnalisé', async () => {
       await page.getByRole('button', { name: 'Nouveau profil' }).click();
-      await page.locator('label', { hasText: 'Nom *' }).locator('xpath=following-sibling::input').fill(profile);
+      await page.getByLabel(/Nom/).fill(profile);
       const available = page.locator('h4', { hasText: 'Colonnes disponibles' }).locator('xpath=following-sibling::div');
       const column = (label: string) => available.locator(':scope > div').filter({ hasText: new RegExp(`^\\s*${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) });
       await column('Numéro').getByRole('button').click();                                    // colonne native : le numéro de facture
@@ -189,9 +189,9 @@ test.describe('C3 — Facturation', () => {
 
     await test.step('Exporter la période en CSV : la colonne du champ apparaît avec la valeur saisie', async () => {
       const section = page.locator('section', { has: page.getByRole('heading', { name: 'Exporter une période' }) });
-      await section.locator('select').selectOption({ label: profile });
-      await section.locator('input[type="date"]').nth(0).fill(isoDate(-1));
-      await section.locator('input[type="date"]').nth(1).fill(isoDate(1));
+      await choose(page, section.locator('gds-select').first(), profile);
+      await section.getByLabel('Du').fill(isoDate(-1));
+      await section.getByLabel('Au', { exact: true }).fill(isoDate(1));
       const waiting = page.waitForEvent('download');
       await section.getByRole('button', { name: 'Télécharger' }).click();
       const csv = fs.readFileSync(await (await waiting).path(), 'utf8');
@@ -207,11 +207,7 @@ test.describe('C3 — Facturation', () => {
     await openAs(page, 'CTC_COFI', '/billing/new');
     await expect(page.getByRole('heading', { name: 'Nouvelle facture' })).toBeVisible();
 
-    await page.locator('input[formcontrolname="customerName"]').fill(customer);
-    await page.locator('input[formcontrolname="description"]').first().fill('Prestation manuelle E2E');
-    await fillNumber(page.locator('p-inputnumber[formcontrolname="quantity"]').first(), '2');
-    await fillNumber(page.locator('p-inputnumber[formcontrolname="unitPrice"]').first(), '100');
-    await fillNumber(page.locator('p-inputnumber[formcontrolname="vatRate"]').first(), '21');
+    await fillManualInvoice(page, customer, 'Prestation manuelle E2E');
     await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
 
     await expect(page).toHaveURL(/\/billing\/[0-9a-f-]{36}$/);
