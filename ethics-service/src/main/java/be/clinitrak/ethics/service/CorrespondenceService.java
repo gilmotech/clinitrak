@@ -1,6 +1,5 @@
 package be.clinitrak.ethics.service;
 
-import be.clinitrak.ethics.client.StudyServiceClient;
 import be.clinitrak.ethics.client.dto.StudyBasicInfo;
 import be.clinitrak.ethics.domain.entity.Correspondence;
 import be.clinitrak.ethics.domain.entity.EthicsReview;
@@ -45,14 +44,14 @@ public class CorrespondenceService {
     private final CorrespondenceRepository correspondenceRepository;
     private final CorrespondenceTemplateRepository templateRepository;
     private final EthicsReviewRepository reviewRepository;
-    private final StudyServiceClient studyServiceClient;
+    private final StudyInfoResolver studyInfoResolver;
     private final TemplateEngineService templateEngineService;
     private final EthicsMapper ethicsMapper;
 
     /**
      * Génère une correspondance CE depuis un template Thymeleaf.
      *
-     * <p>Charge les données de l'étude depuis le study-service via Feign,
+     * <p>Charge les données de l'étude via {@link StudyInfoResolver} (study-service si le module CTC est actif, saisie manuelle sinon),
      * traite le template HTML avec les variables substituées, et persiste
      * la correspondance en base. Le contenu HTML est également disponible
      * pour génération PDF ultérieure.
@@ -65,14 +64,8 @@ public class CorrespondenceService {
     public CorrespondenceResponse generateCorrespondence(CorrespondenceGenerateRequest request) {
         UUID tenantId = resolveTenantId();
 
-        // 1. Charger les données de l'étude via Feign
-        StudyBasicInfo study;
-        try {
-            study = studyServiceClient.getStudy(request.studyId());
-        } catch (Exception e) {
-            log.error("Impossible de charger l'étude {} : {}", request.studyId(), e.getMessage());
-            throw new EthicsException("Impossible d'accéder aux données de l'étude : " + e.getMessage());
-        }
+        // 1. Informations de l'étude : study-service si CTC est souscrit, saisie manuelle sinon
+        StudyBasicInfo study = studyInfoResolver.resolve(request.studyId(), request.studyInfo());
 
         // 2. Charger l'avis CE si reviewId est fourni
         EthicsReview review = null;

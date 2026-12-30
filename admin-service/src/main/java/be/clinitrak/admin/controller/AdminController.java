@@ -233,6 +233,33 @@ public class AdminController {
         return ResponseEntity.ok(auditLogService.findAll(tenantId, userId, action, from, to, pageable));
     }
 
+    /**
+     * Exporte le journal d'audit filtré en Excel (50 000 lignes au plus).
+     *
+     * @param tenantId filtre tenant
+     * @param userId   filtre utilisateur
+     * @param action   filtre action
+     * @param from     début (ISO)
+     * @param to       fin (ISO)
+     * @return fichier .xlsx
+     */
+    @GetMapping("/audit-logs/export")
+    @Operation(summary = "Exporter le journal d'audit (Excel)", description = "Mêmes filtres que la liste ; 50 000 lignes au plus")
+    public ResponseEntity<byte[]> exportAuditLogs(
+        @RequestParam(required = false) String tenantId,
+        @RequestParam(required = false) String userId,
+        @RequestParam(required = false) String action,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to
+    ) {
+        byte[] content = auditLogService.exportExcel(tenantId, userId, action, from, to);
+        return ResponseEntity.ok()
+            .header("Content-Disposition", "attachment; filename=\"audit-logs.xlsx\"")
+            .contentType(org.springframework.http.MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .body(content);
+    }
+
     // ===== Santé système =====
 
     /**

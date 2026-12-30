@@ -42,6 +42,10 @@ public class MeetingAgendaItem extends BaseEntity {
     @Column(name = "study_id")
     private UUID studyId;
 
+    /** Avis (n° CE) examiné à ce point ; null pour un point sans avis (ex: divers). */
+    @Column(name = "review_id")
+    private UUID reviewId;
+
     /** Ordre d'affichage dans l'ordre du jour. */
     @Column(name = "item_order", nullable = false)
     private int itemOrder;

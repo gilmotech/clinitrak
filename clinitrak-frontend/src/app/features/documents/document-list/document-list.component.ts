@@ -397,7 +397,7 @@ export class DocumentListComponent implements OnInit {
     if (!file) return;
 
     if (!this.uploadMetadata.documentType) {
-      this.toasts.info('Veuillez sélectionner un type de document avant de déposer le fichier');
+      this.toasts.warning('Veuillez sélectionner un type de document avant de déposer le fichier');
       return;
     }
 

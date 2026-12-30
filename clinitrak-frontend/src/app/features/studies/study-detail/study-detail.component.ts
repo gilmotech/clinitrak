@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,6 +11,7 @@ import {
 import { GtPageHeader, GtProgress, GtSpinner, GtTooltip } from '@gilmotech/design-system/app';
 import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
 import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
 import { StudyService } from '../../../core/services/study.service';
 import { hasAnyRole } from '../../../core/store/auth.store';
 import { SystemRole } from '../../../core/models/user.model';
@@ -77,6 +80,7 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
   selector: 'app-study-detail',
   standalone: true,
   imports: [
+    DynamicFieldsComponent,
     DatePipe,
     FormsModule,
     GdsBadge,
@@ -258,6 +262,13 @@ const PATIENT_STATUS_LABELS: Record<string, string> = {
                   <gds-card variant="outlined" padding="p-5" class="lg:col-span-2">
                     <h2 class="mb-4 text-lg font-semibold text-ink">Description</h2>
                     <p class="m-0 whitespace-pre-wrap text-sm text-ink-soft">{{ study()!.description }}</p>
+                  </gds-card>
+                }
+
+                <!-- Champs configurables -->
+                @if (study()!.customFields) {
+                  <gds-card variant="outlined" padding="p-5" class="lg:col-span-2" data-testid="custom-fields">
+                    <app-dynamic-fields objectType="STUDY" [values]="study()!.customFields!" [readonly]="true" />
                   </gds-card>
                 }
 
@@ -633,7 +644,7 @@ export class StudyDetailComponent implements OnInit {
 
   // ─── Permissions RBAC ───────────────────────────────────────
   protected readonly canEdit = hasAnyRole(
-    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
+    SystemRole.CTC_PM, SystemRole.CTC_CRA, SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.ADMIN_TENANT, SystemRole.SUPER_ADMIN
   );
 
   // ─── Options de dropdowns ───────────────────────────────────
@@ -696,6 +707,7 @@ export class StudyDetailComponent implements OnInit {
   ];
 
   // ─── Formulaires de saisie ──────────────────────────────────
+  private readonly dateCache = new Map<string, Date>();
   protected statusForm:     Partial<StatusUpdateRequest>  = {};
   protected contactForm:    Partial<ContactRequest>       = { isPrimary: false };
   protected submissionForm: Partial<SubmissionRequest>    = {};
@@ -710,17 +722,18 @@ export class StudyDetailComponent implements OnInit {
 
   /**
    * Charge l'étude, les contacts, les soumissions, les patients et l'historique
-   * en parallèle pour minimiser le temps de chargement.
+   * en parallèle pour minimiser le temps de chargement. Seule l'étude est indispensable : un refus (403) sur une
+   * liste annexe (patients pour un rôle sans accès, par exemple) laisse la liste vide au lieu de bloquer la fiche.
    */
   private loadAll(): void {
     this.isLoading.set(true);
 
     Promise.all([
       this.studyService.getStudy(this.studyId).toPromise(),
-      this.studyService.getContacts(this.studyId).toPromise(),
-      this.studyService.getSubmissions(this.studyId).toPromise(),
-      this.studyService.getPatients(this.studyId).toPromise(),
-      this.studyService.getStatusHistory(this.studyId).toPromise(),
+      this.studyService.getContacts(this.studyId).pipe(catchError(() => of(undefined))).toPromise(),
+      this.studyService.getSubmissions(this.studyId).pipe(catchError(() => of(undefined))).toPromise(),
+      this.studyService.getPatients(this.studyId).pipe(catchError(() => of(undefined))).toPromise(),
+      this.studyService.getStatusHistory(this.studyId).pipe(catchError(() => of(undefined))).toPromise(),
     ]).then(([study, contacts, submissionsPage, patientsPage, history]) => {
       if (study)            this.study.set(study);
       if (contacts)         this.contacts.set(contacts);
@@ -780,8 +793,14 @@ export class StudyDetailComponent implements OnInit {
    */
   protected toDate(iso: string | undefined | null): Date | null {
     if (!iso) return null;
+    // Même instance tant que la chaîne ne change pas : une nouvelle Date à chaque détection de changement
+    // relancerait writeValue sur le sélecteur de date en boucle (la fiche se figerait au choix d'une date).
+    const cached = this.dateCache.get(iso);
+    if (cached) return cached;
     const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y, (m ?? 1) - 1, d ?? 1);
+    const date = new Date(y, (m ?? 1) - 1, d ?? 1);
+    this.dateCache.set(iso, date);
+    return date;
   }
 
   /**

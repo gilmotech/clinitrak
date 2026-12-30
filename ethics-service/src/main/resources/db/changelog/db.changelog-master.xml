@@ -17,4 +17,19 @@
     <!-- V2 : Templates de correspondance initiaux -->
     <include file="V2__seed_templates.sql" relativeToChangelogFile="true"/>
 
+    <!-- V3 : Référentiel d'études local (module vendable sans CTC) -->
+    <include file="V3__study_references.sql" relativeToChangelogFile="true"/>
+
+    <!-- V4 : champs configurables -->
+    <!-- Table field_definitions livrée par la bibliothèque custom-fields -->
+    <include file="classpath:db/changelog/custom-fields/field_definitions.sql" relativeToChangelogFile="false"/>
+    <include file="V4__custom_fields.sql" relativeToChangelogFile="true"/>
+
+    <!-- V5 : unicité par tenant (numéro CE, code de modèle) -->
+    <include file="V5__tenant_scoped_uniqueness.sql" relativeToChangelogFile="true"/>
+
+    <!-- V6 : experts du comité, affectations, participants, documents, lien ordre du jour -> avis -->
+    <include file="V6__committee_experts_dossier.sql" relativeToChangelogFile="true"/>
+
+    <include file="V7__custom_fields_objects.sql" relativeToChangelogFile="true"/>
 </databaseChangeLog>

@@ -6,7 +6,10 @@ import {
 } from '@gilmotech/design-system';
 import { GtPageHeader, GtSpinner } from '@gilmotech/design-system/app';
 import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
 import { StudyService } from '../../../core/services/study.service';
+import { ExchangeRequestsService } from '../../../core/services/exchange-requests.service';
+import { exchangeReference } from '../../exchange-requests/exchange-request-list/exchange-request-list.component';
 import {
   STUDY_TYPE_OPTIONS,
   SPONSOR_TYPE_OPTIONS,
@@ -38,6 +41,7 @@ import {
   selector: 'app-study-form',
   standalone: true,
   imports: [
+    DynamicFieldsComponent,
     ReactiveFormsModule,
     GdsButton,
     GdsCard,
@@ -64,6 +68,13 @@ import {
           Retour
         </gds-button>
       </gt-page-header>
+
+      @if (fromRequestId() && !isEditMode()) {
+        <p class="m-0 rounded-card bg-accent-blue-soft p-3 text-sm text-ink" role="status" data-testid="from-request">
+          Étude créée à partir de la demande d'échange {{ fromRequestRef() }} : titre et description sont préremplis ;
+          la demande sera liée à l'étude à la création.
+        </p>
+      }
 
       @if (isLoadingStudy()) {
         <div class="flex justify-center py-16">
@@ -192,6 +203,10 @@ import {
               />
             </gds-card>
 
+            <gds-card variant="outlined" padding="p-5" data-testid="custom-fields">
+              <app-dynamic-fields objectType="STUDY" [(values)]="customFields" (validChange)="customFieldsValid.set($event)" />
+            </gds-card>
+
             <div class="flex justify-between">
               <gds-button variant="secondary" (click)="prevStep()">
                 <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
@@ -317,7 +332,7 @@ import {
                 <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
                 Précédent
               </gds-button>
-              <gds-button [loading]="isSubmitting()" [disabled]="studyForm.invalid" (click)="onSubmit()">
+              <gds-button [loading]="isSubmitting()" [disabled]="studyForm.invalid || !customFieldsValid()" (click)="onSubmit()">
                 <gds-icon gdsIconLeading [name]="isEditMode() ? 'check' : 'plus'" [size]="18" />
                 {{ isEditMode() ? 'Enregistrer les modifications' : submitLabel }}
               </gds-button>
@@ -336,6 +351,11 @@ export class StudyFormComponent implements OnInit {
   private readonly router         = inject(Router);
   private readonly fb             = inject(FormBuilder);
   private readonly toasts         = inject(GdsToastService);
+  private readonly exchangeRequests = inject(ExchangeRequestsService);
+
+  /** Demande d'échange à l'origine de la création ({@code ?fromRequest=<id>}), sinon null. */
+  protected readonly fromRequestId = signal<string | null>(null);
+  protected readonly fromRequestRef = computed(() => { const id = this.fromRequestId(); return id ? exchangeReference(id) : ''; });
 
   // ─── Options de dropdowns ───────────────────────────────────
   protected readonly studyTypeOptions   = STUDY_TYPE_OPTIONS;
@@ -354,6 +374,9 @@ export class StudyFormComponent implements OnInit {
   protected readonly isLoadingStudy = signal(false);
   /** true pendant la soumission du formulaire. */
   protected readonly isSubmitting   = signal(false);
+  /** Valeurs des champs configurables et leur validité. */
+  protected readonly customFields      = signal<Record<string, unknown>>({});
+  protected readonly customFieldsValid = signal(true);
   /** Index de l'étape active de l'étape active (0-based). */
   protected activeStepIndex         = 0;
   /** Libellés des étapes du formulaire. */
@@ -422,7 +445,46 @@ export class StudyFormComponent implements OnInit {
       this.isEditMode.set(true);
       this.studyId = id;
       this.loadStudyForEdit(id);
+    } else {
+      const from = this.route.snapshot.queryParamMap.get('fromRequest');
+      if (from) {
+        this.fromRequestId.set(from);
+        this.prefillFromRequest(from);
+      }
     }
+  }
+
+  /**
+   * Préremplit titre et description depuis la demande d'échange (le serveur ne fournit ni promoteur ni organisation :
+   * ces champs restent à saisir). Un échec n'empêche pas la saisie manuelle.
+   *
+   * @param requestId identifiant de la demande d'échange
+   */
+  private prefillFromRequest(requestId: string): void {
+    this.exchangeRequests.get(requestId).subscribe({
+      next: r => this.studyForm.patchValue({ title: r.title, description: r.description ?? '' }),
+      error: () => this.toasts.warning('Préremplissage impossible : saisissez les informations.'),
+    });
+  }
+
+  /**
+   * Après création : lie la demande d'échange d'origine puis y revient ; si la liaison échoue, l'étude reste créée et on
+   * ouvre sa fiche avec un avertissement.
+   *
+   * @param studyId identifiant de l'étude créée
+   * @returns true si la création a été traitée comme issue d'une demande
+   */
+  private linkAndReturn(studyId: string): boolean {
+    const requestId = this.fromRequestId();
+    if (!requestId) { return false; }
+    this.exchangeRequests.linkStudy(requestId, studyId).subscribe({
+      next: () => this.router.navigate(['/exchange-requests', requestId]),
+      error: () => {
+        this.toasts.error('Étude créée, mais la demande n\'a pas pu y être liée : liez-la depuis la demande.');
+        this.router.navigate(['/studies', studyId]);
+      },
+    });
+    return true;
   }
 
   /**
@@ -453,6 +515,7 @@ export class StudyFormComponent implements OnInit {
           targetEnrollment:      study.targetEnrollment ?? null,
           description:           study.description ?? '',
         });
+        this.customFields.set({ ...(study.customFields ?? {}) });
         this.isLoadingStudy.set(false);
       },
       error: (err) => {
@@ -539,6 +602,7 @@ export class StudyFormComponent implements OnInit {
       ethicsNumber:          values.ethicsNumber || undefined,
       eudractNumber:         values.eudractNumber || undefined,
       ctisNumber:            values.ctisNumber || undefined,
+      customFields:          this.customFields(),
     };
 
     this.isSubmitting.set(true);
@@ -561,7 +625,9 @@ export class StudyFormComponent implements OnInit {
         next: (study) => {
           this.toasts.success(`L'étude ${study.studyNumber} a été créée avec succès.`);
           this.isSubmitting.set(false);
-          this.router.navigate(['/studies', study.id]);
+          if (!this.linkAndReturn(study.id)) {
+            this.router.navigate(['/studies', study.id]);
+          }
         },
         error: (err) => {
           console.error('Erreur création étude', err);

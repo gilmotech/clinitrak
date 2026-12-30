@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 @EnableFeignClients(basePackages = "be.clinitrak.batch.feign")
+@org.springframework.boot.context.properties.EnableConfigurationProperties(be.clinitrak.batch.scheduler.BatchJobsProperties.class)
 public class FeignConfig {
 
     /**

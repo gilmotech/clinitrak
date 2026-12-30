@@ -42,3 +42,11 @@ Thumbs.db
 clinitrak-frontend/e2e/.results/
 clinitrak-frontend/test-results/
 clinitrak-frontend/playwright-report/
+
+
+# Déploiement par bundle : secrets locaux
+deploy/.env
+deploy/.env.bak-*
+deploy/.env.pre-upgrade-*
+deploy/backups/
+deploy/support/

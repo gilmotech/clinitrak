@@ -56,11 +56,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(StudyException.class)
     public ResponseEntity<ProblemDetail> handleStudyException(StudyException ex, WebRequest request) {
         log.warn("Erreur métier : {}", ex.getMessage());
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
         problem.setType(PROBLEM_BASE_URI.resolve("study-business-error"));
         problem.setTitle("Erreur métier");
         problem.setProperty("timestamp", Instant.now());
-        return ResponseEntity.badRequest().body(problem);
+        return ResponseEntity.status(ex.getStatus()).body(problem);
     }
 
     /**

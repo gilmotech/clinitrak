@@ -70,6 +70,8 @@ export interface DashboardCard {
   badge?: BadgeInfo;
   /** Rôles requis pour voir cette card (undefined = tous les rôles). */
   requiredRoles?: SystemRole[];
+  /** Module vendable requis (claim JWT `modules`) : absent = toujours proposée. */
+  module?: string;
 }
 
 // ─────────────────────────────────────────────────────────────

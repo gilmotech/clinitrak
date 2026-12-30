@@ -5,6 +5,12 @@ export const ALL_ROLES = [
   'ROLE_SUPER_ADMIN', 'ROLE_ADMIN_TENANT', 'ROLE_CE_SECRETARY', 'ROLE_CTC_COFI', 'ROLE_PHARMACIST',
 ];
 
+/** Modules souscrits par le tenant factice : tous (la claim `modules` filtre menu, tableau de bord et routes). */
+export const ALL_MODULES = [
+  'CTC', 'CTC_PATIENTS', 'CTC_MONITORING', 'CTC_QUALITY', 'CTC_FINANCE', 'CTC_STATISTICS', 'CTC_TRIALDESK',
+  'ETHICS', 'PHARMACY', 'EXCHANGE', 'DOCUMENT', 'BILLING', 'CUSTOM_FIELDS',
+];
+
 /** Page vide au format Spring Data. */
 export const EMPTY_PAGE = { content: [], totalElements: 0, totalPages: 0, number: 0, size: 20, first: true, last: true };
 
@@ -14,7 +20,7 @@ export type ApiMocks = Record<string, unknown>;
 function fakeJwt(roles: string[]): string {
   const payload = {
     sub: 'marie.dupont@example.test', userId: 'u-1', firstName: 'Marie', lastName: 'Dupont',
-    tenantId: 'saintluc', roles, exp: Math.floor(Date.now() / 1000) + 3600,
+    tenantId: 'saintluc', roles, modules: ALL_MODULES, exp: Math.floor(Date.now() / 1000) + 3600,
   };
   return `x.${Buffer.from(JSON.stringify(payload)).toString('base64')}.y`;
 }

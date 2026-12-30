@@ -15,10 +15,24 @@
     <description>Service de gestion documentaire (GED) avec stockage MinIO pour la plateforme CliniTrak</description>
 
     <dependencies>
+        <!-- Champs configurables (chantier 5) -->
+        <dependency>
+            <groupId>be.clinitrak</groupId>
+            <artifactId>custom-fields</artifactId>
+        </dependency>
+        <!-- Test de conformité réutilisable des champs configurables (be.clinitrak.fields.conformance) -->
+        <dependency>
+            <groupId>be.clinitrak</groupId>
+            <artifactId>custom-fields</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
         <!-- JPA / PostgreSQL -->
@@ -57,8 +71,8 @@
 
         <!-- Liquibase -->
         <dependency>
-            <groupId>org.liquibase</groupId>
-            <artifactId>liquibase-core</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-liquibase</artifactId>
         </dependency>
 
         <!-- JWT (jjwt 0.12.x) -->
@@ -118,6 +132,11 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

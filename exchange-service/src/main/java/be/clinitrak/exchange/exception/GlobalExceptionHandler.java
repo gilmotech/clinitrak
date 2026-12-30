@@ -56,11 +56,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ExchangeException.class)
     public ResponseEntity<ProblemDetail> handleExchangeException(ExchangeException ex, WebRequest request) {
         log.warn("Erreur métier Exchange : {}", ex.getMessage());
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
         problem.setType(PROBLEM_BASE_URI.resolve("exchange-business-error"));
         problem.setTitle("Erreur métier");
         problem.setProperty("timestamp", Instant.now());
-        return ResponseEntity.badRequest().body(problem);
+        return ResponseEntity.status(ex.getStatus()).body(problem);
     }
 
     /**
@@ -78,6 +78,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setTitle("Accès refusé");
         problem.setProperty("timestamp", Instant.now());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem);
+    }
+
+    /**
+     * Jeton illisible, expiré ou signé avec une autre clé (ex. jeton interne présenté sur le portail externe) : 401, jamais 500.
+     * Ni le jeton ni le message de la bibliothèque ne sont journalisés ou renvoyés.
+     *
+     * @param ex      erreur jjwt
+     * @param request requête web courante
+     * @return 401 Unauthorized avec ProblemDetail
+     */
+    @ExceptionHandler(io.jsonwebtoken.JwtException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidJwt(io.jsonwebtoken.JwtException ex, WebRequest request) {
+        log.debug("Jeton refusé : {}", ex.getClass().getSimpleName());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Jeton invalide ou expiré");
+        problem.setType(PROBLEM_BASE_URI.resolve("unauthenticated"));
+        problem.setTitle("Non authentifié");
+        problem.setProperty("timestamp", Instant.now());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
     }
 
     /**

@@ -4,6 +4,8 @@ import be.clinitrak.ctc.domain.entity.SponsorCUSLStudy;
 import be.clinitrak.ctc.domain.repository.SponsorCUSLStudyRepository;
 import be.clinitrak.ctc.dto.SponsorStudyCreateRequest;
 import be.clinitrak.ctc.dto.SponsorStudyResponse;
+import be.clinitrak.ctc.dto.SponsorStudyUpdateRequest;
+import be.clinitrak.fields.CustomFields;
 import be.clinitrak.ctc.exception.CtcException;
 import be.clinitrak.ctc.mapper.CtcMapper;
 import be.clinitrak.ctc.tenant.TenantContext;
@@ -13,7 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -31,6 +35,15 @@ public class SponsorStudyService {
 
     private final SponsorCUSLStudyRepository repository;
     private final CtcMapper mapper;
+    private final CustomFields customFields;
+
+    /** Type d'objet des champs configurables du dossier CTC d'une étude. */
+    public static final String OBJECT_TYPE = "CTC_STUDY";
+
+    /** Convertit l'entité en réponse en ne gardant que les champs configurables lisibles par l'appelant. */
+    private SponsorStudyResponse toResponse(SponsorCUSLStudy entity) {
+        return mapper.toResponse(entity).withCustomFields(customFields.read(OBJECT_TYPE, entity.getCustomFields()));
+    }
 
     /**
      * Retourne toutes les études sponsor actives du tenant courant.
@@ -41,7 +54,7 @@ public class SponsorStudyService {
     public List<SponsorStudyResponse> getAll(String tenantId) {
         return repository.findByTenantIdAndDeletedFalse(tenantId)
             .stream()
-            .map(mapper::toResponse)
+            .map(this::toResponse)
             .collect(Collectors.toList());
     }
 
@@ -63,10 +76,37 @@ public class SponsorStudyService {
         entity.setBudgetTotal(request.budgetTotal());
         entity.setBudgetSpent(BigDecimal.ZERO);
         entity.setTenantId(tenantId);
+        entity.setCustomFields(new HashMap<>(customFields.write(OBJECT_TYPE, null, request.customFields())));
 
         SponsorCUSLStudy saved = repository.save(entity);
         log.info("Étude sponsor créée : {} pour studyId {} (tenant: {})",
             saved.getId(), saved.getStudyId(), tenantId);
-        return mapper.toResponse(saved);
+        return toResponse(saved);
+    }
+
+    /**
+     * Met à jour une étude sponsor du tenant courant.
+     *
+     * <p>Les champs configurables ne sont modifiés que si la requête en fournit ; sinon les valeurs stockées sont conservées.
+     *
+     * @param id       identifiant de l'entrée sponsor
+     * @param request  DTO de mise à jour
+     * @param tenantId identifiant du tenant courant
+     * @return réponse mise à jour
+     * @throws CtcException si l'entrée n'existe pas dans ce tenant
+     */
+    @Transactional
+    public SponsorStudyResponse update(UUID id, SponsorStudyUpdateRequest request, String tenantId) {
+        SponsorCUSLStudy entity = repository.findByIdAndTenantIdAndDeletedFalse(id, tenantId)
+            .orElseThrow(() -> new CtcException("Étude sponsor introuvable", org.springframework.http.HttpStatus.NOT_FOUND));
+        entity.setProjectManagerId(request.projectManagerId());
+        entity.setBudgetTotal(request.budgetTotal());
+        if (request.customFields() != null) {
+            entity.setCustomFields(new HashMap<>(
+                customFields.write(OBJECT_TYPE, entity.getCustomFields(), request.customFields())));
+        }
+        SponsorCUSLStudy saved = repository.save(entity);
+        log.info("Étude sponsor mise à jour : {} (tenant: {})", saved.getId(), tenantId);
+        return toResponse(saved);
     }
 }

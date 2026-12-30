@@ -14,4 +14,24 @@
     <!-- V1 : Schéma initial complet du exchange-service -->
     <include file="V1__init_exchange.sql" relativeToChangelogFile="true"/>
 
+    <!-- V2 : champs configurables (table des définitions + colonne JSONB sur les demandes) -->
+    <!-- Table field_definitions livrée par la bibliothèque custom-fields -->
+    <include file="classpath:db/changelog/custom-fields/field_definitions.sql" relativeToChangelogFile="false"/>
+    <include file="V2__custom_fields.sql" relativeToChangelogFile="true"/>
+
+    <!-- V3 : expiration du jeton de vérification d'e-mail des comptes externes -->
+    <include file="V3__email_verification_expiry.sql" relativeToChangelogFile="true"/>
+
+    <!-- V4 : propriétaire interne d'une demande (assigned_to, assigned_to_name) -->
+    <include file="V4__assignee.sql" relativeToChangelogFile="true"/>
+
+    <!-- V5 : avis officiels du CE sur une demande, et auteur de l'attribution -->
+    <include file="V5__opinions.sql" relativeToChangelogFile="true"/>
+
+    <!-- V6 : destination de la demande (CTC par défaut, comité d'éthique) -->
+    <include file="V6__destination.sql" relativeToChangelogFile="true"/>
+
+    <!-- V7 : destinations configurables par tenant -->
+    <include file="V7__destinations.sql" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

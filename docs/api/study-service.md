@@ -176,6 +176,7 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 | 17 | PATCH | `/studies/{id}/patients/{patientId}/status` | Changer statut patient |
 | 18 | DELETE | `/studies/{id}/patients/{patientId}` | Retirer un patient |
 | 19 | GET | `/studies/statistics` | Statistiques globales |
+| 20 | GET | `/studies/export` | Export Excel (.xlsx) des études |
 
 ---
 
@@ -201,9 +202,15 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 | startDateFrom | date | Format ISO 8601 (YYYY-MM-DD) |
 | startDateTo | date | Format ISO 8601 |
 | isSponsorCusl | boolean | Études promoteur CUSL uniquement |
+| customKey | string | Clé d'un champ configurable (actif, non système, lisible par l'appelant) ; va avec `customValue` |
+| customValue | string | Valeur exacte (comparaison textuelle : `true`, `12.5`, `2026-03-01`) du champ `customKey` |
 | page | int | Numéro de page (défaut: 0) |
 | size | int | Taille de page (défaut: 20, max: 100) |
 | sort | string | Ex: `title,asc` ou `createdAt,desc` |
+
+**Filtre par champ configurable** : `customKey` et `customValue` s'ajoutent aux autres critères (ET). Un seul des deux = 400 ;
+clé inconnue, inactive, système ou illisible (rôle, champ `sensitive`) = 404 ; plus de 5000 études correspondantes = 400 (ajouter un critère).
+Les ids sont résolus par `CustomValuesService.search`, puis la requête est restreinte par `id IN (...)` : la pagination et le tri restent ceux de la liste.
 
 **Response 200** :
 ```json
@@ -243,7 +250,7 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 
 **Description** : Créer une nouvelle étude clinique
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Request Body** :
 ```json
@@ -322,7 +329,7 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 
 **Description** : Modifier une étude existante (remplacement complet)
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Path Parameters** :
 | Param | Type | Description |
@@ -359,7 +366,7 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 **Description** : Changer le statut d'une étude. Les transitions autorisées sont :
 `DRAFT → SUBMITTED`, `SUBMITTED → APPROVED | WITHDRAWN`, `APPROVED → ONGOING | WITHDRAWN`, `ONGOING → SUSPENDED | CLOSED`, `SUSPENDED → ONGOING | CLOSED`
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CE_COORDINATOR`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CE_COORDINATOR`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Path Parameters** :
 | Param | Type | Description |
@@ -452,7 +459,7 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 
 **Description** : Ajouter un contact à une étude
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Request Body** :
 ```json
@@ -489,7 +496,7 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 
 **Description** : Supprimer un contact d'une étude
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Response 204** : No Content
 
@@ -526,7 +533,7 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 
 **Description** : Créer une nouvelle soumission pour une étude
 
-**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CE_COORDINATOR`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`
+**Accès** : `ROLE_SUPER_ADMIN`, `ROLE_ADMIN_TENANT`, `ROLE_CE_COORDINATOR`, `ROLE_CTC_CRA`, `ROLE_CTC_PM`, `ROLE_CTC_MANAGER`
 
 **Request Body** :
 ```json
@@ -646,6 +653,28 @@ Toutes les erreurs suivent le standard Problem Details (RFC 7807) :
 
 ---
 
+### 20. GET /api/v1/studies/export
+
+**Description** : Export Excel (.xlsx, une feuille « Études ») des études qui correspondent aux critères de la liste.
+
+**Accès** : mêmes droits que `GET /api/v1/studies` (tout utilisateur authentifié, tenant courant).
+
+**Query Parameters** : mêmes critères que la liste (y compris `customKey` / `customValue`) ; `page`, `size` et `sort` sont ignorés (tri par numéro d'étude).
+
+**Colonnes** : N° étude, N° CE, EudraCT, CTIS, Titre, Acronyme, Type d'étude, Statut, Type de promoteur, Promoteur, Promoteur CUSL, Investigateur principal,
+Domaine thérapeutique, Phase, Date de début, Date de fin, Date d'approbation, Inclusions cibles, Inclusions actuelles ; puis **une colonne par champ configurable
+actif, non système et lisible par l'appelant** (ordre `displayOrder`, en-tête = libellé). Valeur absente = cellule vide ; listes jointes par `; ` ; un texte
+commençant par `=`, `+`, `-`, `@`, tabulation ou retour chariot est préfixé d'une apostrophe (neutralisation des formules). Un champ `sensitive` n'est exporté
+que pour les rôles qui peuvent le lire. Valeurs lues par un appel groupé `valuesFor` par tranche de 5000 études.
+
+**Response 200** : `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `Content-Disposition: attachment; filename="etudes-AAAA-MM-JJ.xlsx"`.
+
+**Limite** : 10 000 lignes ; au-delà, 400 (ProblemDetail) avec le nombre de correspondances. Journalisation : nombre de lignes et de colonnes uniquement, jamais de valeur.
+
+**Codes d'erreur** : 400, 401, 404 (champ personnalisé inconnu ou illisible)
+
+---
+
 ### 19. GET /api/v1/studies/statistics
 
 **Description** : Statistiques globales sur les études du tenant (utilisé par le dashboard)
@@ -709,3 +738,31 @@ Exemple : `ST-2026-00001`
 - `NNNNN` : séquence sur 5 chiffres, unique par tenant et par année
 - Généré automatiquement si non fourni à la création
 - Unique par tenant (contrainte DB)
+
+---
+
+## Règles (audit)
+
+- **Statuts d'une étude** (`PATCH /{id}/status`, `POST /{id}/statuses`) : n'importe quel statut pouvait être posé.
+  Règles par défaut, **à valider par le métier** : `DRAFT` → `SUBMITTED` ou `WITHDRAWN` ; `SUBMITTED` → `APPROVED`,
+  `DRAFT` (retour pour corrections) ou `WITHDRAWN` ; `APPROVED` → `ONGOING` ou `WITHDRAWN` ; `ONGOING` → `SUSPENDED`
+  ou `CLOSED` ; `SUSPENDED` → `ONGOING` ou `CLOSED` ; `CLOSED` et `WITHDRAWN` sont finaux. Autre transition → **409**.
+- **Droits** : changement de statut, contacts et soumissions (écriture) étaient ouverts à tout utilisateur
+  authentifié, y compris `ROLE_EXTERNAL` ; ils sont réservés à `CTC_PM`, `CTC_CRA`, `CTC_MANAGER`, `ADMIN_TENANT`, `SUPER_ADMIN`.
+  Les patients (lecture et écriture) s'y ajoutent `INVESTIGATOR`. La lecture des études reste ouverte (les autres
+  services la consomment).
+- **Patients** : nouveau `PATCH /{id}/patients/{patientId}/status` (`SCREENED` → `ENROLLED` ou `SCREEN_FAILED` ;
+  `ENROLLED` → `ONGOING` ou `WITHDRAWN` ; `ONGOING` → `COMPLETED` ou `WITHDRAWN` ; finaux : `COMPLETED`, `WITHDRAWN`,
+  `SCREEN_FAILED`, 409 sinon) — jusqu'ici un patient ne pouvait plus être modifié du tout. Dates d'inclusion/de sortie
+  posées automatiquement. Plus d'ajout de patient dans une étude `CLOSED` ou `WITHDRAWN` (409).
+- **Inclusion** (`currentEnrollment`) : comptait tous les patients, y compris pré-sélectionnés et en échec de
+  sélection ; elle compte maintenant les patients inclus (`ENROLLED`, `ONGOING`, `COMPLETED`, `WITHDRAWN`).
+- **Numéro éthique** : l'unicité n'était vérifiée qu'à la création ; elle l'est aussi à la modification (409).
+- **Historique des statuts** (`GET /{id}/statuses`) renvoyait l'entité JPA avec l'étude liée (chargement paresseux,
+  risque d'erreur ou de fuite) ; l'étude est exclue, `studyId` est exposé.
+
+### Limites connues
+
+- Pas de modification (hors statut) ni de suppression de patient ; pas de contrôle de l'effectif cible (`targetEnrollment`).
+- Pas de lien automatique entre le statut de l'étude et l'avis éthique (règle à définir, voir la feuille de route).
+- Numérotation `ST-AAAA-NNNNN` par comptage : deux créations simultanées peuvent entrer en concurrence (boucle de rattrapage, pas de séquence).

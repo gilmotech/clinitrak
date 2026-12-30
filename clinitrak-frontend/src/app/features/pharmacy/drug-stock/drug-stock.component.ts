@@ -10,6 +10,7 @@ import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system
 import { PharmacyService } from '../../../core/services/pharmacy.service';
 import {
   DrugStock,
+  STOCK_STATUS_LABEL,
   STOCK_STATUS_OPTIONS,
   STOCK_STATUS_SEVERITY,
   StockStatus,
@@ -136,7 +137,7 @@ import {
             </span>
           </ng-template>
           <ng-template gdsCell="statusLabel" let-row="row">
-            <gds-badge [variant]="getStatusVariant(row)" dot>{{ row.statusLabel }}</gds-badge>
+            <gds-badge [variant]="getStatusVariant(row)" dot>{{ statusLabel(row) }}</gds-badge>
           </ng-template>
           <ng-template gdsCell="actions" let-row="row">
             <gds-button
@@ -289,7 +290,17 @@ export class DrugStockComponent implements OnInit {
   }
 
   /**
-   * Retourne la variante de badge pour le statut d'un stock.
+   * Libellé français du statut d'un stock.
+   *
+   * @param stock unité de stock
+   * @returns libellé du statut
+   */
+  protected statusLabel(stock: DrugStock): string {
+    return STOCK_STATUS_LABEL[stock.status] ?? stock.statusLabel;
+  }
+
+  /**
+   * Variante de badge selon le statut du stock.
    *
    * @param stock unité de stock
    * @returns variante du badge

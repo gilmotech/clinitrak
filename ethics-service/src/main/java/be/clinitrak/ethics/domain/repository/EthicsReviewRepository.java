@@ -43,6 +43,23 @@ public interface EthicsReviewRepository extends JpaRepository<EthicsReview, UUID
     Page<EthicsReview> findByTenantIdAndDeletedFalseOrderBySubmissionDateDesc(UUID tenantId, Pageable pageable);
 
     /**
+     * Compte les avis non supprimés d'un tenant (plafond d'export).
+     *
+     * @param tenantId identifiant du tenant
+     * @return nombre d'avis
+     */
+    long countByTenantIdAndDeletedFalse(UUID tenantId);
+
+    /**
+     * Retourne tous les avis non supprimés d'un tenant, dans l'ordre demandé (export).
+     *
+     * @param tenantId identifiant du tenant
+     * @param sort     tri
+     * @return avis du tenant
+     */
+    List<EthicsReview> findByTenantIdAndDeletedFalse(UUID tenantId, org.springframework.data.domain.Sort sort);
+
+    /**
      * Retourne un avis par son identifiant et tenant (avec vérification soft-delete).
      *
      * @param id       identifiant de l'avis

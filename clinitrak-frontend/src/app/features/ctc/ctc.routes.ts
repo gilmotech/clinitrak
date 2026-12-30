@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { moduleGuard } from '../../core/guards/module.guard';
+import { ModuleCode } from '../../core/models/user.model';
 
 /**
  * Routes du module CTC (Clinical Trial Center), chargées en lazy loading.
@@ -15,24 +17,32 @@ export const CTC_ROUTES: Routes = [
   },
   {
     path: 'desk-requests',
+    canActivate: [moduleGuard],
+    data: { module: ModuleCode.CTC_TRIALDESK },
     loadComponent: () =>
       import('./desk-request-list/desk-request-list.component').then(m => m.DeskRequestListComponent),
     title: 'CliniTrak — Demandes guichet',
   },
   {
     path: 'monitoring',
+    canActivate: [moduleGuard],
+    data: { module: ModuleCode.CTC_MONITORING },
     loadComponent: () =>
       import('./monitoring-plan/monitoring-plan.component').then(m => m.MonitoringPlanComponent),
     title: 'CliniTrak — Plan de monitoring',
   },
   {
     path: 'financials',
+    canActivate: [moduleGuard],
+    data: { module: ModuleCode.CTC_FINANCE },
     loadComponent: () =>
       import('./financial-dashboard/financial-dashboard.component').then(m => m.FinancialDashboardComponent),
     title: 'CliniTrak — Contrats financiers',
   },
   {
     path: 'quality',
+    canActivate: [moduleGuard],
+    data: { module: ModuleCode.CTC_QUALITY },
     loadComponent: () =>
       import('./quality-tracker/quality-tracker.component').then(m => m.QualityTrackerComponent),
     title: 'CliniTrak — Qualité',
@@ -44,7 +54,21 @@ export const CTC_ROUTES: Routes = [
     title: 'CliniTrak — Études promoteur',
   },
   {
+    path: 'sponsor-studies/new',
+    loadComponent: () =>
+      import('./sponsor-study-form/sponsor-study-form.component').then(m => m.SponsorStudyFormComponent),
+    title: 'CliniTrak — Nouvelle étude promoteur',
+  },
+  {
+    path: 'sponsor-studies/:id',
+    loadComponent: () =>
+      import('./sponsor-study-form/sponsor-study-form.component').then(m => m.SponsorStudyFormComponent),
+    title: 'CliniTrak — Dossier CTC',
+  },
+  {
     path: 'statistics',
+    canActivate: [moduleGuard],
+    data: { module: ModuleCode.CTC_STATISTICS },
     loadComponent: () =>
       import('./statistics-request-form/statistics-request-form.component').then(m => m.StatisticsRequestFormComponent),
     title: 'CliniTrak — Statistiques',

@@ -44,6 +44,18 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
     boolean existsByPatientCodeAndStudyId(String patientCode, UUID studyId);
 
     /**
+     * Compte les patients d'une étude ayant l'un des statuts donnés.
+     *
+     * @param studyId  étude
+     * @param tenantId tenant
+     * @param statuses statuts retenus
+     * @return nombre de patients
+     */
+    long countByStudyIdAndTenantIdAndStatusIn(UUID studyId, UUID tenantId,
+                                              java.util.Collection<be.clinitrak.study.domain.enums.PatientStatus> statuses);
+
+
+    /**
      * Recherche un patient par son ID, l'étude et le tenant.
      *
      * @param id       identifiant du patient

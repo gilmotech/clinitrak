@@ -9,6 +9,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.UUID;
 
 /**
@@ -32,7 +33,23 @@ public class ClinicalStudySpecification {
      * @return Specification combinée prête à être utilisée avec le repository
      */
     public static Specification<ClinicalStudy> buildFrom(StudySearchCriteria criteria, UUID tenantId) {
+        return buildFrom(criteria, tenantId, null);
+    }
+
+    /**
+     * Comme {@link #buildFrom(StudySearchCriteria, UUID)}, restreinte en plus à des identifiants (résultat du filtre par champ
+     * configurable).
+     *
+     * @param criteria    critères de recherche (tous optionnels)
+     * @param tenantId    identifiant du tenant courant (obligatoire)
+     * @param customIds   identifiants retenus par le filtre {@code customKey}/{@code customValue}, ou {@code null} si aucun
+     *                    filtre ; une collection vide ne retient aucune étude
+     * @return Specification combinée prête à être utilisée avec le repository
+     */
+    public static Specification<ClinicalStudy> buildFrom(StudySearchCriteria criteria, UUID tenantId,
+                                                         Collection<UUID> customIds) {
         return Specification.where(hasTenant(tenantId))
+            .and(idIn(customIds))
             .and(notDeleted())
             .and(hasEthicsNumber(criteria.ethicsNumber()))
             .and(hasEudractNumber(criteria.eudractNumber()))
@@ -46,6 +63,22 @@ public class ClinicalStudySpecification {
             .and(startDateFrom(criteria.startDateFrom()))
             .and(startDateTo(criteria.startDateTo()))
             .and(isSponsorCusl(criteria.isSponsorCusl()));
+    }
+
+    /**
+     * Restreint aux identifiants donnés ({@code null} = aucune restriction, vide = aucun résultat).
+     *
+     * @param ids identifiants ou null
+     * @return Specification de restriction
+     */
+    private static Specification<ClinicalStudy> idIn(Collection<UUID> ids) {
+        if (ids == null) {
+            return Specification.unrestricted();
+        }
+        if (ids.isEmpty()) {
+            return (root, query, cb) -> cb.disjunction();
+        }
+        return (root, query, cb) -> root.get("id").in(ids);
     }
 
     /**
@@ -75,7 +108,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> hasEthicsNumber(String ethicsNumber) {
         if (!StringUtils.hasText(ethicsNumber)) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.equal(root.get("ethicsNumber"), ethicsNumber.trim());
     }
@@ -88,7 +121,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> hasEudractNumber(String eudractNumber) {
         if (!StringUtils.hasText(eudractNumber)) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.equal(root.get("eudractNumber"), eudractNumber.trim());
     }
@@ -101,7 +134,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> hasCtisNumber(String ctisNumber) {
         if (!StringUtils.hasText(ctisNumber)) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.equal(root.get("ctisNumber"), ctisNumber.trim());
     }
@@ -114,7 +147,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> hasAcronymLike(String acronym) {
         if (!StringUtils.hasText(acronym)) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.like(
             cb.lower(root.get("acronym")),
@@ -130,7 +163,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> hasTitleLike(String titleKeyword) {
         if (!StringUtils.hasText(titleKeyword)) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.like(
             cb.lower(root.get("title")),
@@ -146,7 +179,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> hasSponsorType(SponsorType sponsorType) {
         if (sponsorType == null) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.equal(root.get("sponsorType"), sponsorType);
     }
@@ -159,7 +192,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> hasStatus(StudyStatus status) {
         if (status == null) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.equal(root.get("currentStatus"), status);
     }
@@ -172,7 +205,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> hasTherapeuticArea(String therapeuticArea) {
         if (!StringUtils.hasText(therapeuticArea)) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.equal(root.get("therapeuticArea"), therapeuticArea.trim());
     }
@@ -185,7 +218,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> hasPhase(StudyPhase phase) {
         if (phase == null) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.equal(root.get("phase"), phase);
     }
@@ -198,7 +231,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> startDateFrom(LocalDate from) {
         if (from == null) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("startDate"), from);
     }
@@ -211,7 +244,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> startDateTo(LocalDate to) {
         if (to == null) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.lessThanOrEqualTo(root.get("startDate"), to);
     }
@@ -224,7 +257,7 @@ public class ClinicalStudySpecification {
      */
     private static Specification<ClinicalStudy> isSponsorCusl(Boolean cusl) {
         if (cusl == null) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, cb) -> cb.equal(root.get("isSponsorCusl"), cusl);
     }

@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -96,20 +97,27 @@ public class AuthController {
     }
 
     /**
-     * Enregistre un nouvel utilisateur dans le tenant courant.
+     * Enregistre un nouvel utilisateur dans le tenant courant (SUPER_ADMIN ou ADMIN_TENANT uniquement).
+     *
+     * <p>Un ADMIN_TENANT est limité à son tenant et ne peut pas accorder {@code ROLE_SUPER_ADMIN}.
      *
      * @param request données d'inscription
+     * @param auth    administrateur authentifié
      * @return 201 Created avec les informations de l'utilisateur créé
      */
-    @Operation(summary = "Enregistrement", description = "Crée un nouveau compte utilisateur dans le tenant courant")
+    @Operation(summary = "Enregistrement (administrateur)",
+        description = "Crée un compte utilisateur dans le tenant courant ; SUPER_ADMIN ou ADMIN_TENANT (son tenant, sans ROLE_SUPER_ADMIN)")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Compte créé"),
         @ApiResponse(responseCode = "409", description = "Email déjà utilisé dans ce tenant"),
+        @ApiResponse(responseCode = "403", description = "Non authentifié ou droits insuffisants"),
         @ApiResponse(responseCode = "400", description = "Données invalides")
     })
     @PostMapping("/register")
-    public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequest request) {
-        var user = authService.register(request);
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN_TENANT')")
+    public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequest request,
+                                                        Authentication auth) {
+        var user = authService.register(request, auth);
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(Map.of(
                 "message", "Compte créé avec succès",

@@ -24,7 +24,7 @@ import java.util.UUID;
 public record StockReceiveRequest(
     @NotNull UUID drugId,
     @NotBlank String studyId,
-    @NotNull Integer quantity,
+    @NotNull @jakarta.validation.constraints.Positive Integer quantity,
     @NotBlank String unit,
     @NotNull LocalDate receivedDate,
     @NotNull LocalDate expiryDate,

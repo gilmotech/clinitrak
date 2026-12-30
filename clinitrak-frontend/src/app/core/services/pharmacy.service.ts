@@ -63,6 +63,16 @@ export class PharmacyService {
   }
 
   /**
+   * Récupère le détail d'un médicament expérimental.
+   *
+   * @param id identifiant UUID du médicament
+   * @returns médicament
+   */
+  getDrug(id: string): Observable<InvestigationalDrug> {
+    return this.http.get<InvestigationalDrug>(`${this.base}/drugs/${id}`);
+  }
+
+  /**
    * Crée un nouveau médicament expérimental.
    *
    * @param req données du médicament avec code de randomisation optionnel

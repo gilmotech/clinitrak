@@ -10,14 +10,13 @@ import be.clinitrak.study.exception.StudyNotFoundException;
 import be.clinitrak.study.security.JwtAuthenticationFilter;
 import be.clinitrak.study.security.JwtService;
 import be.clinitrak.study.service.StudyService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -40,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests de la couche contrôleur pour {@link StudyController}.
  *
  * <p>Utilise @WebMvcTest pour tester uniquement la couche MVC.
- * Le {@link StudyService} est mocké via @MockBean.
+ * Le {@link StudyService} est mocké via @MockitoBean.
  */
 @WebMvcTest(StudyController.class)
 @Import({SecurityConfig.class, GlobalExceptionHandler.class})
@@ -50,22 +49,42 @@ class StudyControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean(name = "auditorProvider")
+    private org.springframework.data.domain.AuditorAware<?> auditorProvider;
+
+    @MockitoBean
+    private org.springframework.data.jpa.mapping.JpaMetamodelMappingContext jpaMappingContext;
+
+    @MockitoBean
+    private be.clinitrak.study.tenant.TenantResolver tenantResolver;
+
+    @MockitoBean
     private StudyService studyService;
 
-    @MockBean
+    @MockitoBean
+    private be.clinitrak.study.service.StudyExportService studyExportService;
+
+    @MockitoBean
     private JwtService jwtService;
 
-    @MockBean
+    @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    /** Les filtres JWT mockés doivent laisser passer la requête dans la chaîne. */
+    @org.junit.jupiter.api.BeforeEach
+    void passThroughMockedFilters() throws Exception {
+        org.mockito.Mockito.doAnswer(inv -> {
+            ((jakarta.servlet.FilterChain) inv.getArgument(2)).doFilter(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(jwtAuthenticationFilter).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
 
     private ObjectMapper objectMapper;
     private static final UUID STUDY_ID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper = tools.jackson.databind.json.JsonMapper.builder().build();
     }
 
     @Test
@@ -88,6 +107,55 @@ class StudyControllerTest {
     }
 
     @Test
+    @DisplayName("GET /api/v1/studies?customKey&customValue — les paramètres sont transmis aux critères")
+    @WithMockUser(roles = "CTC_PM")
+    void searchStudies_bindsCustomFilter() throws Exception {
+        when(studyService.searchStudies(any(StudySearchCriteria.class), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/v1/studies").param("customKey", "bras").param("customValue", "A")
+                .param("titleKeyword", "onco"))
+            .andExpect(status().isOk());
+
+        var captor = org.mockito.ArgumentCaptor.forClass(StudySearchCriteria.class);
+        verify(studyService).searchStudies(captor.capture(), any(Pageable.class));
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().customKey()).isEqualTo("bras");
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().customValue()).isEqualTo("A");
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().titleKeyword()).isEqualTo("onco");
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/studies/export — renvoie un .xlsx en pièce jointe avec les mêmes critères")
+    @WithMockUser(roles = "CTC_PM")
+    void exportStudies_returnsXlsx() throws Exception {
+        when(studyExportService.export(any(StudySearchCriteria.class))).thenReturn(new byte[] {1, 2, 3});
+
+        mockMvc.perform(get("/api/v1/studies/export").param("customKey", "bras").param("customValue", "A"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("attachment")))
+            .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(".xlsx")))
+            .andExpect(content().bytes(new byte[] {1, 2, 3}));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(StudySearchCriteria.class);
+        verify(studyExportService).export(captor.capture());
+        org.assertj.core.api.Assertions.assertThat(captor.getValue().customKey()).isEqualTo("bras");
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/studies/export — erreur métier (trop de lignes) = 400 ProblemDetail")
+    @WithMockUser(roles = "CTC_PM")
+    void exportStudies_tooManyRows_returns400() throws Exception {
+        when(studyExportService.export(any(StudySearchCriteria.class)))
+            .thenThrow(new be.clinitrak.study.exception.StudyException("Export limité"));
+
+        mockMvc.perform(get("/api/v1/studies/export"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Export limité"));
+    }
+
+    @Test
     @DisplayName("POST /api/v1/studies — devrait retourner 201 avec l'étude créée")
     @WithMockUser(roles = "CTC_PM")
     void createStudy_shouldReturn201WithCreatedStudy() throws Exception {
@@ -98,7 +166,8 @@ class StudyControllerTest {
             StudyType.INTERVENTIONAL,
             SponsorType.ACADEMIC,
             "CUSL",
-            null, null, null, null, null, 50, false, null, null, null, null
+            null, null, null, null, null, 50, false, null,
+            null, null, null, null
         );
         StudyResponse response = buildMockResponse();
         when(studyService.createStudy(any(StudyCreateRequest.class))).thenReturn(response);
@@ -211,6 +280,7 @@ class StudyControllerTest {
             50,
             0,
             false,
+            null,
             null,
             Instant.now(),
             Instant.now(),

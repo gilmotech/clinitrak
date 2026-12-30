@@ -1,15 +1,19 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { GdsButton, GdsCard, GdsCheckbox, GdsIcon, GdsInput, GdsInputNumber, GdsSelect, GdsTextarea } from '@gilmotech/design-system';
+import {
+  GdsButton, GdsCard, GdsCheckbox, GdsIcon, GdsInput, GdsInputNumber, GdsOptionTiles, GdsSelect, GdsStep, GdsStepper, GdsTextarea,
+} from '@gilmotech/design-system';
 import { GtAlert } from '@gilmotech/design-system/app';
 import { GdsFileDrop } from '@gilmotech/design-system/file-drop';
 import { ExchangeService } from '../../../core/services/exchange.service';
+import { DynamicFieldsComponent } from '../../../shared/components/dynamic-fields/dynamic-fields.component';
+import { FieldDefinition } from '../../../core/custom-fields/custom-fields.model';
 import {
-  ExchangeRequestType,
+  DESTINATION_CTC,
+  ExchangeDestination,
   REQUEST_TYPE_OPTIONS,
-  TARGET_MODULE_OPTIONS,
-  TargetModule,
+  targetModuleForDestination,
 } from '../../../core/models/exchange.model';
 
 /** Message d'alerte affiché au-dessus de l'étape. */
@@ -31,8 +35,8 @@ const STUDY_PHASE_OPTIONS = [
 /**
  * Assistant de soumission en 6 étapes pour le portail Exchange.
  *
- * <p>Le design system n'a pas de stepper : l'indicateur d'étapes est une liste ordonnée Tailwind.
- * Guide l'utilisateur externe à travers la création d'une demande :
+ * <p>Indicateur d'étapes {@code gds-stepper}, choix de l'entité et du type en tuiles ({@code gds-option-tiles}), documents
+ * en file d'attente ({@code gds-file-drop queue}). Guide l'utilisateur externe à travers la création d'une demande :
  * type → protocole → équipe → documents → déclarations → validation.
  */
 @Component({
@@ -47,10 +51,13 @@ const STUDY_PHASE_OPTIONS = [
     GdsIcon,
     GdsInput,
     GdsInputNumber,
+    GdsOptionTiles,
     GdsSelect,
+    GdsStepper,
     GdsTextarea,
     GdsFileDrop,
     GtAlert,
+    DynamicFieldsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -65,31 +72,11 @@ const STUDY_PHASE_OPTIONS = [
           <h1 class="m-0 mt-2 text-2xl font-bold text-ink">Nouvelle demande</h1>
         </div>
 
-        <!-- Indicateur d'étapes (pas de stepper dans le design system) -->
-        <nav aria-label="Progression de la demande" class="mb-8">
-          <ol class="m-0 flex list-none items-start gap-2 p-0">
-            @for (step of steps; track step.label; let i = $index) {
-              <li class="flex flex-1 flex-col items-center gap-1 text-center" [attr.aria-current]="i === activeStep() ? 'step' : null">
-                <span
-                  class="flex size-8 items-center justify-center rounded-full border text-sm font-semibold"
-                  [class]="i === activeStep()
-                    ? 'border-brand-600 bg-brand-600 text-white'
-                    : i < activeStep()
-                      ? 'border-brand-600 bg-brand-50 text-brand-700'
-                      : 'border-border bg-surface text-ink-faint'"
-                >
-                  @if (i < activeStep()) {
-                    <gds-icon name="check" [size]="16" aria-hidden="true" />
-                    <span class="sr-only">Étape terminée :</span>
-                  } @else {
-                    {{ i + 1 }}
-                  }
-                </span>
-                <span class="text-xs" [class]="i === activeStep() ? 'font-semibold text-ink' : 'text-ink-soft'">{{ step.label }}</span>
-              </li>
-            }
-          </ol>
-        </nav>
+        <!-- Indicateur d'étapes -->
+        <gds-stepper
+          class="mb-8 block" ariaLabel="Progression de la demande" [steps]="steps" [(active)]="activeStep"
+          stepOfLabel="Étape {n} sur {total}" completedLabel="terminée" errorLabel="à corriger"
+        />
 
         <!-- Messages -->
         @if (messages().length > 0) {
@@ -108,37 +95,24 @@ const STUDY_PHASE_OPTIONS = [
             <h2 class="m-0 mb-6 text-xl font-semibold text-ink">Étape 1 — Type de demande</h2>
 
             <div class="mb-6">
-              <p class="m-0 mb-3 text-sm font-medium text-ink" id="lbl-module">Module cible *</p>
-              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" role="group" aria-labelledby="lbl-module">
-                @for (opt of targetModuleOptions; track opt.value) {
-                  <button
-                    type="button"
-                    class="cursor-pointer rounded-card border-2 p-4 text-left text-ink transition-colors"
-                    [class]="wizardData()['targetModule'] === opt.value ? 'border-brand-600 bg-brand-50' : 'border-border bg-surface hover:bg-muted'"
-                    [attr.aria-pressed]="wizardData()['targetModule'] === opt.value"
-                    (click)="setWizardField('targetModule', opt.value)"
-                  >
-                    <span class="font-semibold">{{ opt.label }}</span>
-                  </button>
-                }
+              <p class="m-0 mb-3 text-sm font-medium text-ink" id="lbl-destination">Entité à contacter *</p>
+              @if (destinationsError()) {
+                <p class="m-0 mb-2 text-sm text-accent-red" role="alert">{{ destinationsError() }}</p>
+              }
+              <div data-testid="destinations">
+                <gds-option-tiles
+                  variant="text" ariaLabelledby="lbl-destination" [columns]="2" [options]="destinationTiles()"
+                  [value]="wizardData()['destination'] ?? null" (valueChange)="selectDestinationByCode($event)"
+                />
               </div>
             </div>
 
             <div>
               <p class="m-0 mb-3 text-sm font-medium text-ink" id="lbl-type">Type de demande *</p>
-              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" role="group" aria-labelledby="lbl-type">
-                @for (opt of requestTypeOptions; track opt.value) {
-                  <button
-                    type="button"
-                    class="cursor-pointer rounded-card border-2 p-4 text-left text-ink transition-colors"
-                    [class]="wizardData()['requestType'] === opt.value ? 'border-brand-600 bg-brand-50' : 'border-border bg-surface hover:bg-muted'"
-                    [attr.aria-pressed]="wizardData()['requestType'] === opt.value"
-                    (click)="setWizardField('requestType', opt.value)"
-                  >
-                    <span class="font-semibold">{{ opt.label }}</span>
-                  </button>
-                }
-              </div>
+              <gds-option-tiles
+                variant="text" ariaLabelledby="lbl-type" [columns]="2" [options]="requestTypeOptions"
+                [value]="wizardData()['requestType'] ?? null" (valueChange)="setWizardField('requestType', $event)"
+              />
             </div>
           }
 
@@ -165,6 +139,12 @@ const STUDY_PHASE_OPTIONS = [
                 />
                 <gds-input-number formControlName="expectedPatients" label="Patients prévus" [min]="1" placeholder="Nombre" />
               </div>
+              @if (customDefinitions().length > 0) {
+                <div class="pt-2" data-testid="exchange-custom-fields">
+                  <app-dynamic-fields objectType="EXCHANGE_REQUEST" [definitions]="customDefinitions()"
+                                      [(values)]="customValues" (validChange)="customValid.set($event)" />
+                </div>
+              }
             </form>
           }
 
@@ -199,17 +179,29 @@ const STUDY_PHASE_OPTIONS = [
           @if (activeStep() === 3) {
             <h2 class="m-0 mb-6 text-xl font-semibold text-ink">Étape 4 — Documents</h2>
             <gds-file-drop
-              multiple
+              queue multiple
               icon="file-text"
               label="Glissez vos fichiers ici ou cliquez pour sélectionner"
               dropLabel="Déposez pour ajouter"
               browseLabel="Sélectionner des fichiers"
-              (files)="onFilesSelected($event)"
+              submitLabel="Retenir ces documents"
+              queueLabel="Documents à joindre"
+              removeLabel="Retirer {name}"
+              [clearOnSubmit]="false"
+              [(pending)]="pendingFiles"
+              (submitted)="onFilesSelected($event)"
             />
+
+            <div class="mt-4" data-testid="documents-not-sent">
+              <gt-alert variant="warning" heading="Pièces non transmises pour le moment">
+                L'envoi des documents n'est pas encore disponible : ils ne seront pas joints à votre demande.
+                Indiquez dans votre demande les pièces disponibles, vous pourrez les transmettre ensuite par la messagerie ou à votre interlocuteur.
+              </gt-alert>
+            </div>
 
             @if (selectedFiles().length > 0) {
               <div class="mt-4 flex flex-col gap-2">
-                <p class="m-0 text-sm font-medium text-ink">Fichiers sélectionnés :</p>
+                <p class="m-0 text-sm font-medium text-ink" role="status">Fichiers sélectionnés (non transmis) :</p>
                 @for (file of selectedFiles(); track file.name) {
                   <div class="flex items-center justify-between rounded-control bg-muted px-4 py-2">
                     <div class="flex items-center gap-2">
@@ -256,8 +248,8 @@ const STUDY_PHASE_OPTIONS = [
               <div class="rounded-card bg-muted p-4">
                 <p class="m-0 mb-3 text-xs font-semibold uppercase text-ink-faint">Type de demande</p>
                 <div class="grid grid-cols-2 gap-2 text-sm">
-                  <span class="text-ink-faint">Module cible :</span>
-                  <span class="font-medium text-ink">{{ getModuleLabel(wizardData()['targetModule']) }}</span>
+                  <span class="text-ink-faint">Entité à contacter :</span>
+                  <span class="font-medium text-ink" data-testid="summary-destination">{{ selectedDestinationLabel() }}</span>
                   <span class="text-ink-faint">Type :</span>
                   <span class="font-medium text-ink">{{ getRequestTypeLabel(wizardData()['requestType']) }}</span>
                 </div>
@@ -295,6 +287,9 @@ const STUDY_PHASE_OPTIONS = [
                       <li class="text-ink">{{ file.name }} ({{ formatFileSize(file.size) }})</li>
                     }
                   </ul>
+                  <p class="m-0 mt-2 text-xs text-accent-amber" data-testid="documents-not-sent-recap">
+                    Ces fichiers ne seront pas transmis avec la demande : l'envoi n'est pas encore disponible.
+                  </p>
                 }
               </div>
 
@@ -337,7 +332,7 @@ export class RequestWizardComponent {
   private readonly fb = inject(FormBuilder);
 
   /** Étapes du wizard. */
-  protected readonly steps = [
+  protected readonly steps: GdsStep[] = [
     { label: 'Type' },
     { label: 'Protocole' },
     { label: 'Équipe' },
@@ -361,7 +356,26 @@ export class RequestWizardComponent {
   /** Messages d'erreur. */
   protected readonly messages = signal<WizardMessage[]>([]);
 
-  protected readonly targetModuleOptions = TARGET_MODULE_OPTIONS;
+  /** Entités proposées par l'API (actives, triées). */
+  protected readonly destinations = signal<ExchangeDestination[]>([]);
+  protected readonly destinationsError = signal<string | null>(null);
+  /** Tuiles de choix de l'entité. */
+  protected readonly destinationTiles = computed(() =>
+    this.destinations().map(d => ({ value: d.code, label: d.label, description: d.description ?? undefined })));
+  /** Libellé de l'entité choisie (récapitulatif). */
+  protected readonly selectedDestinationLabel = computed(() =>
+    this.destinations().find(d => d.code === this.wizardData()['destination'])?.label ?? '—');
+
+  /** Champs configurables ouverts au rôle externe (vide : aucun bloc affiché, ou chargement impossible). */
+  protected readonly customDefinitions = signal<FieldDefinition[]>([]);
+  /** Valeurs saisies pour les champs configurables. */
+  protected readonly customValues = signal<Record<string, unknown>>({});
+  /** Vrai quand les valeurs saisies respectent les définitions. */
+  protected readonly customValid = signal(true);
+
+  /** Fichiers en attente dans la zone de dépôt. */
+  protected pendingFiles: File[] = [];
+
   protected readonly requestTypeOptions = REQUEST_TYPE_OPTIONS;
   protected readonly studyPhaseOptions = STUDY_PHASE_OPTIONS;
 
@@ -378,11 +392,41 @@ export class RequestWizardComponent {
     coInvestigators:       [''],
   });
 
+  constructor() {
+    this.exchangeService.getDestinations().subscribe({
+      next: list => {
+        this.destinations.set(list);
+        const def = list.find(d => d.code === DESTINATION_CTC) ?? list[0];
+        if (def) { this.selectDestination(def); }
+      },
+      error: () => this.destinationsError.set('Impossible de charger la liste des entités.'),
+    });
+    this.exchangeService.getCustomFieldDefinitions().subscribe({
+      next: defs => this.customDefinitions.set(defs),
+      error: () => this.customDefinitions.set([]),
+    });
+  }
+
   protected readonly declarationsForm = this.fb.group({
     rgpdCompliance:          [false],
     institutionAuthorization:[false],
     noConflictOfInterest:    [false],
   });
+
+  /**
+   * Choisit l'entité à contacter et en déduit le module cible attendu par l'API.
+   *
+   * @param d entité choisie
+   */
+  protected selectDestination(d: ExchangeDestination): void {
+    this.wizardData.update(data => ({ ...data, destination: d.code, targetModule: targetModuleForDestination(d.code) }));
+  }
+
+  /** @param code code de l'entité choisie dans les tuiles */
+  protected selectDestinationByCode(code: unknown): void {
+    const d = this.destinations().find(x => x.code === code);
+    if (d) { this.selectDestination(d); }
+  }
 
   /**
    * Définit une valeur dans wizardData.
@@ -400,10 +444,14 @@ export class RequestWizardComponent {
   protected nextStep(): void {
     const step = this.activeStep();
     if (step === 0) {
-      if (!this.wizardData()['targetModule'] || !this.wizardData()['requestType']) {
-        this.messages.set([{ variant: 'warning', summary: 'Sélection requise', detail: 'Veuillez sélectionner le module cible et le type de demande.' }]);
+      if (!this.wizardData()['destination'] || !this.wizardData()['requestType']) {
+        this.messages.set([{ variant: 'warning', summary: 'Sélection requise', detail: 'Veuillez sélectionner l\'entité à contacter et le type de demande.' }]);
         return;
       }
+    }
+    if (step === 1 && !this.customValid()) {
+      this.messages.set([{ variant: 'warning', summary: 'Champs invalides', detail: 'Veuillez corriger les champs complémentaires.' }]);
+      return;
     }
     if (step === 1 && this.protocolForm.invalid) {
       this.protocolForm.markAllAsTouched();
@@ -414,6 +462,10 @@ export class RequestWizardComponent {
       this.teamForm.markAllAsTouched();
       this.messages.set([{ variant: 'warning', summary: 'Champs requis', detail: 'Investigateur principal et institution sont obligatoires.' }]);
       return;
+    }
+    if (step === 3 && this.pendingFiles.length > 0) {
+      // Les fichiers déposés mais pas encore « retenus » ne doivent pas se perdre au passage à l'étape suivante.
+      this.selectedFiles.set([...this.pendingFiles]);
     }
     this.messages.set([]);
     this.activeStep.update(s => Math.min(s + 1, this.steps.length - 1));
@@ -447,15 +499,6 @@ export class RequestWizardComponent {
   }
 
   /**
-   * Retourne le label lisible d'un TargetModule.
-   *
-   * @param value Valeur de l'enum
-   */
-  protected getModuleLabel(value: unknown): string {
-    return TARGET_MODULE_OPTIONS.find(o => o.value === value)?.label ?? String(value ?? '—');
-  }
-
-  /**
    * Retourne le label lisible d'un ExchangeRequestType.
    *
    * @param value Valeur de l'enum
@@ -478,9 +521,14 @@ export class RequestWizardComponent {
       ...this.teamForm.value,
     };
     // Supprimer les valeurs null pour satisfaire Partial<ExchangeRequest>
-    const payload = Object.fromEntries(
+    const payload: Record<string, unknown> = Object.fromEntries(
       Object.entries(rawPayload).filter(([, v]) => v !== null)
     );
+
+    const customFields = Object.fromEntries(Object.entries(this.customValues()).filter(([, v]) => v !== null && v !== undefined));
+    if (Object.keys(customFields).length > 0) {
+      payload['customFields'] = customFields;
+    }
 
     this.exchangeService.createRequest(payload as Partial<import('../../../core/models/exchange.model').ExchangeRequest>).subscribe({
       next: (req) => {

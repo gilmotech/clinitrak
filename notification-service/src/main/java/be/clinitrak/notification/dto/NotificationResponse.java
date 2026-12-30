@@ -15,6 +15,7 @@ import java.util.UUID;
  * @param read      indique si la notification a été lue
  * @param readAt    date et heure de lecture (null si non lue)
  * @param createdAt date et heure de création
+ * @param targetUrl chemin interne ({@code /...}) à ouvrir au clic, ou nul ; jamais une URL absolue ni {@code //}
  */
 public record NotificationResponse(
         UUID id,
@@ -23,5 +24,6 @@ public record NotificationResponse(
         String message,
         boolean read,
         LocalDateTime readAt,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String targetUrl
 ) {}

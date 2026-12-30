@@ -18,6 +18,7 @@ import java.util.UUID;
  * @param templateName     nom du template email Thymeleaf (sans extension)
  * @param templateVars     variables à injecter dans le template
  * @param tenantId         identifiant du tenant du destinataire
+ * @param targetUrl        chemin interne ({@code /...}) à ouvrir au clic, facultatif ; jamais une URL absolue ni {@code //}
  */
 public record SendNotificationRequest(
         @NotBlank(message = "L'email du destinataire est obligatoire")
@@ -37,5 +38,9 @@ public record SendNotificationRequest(
 
         Map<String, Object> templateVars,
 
-        UUID tenantId
+        UUID tenantId,
+
+        @jakarta.validation.constraints.Pattern(regexp = "^/[^/\\\\\\s\\p{Cntrl}][^\\s\\p{Cntrl}\\\\]{0,298}$|^/$",
+                message = "targetUrl doit être un chemin interne commençant par / (ni URL absolue, ni //)")
+        String targetUrl
 ) {}

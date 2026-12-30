@@ -129,6 +129,14 @@ export class NotificationsComponent implements OnInit {
       [NotificationType.USER_INVITATION]:   'Invitation',
       [NotificationType.SYSTEM]:            'Système',
       [NotificationType.EXPIRY_WARNING]:    'Expiration',
+      [NotificationType.SUBMISSION_RECEIVED]:    'Soumission reçue',
+      [NotificationType.USER_INVITED]:           'Utilisateur invité',
+      [NotificationType.TASK_ASSIGNED]:          'Tâche attribuée',
+      [NotificationType.ANNUAL_REPORT_DUE]:      'Rapport annuel à remettre',
+      [NotificationType.SYSTEM_ALERT]:           'Alerte système',
+      [NotificationType.BILLING_DRAFTS_CREATED]: 'Brouillons de facture créés',
+      [NotificationType.BILLING_EXPORT_FAILED]:  'Échec de l\'export de facturation',
+      [NotificationType.STUDY_STATUS_CHANGE]:    "Changement de statut d'étude",
     };
     return labels[type] ?? type;
   }
@@ -145,6 +153,14 @@ export class NotificationsComponent implements OnInit {
       [NotificationType.USER_INVITATION]:   'info',
       [NotificationType.SYSTEM]:            'neutral',
       [NotificationType.EXPIRY_WARNING]:    'warning',
+      [NotificationType.SUBMISSION_RECEIVED]:    'info',
+      [NotificationType.USER_INVITED]:           'info',
+      [NotificationType.TASK_ASSIGNED]:          'info',
+      [NotificationType.ANNUAL_REPORT_DUE]:      'warning',
+      [NotificationType.SYSTEM_ALERT]:           'neutral',
+      [NotificationType.BILLING_DRAFTS_CREATED]: 'success',
+      [NotificationType.BILLING_EXPORT_FAILED]:  'danger',
+      [NotificationType.STUDY_STATUS_CHANGE]:    'info',
     };
     return severities[type] ?? 'neutral';
   }

@@ -304,6 +304,13 @@ export class DispensationFormComponent implements OnInit {
     return c.errors?.['min'] ? 'La quantité doit être au moins 1.' : 'Ce champ est obligatoire.';
   }
 
+  /** Date locale au format yyyy-MM-dd (sans passer par l'UTC, qui décale d'un jour à minuit local). */
+  private toIsoDate(date: Date | null): string | null {
+    if (!date) return null;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
   /**
    * Soumet le formulaire de dispensation à l'API.
    */
@@ -318,7 +325,7 @@ export class DispensationFormComponent implements OnInit {
       studyId:          value.studyId,
       drugId:           value.drugId,
       visitNumber:      value.visitNumber ?? null,
-      dispensationDate: (value.dispensationDate as Date | null)?.toISOString().slice(0, 10) ?? null,
+      dispensationDate: this.toIsoDate(value.dispensationDate as Date | null),
       quantity:         value.quantity,
       pharmacistId:     value.pharmacistId,
       prescriberId:     value.prescriberId,

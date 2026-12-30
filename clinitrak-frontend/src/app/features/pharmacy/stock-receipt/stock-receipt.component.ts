@@ -249,6 +249,7 @@ export class StockReceiptComponent implements OnInit {
   private loadDrugs(): void {
     this.pharmacyService.getDrugs().subscribe({
       next: (drugs: InvestigationalDrug[]) => {
+        this.studyByDrug = new Map(drugs.map(d => [d.id, d.studyId]));
         this.drugOptions.set(
           drugs.map(d => ({ label: `${d.drugName} (${d.formLabel})`, value: d.id })),
         );
@@ -258,6 +259,16 @@ export class StockReceiptComponent implements OnInit {
         this.toast.error('Impossible de charger la liste des médicaments.');
       },
     });
+  }
+
+  /** Étude de chaque médicament (l'API de réception exige `studyId`, déduit du médicament choisi). */
+  private studyByDrug = new Map<string, string>();
+
+  /** Date locale au format yyyy-MM-dd (sans passer par l'UTC, qui décale d'un jour à minuit local). */
+  private toIsoDate(date: Date | null): string | null {
+    if (!date) return null;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
   /**
@@ -271,11 +282,12 @@ export class StockReceiptComponent implements OnInit {
     const value = this.form.value;
     const payload: Record<string, unknown> = {
       drugId:       value.drugId,
+      studyId:      this.studyByDrug.get(value.drugId as string) ?? null,
       batchNumber:  value.batchNumber,
       quantity:     value.quantity,
       unit:         value.unit,
-      receivedDate: (value.receivedDate as Date | null)?.toISOString().slice(0, 10) ?? null,
-      expiryDate:   (value.expiryDate as Date | null)?.toISOString().slice(0, 10) ?? null,
+      receivedDate: this.toIsoDate(value.receivedDate as Date | null),
+      expiryDate:   this.toIsoDate(value.expiryDate as Date | null),
       location:     value.location ?? null,
     };
 

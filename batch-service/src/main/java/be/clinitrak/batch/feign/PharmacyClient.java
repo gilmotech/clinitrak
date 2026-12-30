@@ -2,23 +2,23 @@ package be.clinitrak.batch.feign;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 
-import java.util.List;
 import java.util.Map;
 
 /**
  * Client Feign vers le pharmacy-service CliniTrak.
- * Utilisé par le batch-service pour récupérer les alertes de stock.
+ * Appelé avec un jeton de service limité à un tenant (voir {@code ServiceAuthClient}).
  */
 @FeignClient(name = "pharmacy-service", url = "${clinitrak.services.pharmacy-service.url}")
 public interface PharmacyClient {
 
     /**
-     * Récupère la liste des médicaments en rupture de stock ou sous le seuil d'alerte.
-     * Chaque entrée est une Map contenant les propriétés du médicament en alerte.
+     * Récupère les alertes actives (stock faible, péremption) du tenant porté par le jeton.
      *
-     * @return liste des médicaments en alerte de stock
+     * @param authorization en-tête {@code Bearer <jeton de service>}
+     * @return objet {@code {alerts: [...], criticalCount: n}}
      */
-    @GetMapping("/api/v1/pharmacy/medications/alerts")
-    List<Map<String, Object>> getLowStockAlerts();
+    @GetMapping("/api/v1/pharmacy/alerts")
+    Map<String, Object> getAlerts(@RequestHeader("Authorization") String authorization);
 }

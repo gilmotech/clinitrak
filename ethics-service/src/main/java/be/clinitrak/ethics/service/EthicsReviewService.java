@@ -1,5 +1,6 @@
 package be.clinitrak.ethics.service;
 
+import be.clinitrak.fields.CustomFields;
 import be.clinitrak.ethics.domain.entity.EthicsReview;
 import be.clinitrak.ethics.domain.enums.ReviewDecision;
 import be.clinitrak.ethics.domain.repository.EthicsReviewRepository;
@@ -40,6 +41,15 @@ public class EthicsReviewService {
     private final EthicsReviewRepository reviewRepository;
     private final SequenceGeneratorService sequenceGeneratorService;
     private final EthicsMapper ethicsMapper;
+    private final StudyReferenceService studyReferenceService;
+    private final CustomFields customFields;
+
+    /** Type d'objet des champs configurables de ce service. */
+    public static final String OBJECT_TYPE = "ETHICS_REVIEW";
+
+    /** Décisions définitives : plus aucun changement de décision possible. */
+    private static final java.util.Set<ReviewDecision> FINAL_DECISIONS =
+        java.util.Set.of(ReviewDecision.APPROVED, ReviewDecision.REJECTED, ReviewDecision.WITHDRAWN);
 
     /**
      * Retourne les avis éthiques d'un tenant paginés, triés du plus récent au plus ancien.
@@ -52,7 +62,7 @@ public class EthicsReviewService {
         UUID tenantId = resolveTenantId();
         return reviewRepository
             .findByTenantIdAndDeletedFalseOrderBySubmissionDateDesc(tenantId, pageable)
-            .map(ethicsMapper::toResponse);
+            .map(this::toResponse);
     }
 
     /**
@@ -66,7 +76,7 @@ public class EthicsReviewService {
     public EthicsReviewResponse getReview(UUID id) {
         UUID tenantId = resolveTenantId();
         EthicsReview review = findReviewOrThrow(id, tenantId);
-        return ethicsMapper.toResponse(review);
+        return toResponse(review);
     }
 
     /**
@@ -80,7 +90,7 @@ public class EthicsReviewService {
         UUID tenantId = resolveTenantId();
         return reviewRepository.findByStudyIdAndTenantIdAndDeletedFalse(studyId, tenantId)
             .stream()
-            .map(ethicsMapper::toResponse)
+            .map(this::toResponse)
             .collect(Collectors.toList());
     }
 
@@ -97,10 +107,12 @@ public class EthicsReviewService {
     @Transactional
     public EthicsReviewResponse createReview(EthicsReviewCreateRequest request) {
         UUID tenantId = resolveTenantId();
+        studyReferenceService.requireKnownStudy(request.studyId());
 
         EthicsReview review = ethicsMapper.fromCreateRequest(request);
         review.setTenantId(tenantId);
         review.setDecision(ReviewDecision.PENDING);
+        review.setCustomFields(new java.util.HashMap<>(customFields.write(OBJECT_TYPE, null, request.customFields())));
 
         // Génération du numéro CE avec verrou pessimiste
         String ethicsNumber = sequenceGeneratorService.generateEthicsNumber(tenantId);
@@ -110,7 +122,7 @@ public class EthicsReviewService {
         log.info("Avis CE créé : {} pour étude {} (tenant: {})",
             saved.getEthicsNumber(), saved.getStudyId(), tenantId);
 
-        return ethicsMapper.toResponse(saved);
+        return toResponse(saved);
     }
 
     /**
@@ -130,9 +142,11 @@ public class EthicsReviewService {
         UUID tenantId = resolveTenantId();
         EthicsReview review = findReviewOrThrow(reviewId, tenantId);
 
-        // Valider la transition : on ne peut pas modifier un avis final (WITHDRAWN)
-        if (review.getDecision() == ReviewDecision.WITHDRAWN) {
-            throw new EthicsException("Impossible de modifier un avis retiré : " + reviewId);
+        // Valider la transition : seul un avis PENDING ou MORE_INFO_REQUESTED peut recevoir une décision ;
+        // APPROVED, REJECTED et WITHDRAWN sont définitifs (une nouvelle soumission = un nouvel avis).
+        if (FINAL_DECISIONS.contains(review.getDecision())) {
+            throw new EthicsException("Avis déjà au statut final " + review.getDecision() + " : " + reviewId,
+                org.springframework.http.HttpStatus.CONFLICT);
         }
         // La décision ne peut pas être PENDING lors d'une mise à jour
         if (request.decision() == ReviewDecision.PENDING) {
@@ -157,12 +171,18 @@ public class EthicsReviewService {
         log.info("Décision mise à jour pour avis {} : {} → {} (tenant: {})",
             saved.getEthicsNumber(), previousDecision, request.decision(), tenantId);
 
-        return ethicsMapper.toResponse(saved);
+        return toResponse(saved);
     }
 
     // ----------------------------------------------------------------
     // Méthodes utilitaires privées
     // ----------------------------------------------------------------
+
+    /** Convertit l'avis en réponse en ne gardant que les champs configurables lisibles par l'appelant. */
+    private EthicsReviewResponse toResponse(EthicsReview review) {
+        return ethicsMapper.toResponse(review)
+            .withCustomFields(customFields.read(OBJECT_TYPE, review.getCustomFields()));
+    }
 
     /**
      * Résout l'UUID du tenant courant depuis le {@link TenantContext}.

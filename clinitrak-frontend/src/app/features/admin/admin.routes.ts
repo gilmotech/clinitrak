@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { moduleGuard } from '../../core/guards/module.guard';
+import { ModuleCode } from '../../core/models/user.model';
 
 /**
  * Routes du module Admin (administration multi-tenant).
@@ -36,5 +38,28 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () =>
       import('./audit-log-viewer/audit-log-viewer.component').then(m => m.AuditLogViewerComponent),
     title: 'CliniTrak — Journal d\'audit',
+  },
+  {
+    path: 'exchange-destinations',
+    loadComponent: () =>
+      import('./exchange-destinations/exchange-destinations-admin.component').then(m => m.ExchangeDestinationsAdminComponent),
+    canActivate: [moduleGuard],
+    data: { module: ModuleCode.EXCHANGE },
+    title: 'CliniTrak — Entités d\'échange',
+  },
+  { path: 'personalization', redirectTo: 'personalization/fields', pathMatch: 'full' },
+  {
+    path: 'personalization/fields',
+    loadComponent: () =>
+      import('./custom-fields/custom-fields-admin.component').then(m => m.CustomFieldsAdminComponent),
+    canActivate: [moduleGuard],
+    data: { module: ModuleCode.CUSTOM_FIELDS },
+    title: 'CliniTrak — Champs configurables',
+  },
+  {
+    path: 'links',
+    loadComponent: () =>
+      import('./links/links-admin.component').then(m => m.LinksAdminComponent),
+    title: 'CliniTrak — Liens externes',
   },
 ];

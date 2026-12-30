@@ -8,7 +8,7 @@
 /* Tailwind CSS 4 + design system Gilmotech */
 @import "tailwindcss";
 @import "@gilmotech/design-system/themes/base.css";
-@import "@gilmotech/design-system/themes/gilmotech.css";
+@import "@gilmotech/design-system/themes/clinitrak.css";
 @source "../node_modules/@gilmotech/design-system";
 
 /* Tokens propres à CliniTrak */

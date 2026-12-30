@@ -1,23 +1,28 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, DecimalPipe, SlicePipe } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import {
   GdsBadge, GdsButton, GdsCard, GdsIcon, GdsInput, GdsInputNumber, GdsModal, GdsSelect,
 } from '@gilmotech/design-system';
 import { GdsBarChart, GdsChartSeries, GdsDonutChart, GdsKpi } from '@gilmotech/design-system/charts';
-import { GtPageHeader, GtSpinner } from '@gilmotech/design-system/app';
+import { GtAlert, GtPageHeader, GtSpinner } from '@gilmotech/design-system/app';
 import { GdsDatePicker } from '@gilmotech/design-system/date-picker';
 import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { CtcService } from '../../../core/services/ctc.service';
+import { CustomValuesPanelComponent } from '../../../shared/components/custom-values-panel/custom-values-panel.component';
 import {
   BadgeSeverity,
   CONTRACT_STATUS_SEVERITY,
   CONTRACT_TYPE_OPTIONS,
+  ContractInstallment,
   ContractStatus,
   ContractType,
   Currency,
   FinancialContract,
 } from '../../../core/models/ctc.model';
+import { SystemRole } from '../../../core/models/user.model';
+import { hasAnyRole } from '../../../core/store/auth.store';
 
 /** Options devise. */
 const CURRENCY_OPTIONS = [
@@ -43,7 +48,9 @@ const CURRENCY_OPTIONS = [
     DatePipe,
     DecimalPipe,
     SlicePipe,
+    FormsModule,
     ReactiveFormsModule,
+    CustomValuesPanelComponent,
     GdsBadge,
     GdsBarChart,
     GdsButton,
@@ -58,6 +65,7 @@ const CURRENCY_OPTIONS = [
     GdsSelect,
     GdsTable,
     GdsTableCell,
+    GtAlert,
     GtPageHeader,
     GtSpinner,
   ],
@@ -161,10 +169,145 @@ const CURRENCY_OPTIONS = [
             <ng-template gdsCell="statusLabel" let-contract="row">
               <gds-badge [variant]="getContractStatusSeverity(contract)">{{ contract.statusLabel }}</gds-badge>
             </ng-template>
+            <ng-template gdsCell="plan" let-contract="row">
+              @if (contract.installments?.length) {
+                <span class="text-xs text-ink-soft">{{ contract.installments.length }} échéance(s)</span>
+              }
+            </ng-template>
+            <ng-template gdsCell="actions" let-contract="row">
+              <div class="flex justify-end gap-1">
+                <gds-button
+                  size="sm" variant="ghost"
+                  [disabled]="!canOpenPlan(contract)"
+                  (click)="openPlan(contract)"
+                >
+                  <gds-icon gdsIconLeading name="calendar" [size]="16" />
+                  {{ planButtonLabel(contract) }}
+                </gds-button>
+                @if (canActivate() && contract.status === 'DRAFT') {
+                  <gds-button size="sm" variant="secondary" (click)="askActivate(contract)">
+                    <gds-icon gdsIconLeading name="play" [size]="16" />
+                    Activer
+                  </gds-button>
+                }
+              </div>
+            </ng-template>
           </gds-table>
         </gds-card>
 
       }
+
+      <!-- Modale : confirmation d'activation du contrat -->
+      <gds-modal
+        [open]="activateTarget() !== null"
+        heading="Activer le contrat"
+        closeLabel="Fermer"
+        (dismiss)="cancelActivate()"
+      >
+        <p class="m-0 text-sm text-ink-soft">
+          Activer ce contrat ? Le plan de facturation ne sera plus modifiable que par avenant,
+          et les échéances pourront être facturées.
+        </p>
+        @if (activateError(); as err) {
+          <p class="mt-3 text-sm text-accent-red" role="alert">{{ err }}</p>
+        }
+        <div gdsFooter class="flex justify-end gap-2">
+          <gds-button variant="secondary" (click)="cancelActivate()">Annuler</gds-button>
+          <gds-button [loading]="isActivating()" (click)="confirmActivate()">
+            <gds-icon gdsIconLeading name="check" [size]="18" />
+            Confirmer l'activation
+          </gds-button>
+        </div>
+      </gds-modal>
+
+      <!-- Modale : plan de facturation (échéancier) et avenant -->
+      <gds-modal
+        [open]="showPlanDialog()"
+        heading="Plan de facturation"
+        size="lg"
+        closeLabel="Fermer"
+        (dismiss)="showPlanDialog.set(false)"
+      >
+        @if (planContract(); as pc) {
+          <div class="flex flex-col gap-3">
+            <app-custom-values-panel objectType="CTC_CONTRACT" [objectId]="pc.id" [editable]="planEditable() || pc.status === 'ACTIVE'" />
+            <p class="m-0 text-xs text-ink-soft">
+              Le montant du contrat ({{ pc.amount | number:'1.2-2' }}) est le total HT à étaler : la somme des échéances doit lui être égale.
+              Le plan sert à générer les brouillons de facture à chaque échéance.
+              @if (planAmend()) {
+                <b>Avenant :</b> les échéances déjà facturées ne peuvent plus changer de date ni de montant (le serveur le vérifie) ;
+                les autres peuvent être modifiées, supprimées ou ajoutées. Les factures déjà créées ne sont pas modifiées.
+              } @else if (!planEditable()) {
+                Lecture seule : ce contrat n’est plus modifiable.
+              }
+            </p>
+            @if (planAmend()) {
+              <div class="grid grid-cols-3 gap-3">
+                <gds-input class="col-span-2" label="Motif de l’avenant *" placeholder="Ex. : avenant n°1, prolongation de l’étude"
+                           [ngModel]="planReason()" (ngModelChange)="planReason.set($event ?? '')" />
+                <gds-input-number label="Nouveau montant HT" [min]="0.01" [minFractionDigits]="2" [maxFractionDigits]="2"
+                                  [ngModel]="planAmount()" (ngModelChange)="planAmount.set(+($event ?? 0))" />
+              </div>
+            }
+            <div class="grid grid-cols-3 gap-3">
+              <gds-input class="col-span-2" label="Client à facturer *" [disabled]="!planEditable()"
+                         [ngModel]="planCustomer()" (ngModelChange)="planCustomer.set($event ?? '')" />
+              <gds-input-number label="TVA (%) *" [min]="0" [max]="100" [maxFractionDigits]="2" [disabled]="!planEditable()"
+                                [ngModel]="planVatRate()" (ngModelChange)="planVatRate.set($event)" />
+              <gds-input label="N° de TVA" [disabled]="!planEditable()"
+                         [ngModel]="planVat()" (ngModelChange)="planVat.set($event ?? '')" />
+              <gds-input class="col-span-2" label="Adresse" [disabled]="!planEditable()"
+                         [ngModel]="planAddress()" (ngModelChange)="planAddress.set($event ?? '')" />
+            </div>
+
+            <div class="flex flex-col gap-2" role="group" aria-label="Échéances">
+              @for (row of planRows(); track $index; let i = $index) {
+                <div class="grid grid-cols-12 items-end gap-2">
+                  <gds-input class="col-span-5" [ariaLabel]="'Libellé de l’échéance ' + (i + 1)" placeholder="Libellé" [disabled]="!planEditable()"
+                             [ngModel]="row.label" (ngModelChange)="updateRow(i, { label: $event ?? '' })" />
+                  <gds-input class="col-span-3" type="date" [ariaLabel]="'Date de l’échéance ' + (i + 1)" [disabled]="!planEditable()"
+                             [ngModel]="row.dueDate" (ngModelChange)="updateRow(i, { dueDate: $event ?? '' })" />
+                  <gds-input-number class="col-span-3" [ariaLabel]="'Montant de l’échéance ' + (i + 1)" [min]="0.01"
+                                    [minFractionDigits]="2" [maxFractionDigits]="2" [disabled]="!planEditable()"
+                                    [ngModel]="row.amount" (ngModelChange)="updateRow(i, { amount: +($event ?? 0) })" />
+                  @if (planEditable()) {
+                    <gds-button class="col-span-1" variant="ghost" size="sm" iconOnly [ariaLabel]="'Retirer l’échéance ' + (i + 1)" (click)="removeRow(i)">
+                      <gds-icon name="x" [size]="16" />
+                    </gds-button>
+                  }
+                </div>
+              }
+              @if (planEditable()) {
+                <div>
+                  <gds-button variant="ghost" size="sm" (click)="addRow()">
+                    <gds-icon gdsIconLeading name="plus" [size]="16" />
+                    Ajouter une échéance
+                  </gds-button>
+                </div>
+              }
+            </div>
+
+            <div class="flex justify-between text-sm text-ink">
+              <span>Total des échéances : <b>{{ planTotal() | number:'1.2-2' }}</b></span>
+              @if (planGap() !== 0) {
+                <span class="text-accent-red">Écart avec le contrat : {{ planGap() | number:'1.2-2' }}</span>
+              } @else {
+                <span class="text-accent-green">Somme conforme</span>
+              }
+            </div>
+            @if (planError()) { <gt-alert variant="danger">{{ planError() }}</gt-alert> }
+          </div>
+        }
+        <div gdsFooter class="flex justify-end gap-2">
+          <gds-button variant="secondary" (click)="showPlanDialog.set(false)">Fermer</gds-button>
+          @if (planEditable()) {
+            <gds-button [loading]="isSubmitting()" [disabled]="!planValid()" (click)="savePlan()">
+              <gds-icon gdsIconLeading name="check" [size]="18" />
+              {{ planAmend() ? 'Enregistrer l’avenant' : 'Enregistrer le plan' }}
+            </gds-button>
+          }
+        </div>
+      </gds-modal>
 
       <!-- Modale : nouveau contrat -->
       <gds-modal
@@ -252,6 +395,49 @@ export class FinancialDashboardComponent implements OnInit {
   /** Indicateur de soumission. */
   protected readonly isSubmitting = signal(false);
 
+  /** Vrai si le rôle peut activer un contrat (le serveur reste juge). */
+  protected readonly canActivate = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COFI, SystemRole.CTC_COORDINATOR);
+
+  /** Contrat en attente de confirmation d'activation. */
+  protected readonly activateTarget = signal<FinancialContract | null>(null);
+
+  /** Activation en cours. */
+  protected readonly isActivating = signal(false);
+
+  /** Message d'erreur du serveur (détail du ProblemDetail) lors de l'activation. */
+  protected readonly activateError = signal<string | null>(null);
+
+  // ── Plan de facturation ──
+  /** Visibilité du dialogue de plan. */
+  protected readonly showPlanDialog = signal(false);
+  /** Contrat dont on édite le plan. */
+  protected readonly planContract = signal<FinancialContract | null>(null);
+  /** Échéances en cours d'édition. */
+  protected readonly planRows = signal<ContractInstallment[]>([]);
+  /** Erreur du serveur lors de l'enregistrement du plan. */
+  protected readonly planError = signal<string | null>(null);
+  protected readonly planCustomer = signal('');
+  protected readonly planVat = signal('');
+  protected readonly planAddress = signal('');
+  protected readonly planVatRate = signal<number | null>(21);
+  /** Montant visé par le plan (celui du contrat ; modifiable dans un avenant). */
+  protected readonly planAmount = signal(0);
+  protected readonly planReason = signal('');
+
+  /** Avenant : contrat actif qui a déjà un plan. */
+  protected readonly planAmend = computed(() =>
+    this.planContract()?.status === ContractStatus.ACTIVE && (this.planContract()?.installments?.length ?? 0) > 0);
+
+  /** Le plan se modifie sur un brouillon, ou par avenant sur un contrat actif. */
+  protected readonly planEditable = computed(() => this.planContract()?.status === ContractStatus.DRAFT || this.planAmend());
+
+  /** Somme des échéances saisies. */
+  protected readonly planTotal = computed(() =>
+    Math.round(this.planRows().reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100);
+
+  /** Écart entre la somme des échéances et le montant visé (0 = conforme). */
+  protected readonly planGap = computed(() => Math.round((this.planTotal() - this.planAmount()) * 100) / 100);
+
   /** Visibilité du dialog de création. */
   protected showCreateDialog = false;
 
@@ -309,6 +495,8 @@ export class FinancialDashboardComponent implements OnInit {
     { field: 'amount', header: 'Montant', align: 'end' },
     { field: 'currencyLabel', header: 'Devise' },
     { field: 'statusLabel', header: 'Statut' },
+    { field: 'plan', header: 'Plan' },
+    { field: 'actions', header: '', align: 'end' },
   ];
 
   /** Formulaire de création de contrat. */
@@ -350,6 +538,145 @@ export class FinancialDashboardComponent implements OnInit {
   protected openCreateDialog(): void {
     this.createForm.reset({ currency: Currency.EUR });
     this.showCreateDialog = true;
+  }
+
+  /** Plan complet et cohérent, prêt à être envoyé. */
+  protected planValid(): boolean {
+    const rate = this.planVatRate();
+    return this.planCustomer().trim().length > 0 && rate !== null && rate >= 0 && rate <= 100
+      && this.planRows().length > 0 && this.planRows().every(r => !!r.dueDate && Number(r.amount) >= 0.01)
+      && this.planGap() === 0 && this.planAmount() > 0 && (!this.planAmend() || this.planReason().trim().length > 0);
+  }
+
+  /**
+   * @param contract contrat
+   * @returns libellé du bouton d'échéancier selon le statut et la présence d'un plan
+   */
+  protected planButtonLabel(contract: FinancialContract): string {
+    if (!contract.installments?.length) {
+      return 'Plan';
+    }
+    return contract.status === ContractStatus.DRAFT ? 'Modifier' : contract.status === ContractStatus.ACTIVE ? 'Avenant' : 'Voir';
+  }
+
+  /**
+   * @param contract contrat
+   * @returns vrai si le plan peut s'ouvrir (brouillon, ou contrat actif ayant déjà un plan)
+   */
+  protected canOpenPlan(contract: FinancialContract): boolean {
+    if (contract.status === ContractStatus.DRAFT) {
+      return true;
+    }
+    return contract.status === ContractStatus.ACTIVE && !!contract.installments?.length;
+  }
+
+  /**
+   * Ouvre le plan de facturation d'un contrat (modifiable en brouillon, par avenant s'il est actif).
+   *
+   * @param contract contrat
+   */
+  protected openPlan(contract: FinancialContract): void {
+    this.planContract.set(contract);
+    this.planCustomer.set(contract.billingCustomerName ?? '');
+    this.planVat.set(contract.billingCustomerVat ?? '');
+    this.planAddress.set(contract.billingCustomerAddress ?? '');
+    this.planVatRate.set(contract.billingVatRate ?? 21);
+    this.planAmount.set(contract.amount);
+    this.planReason.set('');
+    this.planRows.set(contract.installments?.length
+      ? contract.installments.map(i => ({ position: i.position, label: i.label ?? '', dueDate: i.dueDate, amount: i.amount }))
+      : [{ label: '', dueDate: '', amount: contract.amount }]);
+    this.planError.set(null);
+    this.showPlanDialog.set(true);
+  }
+
+  /** Ajoute une échéance vide (sans rang : nouvelle échéance). */
+  protected addRow(): void {
+    this.planRows.update(rows => [...rows, { label: '', dueDate: '', amount: 0 }]);
+  }
+
+  /** @param index rang de l'échéance à retirer */
+  protected removeRow(index: number): void {
+    this.planRows.update(rows => rows.filter((_, i) => i !== index));
+  }
+
+  /**
+   * @param index rang
+   * @param patch champs modifiés
+   */
+  protected updateRow(index: number, patch: Partial<ContractInstallment>): void {
+    this.planRows.update(rows => rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  }
+
+  /** Envoie le plan ; le serveur revérifie la somme et le statut du contrat. */
+  protected savePlan(): void {
+    const contract = this.planContract();
+    if (!contract || !this.planValid()) {
+      return;
+    }
+    this.isSubmitting.set(true);
+    this.planError.set(null);
+    const base = {
+      customerName: this.planCustomer().trim(),
+      customerVat: this.planVat().trim() || undefined,
+      customerAddress: this.planAddress().trim() || undefined,
+      vatRate: this.planVatRate()!,
+    };
+    const rows = this.planRows().map(r => ({ label: r.label?.trim() || undefined, dueDate: r.dueDate, amount: r.amount }));
+    const call = this.planAmend()
+      ? this.ctcService.amendBillingPlan(contract.id, {
+          ...base,
+          reason: this.planReason().trim(),
+          contractAmount: this.planAmount() !== contract.amount ? this.planAmount() : undefined,
+          installments: this.planRows().map((r, i) => ({ ...rows[i], position: r.position })),
+        })
+      : this.ctcService.setBillingPlan(contract.id, { ...base, installments: rows });
+    call.subscribe({
+      next: updated => {
+        this.contracts.update(list => list.map(c => (c.id === updated.id ? updated : c)));
+        this.isSubmitting.set(false);
+        this.showPlanDialog.set(false);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.isSubmitting.set(false);
+        this.planError.set(e.error?.detail ?? 'Enregistrement impossible');
+      },
+    });
+  }
+
+  /**
+   * Ouvre la confirmation d'activation d'un contrat en brouillon.
+   *
+   * @param contract contrat à activer
+   */
+  protected askActivate(contract: FinancialContract): void {
+    this.activateError.set(null);
+    this.activateTarget.set(contract);
+  }
+
+  /** Abandonne l'activation. */
+  protected cancelActivate(): void {
+    this.activateTarget.set(null);
+    this.activateError.set(null);
+  }
+
+  /** Passe le contrat au statut ACTIVE ; en cas d'échec affiche le détail du ProblemDetail. */
+  protected confirmActivate(): void {
+    const contract = this.activateTarget();
+    if (!contract) return;
+    this.isActivating.set(true);
+    this.activateError.set(null);
+    this.ctcService.updateFinancialContractStatus(contract.id, ContractStatus.ACTIVE).subscribe({
+      next: updated => {
+        this.contracts.update(list => list.map(c => (c.id === updated.id ? updated : c)));
+        this.isActivating.set(false);
+        this.activateTarget.set(null);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.isActivating.set(false);
+        this.activateError.set(e.error?.detail ?? e.error?.title ?? 'Activation impossible');
+      },
+    });
   }
 
   /**

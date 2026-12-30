@@ -15,78 +15,69 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Repository JPA pour l'entité {@link Document}.
- * Fournit les requêtes de recherche multi-critères et de versioning documentaire.
+ * Accès aux documents. <b>Toutes les requêtes sont limitées à un tenant</b> : aucune méthode ne permet de lire
+ * un document sans fournir celui du demandeur.
  */
 @Repository
 public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
     /**
-     * Recherche paginée de documents non supprimés par étude et type.
+     * Recherche paginée dans un tenant (documents non supprimés).
      *
-     * @param studyId identifiant de l'étude (peut être null)
-     * @param type    type de document (peut être null)
-     * @param pageable paramètres de pagination
-     * @return page de documents correspondant aux critères
+     * @param tenantId tenant
+     * @param studyId  étude (optionnel)
+     * @param type     type (optionnel)
+     * @param pageable pagination
+     * @return page de documents
      */
     @Query("""
             SELECT d FROM Document d
-            WHERE d.deletedAt IS NULL
+            WHERE d.tenantId = :tenantId AND d.deletedAt IS NULL
             AND (:studyId IS NULL OR d.studyId = :studyId)
             AND (:type IS NULL OR d.documentType = :type)
             ORDER BY d.createdAt DESC
             """)
-    Page<Document> findAllByCriteria(
-            @Param("studyId") UUID studyId,
-            @Param("type") DocumentType type,
-            Pageable pageable);
+    Page<Document> findAllByCriteria(@Param("tenantId") String tenantId, @Param("studyId") UUID studyId,
+                                     @Param("type") DocumentType type, Pageable pageable);
 
     /**
-     * Recherche paginée de documents non supprimés par module source.
+     * Document non supprimé d'un tenant.
      *
-     * @param moduleSource module fonctionnel source
-     * @param pageable     paramètres de pagination
-     * @return page de documents du module donné
+     * @param id       identifiant
+     * @param tenantId tenant
+     * @return le document, s'il existe dans ce tenant
      */
-    Page<Document> findByModuleSourceAndDeletedAtIsNull(ModuleSource moduleSource, Pageable pageable);
+    @Query("SELECT d FROM Document d WHERE d.id = :id AND d.tenantId = :tenantId AND d.deletedAt IS NULL")
+    Optional<Document> findActiveById(@Param("id") UUID id, @Param("tenantId") String tenantId);
 
     /**
-     * Recherche un document non supprimé par son identifiant.
+     * Versions existantes d'un même fichier (même étude, module, type et nom d'origine), de la plus récente à la plus ancienne.
      *
-     * @param id identifiant du document
-     * @return Optional contenant le document s'il existe et n'est pas supprimé
-     */
-    @Query("SELECT d FROM Document d WHERE d.id = :id AND d.deletedAt IS NULL")
-    Optional<Document> findActiveById(@Param("id") UUID id);
-
-    /**
-     * Récupère l'historique complet des versions d'un document.
-     * Remonte la chaîne depuis le document racine jusqu'à la version actuelle.
-     *
-     * @param rootId identifiant du document racine (version 1) ou de n'importe quelle version
-     * @return liste de toutes les versions triées par numéro de version croissant
+     * @param tenantId     tenant
+     * @param studyId      étude (peut être null : documents globaux)
+     * @param moduleSource module
+     * @param type         type
+     * @param originalName nom d'origine
+     * @return versions non supprimées
      */
     @Query("""
             SELECT d FROM Document d
-            WHERE d.id = :rootId
-               OR d.parentDocumentId = :rootId
-            ORDER BY d.version ASC
+            WHERE d.tenantId = :tenantId AND d.deletedAt IS NULL
+            AND ((:studyId IS NULL AND d.studyId IS NULL) OR d.studyId = :studyId)
+            AND d.moduleSource = :moduleSource AND d.documentType = :type AND d.originalFileName = :originalName
+            ORDER BY d.version DESC
             """)
-    List<Document> findVersionHistory(@Param("rootId") UUID rootId);
+    List<Document> findSameFile(@Param("tenantId") String tenantId, @Param("studyId") UUID studyId,
+                                @Param("moduleSource") ModuleSource moduleSource, @Param("type") DocumentType type,
+                                @Param("originalName") String originalName);
 
     /**
-     * Trouve la version la plus récente d'un document à partir d'un document parent.
+     * Documents rattachés à un parent donné (enfants directs), pour reconstituer une chaîne de versions.
      *
-     * @param parentDocumentId identifiant du document parent
-     * @return Optional contenant le document le plus récent
+     * @param parentId parent
+     * @param tenantId tenant
+     * @return enfants non supprimés
      */
-    Optional<Document> findTopByParentDocumentIdOrderByVersionDesc(UUID parentDocumentId);
-
-    /**
-     * Compte le nombre de documents actifs associés à une étude.
-     *
-     * @param studyId identifiant de l'étude
-     * @return nombre de documents actifs
-     */
-    long countByStudyIdAndDeletedAtIsNull(UUID studyId);
+    @Query("SELECT d FROM Document d WHERE d.parentDocumentId = :parentId AND d.tenantId = :tenantId AND d.deletedAt IS NULL")
+    List<Document> findChildren(@Param("parentId") UUID parentId, @Param("tenantId") String tenantId);
 }

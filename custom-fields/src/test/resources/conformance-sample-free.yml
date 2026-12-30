@@ -1,0 +1,7 @@
+clinitrak:
+  fields:
+    object-types: FREE
+    tables:
+      FREE: free_objects
+    write-roles:
+      FREE: "SAMPLE_WRITER"

@@ -17,7 +17,7 @@ set -euo pipefail
 OWNER=claude-worker
 BASE_DIR=/home/claude-worker/clinitrak
 LOG_DIR=/var/log/clinitrak
-JAVA_HOME=/home/claude-worker/tools/jdk-21.0.5+11
+JAVA_HOME=/home/claude-worker/tools/jdk-25
 
 log_info() { echo "[INFO]  $*"; }
 log_ok()   { echo "[OK]    $*"; }
@@ -118,6 +118,7 @@ CREATE DATABASE clinitrak_ethics      OWNER clinitrak;
 CREATE DATABASE clinitrak_ctc         OWNER clinitrak;
 CREATE DATABASE clinitrak_pharmacy    OWNER clinitrak;
 CREATE DATABASE clinitrak_exchange    OWNER clinitrak;
+CREATE DATABASE clinitrak_billing     OWNER clinitrak;
 CREATE DATABASE clinitrak_document    OWNER clinitrak;
 CREATE DATABASE clinitrak_batch       OWNER clinitrak;
 CREATE DATABASE clinitrak_notification OWNER clinitrak;
@@ -130,6 +131,7 @@ GRANT ALL PRIVILEGES ON DATABASE clinitrak_ethics       TO clinitrak;
 GRANT ALL PRIVILEGES ON DATABASE clinitrak_ctc          TO clinitrak;
 GRANT ALL PRIVILEGES ON DATABASE clinitrak_pharmacy     TO clinitrak;
 GRANT ALL PRIVILEGES ON DATABASE clinitrak_exchange     TO clinitrak;
+GRANT ALL PRIVILEGES ON DATABASE clinitrak_billing      TO clinitrak;
 GRANT ALL PRIVILEGES ON DATABASE clinitrak_document     TO clinitrak;
 GRANT ALL PRIVILEGES ON DATABASE clinitrak_batch        TO clinitrak;
 GRANT ALL PRIVILEGES ON DATABASE clinitrak_notification TO clinitrak;

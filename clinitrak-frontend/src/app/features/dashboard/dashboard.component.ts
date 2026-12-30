@@ -14,7 +14,7 @@ import { GdsBadge, GdsBadgeVariant, GdsButton, GdsCard, GdsIcon, GdsIconName, Gd
 import { GdsKpi } from '@gilmotech/design-system/charts';
 import { GtAlert, GtPageHeader, GtSkeleton, GtTooltip } from '@gilmotech/design-system/app';
 
-import { currentUser, hasAnyRole } from '../../core/store/auth.store';
+import { currentUser, hasAnyRole, hasModule } from '../../core/store/auth.store';
 import { SystemRole }               from '../../core/models/user.model';
 import { DashboardService }         from './dashboard.service';
 import {
@@ -131,6 +131,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const userRoles = new Set(user.roles);
 
     return ALL_MODULE_CARDS.filter(card => {
+      if (card.module && !hasModule(card.module)) return false;
       if (!card.requiredRoles || card.requiredRoles.length === 0) return true;
       return card.requiredRoles.some(r => userRoles.has(r));
     });
@@ -432,6 +433,7 @@ const LEGACY_ICONS: Record<string, { icon: GdsIconName; tone: string }> = {
 const ALL_MODULE_CARDS: DashboardCard[] = [
   {
     id:         'studies',
+    module:     'CTC',
     title:      'Études cliniques',
     subtitle:   'Gestion du portefeuille d\'études',
     route:      '/studies',
@@ -448,6 +450,7 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
   },
   {
     id:         'ethics',
+    module:     'ETHICS',
     title:      'Comité d\'Éthique',
     subtitle:   'Soumissions et avis CE',
     route:      '/ethics',
@@ -470,6 +473,7 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
   },
   {
     id:         'ctc',
+    module:     'CTC',
     title:      'CTC',
     subtitle:   'Centre de Thérapie Cellulaire',
     route:      '/ctc',
@@ -484,6 +488,8 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
       SystemRole.CTC_CRA,
       SystemRole.CTC_PM,
       SystemRole.CTC_COFI,
+      SystemRole.CTC_MANAGER,
+      SystemRole.CTC_COORDINATOR,
       SystemRole.ADMIN_TENANT,
       SystemRole.SUPER_ADMIN,
     ],
@@ -494,6 +500,7 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
   },
   {
     id:         'pharmacy',
+    module:     'PHARMACY',
     title:      'Pharmacie',
     subtitle:   'Médicaments expérimentaux',
     route:      '/pharmacy',
@@ -515,6 +522,7 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
   },
   {
     id:         'exchange',
+    module:     'EXCHANGE',
     title:      'Échanges externes',
     subtitle:   'Portail partenaires et CRO',
     route:      '/exchange',
@@ -531,6 +539,7 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
   },
   {
     id:         'documents',
+    module:     'DOCUMENT',
     title:      'Documents',
     subtitle:   'GED — archivage sécurisé',
     route:      '/documents',
@@ -547,6 +556,7 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
   },
   {
     id:         'billing',
+    module:     'BILLING',
     title:      'Facturation',
     subtitle:   'Facturation et conventions',
     route:      '/billing',
@@ -558,8 +568,14 @@ const ALL_MODULE_CARDS: DashboardCard[] = [
     trendUp:    true,
     requiredRoles: [
       SystemRole.CTC_COFI,
+      SystemRole.CTC_PM,
+      SystemRole.CTC_MANAGER,
+      SystemRole.CTC_COORDINATOR,
       SystemRole.ADMIN_TENANT,
       SystemRole.SUPER_ADMIN,
+      SystemRole.PHARMACIST,
+      SystemRole.CE_SECRETARY,
+      SystemRole.CE_COORDINATOR,
     ],
     actions: [
       { label: 'Nouvelle facture',  icon: 'plus',     route: '/billing/new' },

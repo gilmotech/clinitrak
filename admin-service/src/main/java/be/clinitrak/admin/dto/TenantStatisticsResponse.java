@@ -15,8 +15,9 @@ import java.util.Map;
 public record TenantStatisticsResponse(
     String tenantId,
     String tenantName,
-    long userCount,
-    long studyCount,
-    long activeStudies,
-    Map<String, Long> moduleUsage
+    Long userCount,
+    Long studyCount,
+    Long activeStudies,
+    Map<String, Long> moduleUsage,
+    java.util.Set<String> activeModules
 ) {}

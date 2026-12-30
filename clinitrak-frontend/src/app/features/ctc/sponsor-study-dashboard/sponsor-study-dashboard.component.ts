@@ -1,8 +1,11 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe, SlicePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { SystemRole } from '../../../core/models/user.model';
+import { hasAnyRole } from '../../../core/store/auth.store';
+import { FileDownloadService } from '../../../core/services/file-download.service';
 import { GdsBadge, GdsButton, GdsCard, GdsIcon } from '@gilmotech/design-system';
-import { GtPageHeader, GtTooltip } from '@gilmotech/design-system/app';
+import { GtAlert, GtPageHeader, GtTooltip } from '@gilmotech/design-system/app';
 import { GdsTable, GdsTableCell, GdsTableColumn } from '@gilmotech/design-system/table';
 import { CtcService } from '../../../core/services/ctc.service';
 import {
@@ -34,6 +37,7 @@ import {
     GdsIcon,
     GdsTable,
     GdsTableCell,
+    GtAlert,
     GtPageHeader,
     GtTooltip,
   ],
@@ -42,6 +46,20 @@ import {
     <div class="flex flex-col gap-6">
 
       <gt-page-header heading="Études promoteur" subtitle="Études dont le CUSL est promoteur">
+        @if (canExport()) {
+          <gds-button variant="secondary" [loading]="isExporting()" (click)="exportExcel()">
+            <gds-icon gdsIconLeading name="download" [size]="18" />
+            Exporter (Excel)
+          </gds-button>
+        }
+        @if (canCreate()) {
+          <a routerLink="/ctc/sponsor-studies/new" class="no-underline">
+            <gds-button>
+              <gds-icon gdsIconLeading name="plus" [size]="18" />
+              Nouvelle étude promoteur
+            </gds-button>
+          </a>
+        }
         <a routerLink="/ctc" class="no-underline">
           <gds-button variant="secondary">
             <gds-icon gdsIconLeading name="chevron-left" [size]="18" />
@@ -49,6 +67,8 @@ import {
           </gds-button>
         </a>
       </gt-page-header>
+
+      @if (exportError()) { <gt-alert variant="danger">{{ exportError() }}</gt-alert> }
 
       <gds-card variant="outlined" padding="p-0">
         <gds-table
@@ -115,6 +135,11 @@ import {
                 <gds-icon name="eye" [size]="16" />
               </gds-button>
             </a>
+            @if (canCreate()) {
+              <a [routerLink]="['/ctc/sponsor-studies', row.id]" class="no-underline">
+                <gds-button variant="ghost" size="sm">Modifier</gds-button>
+              </a>
+            }
           </ng-template>
         </gds-table>
       </gds-card>
@@ -125,6 +150,19 @@ import {
 export class SponsorStudyDashboardComponent implements OnInit {
 
   private readonly ctcService = inject(CtcService);
+  private readonly downloads = inject(FileDownloadService);
+
+  /** Création et modification d'un dossier : gestion CTC (aligné sur le serveur). */
+  protected readonly canCreate = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR);
+
+  /** Export Excel : gestion CTC et super admin (aligné sur le serveur). */
+  protected readonly canExport = hasAnyRole(SystemRole.CTC_MANAGER, SystemRole.CTC_COORDINATOR, SystemRole.SUPER_ADMIN);
+
+  /** Export en cours. */
+  protected readonly isExporting = signal(false);
+
+  /** Message d'erreur du dernier export, ou {@code null}. */
+  protected readonly exportError = signal<string | null>(null);
 
   /** Liste des études promoteur. */
   protected readonly studies = signal<SponsorStudy[]>([]);
@@ -146,6 +184,22 @@ export class SponsorStudyDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadStudies();
+  }
+
+  /** Télécharge l'export Excel des dossiers CTC. */
+  protected exportExcel(): void {
+    this.isExporting.set(true);
+    this.exportError.set(null);
+    this.ctcService.exportSponsorStudies().subscribe({
+      next: (response) => {
+        this.downloads.saveResponse(response, 'dossiers-ctc.xlsx');
+        this.isExporting.set(false);
+      },
+      error: async (err) => {
+        this.exportError.set(await this.downloads.errorDetail(err, 'Export impossible.'));
+        this.isExporting.set(false);
+      },
+    });
   }
 
   /**

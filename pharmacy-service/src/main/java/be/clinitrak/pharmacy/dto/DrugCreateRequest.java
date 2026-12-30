@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Requête de création d'un médicament expérimental.
@@ -21,17 +23,29 @@ import java.time.LocalDate;
  * @param storageConditions  conditions de stockage
  * @param category           catégorie réglementaire (IMP, NIMP, Placebo) (obligatoire)
  * @param randomizationCode  code de randomisation en clair (sera chiffré avant persistance)
+ * @param customFields       valeurs des champs configurables (clé du champ → valeur), facultatif
  */
 public record DrugCreateRequest(
     @NotBlank String studyId,
-    @NotBlank String drugName,
+    String drugName,
     String inn,
     String dosage,
-    @NotNull DrugForm form,
+    DrugForm form,
     String manufacturer,
     String batchNumber,
     LocalDate expiryDate,
     String storageConditions,
     @NotNull DrugCategory category,
-    String randomizationCode
-) {}
+    String randomizationCode,
+    Map<String, Object> customFields,
+    UUID catalogId
+) {
+
+    /** Constructeur sans référence au catalogue. */
+    public DrugCreateRequest(String studyId, String drugName, String inn, String dosage, DrugForm form,
+                             String manufacturer, String batchNumber, LocalDate expiryDate, String storageConditions,
+                             DrugCategory category, String randomizationCode, Map<String, Object> customFields) {
+        this(studyId, drugName, inn, dosage, form, manufacturer, batchNumber, expiryDate, storageConditions,
+            category, randomizationCode, customFields, null);
+    }
+}

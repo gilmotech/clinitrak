@@ -5,6 +5,7 @@ import be.clinitrak.ethics.domain.enums.ReviewType;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -25,6 +26,7 @@ import java.util.UUID;
  * @param nextReviewDate  date du prochain examen obligatoire
  * @param rapporteurName  nom du rapporteur
  * @param reminderSent    indique si un rappel a été envoyé
+ * @param customFields    valeurs des champs configurables lisibles par l'utilisateur courant
  * @param createdAt       timestamp de création
  * @param updatedAt       timestamp de dernière modification
  */
@@ -44,6 +46,18 @@ public record EthicsReviewResponse(
     LocalDate nextReviewDate,
     String rapporteurName,
     boolean reminderSent,
+    Map<String, Object> customFields,
     Instant createdAt,
     Instant updatedAt
-) {}
+) {
+
+    /**
+     * @param values valeurs de champs configurables à exposer
+     * @return une copie de la réponse avec ces valeurs
+     */
+    public EthicsReviewResponse withCustomFields(Map<String, Object> values) {
+        return new EthicsReviewResponse(id, tenantId, studyId, ethicsNumber, reviewType, reviewTypeLabel, submissionDate,
+            reviewDate, decision, decisionLabel, decisionDate, comments, nextReviewDate, rapporteurName, reminderSent,
+            values, createdAt, updatedAt);
+    }
+}

@@ -22,7 +22,7 @@
 ## Conventions de code
 
 ### Java (Spring Boot)
-- Java 21 features : records, sealed classes, text blocks, pattern matching
+- Java 25 features : records, sealed classes, text blocks, pattern matching
 - Lombok : `@Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor` sur les entités
 - **Jamais** de `@Data` sur les entités JPA (risque equals/hashCode avec Hibernate)
 - DTOs = records immuables uniquement
